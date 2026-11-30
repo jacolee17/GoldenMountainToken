@@ -1,6 +1,11 @@
 import SwiftUI
 import AppKit
 
+// macOS 27 SDK defines @State as a macro whose SwiftUIMacros plugin only ships with full Xcode.
+// Aliasing the underlying property wrapper keeps builds working with standalone Command Line Tools
+// across both older (macOS 14-26) and newer (macOS 27+) SDKs.
+private typealias ViewState<Value> = SwiftUI.State<Value>
+
 // MARK: - Unified Composable Mix-and-Match Mountain Widget View
 // Supports ANY combination of:
 //   5 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga)
@@ -14,7 +19,7 @@ struct ComposableMountainWidgetView: View {
     @ObservedObject var hub: TelemetryHub
     let widgetId: String
     var staticPhase: Double? = nil
-    @State private var isHovering = false
+    @ViewState private var isHovering = false
 
     var body: some View {
         let widget = hub.widgetConfig(for: widgetId)

@@ -1,5 +1,7 @@
 import SwiftUI
 
+private typealias ViewState<Value> = SwiftUI.State<Value>
+
 // MARK: - Tesla FSD Visual Theme Palette
 
 enum FSDPalette {
@@ -35,7 +37,7 @@ enum FSDPalette {
 struct FSDDialView: View {
     @ObservedObject var viewModel: DialViewModel
     var staticPhase: Double? = nil // non-nil during deterministic PNG preview rendering
-    @State private var isHovering = false
+    @ViewState private var isHovering = false
 
     private let dialSize: CGFloat = 244
 
