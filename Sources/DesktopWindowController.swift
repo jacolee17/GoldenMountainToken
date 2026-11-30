@@ -7,6 +7,79 @@ import Combine
 final class FSDDialWindow: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    // Native-first background drag fallback: preserves AppKit's native
+    // isMovableByWindowBackground on macOS 14-26 and seamlessly takes over
+    // on macOS 27+ where AppKit no longer starts background drags on NSHostingView.
+    private enum DragMode {
+        case idle
+        case tracking(startScreen: NSPoint, grabOffset: NSPoint, initialOrigin: NSPoint)
+        case manual(grabOffset: NSPoint)
+        case native
+    }
+
+    private var dragMode: DragMode = .idle
+
+    override func sendEvent(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown:
+            let screenPt = NSEvent.mouseLocation
+            let origin = frame.origin
+            dragMode = .tracking(
+                startScreen: screenPt,
+                grabOffset: NSPoint(x: screenPt.x - origin.x, y: screenPt.y - origin.y),
+                initialOrigin: origin
+            )
+            super.sendEvent(event)
+
+        case .leftMouseDragged:
+            if handleManualDrag() { return }
+            super.sendEvent(event)
+
+        case .leftMouseUp:
+            let wasManual: Bool
+            if case .manual = dragMode { wasManual = true } else { wasManual = false }
+            dragMode = .idle
+            if wasManual { return }
+            super.sendEvent(event)
+
+        default:
+            super.sendEvent(event)
+        }
+    }
+
+    override func resignKey() {
+        dragMode = .idle
+        super.resignKey()
+    }
+
+    private func handleManualDrag() -> Bool {
+        guard NSEvent.pressedMouseButtons & 0x1 != 0 else {
+            dragMode = .idle
+            return false
+        }
+        let screenPt = NSEvent.mouseLocation
+        let curOrigin = frame.origin
+
+        switch dragMode {
+        case .idle, .native:
+            return false
+        case let .tracking(startScreen, grabOffset, initialOrigin):
+            if abs(curOrigin.x - initialOrigin.x) > 2 || abs(curOrigin.y - initialOrigin.y) > 2 {
+                dragMode = .native
+                return false
+            }
+            let dx = screenPt.x - startScreen.x
+            let dy = screenPt.y - startScreen.y
+            guard dx * dx + dy * dy >= 16 else { return false }
+            dragMode = .manual(grabOffset: grabOffset)
+            setFrameOrigin(NSPoint(x: screenPt.x - grabOffset.x, y: screenPt.y - grabOffset.y))
+            return true
+        case let .manual(grabOffset):
+            setFrameOrigin(NSPoint(x: screenPt.x - grabOffset.x, y: screenPt.y - grabOffset.y))
+            return true
+        }
+    }
 }
 
 final class FloatingHUDPanel: NSPanel {

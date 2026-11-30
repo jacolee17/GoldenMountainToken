@@ -1,6 +1,8 @@
 import SwiftUI
 import AppKit
 
+private typealias ViewState<Value> = SwiftUI.State<Value>
+
 // MARK: - Standalone Compact Widget Wrapper (Fixed-Size Canvas — Zero Jump on Shape Switch!)
 
 struct CompactMountainWindowView: View {
@@ -61,13 +63,13 @@ struct ExpandedMountainHUDView: View {
     let widgetId: String
     var isOffscreenPreview: Bool = false
 
-    @State private var showMixPanel = true
-    @State private var showConfigDrawer = false
-    @State private var showCalibrate = false
-    @State private var calSprint: Double = 85
-    @State private var calWeekly: Double = 72
-    @State private var calCredits: Double = 120
-    @State private var cmdDraft: String = ""
+    @ViewState private var showMixPanel = true
+    @ViewState private var showConfigDrawer = false
+    @ViewState private var showCalibrate = false
+    @ViewState private var calSprint: Double = 85
+    @ViewState private var calWeekly: Double = 72
+    @ViewState private var calCredits: Double = 120
+    @ViewState private var cmdDraft: String = ""
 
     var body: some View {
         let widget = hub.widgetConfig(for: widgetId)
