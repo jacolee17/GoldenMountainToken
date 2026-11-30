@@ -351,13 +351,14 @@ final class TelemetryHub: ObservableObject {
             return
         }
         isSyncing = true
-        statusMessage = "正在从 agy CLI 拉取实时配额..."
+        statusMessage = "正在从本机 Antigravity App 拉取实时配额..."
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
             proc.arguments = force ? [scriptPath, "--force"] : [scriptPath]
+            let outPipe = Pipe()
             let errPipe = Pipe()
-            proc.standardOutput = Pipe()
+            proc.standardOutput = outPipe
             proc.standardError = errPipe
             var exitCode: Int32 = -1
             do {
@@ -367,6 +368,8 @@ final class TelemetryHub: ObservableObject {
             } catch {
                 exitCode = -2
             }
+            let outMsg = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let errMsg = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
@@ -377,12 +380,16 @@ final class TelemetryHub: ObservableObject {
                     // Reset controllers on forced manual refresh so the new server value snaps immediately with zero EMA lag!
                     if force { self.resetControllers() }
                     self.readSnapshotFile(forceReload: true)
-                    self.statusMessage = "已同步最新配额 (\(self.lastUpdatedText))"
+                    let via = outMsg.contains("SOURCE=desktop_app") ? "Antigravity App" : "agy CLI"
+                    self.statusMessage = "已从 \(via) 同步最新配额 (\(self.lastUpdatedText))"
+                } else if errMsg.contains("AGY_LOGIN_REQUIRED") || exitCode == 3 {
+                    self.readSnapshotFile(forceReload: true)
+                    self.statusMessage = "未检测到运行中的 Antigravity App，且 agy CLI 未登录"
                 } else if errMsg.contains("AGY_NOT_FOUND") || exitCode == 1 {
-                    self.statusMessage = "未检测到 agy CLI，请先安装并登录 Antigravity CLI"
+                    self.statusMessage = "请先打开 Antigravity 桌面端（或安装并登录 agy CLI）"
                 } else {
                     self.readSnapshotFile(forceReload: true)
-                    self.statusMessage = "同步超时 (code=\(exitCode))，请确认本机 agy 已登录"
+                    self.statusMessage = "同步超时 (code=\(exitCode))，请确认本机 Antigravity 已打开并登录"
                 }
             }
         }

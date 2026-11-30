@@ -171,7 +171,7 @@ struct ExpandedMountainHUDView: View {
                     .background(Circle().fill(Color.white.opacity(0.10)))
             }
             .buttonStyle(.plain)
-            .help("立即向 agy CLI 拉取最新实时配额")
+            .help("立即从本机 Antigravity App / agy CLI 拉取最新实时配额")
 
             Button(action: { _ = hub.addWidget(near: widgetId) }) {
                 HStack(spacing: 2.5) {
