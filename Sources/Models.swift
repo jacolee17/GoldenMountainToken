@@ -623,6 +623,10 @@ enum AntigravityQuotaParser {
     }()
 
     static func parseDate(_ value: Any?) -> Date? {
+        if let num = doubleVal(value), num > 0 {
+            let secs = num > 100_000_000_000 ? (num / 1000.0) : num
+            return Date(timeIntervalSince1970: secs)
+        }
         guard let str = value as? String, !str.isEmpty else { return nil }
         return isoWithFractional.date(from: str) ?? isoBasic.date(from: str)
     }
@@ -639,21 +643,27 @@ enum AntigravityQuotaParser {
         let credits = doubleVal(raw["ai_credits"]) ?? doubleVal(raw["aiCredits"]) ?? doubleVal(raw["remaining_credits"])
         let snapshotTime = parseDate(raw["timestamp"]) ?? parseDate(raw["updated_at"]) ?? now
 
-        // Schema 1: Antigravity Quota Summary
-        let summaryRoot = (raw["response"] as? [String: Any]) ?? raw
+        // Schema 1: Antigravity Quota Summary (RetrieveUserQuotaSummary / normalized desktop app snapshot)
+        let summaryRoot = (raw["response"] as? [String: Any]) ?? (raw["summary"] as? [String: Any]) ?? raw
         if let rawGroups = summaryRoot["groups"] as? [[String: Any]], !rawGroups.isEmpty {
             var groups: [ModelQuotaGroup] = []
             for g in rawGroups {
-                let id = (g["id"] as? String) ?? UUID().uuidString
-                let name = (g["displayName"] as? String) ?? (g["display_name"] as? String) ?? id
+                let rawId = (g["id"] as? String) ?? ""
+                let name = (g["displayName"] as? String) ?? (g["display_name"] as? String) ?? (g["name"] as? String) ?? (rawId.isEmpty ? "Quota" : rawId)
+                let id = normalizeSummaryGroupId(rawId: rawId, displayName: name)
                 let shortCode = deriveShortCode(id: id, displayName: name)
                 let rawBuckets = (g["buckets"] as? [[String: Any]]) ?? []
                 var sprint: QuotaBucket?
                 var weekly: QuotaBucket?
                 for b in rawBuckets {
-                    guard let frac = doubleVal(b["remainingFraction"]) ?? doubleVal(b["remaining_fraction"]) else { continue }
-                    let bid = (b["bucketId"] as? String) ?? (b["bucket_id"] as? String) ?? "\(id)-bucket"
-                    let window = (b["window"] as? String) ?? inferWindow(bucketId: bid)
+                    let remDict = b["remaining"] as? [String: Any]
+                    let nestedFrac = doubleVal(remDict?["remainingFraction"])
+                        ?? doubleVal(remDict?["remaining_fraction"])
+                        ?? ((remDict?["case"] as? String) == "remainingFraction" ? doubleVal(remDict?["value"]) : nil)
+                    guard let frac = doubleVal(b["remainingFraction"]) ?? doubleVal(b["remaining_fraction"]) ?? nestedFrac else { continue }
+                    let bid = (b["bucketId"] as? String) ?? (b["bucket_id"] as? String) ?? (b["id"] as? String) ?? "\(id)-bucket"
+                    let bname = (b["displayName"] as? String) ?? (b["name"] as? String) ?? bid
+                    let window = (b["window"] as? String) ?? inferWindow(bucketId: "\(bid) \(bname)")
                     let bucket = QuotaBucket(
                         id: bid,
                         windowLabel: window,
@@ -663,10 +673,11 @@ enum AntigravityQuotaParser {
                         descriptionText: b["description"] as? String,
                         disabled: (b["disabled"] as? Bool) ?? false
                     )
-                    if window.lowercased().contains("5h") || bid.lowercased().contains("5h") {
-                        sprint = bucket
-                    } else if window.lowercased().contains("7d") || window.lowercased().contains("week") || bid.lowercased().contains("week") {
+                    let lowWin = "\(window) \(bid) \(bname)".lowercased()
+                    if lowWin.contains("7d") || lowWin.contains("week") {
                         weekly = bucket
+                    } else if lowWin.contains("5h") || lowWin.contains("session") {
+                        sprint = bucket
                     } else if sprint == nil {
                         sprint = bucket
                     } else {
@@ -678,7 +689,7 @@ enum AntigravityQuotaParser {
                 }
             }
             if !groups.isEmpty {
-                return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, aiCreditsRemaining: credits, useG1Credits: useG1, groups: groups, parseSchema: "antigravity_quota_summary", valid: true, invalidReason: nil)
+                return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, accountEmail: accountEmail, aiCreditsRemaining: credits, useG1Credits: useG1, groups: groups, parseSchema: "antigravity_quota_summary", valid: true, invalidReason: nil)
             }
         }
 
@@ -745,11 +756,22 @@ enum AntigravityQuotaParser {
                 groups.append(ModelQuotaGroup(id: id, displayName: label, shortCode: deriveShortCode(id: id, displayName: label), sprintBucket: bucket, weeklyBucket: nil))
             }
             if !groups.isEmpty {
-                return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, aiCreditsRemaining: credits, useG1Credits: useG1, groups: groups, parseSchema: "antigravity_client_model_configs", valid: true, invalidReason: nil)
+                let statusEmail = accountEmail ?? (userStatus["email"] as? String)
+                return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, accountEmail: statusEmail, aiCreditsRemaining: credits, useG1Credits: useG1, groups: groups, parseSchema: "antigravity_client_model_configs", valid: true, invalidReason: nil)
             }
         }
 
         return .emptyInvalid(source: sourceLabel, reason: "unrecognized_or_empty_quota_schema")
+    }
+
+    private static func normalizeSummaryGroupId(rawId: String, displayName: String) -> String {
+        let trimmed = rawId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let combined = "\(trimmed) \(displayName)".lowercased()
+        if combined.contains("flash") { return "gemini_flash" }
+        if combined.contains("3p") || combined.contains("claude") || combined.contains("gpt") { return "3p" }
+        if combined.contains("gemini") || combined.contains("neon") || combined.contains("argon") || combined.contains("pro") { return "gemini" }
+        if !trimmed.isEmpty { return trimmed }
+        return displayName.lowercased().replacingOccurrences(of: " ", with: "_")
     }
 
     private static func doubleVal(_ any: Any?) -> Double? {

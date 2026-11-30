@@ -186,27 +186,12 @@ launchctl bootstrap "gui/${UID_NUM}" "$SYNC_PLIST" 2>/dev/null || launchctl load
 launchctl bootstrap "gui/${UID_NUM}" "$APP_PLIST" 2>/dev/null || launchctl load -w "$APP_PLIST" 2>/dev/null || true
 echo "✅ [5/5] 已配置开机自启 + 90 秒后台静默实时同步"
 
-# 7. Check agy CLI & run an immediate live sync if available
-AGY_FOUND=""
-for cand in "$HOME/.local/bin/agy" "$(command -v agy 2>/dev/null || true)" "/opt/homebrew/bin/agy" "/usr/local/bin/agy" "/Applications/Antigravity.app/Contents/Resources/app/bin/agy"; do
-  if [ -n "$cand" ] && [ -x "$cand" ]; then
-    AGY_FOUND="$cand"
-    break
-  fi
-done
-
-if [ -n "$AGY_FOUND" ]; then
-  echo "🔄 检测到官方 agy CLI ($AGY_FOUND)，正在拉取首帧实时额度（~3秒）..."
-  if /usr/bin/python3 "$CFG_DIR/agy-live-sync.py"; then
-    echo "🌄 实时额度同步成功！"
-  else
-    echo "⚠️  同步未立即返回配额，请确认本机 Antigravity 已登录账号（登录后 90 秒内会自动点亮）。"
-  fi
+# 7. Run an immediate live sync (probes local Antigravity Desktop App first, falls back to agy CLI)
+echo "🔄 正在从本机 Antigravity App / agy CLI 拉取首帧实时额度..."
+if /usr/bin/python3 "$CFG_DIR/agy-live-sync.py" --force; then
+  echo "🌄 实时额度同步成功！"
 else
-  echo ""
-  echo "⚠️  未检测到官方 agy CLI（不影响小部件启动，但 LIVE 实时数据需要安装 agy CLI）："
-  echo "   请在新 Mac 的 Antigravity 中安装 agy CLI（或在终端执行官方安装命令）并登录账号。"
-  echo "   装好 agy CLI 后无需重装小部件，后台 LaunchAgent 会在 90 秒内自动拉取实时额度！"
+  echo "⚠️  尚未同步到实时配额：请确认本机已打开并登录 Antigravity 桌面端（或登录 agy CLI），后台每 90 秒会自动同步。"
 fi
 
 # 8. Launch widget immediately
