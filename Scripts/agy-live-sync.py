@@ -148,6 +148,53 @@ def _listening_ports(pid: int):
     return ports
 
 
+def _detect_macos_system_proxies() -> dict:
+    """Read active macOS System Proxy via scutil --proxy so GUI apps and LaunchAgents can reach Google APIs."""
+    env = {}
+    scutil_bin = "/usr/sbin/scutil" if os.path.exists("/usr/sbin/scutil") else (shutil.which("scutil") or "")
+    if not scutil_bin:
+        return env
+    try:
+        out = subprocess.check_output(
+            [scutil_bin, "--proxy"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=2.0,
+        )
+    except Exception:
+        return env
+
+    kv = {}
+    for line in out.splitlines():
+        m = re.match(r"^\s*([A-Za-z0-9_]+)\s*:\s*(.+?)\s*$", line)
+        if m:
+            kv[m.group(1)] = m.group(2)
+
+    if kv.get("HTTPSEnable") == "1" and kv.get("HTTPSProxy") and kv.get("HTTPSPort"):
+        url = f"http://{kv['HTTPSProxy']}:{kv['HTTPSPort']}"
+        env["HTTPS_PROXY"] = url
+        env["https_proxy"] = url
+    if kv.get("HTTPEnable") == "1" and kv.get("HTTPProxy") and kv.get("HTTPPort"):
+        url = f"http://{kv['HTTPProxy']}:{kv['HTTPPort']}"
+        env["HTTP_PROXY"] = url
+        env["http_proxy"] = url
+    if kv.get("SOCKSEnable") == "1" and kv.get("SOCKSProxy") and kv.get("SOCKSPort"):
+        url = f"socks5://{kv['SOCKSProxy']}:{kv['SOCKSPort']}"
+        env["ALL_PROXY"] = url
+        env["all_proxy"] = url
+        if "HTTPS_PROXY" not in env:
+            env["HTTPS_PROXY"] = url
+            env["https_proxy"] = url
+        if "HTTP_PROXY" not in env:
+            env["HTTP_PROXY"] = url
+            env["http_proxy"] = url
+
+    if env:
+        env["NO_PROXY"] = "127.0.0.1,localhost"
+        env["no_proxy"] = "127.0.0.1,localhost"
+    return env
+
+
 def _post_json(scheme: str, port: int, path: str, csrf: str, body: dict, timeout: float = 2.5):
     url = f"{scheme}://127.0.0.1:{port}{path}"
     data = json.dumps(body).encode("utf-8")
@@ -161,9 +208,12 @@ def _post_json(scheme: str, port: int, path: str, csrf: str, body: dict, timeout
             "X-Codeium-Csrf-Token": csrf,
         },
     )
-    ctx = ssl._create_unverified_context() if scheme == "https" else None
+    handlers = [urllib.request.ProxyHandler({})]
+    if scheme == "https":
+        handlers.append(urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
+    opener = urllib.request.build_opener(*handlers)
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             raw = resp.read()
             if resp.status != 200 or not raw:
                 return None
@@ -504,6 +554,10 @@ def probe_agy_cli(force: bool, debug: bool = False) -> int:
         sys.stderr.write("AGY_NOT_FOUND\n")
         return 1
 
+    sys_proxies = _detect_macos_system_proxies()
+    if debug and sys_proxies:
+        sys.stderr.write(f"[cli] inherited macOS system proxy: {sys_proxies.get('HTTPS_PROXY') or sys_proxies.get('ALL_PROXY')}\n")
+
     prev_mtime = os.path.getmtime(DEST) if os.path.exists(DEST) else 0.0
     pid, fd = pty.fork()
     if pid == 0:
@@ -517,6 +571,8 @@ def probe_agy_cli(force: bool, debug: bool = False) -> int:
             + ":/opt/homebrew/bin:/usr/local/bin:"
             + os.environ.get("PATH", "")
         )
+        for k, v in sys_proxies.items():
+            os.environ.setdefault(k, v)
         os.execv(agy_bin, [agy_bin])
         os._exit(1)
 
