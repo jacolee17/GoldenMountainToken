@@ -1,0 +1,895 @@
+import SwiftUI
+import AppKit
+
+// MARK: - Standalone Compact Widget Wrapper (Fixed-Size Canvas — Zero Jump on Shape Switch!)
+
+struct CompactMountainWindowView: View {
+    @ObservedObject var hub: TelemetryHub
+    let widgetId: String
+    var staticPhase: Double? = nil
+
+    var body: some View {
+        ZStack {
+            ComposableMountainWidgetView(hub: hub, widgetId: widgetId, staticPhase: staticPhase)
+                .offset(y: -4) // Generous bottom headroom for unclipped downward drop shadow
+        }
+        .frame(width: 340, height: 372, alignment: .center)
+        .background(Color.clear)
+    }
+}
+
+// MARK: - Standalone Detail HUD Panel Wrapper (Separate Floating NSPanel — Zero Stutter/Jitter!)
+
+struct FloatingDetailHUDContainerView: View {
+    @ObservedObject var hub: TelemetryHub
+    let widgetId: String
+
+    var body: some View {
+        VStack {
+            ExpandedMountainHUDView(hub: hub, widgetId: widgetId)
+        }
+        .padding(40)
+        .frame(width: 436, height: 812, alignment: .center)
+        .background(Color.clear)
+    }
+}
+
+// MARK: - Composite View (Used only by Offscreen Preview Renderer)
+
+struct RootDialContainerView: View {
+    @ObservedObject var hub: TelemetryHub
+    let widgetId: String
+    var staticPhase: Double? = nil
+
+    var body: some View {
+        let expanded = (hub.expandedWidgetId == widgetId)
+        HStack(alignment: .center, spacing: 14) {
+            ComposableMountainWidgetView(hub: hub, widgetId: widgetId, staticPhase: staticPhase)
+            if expanded {
+                ExpandedMountainHUDView(hub: hub, widgetId: widgetId, isOffscreenPreview: staticPhase != nil)
+            }
+        }
+        .padding(14)
+        .background(Color.clear)
+    }
+}
+
+// MARK: - Theme + Daylight Synchronized Expanded HUD (Modular @ViewBuilder for Instant Swift Compilation)
+
+struct ExpandedMountainHUDView: View {
+    @ObservedObject var hub: TelemetryHub
+    let widgetId: String
+    var isOffscreenPreview: Bool = false
+
+    @State private var showMixPanel = true
+    @State private var showConfigDrawer = false
+    @State private var showCalibrate = false
+    @State private var calSprint: Double = 85
+    @State private var calWeekly: Double = 72
+    @State private var calCredits: Double = 120
+    @State private var cmdDraft: String = ""
+
+    var body: some View {
+        let widget = hub.widgetConfig(for: widgetId)
+        let tel = hub.telemetry(for: widgetId)
+        let daylight = (tel.driveState == .signalLost) ? 0.0 : hub.heroFraction(for: widgetId)
+        let tokens = MountainSkinTokens(style: widget.style, daylight: daylight)
+        let panelShape = RoundedRectangle(cornerRadius: tokens.panelCornerRadius, style: .continuous)
+
+        VStack(alignment: .leading, spacing: 9) {
+            headerSection(widget: widget, daylight: daylight, tokens: tokens)
+            metricWindowSection(widget: widget, tokens: tokens)
+            famousPeaksSection(widget: widget, tokens: tokens)
+            presetsAndMixSection(widget: widget, tokens: tokens)
+            kpiStripSection(tokens: tokens)
+            if hub.config.sourceMode == .demoSimulation {
+                daylightScrubSection(daylight: daylight, tokens: tokens)
+            }
+            modelPoolsSection(widget: widget, tokens: tokens)
+            telemetrySourceSection(tokens: tokens)
+        }
+        .padding(14)
+        .frame(width: 356)
+        .background(
+            ZStack {
+                if tokens.isPureLiquidGlass {
+                    LiquidGlassBackdropLayer(
+                        isOffscreenPreview: isOffscreenPreview,
+                        daylight: daylight,
+                        glassOpacity: tokens.glassDensity,
+                        cornerRadius: tokens.panelCornerRadius
+                    )
+                    .clipShape(panelShape)
+                }
+                panelShape
+                    .fill(LinearGradient(colors: [tokens.panelBgTop, tokens.panelBgBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+                panelShape.strokeBorder(
+                    LinearGradient(
+                        colors: tokens.isThangka
+                            ? [Color(red: 0.95, green: 0.80, blue: 0.42).opacity(0.70), Color(red: 0.68, green: 0.44, blue: 0.18).opacity(0.36), Color(red: 0.95, green: 0.80, blue: 0.42).opacity(0.62)]
+                            : (tokens.isPureLiquidGlass
+                                ? [Color.white.opacity(0.58), Color.white.opacity(0.14), tokens.brightHighlight.opacity(0.38), Color.white.opacity(0.32)]
+                                : [Color.white.opacity(0.24), tokens.primaryAccent.opacity(0.32), Color.white.opacity(0.08)]),
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: tokens.isThangka ? 1.45 : (tokens.isPureLiquidGlass ? 1.35 : 1.05)
+                )
+                if tokens.isThangka {
+                    RoundedRectangle(cornerRadius: max(12, tokens.panelCornerRadius - 4), style: .continuous)
+                        .inset(by: 4)
+                        .strokeBorder(Color(red: 0.95, green: 0.80, blue: 0.42).opacity(0.30), lineWidth: 0.65)
+                }
+            }
+            .background(
+                GeometryReader { geo in
+                    let snappedH = max(120, (geo.size.height / 2.0).rounded() * 2.0)
+                    RetinaSmoothShadowView(
+                        cardSize: CGSize(width: geo.size.width, height: snappedH),
+                        cornerRadius: tokens.panelCornerRadius,
+                        isCircle: false,
+                        strength: tokens.isPureLiquidGlass ? 0.72 : 1.0,
+                        padding: 40
+                    )
+                    .position(x: geo.size.width * 0.5, y: geo.size.height * 0.5)
+                    .allowsHitTesting(false)
+                }
+            )
+        )
+    }
+
+    // MARK: - Section 1: Header
+
+    @ViewBuilder
+    private func headerSection(widget: WidgetInstanceConfig, daylight: Double, tokens: MountainSkinTokens) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: daylight < 0.15 ? "moon.stars.fill" : "mountain.2.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(tokens.brightHighlight)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(widget.style.peak.chineseName) · \(widget.primaryWindow.shortTag)")
+                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                Text("\(widget.style.peak.subtitle) · \(hub.isSyncing ? "同步中..." : hub.lastUpdatedText)")
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .foregroundColor(hub.isSyncing ? tokens.brightHighlight : Color.white.opacity(0.56))
+                    .lineLimit(1)
+            }
+            Spacer()
+
+            Button(action: { hub.refreshNow() }) {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundColor(hub.isSyncing ? tokens.brightHighlight : Color.white.opacity(0.78))
+                    .rotationEffect(.degrees(hub.isSyncing ? 360 : 0))
+                    .animation(hub.isSyncing ? .linear(duration: 0.9).repeatForever(autoreverses: false) : .default, value: hub.isSyncing)
+                    .frame(width: 22, height: 22)
+                    .background(Circle().fill(Color.white.opacity(0.10)))
+            }
+            .buttonStyle(.plain)
+            .help("立即向 agy CLI 拉取最新实时配额")
+
+            Button(action: { _ = hub.addWidget(near: widgetId) }) {
+                HStack(spacing: 2.5) {
+                    Image(systemName: "plus").font(.system(size: 9, weight: .bold))
+                    Text("加一座山").font(.system(size: 9.2, weight: .semibold))
+                }
+                .foregroundColor(tokens.brightHighlight)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(tokens.primaryAccent.opacity(0.20)))
+                .overlay(Capsule().strokeBorder(tokens.brightHighlight.opacity(0.45), lineWidth: 0.7))
+            }
+            .buttonStyle(.plain)
+            .help("在桌面再放一座独立山峰")
+
+            Button(action: { hub.toggleWindowLayer(for: widgetId) }) {
+                Image(systemName: widget.windowLayer == .floatingTop ? "pin.fill" : "pin")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundColor(widget.windowLayer == .floatingTop ? tokens.brightHighlight : Color.white.opacity(0.75))
+                    .frame(width: 22, height: 22)
+                    .background(Circle().fill(Color.white.opacity(0.10)))
+            }
+            .buttonStyle(.plain)
+
+            Button(action: {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                    hub.collapseExpanded(for: widgetId)
+                }
+            }) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundColor(Color.white.opacity(0.68))
+                    .frame(width: 22, height: 22)
+                    .background(Circle().fill(Color.white.opacity(0.10)))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    // MARK: - Section 2: 5H vs 1W Big Metric Switch
+
+    @ViewBuilder
+    private func metricWindowSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
+        HStack(spacing: 6) {
+            Text("大字指标")
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundColor(Color.white.opacity(0.56))
+            Spacer()
+            ForEach(PrimaryMetricWindow.allCases) { win in
+                let on = (widget.primaryWindow == win)
+                Button(action: {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
+                        hub.updateWidget(widgetId) { $0.primaryWindow = win }
+                    }
+                }) {
+                    Text(win.displayName)
+                        .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                        .foregroundColor(on ? .white : Color.white.opacity(0.58))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4.5)
+                        .background(
+                            Capsule()
+                                .fill(on ? tokens.primaryAccent.opacity(0.36) : tokens.cardSurface)
+                                .overlay(Capsule().strokeBorder(on ? tokens.brightHighlight.opacity(0.72) : Color.white.opacity(0.08), lineWidth: 0.8))
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    // MARK: - Section 3: 5 Famous Peaks Selector
+
+    @ViewBuilder
+    private func famousPeaksSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("世界名山 · FAMOUS PEAKS")
+                .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                .tracking(0.9)
+                .foregroundColor(Color.white.opacity(0.46))
+
+            HStack(spacing: 4) {
+                ForEach(FamousMountainPeak.allCases) { pk in
+                    peakButton(pk: pk, selected: widget.style.peak == pk, tokens: tokens)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func peakButton(pk: FamousMountainPeak, selected: Bool, tokens: MountainSkinTokens) -> some View {
+        let fillCol = selected ? tokens.primaryAccent.opacity(0.32) : tokens.cardSurface
+        let borderCol = selected ? tokens.brightHighlight.opacity(0.70) : Color.white.opacity(0.07)
+        Button(action: {
+            withAnimation(.spring(response: 0.30, dampingFraction: 0.86)) {
+                hub.updateWidget(widgetId) { $0.style.peak = pk }
+            }
+        }) {
+            Text(pk.shortChipName)
+                .font(.system(size: 8.8, weight: .semibold))
+                .foregroundColor(selected ? .white : Color.white.opacity(0.62))
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 5)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(fillCol)
+                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(borderCol, lineWidth: 0.8))
+                )
+        }
+        .buttonStyle(.plain)
+        .help("\(pk.chineseName) (\(pk.subtitle))")
+    }
+
+    // MARK: - Section 4: Presets A/B/C & Orthogonal Mix-and-Match
+
+    @ViewBuilder
+    private func presetsAndMixSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("皮肤预设 & 自由混搭")
+                    .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                    .tracking(0.8)
+                    .foregroundColor(Color.white.opacity(0.46))
+                Spacer()
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.18)) { showMixPanel.toggle() }
+                }) {
+                    Text(showMixPanel ? "收起混搭 ▴" : "自由混搭 ▾")
+                        .font(.system(size: 9.2, weight: .semibold))
+                        .foregroundColor(tokens.brightHighlight)
+                }
+                .buttonStyle(.plain)
+            }
+
+            HStack(spacing: 6) {
+                ForEach(DialVisualTheme.allCases) { preset in
+                    let matched = (widget.style.matchedPreset == preset)
+                    let bgCol = matched ? tokens.primaryAccent.opacity(0.34) : tokens.cardSurface
+                    let strokeCol = matched ? tokens.brightHighlight.opacity(0.70) : Color.white.opacity(0.08)
+                    Button(action: {
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                            hub.applyPreset(preset, to: widgetId)
+                        }
+                    }) {
+                        Text(preset.shortBadge)
+                            .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                            .foregroundColor(matched ? .white : Color.white.opacity(0.62))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(bgCol)
+                                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(strokeCol, lineWidth: 0.8))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if showMixPanel {
+                VStack(spacing: 5) {
+                    mixRow(label: "外框", items: FrameShapeStyle.allCases, selected: widget.style.frameShape, title: { $0.displayName }, tokens: tokens) { v in
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                            hub.updateWidget(widgetId) { $0.style.frameShape = v }
+                        }
+                    }
+                    mixRow(label: "画风", items: MountainRenderStyle.allCases, selected: widget.style.renderStyle, title: { $0.displayName }, tokens: tokens) { v in
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                            hub.updateWidget(widgetId) { $0.style.renderStyle = v }
+                        }
+                    }
+                    mixRow(label: "空山", items: EmptyPeakStyle.allCases, selected: widget.style.emptyStyle, title: { $0.displayName }, tokens: tokens) { v in
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                            hub.updateWidget(widgetId) { $0.style.emptyStyle = v }
+                        }
+                    }
+                    mixRow(label: "天象", items: CelestialAccentStyle.allCases, selected: widget.style.celestialStyle, title: { $0.displayName }, tokens: tokens) { v in
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                            hub.updateWidget(widgetId) { $0.style.celestialStyle = v }
+                        }
+                    }
+
+                    // Custom macOS 26 Liquid Glass Style & Transparency Control (Clear 0% <-> Regular Frosted 100%)
+                    if widget.style.renderStyle == .liquidGlass {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack {
+                                Text("液态玻璃 · Clear ↔ Regular")
+                                    .font(.system(size: 8.8, weight: .semibold))
+                                    .foregroundColor(Color.white.opacity(0.66))
+                                Spacer()
+                                Text("\(Int(round(widget.style.glassOpacity * 100)))%")
+                                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                    .foregroundColor(tokens.brightHighlight)
+                            }
+                            GlassOpacityScrubBar(value: widget.style.glassOpacity) { newVal in
+                                hub.updateWidget(widgetId) { $0.style.glassOpacity = newVal }
+                            }
+                        }
+                        .padding(.top, 3)
+                    }
+                }
+                .padding(8)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.20)))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mixRow<T: Identifiable & Equatable>(
+        label: String,
+        items: [T],
+        selected: T,
+        title: @escaping (T) -> String,
+        tokens: MountainSkinTokens,
+        onSelect: @escaping (T) -> Void
+    ) -> some View {
+        HStack(spacing: 5) {
+            Text(label)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundColor(Color.white.opacity(0.50))
+                .frame(width: 24, alignment: .leading)
+            ForEach(items) { item in
+                let on = (item == selected)
+                let fillCol = on ? tokens.primaryAccent.opacity(0.30) : tokens.cardSurface
+                let strokeCol = on ? tokens.brightHighlight.opacity(0.65) : Color.white.opacity(0.06)
+                Button(action: { onSelect(item) }) {
+                    Text(title(item))
+                        .font(.system(size: 9, weight: on ? .semibold : .medium))
+                        .foregroundColor(on ? .white : Color.white.opacity(0.58))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(fillCol)
+                                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(strokeCol, lineWidth: 0.7))
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    // MARK: - Section 5 & 6: KPI & Daylight Scrub
+
+    @ViewBuilder
+    private func kpiStripSection(tokens: MountainSkinTokens) -> some View {
+        HStack(spacing: 7) {
+            kpiTile(title: "山色天时", value: tokens.statusCaption, valueColor: tokens.brightHighlight, bg: tokens.cardSurface)
+            kpiTile(title: "AI CREDITS", value: hub.snapshot.aiCreditsRemaining.map { "\(Int(round($0))) CR" } ?? "--", valueColor: Color(red: 0.56, green: 0.92, blue: 0.74), bg: tokens.cardSurface)
+            kpiTile(title: "桌面群峰", value: "\(hub.config.widgets.count) 座", valueColor: .white.opacity(0.90), bg: tokens.cardSurface)
+        }
+    }
+
+    @ViewBuilder
+    private func daylightScrubSection(daylight: Double, tokens: MountainSkinTokens) -> some View {
+        let widget = hub.widgetConfig(for: widgetId)
+        let isPinned = (widget.demoOverridePercent != nil)
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text("此山昼夜预览 (0% 极夜 ↔ 100% 日照金山)")
+                    .font(.system(size: 8.8, weight: .semibold))
+                    .foregroundColor(Color.white.opacity(0.64))
+                Spacer()
+                Text("\(Int(round(daylight * 100)))%")
+                    .font(.system(size: 9.2, weight: .bold, design: .monospaced))
+                    .foregroundColor(tokens.brightHighlight)
+                if isPinned {
+                    Button("恢复自动") { hub.clearDemoOverride(for: widgetId) }
+                        .font(.system(size: 8.8, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.84))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Color.white.opacity(0.12)))
+                        .buttonStyle(.plain)
+                }
+            }
+            AlpenglowScrubBar(fraction: daylight) { frac in
+                hub.setDemoOverride(percent: frac * 100.0, for: widgetId)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(RoundedRectangle(cornerRadius: 10).fill(tokens.cardSurface))
+    }
+
+    // MARK: - Section 7: Model Pools
+
+    @ViewBuilder
+    private func modelPoolsSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text("MODEL QUOTA POOLS")
+                    .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                    .tracking(0.9)
+                    .foregroundColor(Color.white.opacity(0.46))
+                Spacer()
+                Text("点选绑定此山峰")
+                    .font(.system(size: 8.8))
+                    .foregroundColor(Color.white.opacity(0.42))
+            }
+            ForEach(hub.snapshot.groups) { group in
+                modelPoolRow(group: group, isSelected: group.id == hub.activeGroup(for: widgetId)?.id, primaryWindow: widget.primaryWindow, tokens: tokens)
+            }
+        }
+    }
+
+    // MARK: - Section 8: Telemetry Source & Remove Widget
+
+    @ViewBuilder
+    private func telemetrySourceSection(tokens: MountainSkinTokens) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("TELEMETRY SOURCE")
+                    .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                    .tracking(0.9)
+                    .foregroundColor(Color.white.opacity(0.46))
+                Spacer()
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.18)) { showConfigDrawer.toggle() }
+                }) {
+                    Text(showConfigDrawer ? "收起设置 ▴" : "接入 / 校准 ▾")
+                        .font(.system(size: 9.2, weight: .medium))
+                        .foregroundColor(tokens.brightHighlight)
+                }
+                .buttonStyle(.plain)
+            }
+
+            HStack(spacing: 6) {
+                ForEach(TelemetrySourceMode.allCases) { mode in
+                    let selected = (hub.config.sourceMode == mode)
+                    let bgCol = selected ? tokens.primaryAccent.opacity(0.34) : tokens.cardSurface
+                    let strokeCol = selected ? tokens.brightHighlight.opacity(0.65) : Color.white.opacity(0.08)
+                    Button(action: { hub.setSourceMode(mode) }) {
+                        Text(mode.badgeText)
+                            .font(.system(size: 9.8, weight: .semibold, design: .monospaced))
+                            .foregroundColor(selected ? .white : Color.white.opacity(0.58))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4.5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7)
+                                    .fill(bgCol)
+                                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(strokeCol, lineWidth: 0.8))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if let email = hub.snapshot.accountEmail, !email.isEmpty, hub.config.sourceMode == .liveFile {
+                HStack(spacing: 5) {
+                    Circle().fill(Color(red: 0.35, green: 0.88, blue: 0.56)).frame(width: 5, height: 5)
+                    Text("已连账号 \(email) · 快照 \(hub.lastUpdatedText)")
+                        .font(.system(size: 8.6, design: .monospaced))
+                        .foregroundColor(Color.white.opacity(0.56))
+                        .lineLimit(1)
+                }
+            }
+
+            if let msg = hub.statusMessage, !msg.isEmpty {
+                Text(msg)
+                    .font(.system(size: 8.8))
+                    .foregroundColor(tokens.brightHighlight.opacity(0.90))
+                    .lineLimit(2)
+            }
+
+            if hub.config.sourceMode == .liveFile && !hub.snapshot.valid {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("LIVE 真实模式等待数据（Antigravity 2.0 桌面端暂无公开本地配额 API）")
+                        .font(.system(size: 9.2, weight: .semibold))
+                        .foregroundColor(tokens.brightHighlight)
+                    Text("方式 1：安装官方 agy CLI 并接入 statusline 桥接脚本自动推送；方式 2：点下方「手动校准」同步 Antigravity 设置里的真实余额。")
+                        .font(.system(size: 8.8))
+                        .foregroundColor(Color.white.opacity(0.68))
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        actionChip("生成 agy 桥接") { hub.installStatuslineBridgeScript() }
+                        actionChip("立即同步真实值") {
+                            showConfigDrawer = true
+                            showCalibrate = true
+                        }
+                    }
+                }
+                .padding(8)
+                .background(
+                    RoundedRectangle(cornerRadius: 9)
+                        .fill(tokens.primaryAccent.opacity(0.12))
+                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(tokens.brightHighlight.opacity(0.32), lineWidth: 0.7))
+                )
+            }
+
+            if showConfigDrawer {
+                configDrawerBody(tokens: tokens)
+            }
+
+            if hub.config.widgets.count > 1 {
+                Button(action: { hub.removeWidget(id: widgetId) }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "trash").font(.system(size: 9))
+                        Text("移除这座桌面山峰").font(.system(size: 9.5, weight: .medium))
+                    }
+                    .foregroundColor(Color(red: 1.0, green: 0.52, blue: 0.52))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Color.red.opacity(0.12)))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func configDrawerBody(tokens: MountainSkinTokens) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text("菜单栏图标:")
+                    .font(.system(size: 9.5))
+                    .foregroundColor(Color.white.opacity(0.62))
+                Spacer()
+                Button(action: { hub.toggleMenuBarIcon() }) {
+                    Text(hub.config.showMenuBarIcon ? "显示中（点击隐身）" : "已隐身（点击显示）")
+                        .font(.system(size: 9.2, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(hub.config.showMenuBarIcon ? tokens.primaryAccent.opacity(0.32) : Color.white.opacity(0.10)))
+                }
+                .buttonStyle(.plain)
+            }
+
+            HStack {
+                Text("控制律:")
+                    .font(.system(size: 9.5))
+                    .foregroundColor(Color.white.opacity(0.62))
+                Spacer()
+                ForEach(ControlFilterMode.allCases) { mode in
+                    let on = (hub.config.filterMode == mode)
+                    Button(action: { hub.setFilterMode(mode) }) {
+                        Text(mode == .fsdCybernetic ? "非对称阻尼" : "原始直出")
+                            .font(.system(size: 9.2, weight: .semibold))
+                            .foregroundColor(on ? .white : Color.white.opacity(0.52))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(on ? tokens.primaryAccent.opacity(0.38) : Color.white.opacity(0.08)))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if hub.config.sourceMode == .customCommand {
+                HStack(spacing: 6) {
+                    TextField("输入输出 JSON 的命令", text: $cmdDraft)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 9.5, design: .monospaced))
+                        .foregroundColor(.white)
+                        .padding(6)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.38)))
+                        .onAppear { cmdDraft = hub.config.customCommand }
+                    Button("应用") { hub.updateCustomCommand(cmdDraft) }
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(tokens.primaryAccent))
+                        .buttonStyle(.plain)
+                }
+            }
+
+            HStack(spacing: 6) {
+                actionChip("生成 agy 桥接") { hub.installStatuslineBridgeScript() }
+                actionChip("快照目录") {
+                    DialPaths.ensureDirectories()
+                    NSWorkspace.shared.open(URL(fileURLWithPath: DialPaths.configDir))
+                }
+                actionChip(showCalibrate ? "收起校准" : "手动校准") { showCalibrate.toggle() }
+            }
+
+            if showCalibrate {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack {
+                        Text("5H \(Int(calSprint))%").font(.system(size: 9.2, design: .monospaced)).foregroundColor(.white.opacity(0.85))
+                        AlpenglowScrubBar(fraction: calSprint / 100.0) { calSprint = round($0 * 100) }
+                    }
+                    HStack {
+                        Text("1W \(Int(calWeekly))%").font(.system(size: 9.2, design: .monospaced)).foregroundColor(.white.opacity(0.85))
+                        AlpenglowScrubBar(fraction: calWeekly / 100.0) { calWeekly = round($0 * 100) }
+                    }
+                    Button("写入 LIVE 快照并切换") {
+                        hub.writeManualCalibration(geminiSprintPct: calSprint, geminiWeeklyPct: calWeekly, credits: calCredits)
+                        showCalibrate = false
+                    }
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(tokens.primaryAccent))
+                    .buttonStyle(.plain)
+                }
+                .padding(8)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.28)))
+            }
+
+            if let msg = hub.statusMessage {
+                Text(msg)
+                    .font(.system(size: 9.2))
+                    .foregroundColor(Color(red: 0.56, green: 0.92, blue: 0.74))
+                    .lineLimit(2)
+            }
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.24)))
+    }
+
+    // MARK: - Small Reusable Tiles
+
+    @ViewBuilder
+    private func kpiTile(title: String, value: String, valueColor: Color, bg: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 8.2, weight: .semibold)).foregroundColor(Color.white.opacity(0.48))
+            Text(value).font(.system(size: 10.5, weight: .bold, design: .rounded)).foregroundColor(valueColor).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5.5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 9).fill(bg))
+    }
+
+    @ViewBuilder
+    private func modelPoolRow(group: ModelQuotaGroup, isSelected: Bool, primaryWindow: PrimaryMetricWindow, tokens: MountainSkinTokens) -> some View {
+        let sFrac = group.sprintFraction
+        let wFrac = group.weeklyFraction
+        let heroFrac = (primaryWindow == .fiveHour) ? sFrac : wFrac
+        let barColor = RGBColor.daylight3(
+            night: RGBColor(r: 0.58, g: 0.72, b: 0.88),
+            dusk:  RGBColor(r: 0.96, g: 0.62, b: 0.24),
+            dawn:  RGBColor(r: 1.00, g: 0.82, b: 0.36),
+            level: heroFrac
+        )
+        let reset = (primaryWindow == .fiveHour)
+            ? (group.sprintBucket?.formattedResetCountdown() ?? "--")
+            : (group.weeklyBucket?.formattedResetCountdown() ?? "--")
+        let rowBg = isSelected ? tokens.primaryAccent.opacity(0.16) : tokens.cardSurface
+        let rowStroke = isSelected ? tokens.brightHighlight.opacity(0.55) : Color.white.opacity(0.07)
+
+        Button(action: { hub.updateWidget(widgetId) { $0.selectedGroupId = group.id } }) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    HStack(spacing: 5) {
+                        Circle().fill(barColor).frame(width: 6, height: 6)
+                        Text(group.displayName).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.white)
+                    }
+                    Spacer()
+                    Text("↻ \(reset)").font(.system(size: 9, design: .monospaced)).foregroundColor(Color.white.opacity(0.50))
+                    Text("\(Int(round(heroFrac * 100)))%").font(.system(size: 11.5, weight: .bold, design: .monospaced)).foregroundColor(.white)
+                }
+
+                VStack(spacing: 2.5) {
+                    progressBarRow(label: "5H", fraction: sFrac, barColor: primaryWindow == .fiveHour ? barColor : tokens.secondaryBarColor)
+                    if group.weeklyBucket != nil {
+                        progressBarRow(label: "1W", fraction: wFrac, barColor: primaryWindow == .oneWeek ? barColor : tokens.secondaryBarColor)
+                    }
+                }
+            }
+            .padding(8)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(rowBg)
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(rowStroke, lineWidth: 0.85))
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func progressBarRow(label: String, fraction: Double, barColor: Color) -> some View {
+        HStack(spacing: 6) {
+            Text(label).font(.system(size: 8.2, weight: .semibold, design: .monospaced)).foregroundColor(Color.white.opacity(0.48)).frame(width: 16, alignment: .leading)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.10))
+                    Capsule().fill(barColor).frame(width: max(3, geo.size.width * CGFloat(min(max(fraction, 0), 1))))
+                }
+            }
+            .frame(height: 3.8)
+            Text("\(Int(round(fraction * 100)))%").font(.system(size: 8.2, design: .monospaced)).foregroundColor(Color.white.opacity(0.58)).frame(width: 28, alignment: .trailing)
+        }
+    }
+
+    @ViewBuilder
+    private func actionChip(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 9.2, weight: .medium))
+                .foregroundColor(Color.white.opacity(0.88))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4.5)
+                .frame(maxWidth: .infinity)
+                .background(
+                    RoundedRectangle(cornerRadius: 7)
+                        .fill(Color.white.opacity(0.09))
+                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.white.opacity(0.14), lineWidth: 0.6))
+                )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Bespoke Pure-SwiftUI Daylight Scrub Bar
+
+struct AlpenglowScrubBar: View {
+    let fraction: Double
+    let onScrub: (Double) -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = max(1, geo.size.width)
+            let clamped = min(max(fraction, 0), 1)
+            let knobX = clamped * w
+
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.14, green: 0.19, blue: 0.32),
+                                Color(red: 0.44, green: 0.34, blue: 0.46),
+                                Color(red: 0.96, green: 0.66, blue: 0.24),
+                                Color(red: 1.00, green: 0.88, blue: 0.50)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .opacity(0.32)
+                    .frame(height: 5)
+
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.56, green: 0.72, blue: 0.92),
+                                Color(red: 0.98, green: 0.70, blue: 0.28),
+                                Color(red: 1.00, green: 0.92, blue: 0.62)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: max(5, knobX), height: 5)
+
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 12, height: 12)
+                    .shadow(color: Color(red: 1.0, green: 0.82, blue: 0.42).opacity(0.65), radius: 5, x: 0, y: 0)
+                    .offset(x: min(max(0, knobX - 6), w - 12))
+            }
+            .frame(height: 16)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        let f = min(max(Double(value.location.x / w), 0.0), 1.0)
+                        onScrub(f)
+                    }
+            )
+        }
+        .frame(height: 16)
+    }
+}
+
+// MARK: - Bespoke Pure-SwiftUI macOS Liquid Glass Opacity Bar (0.00 Clear <-> 1.00 Regular Frosted)
+
+struct GlassOpacityScrubBar: View {
+    let value: Double
+    let onScrub: (Double) -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = max(1, geo.size.width)
+            let norm = min(max(value, 0.0), 1.0)
+            let knobX = norm * w
+
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.10), Color.white.opacity(0.54)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(height: 4.5)
+
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.45), Color.white.opacity(0.94)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: max(5, knobX), height: 4.5)
+
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 11, height: 11)
+                    .shadow(color: Color.white.opacity(0.55), radius: 4, x: 0, y: 0)
+                    .offset(x: min(max(0, knobX - 5.5), w - 11))
+            }
+            .frame(height: 15)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        let t = min(max(Double(drag.location.x / w), 0.0), 1.0)
+                        onScrub(t)
+                    }
+            )
+        }
+        .frame(height: 15)
+    }
+}

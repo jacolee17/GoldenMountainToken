@@ -1,0 +1,17 @@
+# Build & distribution outputs
+build/
+dist/
+artifacts/
+.build/
+
+# macOS & Python
+.DS_Store
+._*
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# Local runtime state
+*.jsonl
+*.lock

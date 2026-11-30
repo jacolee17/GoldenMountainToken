@@ -1,0 +1,363 @@
+import AppKit
+import SwiftUI
+import Combine
+
+// MARK: - True Desktop-Widget Non-Activating Panel (Never Steals Focus, Never Hides on ⌥⌘H / Show Desktop!)
+
+final class FSDDialWindow: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}
+
+final class FloatingHUDPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
+// MARK: - Fixed-Size Compact Mountain Window (NEVER Resizes -> ZERO Jump & ZERO Jitter!)
+
+@MainActor
+final class SingleMountainWindow: NSObject, NSWindowDelegate {
+    static let fixedCanvasSize = NSSize(width: 340, height: 372)
+
+    let widgetId: String
+    let window: FSDDialWindow
+    var onDidMove: ((String, NSRect) -> Void)?
+
+    private unowned let hub: TelemetryHub
+    private let hostingView: NSHostingView<CompactMountainWindowView>
+
+    init(hub: TelemetryHub, widgetId: String) {
+        self.hub = hub
+        self.widgetId = widgetId
+        self.hostingView = NSHostingView(rootView: CompactMountainWindowView(hub: hub, widgetId: widgetId))
+        self.hostingView.wantsLayer = true
+        self.hostingView.layer?.backgroundColor = NSColor.clear.cgColor
+
+        let cfg = hub.widgetConfig(for: widgetId)
+        let origin = Self.initialOrigin(widget: cfg, size: Self.fixedCanvasSize)
+
+        self.window = FSDDialWindow(
+            contentRect: NSRect(origin: origin, size: Self.fixedCanvasSize),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        super.init()
+
+        window.delegate = self
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.colorSpace = .sRGB
+        window.hasShadow = false
+        window.isMovableByWindowBackground = true
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.canHide = false
+        window.hidesOnDeactivate = false
+        window.isExcludedFromWindowsMenu = true
+        window.contentView = hostingView
+        applyLayer(cfg.windowLayer)
+    }
+
+    func show() { window.orderFrontRegardless() }
+
+    func applyLayer(_ layer: DesktopWindowLayer) {
+        switch layer {
+        case .desktopPinned:
+            let desktopLevel = Int(CGWindowLevelForKey(.desktopIconWindow)) + 1
+            window.level = NSWindow.Level(rawValue: desktopLevel)
+            window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
+        case .floatingTop:
+            window.level = .floating
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        }
+    }
+
+    func windowDidMove(_ notification: Notification) {
+        let f = window.frame
+        hub.saveWindowOrigin(x: Double(f.origin.x), y: Double(f.origin.y), for: widgetId)
+        onDidMove?(widgetId, f)
+    }
+
+    private static func initialOrigin(widget: WidgetInstanceConfig, size: NSSize) -> NSPoint {
+        if let x = widget.originX, let y = widget.originY {
+            return NSPoint(x: x, y: y)
+        }
+        guard let screen = NSScreen.main else { return NSPoint(x: 900, y: 500) }
+        let vf = screen.visibleFrame
+        return NSPoint(x: vf.maxX - size.width - 36, y: vf.maxY - size.height - 40)
+    }
+}
+
+// MARK: - Dedicated Independent Floating Detail Panel (Silky Smooth Fade, Zero Stutter on Mountain!)
+
+@MainActor
+final class DetailHUDPanelController {
+    private let panel: FloatingHUDPanel
+    private unowned let hub: TelemetryHub
+    private var currentWidgetId: String?
+    private let panelSize = NSSize(width: 436, height: 812)
+
+    init(hub: TelemetryHub) {
+        self.hub = hub
+        self.panel = FloatingHUDPanel(
+            contentRect: NSRect(origin: .zero, size: panelSize),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.colorSpace = .sRGB
+        panel.hasShadow = false
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.isMovableByWindowBackground = false
+        panel.canHide = false
+        panel.hidesOnDeactivate = false
+        panel.isExcludedFromWindowsMenu = true
+    }
+
+    func show(for widgetId: String, anchoredTo mountainFrame: NSRect, screen: NSScreen?) {
+        let alreadyShowingSame = (currentWidgetId == widgetId && panel.isVisible)
+        currentWidgetId = widgetId
+
+        if !alreadyShowingSame {
+            let hosting = NSHostingView(rootView: FloatingDetailHUDContainerView(hub: hub, widgetId: widgetId))
+            hosting.wantsLayer = true
+            hosting.layer?.backgroundColor = NSColor.clear.cgColor
+            panel.contentView = hosting
+        }
+
+        // Fixed transparent generous panel frame so opening/closing drawers inside never triggers NSWindow resize or shadow clipping!
+        let targetSize = NSSize(width: 436, height: 812)
+        let targetFrame = computeAnchoredFrame(anchor: mountainFrame, panelSize: targetSize, screen: screen)
+
+        if !panel.isVisible {
+            // Silky 0.16s alpha fade-in (no competing layout animation -> zero stutter!)
+            panel.setFrame(targetFrame, display: true)
+            panel.alphaValue = 0.0
+            panel.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = 0.16
+                ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().alphaValue = 1.0
+            }
+        } else {
+            panel.setFrame(targetFrame, display: true, animate: false)
+            panel.orderFrontRegardless()
+        }
+    }
+
+    func repositionIfShowing(widgetId: String, anchoredTo mountainFrame: NSRect, screen: NSScreen?) {
+        guard currentWidgetId == widgetId, panel.isVisible else { return }
+        let targetFrame = computeAnchoredFrame(anchor: mountainFrame, panelSize: panel.frame.size, screen: screen)
+        panel.setFrame(targetFrame, display: true, animate: false)
+    }
+
+    func hide() {
+        currentWidgetId = nil
+        guard panel.isVisible else { return }
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = 0.12
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            panel.animator().alphaValue = 0.0
+        }, completionHandler: { [weak self] in
+            Task { @MainActor in
+                if self?.currentWidgetId == nil {
+                    self?.panel.orderOut(nil)
+                }
+            }
+        })
+    }
+
+    private func computeAnchoredFrame(anchor: NSRect, panelSize: NSSize, screen: NSScreen?) -> NSRect {
+        let vf = (screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        // Compensate for the 46pt + 40pt transparent shadow halos around both windows so visible card gap stays ~14pt
+        let gap: CGFloat = -64
+
+        // Prefer opening to the LEFT if mountain is in the right half of screen, otherwise to the RIGHT
+        var x: CGFloat
+        if anchor.maxX + gap + panelSize.width <= vf.maxX - 8 {
+            x = anchor.maxX + gap
+        } else {
+            x = anchor.minX - gap - panelSize.width
+        }
+        x = min(max(vf.minX + 8, x), vf.maxX - panelSize.width - 8)
+
+        var y = anchor.midY - panelSize.height / 2
+        y = min(max(vf.minY + 10, y), vf.maxY - panelSize.height - 10)
+        return NSRect(origin: NSPoint(x: x, y: y), size: panelSize)
+    }
+}
+
+// MARK: - Multi-Mountain Desktop Window Manager + Menu Bar Companion
+
+@MainActor
+final class MultiWidgetWindowManager: NSObject {
+    private let hub: TelemetryHub
+    private var windows: [String: SingleMountainWindow] = [:]
+    private let detailPanel: DetailHUDPanelController
+    private var statusItem: NSStatusItem?
+    private var cancellables = Set<AnyCancellable>()
+
+    init(hub: TelemetryHub) {
+        self.hub = hub
+        self.detailPanel = DetailHUDPanelController(hub: hub)
+        super.init()
+
+        hub.onWidgetsLayoutChanged = { [weak self] in
+            self?.syncWindows()
+            self?.syncDetailPanel()
+            self?.rebuildMenu()
+        }
+        hub.onWidgetUpdated = { [weak self] _ in
+            // Compact mountain window NEVER resizes! Only update detail panel & menu bar.
+            self?.syncDetailPanel()
+            self?.rebuildMenu()
+        }
+        hub.onWidgetLayerChanged = { [weak self] wid, layer in
+            self?.windows[wid]?.applyLayer(layer)
+            self?.rebuildMenu()
+        }
+        hub.onMenuBarVisibilityChanged = { [weak self] visible in
+            self?.syncMenuBarVisibility(visible: visible)
+        }
+
+        syncWindows()
+        syncMenuBarVisibility(visible: hub.config.showMenuBarIcon)
+
+        hub.$telemetryByGroup
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateStatusBarTitle() }
+            .store(in: &cancellables)
+    }
+
+    func syncWindows() {
+        let activeIds = Set(hub.config.widgets.map { $0.id })
+
+        for (id, winCtrl) in windows where !activeIds.contains(id) {
+            winCtrl.window.orderOut(nil)
+            windows.removeValue(forKey: id)
+        }
+
+        for w in hub.config.widgets {
+            if windows[w.id] == nil {
+                let ctrl = SingleMountainWindow(hub: hub, widgetId: w.id)
+                ctrl.onDidMove = { [weak self] wid, rect in
+                    self?.detailPanel.repositionIfShowing(widgetId: wid, anchoredTo: rect, screen: self?.windows[wid]?.window.screen)
+                }
+                windows[w.id] = ctrl
+                ctrl.show()
+            }
+        }
+    }
+
+    func syncDetailPanel() {
+        if let expId = hub.expandedWidgetId, let winCtrl = windows[expId] {
+            detailPanel.show(for: expId, anchoredTo: winCtrl.window.frame, screen: winCtrl.window.screen)
+        } else {
+            detailPanel.hide()
+        }
+    }
+
+    private func syncMenuBarVisibility(visible: Bool) {
+        if visible {
+            if statusItem == nil {
+                statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            }
+            updateStatusBarTitle()
+            rebuildMenu()
+        } else if let existing = statusItem {
+            NSStatusBar.system.removeStatusItem(existing)
+            statusItem = nil
+        }
+    }
+
+    private func updateStatusBarTitle() {
+        guard let button = statusItem?.button, let firstWidget = hub.config.widgets.first else { return }
+        let t = hub.telemetry(for: firstWidget.id)
+        let frac = hub.heroFraction(for: firstWidget.id)
+        let pctStr = t.driveState == .signalLost ? "--" : "\(Int(round(frac * 100)))%"
+        let symbol = (t.driveState == .signalLost || frac < 0.05) ? "☾" : "⛰"
+        button.title = "\(symbol) \(pctStr)"
+        button.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+    }
+
+    private func rebuildMenu() {
+        let menu = NSMenu()
+        let titleItem = NSMenuItem(title: "日照金山 · 桌面群峰 (\(hub.config.widgets.count) 座 · \(hub.config.sourceMode.badgeText))", action: nil, keyEquivalent: "")
+        titleItem.isEnabled = false
+        menu.addItem(titleItem)
+        menu.addItem(.separator())
+
+        let addMountain = NSMenuItem(title: "+ 在桌面新建一座山峰", action: #selector(menuAddWidget), keyEquivalent: "n")
+        addMountain.target = self
+        menu.addItem(addMountain)
+
+        let refresh = NSMenuItem(title: "立即刷新数据", action: #selector(menuRefresh), keyEquivalent: "r")
+        refresh.target = self
+        menu.addItem(refresh)
+
+        menu.addItem(.separator())
+
+        for (idx, w) in hub.config.widgets.enumerated() {
+            let frac = Int(round(hub.heroFraction(for: w.id) * 100))
+            let item = NSMenuItem(
+                title: "山峰 \(idx + 1)：\(w.style.peak.chineseName) · \(w.primaryWindow.shortTag) (\(frac)%)",
+                action: #selector(menuFocusWidget(_:)),
+                keyEquivalent: idx < 9 ? "\(idx + 1)" : ""
+            )
+            item.target = self
+            item.representedObject = w.id
+            menu.addItem(item)
+        }
+
+        menu.addItem(.separator())
+
+        let liveMode = NSMenuItem(title: "切到 LIVE 快照文件", action: #selector(menuModeLive), keyEquivalent: "")
+        liveMode.target = self
+        liveMode.state = hub.config.sourceMode == .liveFile ? .on : .off
+        menu.addItem(liveMode)
+
+        let demoMode = NSMenuItem(title: "切到 DEMO 昼夜演示", action: #selector(menuModeDemo), keyEquivalent: "")
+        demoMode.target = self
+        demoMode.state = hub.config.sourceMode == .demoSimulation ? .on : .off
+        menu.addItem(demoMode)
+
+        let openDir = NSMenuItem(title: "打开配置与日志目录 (~/.config/agy-fsd-dial)", action: #selector(menuOpenConfigDir), keyEquivalent: "")
+        openDir.target = self
+        menu.addItem(openDir)
+
+        menu.addItem(.separator())
+
+        let quit = NSMenuItem(title: "退出 日照金山表盘", action: #selector(menuQuit), keyEquivalent: "q")
+        quit.target = self
+        menu.addItem(quit)
+
+        statusItem?.menu = menu
+    }
+
+    @objc private func menuAddWidget() {
+        _ = hub.addWidget(near: hub.config.widgets.last?.id)
+    }
+
+    @objc private func menuFocusWidget(_ sender: NSMenuItem) {
+        guard let wid = sender.representedObject as? String else { return }
+        hub.toggleExpanded(for: wid)
+        windows[wid]?.window.orderFrontRegardless()
+    }
+
+    @objc private func menuRefresh() { hub.refreshNow() }
+    @objc private func menuModeLive() { hub.setSourceMode(.liveFile); rebuildMenu() }
+    @objc private func menuModeDemo() { hub.setSourceMode(.demoSimulation); rebuildMenu() }
+    @objc private func menuOpenConfigDir() {
+        DialPaths.ensureDirectories()
+        NSWorkspace.shared.open(URL(fileURLWithPath: DialPaths.configDir))
+    }
+    @objc private func menuQuit() {
+        hub.flushLogs()
+        NSApp.terminate(nil)
+    }
+}

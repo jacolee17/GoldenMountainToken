@@ -1,0 +1,633 @@
+import Foundation
+import Combine
+
+// MARK: - Shared Telemetry Hub + Multi-Widget Desktop Manager
+
+@MainActor
+final class TelemetryHub: ObservableObject {
+    @Published var config: DialConfig
+    @Published var snapshot: QuotaSnapshot
+    @Published var telemetryByGroup: [String: TelemetryOutput] = [:]
+    @Published var expandedWidgetId: String? = nil
+    @Published var lastErrorText: String? = nil
+    @Published var lastUpdatedText: String = "--"
+    @Published var statusMessage: String? = nil
+    @Published var isSyncing: Bool = false
+    @Published var demoScrubLocked: Bool = false
+    @Published var demoScrubPercent: Double = 100.0
+
+    var onWidgetsLayoutChanged: (() -> Void)?
+    var onWidgetUpdated: ((String) -> Void)?
+    var onWidgetLayerChanged: ((String, DesktopWindowLayer) -> Void)?
+    var onMenuBarVisibilityChanged: ((Bool) -> Void)?
+
+    private let logger: EventLogger
+    private var controllersByGroup: [String: CyberneticQuotaController] = [:]
+    private let simulator = DemoTelemetrySimulator()
+    private let startTime = ProcessInfo.processInfo.systemUptime
+    private var pollTimer: Timer?
+    private var fileSource: DispatchSourceFileSystemObject?
+    private var fileDescriptor: Int32 = -1
+    private var lastLoadedSnapshotKey: String = ""
+
+    init(config: DialConfig? = nil) {
+        DialPaths.ensureDirectories()
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: DialPaths.defaultEventsLogPath),
+           let sz = attrs[.size] as? NSNumber, sz.int64Value > 5_000_000 {
+            try? FileManager.default.removeItem(atPath: DialPaths.defaultEventsLogPath)
+        }
+        var loaded = config ?? Self.loadConfig()
+        if loaded.widgets.isEmpty {
+            loaded.widgets = [WidgetInstanceConfig()]
+        }
+        self.config = loaded
+        self.logger = EventLogger(filePath: DialPaths.defaultEventsLogPath)
+        self.snapshot = QuotaSnapshot.emptyInvalid(source: loaded.sourceMode.rawValue, reason: "initializing")
+
+        if config == nil && !FileManager.default.fileExists(atPath: DialPaths.configFilePath) {
+            if FileManager.default.fileExists(atPath: DialPaths.defaultSnapshotPath) {
+                self.config.sourceMode = .liveFile
+            }
+        }
+        startTelemetryPipeline()
+    }
+
+    /// Preview-only initializer for deterministic offscreen PNG rendering
+    init(previewSnapshot: QuotaSnapshot, widgets: [WidgetInstanceConfig], expandedWidgetId: String? = nil) {
+        var cfg = DialConfig()
+        cfg.sourceMode = previewSnapshot.isSynthetic ? .demoSimulation : .liveFile
+        cfg.loggingEnabled = false
+        cfg.widgets = widgets
+        self.config = cfg
+        self.logger = EventLogger(filePath: "/dev/null")
+        self.snapshot = previewSnapshot
+        self.expandedWidgetId = expandedWidgetId
+        self.lastUpdatedText = "Just now"
+
+        for g in previewSnapshot.groups {
+            let s = g.sprintFraction
+            let w = g.weeklyFraction
+            let bottleneck = min(s, w)
+            let state: FSDDriveState = bottleneck >= 0.50 ? .engagedOptimal : (bottleneck >= 0.25 ? .cruisingModerate : (bottleneck >= 0.10 ? .takeoverWarning : .criticalDisengage))
+            self.telemetryByGroup[g.id] = TelemetryOutput(
+                displayedSprintFraction: s,
+                displayedWeeklyFraction: w,
+                rawSprintFraction: s,
+                rawWeeklyFraction: w,
+                burnRatePerHour: s > 0.01 ? 0.12 : 0.0,
+                estimatedMinutesToEmpty: s > 0.01 ? 300 : 0,
+                steeringCurvature: 0.1,
+                driveState: state,
+                isStale: false,
+                isSynthetic: previewSnapshot.isSynthetic
+            )
+        }
+    }
+
+    // MARK: - Per-Widget Read Helpers
+
+    func widgetConfig(for widgetId: String) -> WidgetInstanceConfig {
+        config.widgets.first(where: { $0.id == widgetId }) ?? config.widgets.first ?? WidgetInstanceConfig()
+    }
+
+    func activeGroup(for widgetId: String) -> ModelQuotaGroup? {
+        let w = widgetConfig(for: widgetId)
+        return snapshot.groups.first(where: { $0.id == w.selectedGroupId }) ?? snapshot.groups.first
+    }
+
+    func telemetry(for widgetId: String) -> TelemetryOutput {
+        let groupId = activeGroup(for: widgetId)?.id ?? widgetConfig(for: widgetId).selectedGroupId
+        if let t = telemetryByGroup[groupId] { return t }
+        if let first = telemetryByGroup.values.first { return first }
+        return TelemetryOutput(
+            displayedSprintFraction: 0,
+            displayedWeeklyFraction: 0,
+            rawSprintFraction: 0,
+            rawWeeklyFraction: 0,
+            burnRatePerHour: 0,
+            estimatedMinutesToEmpty: nil,
+            steeringCurvature: 0,
+            driveState: .signalLost,
+            isStale: true,
+            isSynthetic: config.sourceMode == .demoSimulation
+        )
+    }
+
+    /// Hero fraction shown as big percentage AND driving the mountain sunlight mask height!
+    func heroFraction(for widgetId: String) -> Double {
+        let w = widgetConfig(for: widgetId)
+        if config.sourceMode == .demoSimulation, let ov = w.demoOverridePercent {
+            return min(max(ov / 100.0, 0), 1)
+        }
+        let t = telemetry(for: widgetId)
+        if t.driveState == .signalLost { return 0.0 }
+        switch w.primaryWindow {
+        case .fiveHour: return min(max(t.displayedSprintFraction, 0), 1)
+        case .oneWeek:  return min(max(t.displayedWeeklyFraction, 0), 1)
+        }
+    }
+
+    func secondaryFraction(for widgetId: String) -> Double {
+        let w = widgetConfig(for: widgetId)
+        if config.sourceMode == .demoSimulation, let ov = w.demoOverridePercent {
+            let f = min(max(ov / 100.0, 0), 1)
+            return min(1.0, max(0.0, f * 0.78 + 0.14))
+        }
+        let t = telemetry(for: widgetId)
+        if t.driveState == .signalLost { return 0.0 }
+        switch w.primaryWindow {
+        case .fiveHour: return min(max(t.displayedWeeklyFraction, 0), 1)
+        case .oneWeek:  return min(max(t.displayedSprintFraction, 0), 1)
+        }
+    }
+
+    func activeResetCountdown(for widgetId: String) -> String {
+        let w = widgetConfig(for: widgetId)
+        guard let g = activeGroup(for: widgetId) else { return "--" }
+        switch w.primaryWindow {
+        case .fiveHour:
+            return g.sprintBucket?.formattedResetCountdown() ?? "--"
+        case .oneWeek:
+            return g.weeklyBucket?.formattedResetCountdown() ?? g.sprintBucket?.formattedResetCountdown() ?? "--"
+        }
+    }
+
+    // MARK: - Multi-Widget Lifecycle (Add / Remove / Expand)
+
+    @discardableResult
+    func addWidget(near sourceWidgetId: String? = nil) -> WidgetInstanceConfig {
+        let source = sourceWidgetId.map { widgetConfig(for: $0) } ?? config.widgets.last ?? WidgetInstanceConfig()
+
+        // Pick next distinct peak & complementary metric (5H <-> 1W) so multi-mountain desktop looks awesome immediately!
+        let usedPeaks = Set(config.widgets.map { $0.style.peak })
+        let nextPeak = FamousMountainPeak.allCases.first(where: { !usedPeaks.contains($0) }) ?? source.style.peak.next
+        let nextWindow = source.primaryWindow.toggled
+        let nextStyle = WidgetStyleMix(
+            peak: nextPeak,
+            frameShape: source.style.frameShape,
+            renderStyle: source.style.renderStyle,
+            emptyStyle: source.style.emptyStyle,
+            celestialStyle: source.style.celestialStyle
+        )
+
+        var newWidget = WidgetInstanceConfig(
+            id: UUID().uuidString,
+            selectedGroupId: source.selectedGroupId,
+            primaryWindow: nextWindow,
+            windowLayer: source.windowLayer,
+            style: nextStyle,
+            originX: source.originX.map { max(24, $0 - 270) },
+            originY: source.originY
+        )
+        if newWidget.originX == nil {
+            let offsetIndex = Double(config.widgets.count)
+            newWidget.originX = max(40, 1080 - offsetIndex * 270)
+            newWidget.originY = 560
+        }
+
+        config.widgets.append(newWidget)
+        saveConfig()
+        onWidgetsLayoutChanged?()
+        return newWidget
+    }
+
+    func removeWidget(id widgetId: String) {
+        guard config.widgets.count > 1 else { return }
+        if expandedWidgetId == widgetId {
+            expandedWidgetId = nil
+        }
+        config.widgets.removeAll(where: { $0.id == widgetId })
+        saveConfig()
+        onWidgetsLayoutChanged?()
+    }
+
+    func toggleExpanded(for widgetId: String) {
+        if expandedWidgetId == widgetId {
+            expandedWidgetId = nil
+        } else {
+            let previous = expandedWidgetId
+            expandedWidgetId = widgetId
+            if let prev = previous {
+                onWidgetUpdated?(prev)
+            }
+        }
+        onWidgetUpdated?(widgetId)
+    }
+
+    func collapseExpanded(for widgetId: String) {
+        if expandedWidgetId == widgetId {
+            expandedWidgetId = nil
+            onWidgetUpdated?(widgetId)
+        }
+    }
+
+    // MARK: - Per-Widget Customization (Mix & Match + Peak + 5H/1W + Model Group)
+
+    func updateWidget(_ widgetId: String, mutate: (inout WidgetInstanceConfig) -> Void) {
+        guard let idx = config.widgets.firstIndex(where: { $0.id == widgetId }) else { return }
+        let oldLayer = config.widgets[idx].windowLayer
+        mutate(&config.widgets[idx])
+        saveConfig()
+        if config.widgets[idx].windowLayer != oldLayer {
+            onWidgetLayerChanged?(widgetId, config.widgets[idx].windowLayer)
+        }
+        onWidgetUpdated?(widgetId)
+    }
+
+    func applyPreset(_ preset: DialVisualTheme, to widgetId: String) {
+        updateWidget(widgetId) { w in
+            w.style = .preset(preset, peak: w.style.peak, glassOpacity: w.style.glassOpacity)
+        }
+    }
+
+    func cyclePeak(for widgetId: String) {
+        updateWidget(widgetId) { w in
+            w.style.peak = w.style.peak.next
+        }
+    }
+
+    func togglePrimaryWindow(for widgetId: String) {
+        updateWidget(widgetId) { w in
+            w.primaryWindow = w.primaryWindow.toggled
+        }
+    }
+
+    func toggleWindowLayer(for widgetId: String) {
+        updateWidget(widgetId) { w in
+            w.windowLayer = (w.windowLayer == .desktopPinned) ? .floatingTop : .desktopPinned
+        }
+    }
+
+    func saveWindowOrigin(x: Double, y: Double, for widgetId: String) {
+        guard let idx = config.widgets.firstIndex(where: { $0.id == widgetId }) else { return }
+        config.widgets[idx].originX = x
+        config.widgets[idx].originY = y
+        saveConfig()
+    }
+
+    // MARK: - Global Telemetry Source & Demo Daylight Scrub
+
+    func setSourceMode(_ mode: TelemetrySourceMode) {
+        config.sourceMode = mode
+        config.configId = "\(config.filterMode.rawValue)-\(mode.rawValue)"
+        resetControllers()
+        saveConfig()
+        startTelemetryPipeline()
+    }
+
+    func setFilterMode(_ mode: ControlFilterMode) {
+        config.filterMode = mode
+        config.configId = "\(mode.rawValue)-\(config.sourceMode.rawValue)"
+        resetControllers()
+        saveConfig()
+        refreshNow()
+    }
+
+    func toggleMenuBarIcon() {
+        config.showMenuBarIcon.toggle()
+        saveConfig()
+        onMenuBarVisibilityChanged?(config.showMenuBarIcon)
+    }
+
+    func updateCustomCommand(_ cmd: String) {
+        config.customCommand = cmd
+        saveConfig()
+        if config.sourceMode == .customCommand { refreshNow() }
+    }
+
+    func setDemoOverride(percent: Double, for widgetId: String) {
+        let clamped = min(max(percent, 0), 100)
+        if config.sourceMode != .demoSimulation {
+            setSourceMode(.demoSimulation)
+        }
+        updateWidget(widgetId) { $0.demoOverridePercent = clamped }
+    }
+
+    func clearDemoOverride(for widgetId: String) {
+        updateWidget(widgetId) { $0.demoOverridePercent = nil }
+    }
+
+    func applyDemoScrub(percent: Double) {
+        if let first = config.widgets.first {
+            setDemoOverride(percent: percent, for: first.id)
+        }
+    }
+
+    func resumeDemoAutoPlay() {
+        for idx in config.widgets.indices {
+            config.widgets[idx].demoOverridePercent = nil
+        }
+        saveConfig()
+        if config.sourceMode == .demoSimulation { refreshNow() }
+    }
+
+    func refreshNow() {
+        switch config.sourceMode {
+        case .demoSimulation:
+            if demoScrubLocked {
+                applyDemoScrub(percent: demoScrubPercent)
+            } else {
+                ingest(snapshot: simulator.nextSnapshot())
+            }
+        case .liveFile:
+            readSnapshotFile(forceReload: true)
+            triggerLiveAgySyncAsync(force: true)
+        case .customCommand:
+            runCustomCommand()
+        }
+    }
+
+    /// Triggers our zero-hang 0-token official agy statusLine sync helper in the background,
+    /// then immediately reloads quota_snapshot.json onto the UI with live status feedback!
+    func triggerLiveAgySyncAsync(force: Bool = false) {
+        if isSyncing { return }
+        let candidates: [String] = [
+            (Bundle.main.resourcePath ?? "") + "/agy-live-sync.py",
+            NSHomeDirectory() + "/.config/agy-fsd-dial/agy-live-sync.py",
+            FileManager.default.currentDirectoryPath + "/Scripts/agy-live-sync.py"
+        ]
+        guard let scriptPath = candidates.first(where: { $0.hasPrefix("/") && FileManager.default.fileExists(atPath: $0) }) else {
+            statusMessage = "未找到 agy-live-sync.py 同步脚本"
+            return
+        }
+        isSyncing = true
+        statusMessage = "正在从 agy CLI 拉取实时配额..."
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let proc = Process()
+            proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+            proc.arguments = force ? [scriptPath, "--force"] : [scriptPath]
+            let errPipe = Pipe()
+            proc.standardOutput = Pipe()
+            proc.standardError = errPipe
+            var exitCode: Int32 = -1
+            do {
+                try proc.run()
+                proc.waitUntilExit()
+                exitCode = proc.terminationStatus
+            } catch {
+                exitCode = -2
+            }
+            let errMsg = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isSyncing = false
+                if exitCode == 0 {
+                    // Reset controllers on forced manual refresh so the new server value snaps immediately with zero EMA lag!
+                    if force { self.resetControllers() }
+                    self.readSnapshotFile(forceReload: true)
+                    self.statusMessage = "已同步最新配额 (\(self.lastUpdatedText))"
+                } else if errMsg.contains("AGY_NOT_FOUND") || exitCode == 1 {
+                    self.statusMessage = "未检测到 agy CLI，请先安装并登录 Antigravity CLI"
+                } else {
+                    self.readSnapshotFile(forceReload: true)
+                    self.statusMessage = "同步超时 (code=\(exitCode))，请确认本机 agy 已登录"
+                }
+            }
+        }
+    }
+
+    func writeManualCalibration(geminiSprintPct: Double, geminiWeeklyPct: Double, credits: Double) {
+        DialPaths.ensureDirectories()
+        let now = Date()
+        let iso = ISO8601DateFormatter().string(from: now)
+        let reset5h = ISO8601DateFormatter().string(from: now.addingTimeInterval(5 * 3600))
+        let reset7d = ISO8601DateFormatter().string(from: now.addingTimeInterval(7 * 86400))
+
+        let payload: [String: Any] = [
+            "timestamp": iso,
+            "plan_tier": "Antigravity (Manual Sync)",
+            "ai_credits": credits,
+            "useG1Credits": true,
+            "response": [
+                "groups": [
+                    [
+                        "id": "gemini",
+                        "displayName": "Gemini Frontier",
+                        "buckets": [
+                            ["bucketId": "gemini-5h", "window": "5h", "remainingFraction": geminiSprintPct / 100.0, "resetTime": reset5h],
+                            ["bucketId": "gemini-7d", "window": "7d", "remainingFraction": geminiWeeklyPct / 100.0, "resetTime": reset7d]
+                        ]
+                    ]
+                ]
+            ]
+        ]
+
+        if let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys]) {
+            let tmpPath = "\(config.snapshotFilePath).tmp"
+            try? data.write(to: URL(fileURLWithPath: tmpPath))
+            try? FileManager.default.removeItem(atPath: config.snapshotFilePath)
+            try? FileManager.default.moveItem(atPath: tmpPath, toPath: config.snapshotFilePath)
+            setSourceMode(.liveFile)
+            statusMessage = "已写入快照并切到 LIVE"
+        }
+    }
+
+    func installStatuslineBridgeScript() {
+        DialPaths.ensureDirectories()
+        let scriptPath = "\(DialPaths.configDir)/agy-statusline-bridge.sh"
+        let script = """
+        #!/usr/bin/env bash
+        set -euo pipefail
+        DEST="\(DialPaths.defaultSnapshotPath)"
+        mkdir -p "$(dirname "$DEST")"
+        PAYLOAD="$(cat)"
+        TMP="${DEST}.tmp.$$"
+        printf '%s\\n' "$PAYLOAD" > "$TMP"
+        mv "$TMP" "$DEST"
+        echo "ALPENGLOW SYNCED"
+        """
+        do {
+            try script.write(toFile: scriptPath, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: scriptPath)
+            statusMessage = "桥接脚本已生成：~/.config/agy-fsd-dial/agy-statusline-bridge.sh"
+        } catch {
+            statusMessage = "生成失败：\(error.localizedDescription)"
+        }
+    }
+
+    func flushLogs() { logger.flush() }
+
+    // MARK: - Private Pipeline
+
+    private func resetControllers() {
+        controllersByGroup.removeAll()
+    }
+
+    private func controller(for groupId: String) -> CyberneticQuotaController {
+        if let existing = controllersByGroup[groupId] {
+            var cfg = config
+            cfg.selectedGroupId = groupId
+            existing.updateConfig(cfg)
+            return existing
+        }
+        var cfg = config
+        cfg.selectedGroupId = groupId
+        let ctrl = CyberneticQuotaController(config: cfg, logger: groupId == "gemini" ? logger : nil)
+        controllersByGroup[groupId] = ctrl
+        return ctrl
+    }
+
+    private func startTelemetryPipeline() {
+        pollTimer?.invalidate()
+        stopFileWatcher()
+
+        switch config.sourceMode {
+        case .demoSimulation:
+            refreshNow()
+            pollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.refreshNow() }
+            }
+        case .liveFile:
+            readSnapshotFile(forceReload: true)
+            triggerLiveAgySyncAsync(force: false)
+            startFileWatcher()
+            pollTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.readSnapshotFile(forceReload: false) }
+            }
+        case .customCommand:
+            refreshNow()
+            let interval = max(3.0, config.pollIntervalSeconds)
+            pollTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.runCustomCommand() }
+            }
+        }
+    }
+
+    private func startFileWatcher() {
+        let dirPath = (config.snapshotFilePath as NSString).deletingLastPathComponent
+        try? FileManager.default.createDirectory(atPath: dirPath, withIntermediateDirectories: true)
+        let fd = open(dirPath, O_EVTONLY)
+        guard fd >= 0 else { return }
+        fileDescriptor = fd
+        let source = DispatchSource.makeFileSystemObjectSource(
+            fileDescriptor: fd,
+            eventMask: [.write, .rename, .extend, .attrib],
+            queue: DispatchQueue.global(qos: .utility)
+        )
+        source.setEventHandler { [weak self] in
+            Task { @MainActor in self?.readSnapshotFile() }
+        }
+        source.setCancelHandler { close(fd) }
+        source.resume()
+        fileSource = source
+    }
+
+    private func stopFileWatcher() {
+        fileSource?.cancel()
+        fileSource = nil
+        fileDescriptor = -1
+    }
+
+    private func readSnapshotFile(forceReload: Bool = false) {
+        let path = config.snapshotFilePath
+        guard FileManager.default.fileExists(atPath: path) else {
+            lastErrorText = "等待快照：~/.config/agy-fsd-dial/quota_snapshot.json"
+            ingest(snapshot: .emptyInvalid(source: "live_file", reason: "snapshot_file_not_found"))
+            return
+        }
+        // Skip duplicate re-reads when file mtime + size haven't changed (prevents 67MB events.jsonl bloat!)
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: path),
+           let modDate = attrs[.modificationDate] as? Date,
+           let fileSize = attrs[.size] as? NSNumber {
+            let sig = "\(modDate.timeIntervalSince1970)-\(fileSize.int64Value)"
+            if !forceReload && sig == lastLoadedSnapshotKey && snapshot.valid {
+                return
+            }
+            lastLoadedSnapshotKey = sig
+        }
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
+            lastErrorText = "无法读取快照文件"
+            ingest(snapshot: .emptyInvalid(source: "live_file", reason: "snapshot_unreadable"))
+            return
+        }
+        var parsed = AntigravityQuotaParser.parse(data: data, sourceLabel: "live_file")
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: path),
+           let modDate = attrs[.modificationDate] as? Date,
+           let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           raw["timestamp"] == nil && raw["updated_at"] == nil {
+            parsed.timestamp = modDate
+        }
+        lastErrorText = parsed.valid ? nil : "JSON 格式未识别：\(parsed.invalidReason ?? "unknown")"
+        ingest(snapshot: parsed)
+    }
+
+    private func runCustomCommand() {
+        let cmd = config.customCommand.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cmd.isEmpty else {
+            lastErrorText = "请在展开面板中填写输出 JSON 的自定义命令"
+            ingest(snapshot: .emptyInvalid(source: "custom_command", reason: "empty_custom_command"))
+            return
+        }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let proc = Process()
+            proc.executableURL = URL(fileURLWithPath: "/bin/zsh")
+            proc.arguments = ["-lc", cmd]
+            let pipe = Pipe()
+            proc.standardOutput = pipe
+            proc.standardError = Pipe()
+            do {
+                try proc.run()
+                proc.waitUntilExit()
+                let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                let parsed = AntigravityQuotaParser.parse(data: data, sourceLabel: "custom_command")
+                Task { @MainActor in
+                    self?.lastErrorText = parsed.valid ? nil : "命令输出非合法配额 JSON"
+                    self?.ingest(snapshot: parsed)
+                }
+            } catch {
+                Task { @MainActor in
+                    self?.lastErrorText = "命令执行失败：\(error.localizedDescription)"
+                    self?.ingest(snapshot: .emptyInvalid(source: "custom_command", reason: "command_exec_failed"))
+                }
+            }
+        }
+    }
+
+    private func ingest(snapshot: QuotaSnapshot) {
+        let now = Date()
+        let mono = ProcessInfo.processInfo.systemUptime - startTime
+        self.snapshot = snapshot
+
+        var updated: [String: TelemetryOutput] = [:]
+        if snapshot.valid && !snapshot.groups.isEmpty {
+            for g in snapshot.groups {
+                updated[g.id] = controller(for: g.id).step(snapshot: snapshot, monotonicTime: mono, now: now)
+            }
+        } else {
+            // Propagate SIGNAL_LOST to all tracked groups
+            let groupIds = Set(config.widgets.map { $0.selectedGroupId }).union(["gemini"])
+            for gid in groupIds {
+                updated[gid] = controller(for: gid).step(snapshot: snapshot, monotonicTime: mono, now: now)
+            }
+        }
+        self.telemetryByGroup = updated
+
+        let fmt = DateFormatter()
+        fmt.dateFormat = "HH:mm:ss"
+        let displayTime = snapshot.valid ? snapshot.timestamp : now
+        self.lastUpdatedText = fmt.string(from: displayTime)
+    }
+
+    private func saveConfig() {
+        DialPaths.ensureDirectories()
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        if let data = try? enc.encode(config) {
+            try? data.write(to: URL(fileURLWithPath: DialPaths.configFilePath))
+        }
+    }
+
+    private static func loadConfig() -> DialConfig {
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: DialPaths.configFilePath)),
+              var cfg = try? JSONDecoder().decode(DialConfig.self, from: data) else {
+            return DialConfig()
+        }
+        // Upgrade legacy 120s staleness timeout to 6h session validity so real synced snapshots stay live
+        if cfg.staleThresholdSeconds < 600 {
+            cfg.staleThresholdSeconds = 21600
+        }
+        return cfg
+    }
+}

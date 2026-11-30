@@ -1,0 +1,26 @@
+{
+  "everest": {
+    "peakTopNormalized": 0.3776,
+    "size": 768
+  },
+  "fuji": {
+    "peakTopNormalized": 0.3984,
+    "size": 768
+  },
+  "gongga": {
+    "peakTopNormalized": 0.2891,
+    "size": 768
+  },
+  "matterhorn": {
+    "peakTopNormalized": 0.2669,
+    "size": 768
+  },
+  "meili": {
+    "peakTopNormalized": 0.3464,
+    "size": 768
+  },
+  "yangmaiyong": {
+    "peakTopNormalized": 0.3223,
+    "size": 768
+  }
+}

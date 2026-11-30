@@ -1,0 +1,775 @@
+import Foundation
+
+// MARK: - Telemetry Source & Control Modes
+
+enum TelemetrySourceMode: String, Codable, CaseIterable, Identifiable {
+    case liveFile = "live_file"
+    case customCommand = "custom_command"
+    case demoSimulation = "demo_simulation"
+
+    var id: String { rawValue }
+
+    var badgeText: String {
+        switch self {
+        case .liveFile: return "LIVE"
+        case .customCommand: return "CMD"
+        case .demoSimulation: return "DEMO"
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case .liveFile: return "实时快照文件 (LIVE)"
+        case .customCommand: return "自定义命令 (CMD)"
+        case .demoSimulation: return "昼夜演示 (DEMO)"
+        }
+    }
+}
+
+enum ControlFilterMode: String, Codable, CaseIterable, Identifiable {
+    case fsdCybernetic = "fsd_cybernetic"
+    case baselineRaw = "baseline_raw"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .fsdCybernetic: return "非对称阻尼 (Candidate)"
+        case .baselineRaw: return "原始直出 (Baseline)"
+        }
+    }
+}
+
+enum DesktopWindowLayer: String, Codable, CaseIterable, Identifiable {
+    case desktopPinned = "desktop_pinned"
+    case floatingTop = "floating_top"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .desktopPinned: return "贴壁纸层"
+        case .floatingTop: return "置顶悬浮"
+        }
+    }
+}
+
+// MARK: - Primary Hero Metric Selection (5H vs 1W)
+
+enum PrimaryMetricWindow: String, Codable, CaseIterable, Identifiable {
+    case fiveHour = "5h"
+    case oneWeek  = "1w"
+
+    var id: String { rawValue }
+
+    var shortTag: String {
+        switch self {
+        case .fiveHour: return "5H"
+        case .oneWeek:  return "1W"
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case .fiveHour: return "5H 冲刺配额"
+        case .oneWeek:  return "1W 周总额度"
+        }
+    }
+
+    var toggled: PrimaryMetricWindow {
+        self == .fiveHour ? .oneWeek : .fiveHour
+    }
+}
+
+// MARK: - 6 Iconic World-Famous Mountain Peaks
+
+enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
+    case meili       = "meili"
+    case fuji        = "fuji"
+    case everest     = "everest"
+    case matterhorn  = "matterhorn"
+    case gongga      = "gongga"
+    case yangmaiyong = "yangmaiyong"
+
+    var id: String { rawValue }
+
+    var chineseName: String {
+        switch self {
+        case .meili:       return "梅里雪山"
+        case .fuji:        return "富士山"
+        case .everest:     return "珠穆朗玛"
+        case .matterhorn:  return "马特洪峰"
+        case .gongga:      return "贡嘎雪山"
+        case .yangmaiyong: return "央迈勇"
+        }
+    }
+
+    var shortChipName: String {
+        switch self {
+        case .meili:       return "梅里"
+        case .fuji:        return "富士"
+        case .everest:     return "珠峰"
+        case .matterhorn:  return "马特洪"
+        case .gongga:      return "贡嘎"
+        case .yangmaiyong: return "央迈勇"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .meili:       return "卡瓦格博 · 6740m"
+        case .fuji:        return "Mt. Fuji · 3776m"
+        case .everest:     return "Everest · 8849m"
+        case .matterhorn:  return "Matterhorn · 4478m"
+        case .gongga:      return "蜀山之王 · 7556m"
+        case .yangmaiyong: return "波拥措 · 5958m"
+        }
+    }
+
+    var next: FamousMountainPeak {
+        let all = Self.allCases
+        let idx = all.firstIndex(of: self) ?? 0
+        return all[(idx + 1) % all.count]
+    }
+}
+
+// MARK: - Orthogonal Mix-and-Match Skin Dimensions + Curated A/B/C Presets
+
+enum FrameShapeStyle: String, Codable, CaseIterable, Identifiable {
+    case squircle = "squircle"
+    case circle   = "circle"
+    case tallCard = "tall_card"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .squircle: return "圆角方块"
+        case .circle:   return "圆形视窗"
+        case .tallCard: return "竖版画卡"
+        }
+    }
+
+    var compactSize: (width: Double, height: Double) {
+        switch self {
+        case .squircle: return (236, 236)
+        case .circle:   return (246, 246)
+        case .tallCard: return (216, 276)
+        }
+    }
+}
+
+enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
+    case sculptedGlass = "sculpted_glass"
+    case cinematicPhoto = "cinematic_photo"
+    case easternShanShui = "eastern_shanshui"
+    case liquidGlass = "liquid_glass"
+    case thangka = "thangka"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .sculptedGlass:   return "雕塑"
+        case .cinematicPhoto:  return "实景"
+        case .easternShanShui: return "版画"
+        case .liquidGlass:     return "玻璃"
+        case .thangka:         return "唐卡"
+        }
+    }
+}
+
+enum EmptyPeakStyle: String, Codable, CaseIterable, Identifiable {
+    case frostedSnow  = "frosted_snow"
+    case hollowWire   = "hollow_wire"
+    case obsidianVoid = "obsidian_void"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .frostedSnow:  return "冷霜暗雪"
+        case .hollowWire:   return "镂空山骨"
+        case .obsidianVoid: return "黑曜剪影"
+        }
+    }
+}
+
+enum CelestialAccentStyle: String, Codable, CaseIterable, Identifiable {
+    case starrySky = "starry_sky"
+    case sunAndMoon = "sun_and_moon"
+    case minimal = "minimal"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .starrySky:  return "高原星空"
+        case .sunAndMoon: return "旭日弯月"
+        case .minimal:    return "纯净无扰"
+        }
+    }
+}
+
+enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
+    case glassMountainA = "glass_mountain_a"
+    case meiliPortholeB = "meili_porthole_b"
+    case shanShuiC      = "shan_shui_c"
+    case liquidGlassD   = "liquid_glass_d"
+    case thangkaE       = "thangka_e"
+
+    var id: String { rawValue }
+
+    var shortBadge: String {
+        switch self {
+        case .glassMountainA: return "A 雕塑"
+        case .meiliPortholeB: return "B 写实"
+        case .shanShuiC:      return "C 山水"
+        case .liquidGlassD:   return "D 玻璃"
+        case .thangkaE:       return "E 唐卡"
+        }
+    }
+
+    var shortCode: String {
+        switch self {
+        case .glassMountainA: return "A"
+        case .meiliPortholeB: return "B"
+        case .shanShuiC:      return "C"
+        case .liquidGlassD:   return "D"
+        case .thangkaE:       return "E"
+        }
+    }
+
+    var next: DialVisualTheme {
+        switch self {
+        case .glassMountainA: return .meiliPortholeB
+        case .meiliPortholeB: return .shanShuiC
+        case .shanShuiC:      return .liquidGlassD
+        case .liquidGlassD:   return .thangkaE
+        case .thangkaE:       return .glassMountainA
+        }
+    }
+}
+
+struct WidgetStyleMix: Codable, Equatable {
+    var peak: FamousMountainPeak = .meili
+    var frameShape: FrameShapeStyle = .circle
+    var renderStyle: MountainRenderStyle = .cinematicPhoto
+    var emptyStyle: EmptyPeakStyle = .frostedSnow
+    var celestialStyle: CelestialAccentStyle = .starrySky
+    var glassOpacity: Double = 0.52 // 0.10 (ultra-clear macOS glass) ... 1.00 (dense frosted)
+
+    enum CodingKeys: String, CodingKey {
+        case peak, frameShape, renderStyle, emptyStyle, celestialStyle, glassOpacity
+    }
+
+    init(
+        peak: FamousMountainPeak = .meili,
+        frameShape: FrameShapeStyle = .circle,
+        renderStyle: MountainRenderStyle = .cinematicPhoto,
+        emptyStyle: EmptyPeakStyle = .frostedSnow,
+        celestialStyle: CelestialAccentStyle = .starrySky,
+        glassOpacity: Double = 0.52
+    ) {
+        self.peak = peak
+        self.frameShape = frameShape
+        self.renderStyle = renderStyle
+        self.emptyStyle = emptyStyle
+        self.celestialStyle = celestialStyle
+        self.glassOpacity = glassOpacity
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        peak = try c.decodeIfPresent(FamousMountainPeak.self, forKey: .peak) ?? .meili
+        frameShape = try c.decodeIfPresent(FrameShapeStyle.self, forKey: .frameShape) ?? .circle
+        renderStyle = try c.decodeIfPresent(MountainRenderStyle.self, forKey: .renderStyle) ?? .cinematicPhoto
+        emptyStyle = try c.decodeIfPresent(EmptyPeakStyle.self, forKey: .emptyStyle) ?? .frostedSnow
+        celestialStyle = try c.decodeIfPresent(CelestialAccentStyle.self, forKey: .celestialStyle) ?? .starrySky
+        glassOpacity = try c.decodeIfPresent(Double.self, forKey: .glassOpacity) ?? 0.52
+    }
+
+    static func preset(_ theme: DialVisualTheme, peak: FamousMountainPeak? = nil, glassOpacity: Double = 0.52) -> WidgetStyleMix {
+        switch theme {
+        case .glassMountainA:
+            return WidgetStyleMix(
+                peak: peak ?? .meili,
+                frameShape: .squircle,
+                renderStyle: .sculptedGlass,
+                emptyStyle: .frostedSnow,
+                celestialStyle: .starrySky,
+                glassOpacity: glassOpacity
+            )
+        case .meiliPortholeB:
+            return WidgetStyleMix(
+                peak: peak ?? .meili,
+                frameShape: .circle,
+                renderStyle: .cinematicPhoto,
+                emptyStyle: .frostedSnow,
+                celestialStyle: .starrySky,
+                glassOpacity: glassOpacity
+            )
+        case .shanShuiC:
+            return WidgetStyleMix(
+                peak: peak ?? .meili,
+                frameShape: .tallCard,
+                renderStyle: .easternShanShui,
+                emptyStyle: .hollowWire,
+                celestialStyle: .sunAndMoon,
+                glassOpacity: glassOpacity
+            )
+        case .liquidGlassD:
+            return WidgetStyleMix(
+                peak: peak ?? .meili,
+                frameShape: .squircle,
+                renderStyle: .liquidGlass,
+                emptyStyle: .frostedSnow,
+                celestialStyle: .starrySky,
+                glassOpacity: glassOpacity
+            )
+        case .thangkaE:
+            return WidgetStyleMix(
+                peak: peak ?? .meili,
+                frameShape: .tallCard,
+                renderStyle: .thangka,
+                emptyStyle: .hollowWire,
+                celestialStyle: .sunAndMoon,
+                glassOpacity: glassOpacity
+            )
+        }
+    }
+
+    /// Best matching preset badge (nil if custom mix-and-match!)
+    var matchedPreset: DialVisualTheme? {
+        for preset in DialVisualTheme.allCases {
+            let p = Self.preset(preset, peak: peak)
+            if p.frameShape == frameShape &&
+               p.renderStyle == renderStyle &&
+               p.emptyStyle == emptyStyle &&
+               p.celestialStyle == celestialStyle {
+                return preset
+            }
+        }
+        return nil
+    }
+
+    var shortLabel: String {
+        if let m = matchedPreset { return m.shortCode }
+        return "M" // Mix!
+    }
+}
+
+// MARK: - Per-Widget Desktop Instance Configuration (Multi-Widget Support!)
+
+struct WidgetInstanceConfig: Codable, Identifiable, Equatable {
+    var id: String = UUID().uuidString
+    var selectedGroupId: String = "gemini"
+    var primaryWindow: PrimaryMetricWindow = .fiveHour
+    var windowLayer: DesktopWindowLayer = .desktopPinned
+    var style: WidgetStyleMix = .preset(.meiliPortholeB, peak: .meili)
+    var originX: Double? = nil
+    var originY: Double? = nil
+    var demoOverridePercent: Double? = nil
+}
+
+// MARK: - Drive State & Quota Domain Models
+
+enum FSDDriveState: String, Codable {
+    case engagedOptimal = "ENGAGED_OPTIMAL"
+    case cruisingModerate = "CRUISING_MODERATE"
+    case takeoverWarning = "TAKEOVER_WARNING"
+    case criticalDisengage = "CRITICAL_DISENGAGE"
+    case signalLost = "SIGNAL_LOST"
+
+    var shortLabel: String {
+        switch self {
+        case .engagedOptimal: return "ENGAGED"
+        case .cruisingModerate: return "CRUISE"
+        case .takeoverWarning: return "LOW"
+        case .criticalDisengage: return "ALERT"
+        case .signalLost: return "NO SIGNAL"
+        }
+    }
+}
+
+struct QuotaBucket: Codable, Identifiable, Equatable {
+    var id: String
+    var windowLabel: String
+    var remainingFraction: Double
+    var resetTime: Date?
+    var resetInSeconds: Double?
+    var descriptionText: String?
+    var disabled: Bool
+
+    var clampedFraction: Double {
+        min(max(remainingFraction, 0.0), 1.0)
+    }
+
+    func formattedResetCountdown(now: Date = Date()) -> String {
+        // Untouched 100% buckets from Antigravity return epoch 1970-01-01 / resetInSeconds == 0
+        if let resetTime = resetTime, resetTime.timeIntervalSince1970 < 946684800 {
+            return clampedFraction >= 0.999 ? "FULL" : "--"
+        }
+        let secs: Double
+        if let resetTime = resetTime {
+            secs = max(0, resetTime.timeIntervalSince(now))
+        } else if let r = resetInSeconds {
+            if r <= 0 && clampedFraction >= 0.999 { return "FULL" }
+            secs = max(0, r)
+        } else {
+            return "--"
+        }
+        if secs < 60 { return clampedFraction >= 0.999 ? "FULL" : "\(Int(secs))s" }
+        let totalMinutes = Int(secs / 60)
+        let days = totalMinutes / (60 * 24)
+        let hours = (totalMinutes % (60 * 24)) / 60
+        let mins = totalMinutes % 60
+        if days > 0 { return "\(days)d \(hours)h" }
+        if hours > 0 { return "\(hours)h \(mins)m" }
+        return "\(mins)m"
+    }
+}
+
+struct ModelQuotaGroup: Codable, Identifiable, Equatable {
+    var id: String
+    var displayName: String
+    var shortCode: String
+    var sprintBucket: QuotaBucket?
+    var weeklyBucket: QuotaBucket?
+
+    var primaryFraction: Double {
+        if let s = sprintBucket, let w = weeklyBucket {
+            return min(s.clampedFraction, w.clampedFraction)
+        }
+        return sprintBucket?.clampedFraction ?? weeklyBucket?.clampedFraction ?? 0.0
+    }
+
+    var sprintFraction: Double {
+        sprintBucket?.clampedFraction ?? primaryFraction
+    }
+
+    var weeklyFraction: Double {
+        weeklyBucket?.clampedFraction ?? primaryFraction
+    }
+}
+
+struct QuotaSnapshot: Codable, Equatable {
+    var timestamp: Date
+    var sourceLabel: String
+    var isSynthetic: Bool
+    var planTier: String
+    var accountEmail: String? = nil
+    var aiCreditsRemaining: Double?
+    var useG1Credits: Bool
+    var groups: [ModelQuotaGroup]
+    var parseSchema: String
+    var valid: Bool
+    var invalidReason: String?
+
+    static func emptyInvalid(source: String, reason: String) -> QuotaSnapshot {
+        QuotaSnapshot(
+            timestamp: Date(),
+            sourceLabel: source,
+            isSynthetic: false,
+            planTier: "Antigravity",
+            accountEmail: nil,
+            aiCreditsRemaining: nil,
+            useG1Credits: false,
+            groups: [],
+            parseSchema: "none",
+            valid: false,
+            invalidReason: reason
+        )
+    }
+}
+
+// MARK: - Global App Config (Shared Telemetry + Array of Desktop Widget Instances)
+
+struct DialConfig: Codable, Equatable {
+    var configId: String = "alpenglow-multi-v3"
+    var sourceMode: TelemetrySourceMode = .demoSimulation
+    var filterMode: ControlFilterMode = .fsdCybernetic
+    var selectedGroupId: String = "gemini" // used by headless experiment controller
+    var snapshotFilePath: String = DialPaths.defaultSnapshotPath
+    var customCommand: String = ""
+    var pollIntervalSeconds: Double = 10.0
+    var staleThresholdSeconds: Double = 21600.0 // 6h session validity for real agy statusline / synced snapshots
+    var emaAlpha: Double = 0.35
+    var hysteresisBand: Double = 0.03
+    var warnThreshold: Double = 0.25
+    var criticalThreshold: Double = 0.10
+    var moderateThreshold: Double = 0.50
+    var loggingEnabled: Bool = true
+    var showMenuBarIcon: Bool = true
+    var widgets: [WidgetInstanceConfig] = [WidgetInstanceConfig()]
+
+    enum CodingKeys: String, CodingKey {
+        case configId, sourceMode, filterMode, selectedGroupId, snapshotFilePath, customCommand
+        case pollIntervalSeconds, staleThresholdSeconds, emaAlpha, hysteresisBand
+        case warnThreshold, criticalThreshold, moderateThreshold, loggingEnabled, showMenuBarIcon, widgets
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        configId = try c.decodeIfPresent(String.self, forKey: .configId) ?? "alpenglow-multi-v3"
+        sourceMode = try c.decodeIfPresent(TelemetrySourceMode.self, forKey: .sourceMode) ?? .demoSimulation
+        filterMode = try c.decodeIfPresent(ControlFilterMode.self, forKey: .filterMode) ?? .fsdCybernetic
+        selectedGroupId = try c.decodeIfPresent(String.self, forKey: .selectedGroupId) ?? "gemini"
+        let rawSnapPath = try c.decodeIfPresent(String.self, forKey: .snapshotFilePath) ?? DialPaths.defaultSnapshotPath
+        if rawSnapPath.hasSuffix("/.config/agy-fsd-dial/quota_snapshot.json") && !rawSnapPath.hasPrefix(NSHomeDirectory()) {
+            snapshotFilePath = DialPaths.defaultSnapshotPath
+        } else {
+            snapshotFilePath = rawSnapPath
+        }
+        customCommand = try c.decodeIfPresent(String.self, forKey: .customCommand) ?? ""
+        pollIntervalSeconds = try c.decodeIfPresent(Double.self, forKey: .pollIntervalSeconds) ?? 10.0
+        staleThresholdSeconds = try c.decodeIfPresent(Double.self, forKey: .staleThresholdSeconds) ?? 21600.0
+        emaAlpha = try c.decodeIfPresent(Double.self, forKey: .emaAlpha) ?? 0.35
+        hysteresisBand = try c.decodeIfPresent(Double.self, forKey: .hysteresisBand) ?? 0.03
+        warnThreshold = try c.decodeIfPresent(Double.self, forKey: .warnThreshold) ?? 0.25
+        criticalThreshold = try c.decodeIfPresent(Double.self, forKey: .criticalThreshold) ?? 0.10
+        moderateThreshold = try c.decodeIfPresent(Double.self, forKey: .moderateThreshold) ?? 0.50
+        loggingEnabled = try c.decodeIfPresent(Bool.self, forKey: .loggingEnabled) ?? true
+        showMenuBarIcon = try c.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon) ?? true
+        widgets = try c.decodeIfPresent([WidgetInstanceConfig].self, forKey: .widgets) ?? [WidgetInstanceConfig()]
+    }
+}
+
+struct TelemetryOutput: Codable, Equatable {
+    var displayedSprintFraction: Double
+    var displayedWeeklyFraction: Double
+    var rawSprintFraction: Double
+    var rawWeeklyFraction: Double
+    var burnRatePerHour: Double
+    var estimatedMinutesToEmpty: Double?
+    var steeringCurvature: Double
+    var driveState: FSDDriveState
+    var isStale: Bool
+    var isSynthetic: Bool
+}
+
+struct EventValidity: Codable, Equatable {
+    var valid: Bool
+    var reason: String
+}
+
+struct TelemetryEventRecord: Codable {
+    var runId: String
+    var configId: String
+    var sampleOrEventId: Int
+    var monotonicTimeSeconds: Double
+    var wallTimestampISO8601: String
+    var inputRaw: [String: Double]
+    var features: [String: Double]
+    var stateBefore: String
+    var decision: String
+    var decisionReason: String
+    var stateAfter: String
+    var output: [String: Double]
+    var validity: EventValidity
+    var optionalUserLabel: String?
+
+    enum CodingKeys: String, CodingKey {
+        case runId = "run_id"
+        case configId = "config_id"
+        case sampleOrEventId = "sample_or_event_id"
+        case monotonicTimeSeconds = "monotonic_time_seconds"
+        case wallTimestampISO8601 = "wall_timestamp_iso8601"
+        case inputRaw = "input_raw"
+        case features = "features"
+        case stateBefore = "state_before"
+        case decision = "decision"
+        case decisionReason = "decision_reason"
+        case stateAfter = "state_after"
+        case output = "output"
+        case validity = "validity"
+        case optionalUserLabel = "optional_user_label"
+    }
+}
+
+enum DialPaths {
+    static var configDir: String {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return "\(home)/.config/agy-fsd-dial"
+    }
+
+    static var defaultSnapshotPath: String { "\(configDir)/quota_snapshot.json" }
+    static var configFilePath: String { "\(configDir)/config.json" }
+    static var logDir: String { "\(configDir)/logs" }
+    static var defaultEventsLogPath: String { "\(logDir)/events.jsonl" }
+
+    static func ensureDirectories() {
+        let fm = FileManager.default
+        try? fm.createDirectory(atPath: configDir, withIntermediateDirectories: true)
+        try? fm.createDirectory(atPath: logDir, withIntermediateDirectories: true)
+    }
+}
+
+// MARK: - Multi-Schema Antigravity Quota JSON Parser
+
+enum AntigravityQuotaParser {
+    private static let isoWithFractional: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private static let isoBasic: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    static func parseDate(_ value: Any?) -> Date? {
+        guard let str = value as? String, !str.isEmpty else { return nil }
+        return isoWithFractional.date(from: str) ?? isoBasic.date(from: str)
+    }
+
+    static func parse(data: Data, sourceLabel: String, now: Date = Date()) -> QuotaSnapshot {
+        guard let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return .emptyInvalid(source: sourceLabel, reason: "invalid_json_object")
+        }
+
+        let synthetic = (raw["synthetic"] as? Bool) ?? (raw["is_synthetic"] as? Bool) ?? false
+        let planTier = (raw["plan_tier"] as? String) ?? (raw["planTier"] as? String) ?? "Antigravity"
+        let accountEmail = (raw["email"] as? String) ?? (raw["account_email"] as? String)
+        let useG1 = (raw["useG1Credits"] as? Bool) ?? (raw["use_g1_credits"] as? Bool) ?? false
+        let credits = doubleVal(raw["ai_credits"]) ?? doubleVal(raw["aiCredits"]) ?? doubleVal(raw["remaining_credits"])
+        let snapshotTime = parseDate(raw["timestamp"]) ?? parseDate(raw["updated_at"]) ?? now
+
+        // Schema 1: Antigravity Quota Summary
+        let summaryRoot = (raw["response"] as? [String: Any]) ?? raw
+        if let rawGroups = summaryRoot["groups"] as? [[String: Any]], !rawGroups.isEmpty {
+            var groups: [ModelQuotaGroup] = []
+            for g in rawGroups {
+                let id = (g["id"] as? String) ?? UUID().uuidString
+                let name = (g["displayName"] as? String) ?? (g["display_name"] as? String) ?? id
+                let shortCode = deriveShortCode(id: id, displayName: name)
+                let rawBuckets = (g["buckets"] as? [[String: Any]]) ?? []
+                var sprint: QuotaBucket?
+                var weekly: QuotaBucket?
+                for b in rawBuckets {
+                    guard let frac = doubleVal(b["remainingFraction"]) ?? doubleVal(b["remaining_fraction"]) else { continue }
+                    let bid = (b["bucketId"] as? String) ?? (b["bucket_id"] as? String) ?? "\(id)-bucket"
+                    let window = (b["window"] as? String) ?? inferWindow(bucketId: bid)
+                    let bucket = QuotaBucket(
+                        id: bid,
+                        windowLabel: window,
+                        remainingFraction: frac,
+                        resetTime: parseDate(b["resetTime"] ?? b["reset_time"]),
+                        resetInSeconds: doubleVal(b["resetInSeconds"] ?? b["reset_in_seconds"]),
+                        descriptionText: b["description"] as? String,
+                        disabled: (b["disabled"] as? Bool) ?? false
+                    )
+                    if window.lowercased().contains("5h") || bid.lowercased().contains("5h") {
+                        sprint = bucket
+                    } else if window.lowercased().contains("7d") || window.lowercased().contains("week") || bid.lowercased().contains("week") {
+                        weekly = bucket
+                    } else if sprint == nil {
+                        sprint = bucket
+                    } else {
+                        weekly = bucket
+                    }
+                }
+                if sprint != nil || weekly != nil {
+                    groups.append(ModelQuotaGroup(id: id, displayName: name, shortCode: shortCode, sprintBucket: sprint, weeklyBucket: weekly))
+                }
+            }
+            if !groups.isEmpty {
+                return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, aiCreditsRemaining: credits, useG1Credits: useG1, groups: groups, parseSchema: "antigravity_quota_summary", valid: true, invalidReason: nil)
+            }
+        }
+
+        // Schema 2: Antigravity CLI Statusline JSON
+        if let quotaDict = raw["quota"] as? [String: Any], !quotaDict.isEmpty {
+            var grouped: [String: (name: String, sprint: QuotaBucket?, weekly: QuotaBucket?)] = [:]
+            var extractedCredits = credits
+            for (bucketId, value) in quotaDict {
+                guard let entry = value as? [String: Any] else { continue }
+                if bucketId.lowercased().contains("credit") {
+                    if let amt = doubleVal(entry["remaining_amount"]) ?? doubleVal(entry["remaining_fraction"]) {
+                        extractedCredits = amt
+                    }
+                    continue
+                }
+                guard let frac = doubleVal(entry["remaining_fraction"]) ?? doubleVal(entry["remainingFraction"]) else { continue }
+                let lower = bucketId.lowercased()
+                let groupKey: String
+                let groupName: String
+                if lower.contains("flash") {
+                    groupKey = "gemini_flash"; groupName = "Gemini Flash"
+                } else if lower.contains("gemini") || lower.contains("pro") || lower.contains("neon") || lower.contains("argon") {
+                    groupKey = "gemini"; groupName = "Gemini Models"
+                } else if lower.contains("3p") || lower.contains("claude") || lower.contains("gpt") {
+                    groupKey = "3p"; groupName = "Claude & GPT (3P)"
+                } else {
+                    groupKey = bucketId.components(separatedBy: CharacterSet(charactersIn: "-_")).first ?? bucketId
+                    groupName = groupKey.capitalized
+                }
+                let isWeekly = lower.contains("week") || lower.contains("7d")
+                let bucket = QuotaBucket(
+                    id: bucketId,
+                    windowLabel: isWeekly ? "7d" : "5h",
+                    remainingFraction: frac,
+                    resetTime: parseDate(entry["reset_time"] ?? entry["resetTime"]),
+                    resetInSeconds: doubleVal(entry["reset_in_seconds"] ?? entry["resetInSeconds"]),
+                    descriptionText: entry["description"] as? String,
+                    disabled: (entry["disabled"] as? Bool) ?? false
+                )
+                var current = grouped[groupKey] ?? (groupName, nil, nil)
+                if isWeekly { current.weekly = bucket } else { current.sprint = bucket }
+                grouped[groupKey] = current
+            }
+            let orderedGroups = grouped.keys.sorted().compactMap { key -> ModelQuotaGroup? in
+                guard let item = grouped[key] else { return nil }
+                return ModelQuotaGroup(id: key, displayName: item.name, shortCode: deriveShortCode(id: key, displayName: item.name), sprintBucket: item.sprint, weeklyBucket: item.weekly)
+            }
+            if !orderedGroups.isEmpty {
+                return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, accountEmail: accountEmail, aiCreditsRemaining: extractedCredits, useG1Credits: useG1, groups: orderedGroups, parseSchema: "antigravity_cli_statusline", valid: true, invalidReason: nil)
+            }
+        }
+
+        // Schema 3: Legacy clientModelConfigs
+        if let userStatus = raw["userStatus"] as? [String: Any],
+           let cascade = userStatus["cascadeModelConfigData"] as? [String: Any],
+           let configs = cascade["clientModelConfigs"] as? [[String: Any]] {
+            var groups: [ModelQuotaGroup] = []
+            for cfg in configs {
+                guard let quotaInfo = cfg["quotaInfo"] as? [String: Any],
+                      let frac = doubleVal(quotaInfo["remainingFraction"]) else { continue }
+                let label = (cfg["label"] as? String) ?? "Model"
+                let id = label.lowercased().replacingOccurrences(of: " ", with: "_")
+                let bucket = QuotaBucket(id: "\(id)-5h", windowLabel: "5h", remainingFraction: frac, resetTime: parseDate(quotaInfo["resetTime"]), resetInSeconds: nil, descriptionText: nil, disabled: false)
+                groups.append(ModelQuotaGroup(id: id, displayName: label, shortCode: deriveShortCode(id: id, displayName: label), sprintBucket: bucket, weeklyBucket: nil))
+            }
+            if !groups.isEmpty {
+                return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, aiCreditsRemaining: credits, useG1Credits: useG1, groups: groups, parseSchema: "antigravity_client_model_configs", valid: true, invalidReason: nil)
+            }
+        }
+
+        return .emptyInvalid(source: sourceLabel, reason: "unrecognized_or_empty_quota_schema")
+    }
+
+    private static func doubleVal(_ any: Any?) -> Double? {
+        if let d = any as? Double { return d.isFinite ? d : nil }
+        if let i = any as? Int { return Double(i) }
+        if let s = any as? String, let d = Double(s) { return d.isFinite ? d : nil }
+        return nil
+    }
+
+    private static func inferWindow(bucketId: String) -> String {
+        let lower = bucketId.lowercased()
+        if lower.contains("7d") || lower.contains("week") { return "7d" }
+        return "5h"
+    }
+
+    private static func deriveShortCode(id: String, displayName: String) -> String {
+        let lower = "\(id) \(displayName)".lowercased()
+        if lower.contains("flash") { return "FLASH" }
+        if lower.contains("gemini") || lower.contains("neon") || lower.contains("pro") { return "GEMINI" }
+        if lower.contains("3p") || lower.contains("claude") || lower.contains("gpt") { return "3P·CLAUDE" }
+        return String(displayName.prefix(8)).uppercased()
+    }
+}
