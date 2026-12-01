@@ -450,12 +450,65 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
 
     var displayTitle: String {
         switch self {
-        case .universal:   return "Multi-Agent Hub"
+        case .universal:   return "全部平台"
         case .antigravity: return "Antigravity"
         case .claude:      return "Claude Code"
         case .codex:       return "Codex"
         case .grok:        return "Grok"
         case .workbuddy:   return "WorkBuddy"
+        }
+    }
+
+    var shortLabel: String {
+        switch self {
+        case .universal:   return "全部"
+        case .antigravity: return "AGY"
+        case .claude:      return "Claude"
+        case .codex:       return "Codex"
+        case .grok:        return "Grok"
+        case .workbuddy:   return "WorkBuddy"
+        }
+    }
+
+    var defaultGroupId: String {
+        switch self {
+        case .universal, .antigravity: return "gemini"
+        case .claude:                  return "claude"
+        case .codex:                   return "codex"
+        case .grok:                    return "grok"
+        case .workbuddy:               return "workbuddy"
+        }
+    }
+
+    var connectHint: String {
+        switch self {
+        case .universal:   return "点「一键接入」自动扫描本机已安装的 Agent（CodexBar / Claude / Codex / WorkBuddy / agy）。"
+        case .antigravity: return "在终端运行 agy 完成 Google OAuth 登录即可自动推送（已自动继承 macOS 系统代理）。"
+        case .claude:      return "点「一键接入」自动挂接 Claude Code statusLine，或安装 CodexBar 实时同步。"
+        case .codex:       return "启动过 Codex CLI 后自动直读 ~/.codex/sessions 日志，也可通过 CodexBar 同步。"
+        case .grok:        return "安装并启用 CodexBar（codexbar config enable --provider grok）即可自动同步。"
+        case .workbuddy:   return "点「一键接入」自动挂接 WorkBuddy / CodeBuddy Code statusLine 推流。"
+        }
+    }
+
+    func matches(_ group: ModelQuotaGroup) -> Bool {
+        if self == .universal { return true }
+        let p = (group.provider ?? "").lowercased()
+        let gid = group.id.lowercased()
+        let name = group.displayName.lowercased()
+        switch self {
+        case .universal:
+            return true
+        case .antigravity:
+            return p == "antigravity" || gid == "gemini" || gid == "gemini_flash" || gid == "3p" || name.contains("antigravity") || name.contains("gemini")
+        case .claude:
+            return p == "claude" || gid == "claude" || (name.contains("claude") && p != "antigravity" && gid != "3p")
+        case .codex:
+            return p == "codex" || gid == "codex" || name.contains("codex")
+        case .grok:
+            return p == "grok" || gid == "grok" || name.contains("grok")
+        case .workbuddy:
+            return p == "workbuddy" || gid == "workbuddy" || name.contains("workbuddy") || name.contains("codebuddy")
         }
     }
 }
@@ -533,12 +586,13 @@ struct DialConfig: Codable, Equatable {
     var moderateThreshold: Double = 0.50
     var loggingEnabled: Bool = true
     var showMenuBarIcon: Bool = true
+    var activePlatform: AppEditionFlavor = AppEditionFlavor.current
     var widgets: [WidgetInstanceConfig] = [WidgetInstanceConfig()]
 
     enum CodingKeys: String, CodingKey {
         case configId, sourceMode, filterMode, selectedGroupId, snapshotFilePath, customCommand
         case pollIntervalSeconds, staleThresholdSeconds, emaAlpha, hysteresisBand
-        case warnThreshold, criticalThreshold, moderateThreshold, loggingEnabled, showMenuBarIcon, widgets
+        case warnThreshold, criticalThreshold, moderateThreshold, loggingEnabled, showMenuBarIcon, activePlatform, widgets
     }
 
     init() {}
@@ -565,6 +619,7 @@ struct DialConfig: Codable, Equatable {
         moderateThreshold = try c.decodeIfPresent(Double.self, forKey: .moderateThreshold) ?? 0.50
         loggingEnabled = try c.decodeIfPresent(Bool.self, forKey: .loggingEnabled) ?? true
         showMenuBarIcon = try c.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon) ?? true
+        activePlatform = try c.decodeIfPresent(AppEditionFlavor.self, forKey: .activePlatform) ?? AppEditionFlavor.current
         widgets = try c.decodeIfPresent([WidgetInstanceConfig].self, forKey: .widgets) ?? [WidgetInstanceConfig()]
     }
 }

@@ -31,7 +31,7 @@ struct FloatingDetailHUDContainerView: View {
             ExpandedMountainHUDView(hub: hub, widgetId: widgetId)
         }
         .padding(40)
-        .frame(width: 436, height: 812, alignment: .center)
+        .frame(width: 436, height: 868, alignment: .center)
         .background(Color.clear)
     }
 }
@@ -87,6 +87,7 @@ struct ExpandedMountainHUDView: View {
             if hub.config.sourceMode == .demoSimulation {
                 daylightScrubSection(daylight: daylight, tokens: tokens)
             }
+            agentPlatformSection(tokens: tokens)
             modelPoolsSection(widget: widget, tokens: tokens)
             telemetrySourceSection(tokens: tokens)
         }
@@ -171,7 +172,7 @@ struct ExpandedMountainHUDView: View {
                     .background(Circle().fill(Color.white.opacity(0.10)))
             }
             .buttonStyle(.plain)
-            .help("立即同步 \(AppEditionFlavor.current.displayTitle) 实时配额")
+            .help("立即同步 \(hub.effectivePlatform.displayTitle) 实时配额")
 
             Button(action: { _ = hub.addWidget(near: widgetId) }) {
                 HStack(spacing: 2.5) {
@@ -459,10 +460,74 @@ struct ExpandedMountainHUDView: View {
         .background(RoundedRectangle(cornerRadius: 10).fill(tokens.cardSurface))
     }
 
+    // MARK: - Section 6.5: Agent Platform Switcher
+
+    @ViewBuilder
+    private func agentPlatformSection(tokens: MountainSkinTokens) -> some View {
+        let active = hub.effectivePlatform
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text("AGENT PLATFORM")
+                    .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                    .tracking(0.9)
+                    .foregroundColor(Color.white.opacity(0.46))
+                Spacer()
+                Button(action: { hub.connectInstalledAgents() }) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "bolt.horizontal.circle").font(.system(size: 8.5))
+                        Text("一键接入").font(.system(size: 8.8, weight: .medium))
+                    }
+                    .foregroundColor(tokens.brightHighlight)
+                }
+                .buttonStyle(.plain)
+                .help("自动扫描本机已安装的 Agent 并配置桥接")
+            }
+
+            HStack(spacing: 4) {
+                ForEach(AppEditionFlavor.allCases) { platform in
+                    let selected = (active == platform)
+                    let live = (platform == .universal) ? hub.snapshot.valid : hub.hasLiveData(for: platform)
+                    let bgCol = selected ? tokens.primaryAccent.opacity(0.36) : tokens.cardSurface
+                    let strokeCol = selected ? tokens.brightHighlight.opacity(0.72) : Color.white.opacity(0.08)
+
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.16)) {
+                            hub.selectPlatform(platform, for: widgetId)
+                        }
+                    }) {
+                        HStack(spacing: 3) {
+                            if platform != .universal {
+                                Circle()
+                                    .fill(live ? Color(red: 0.35, green: 0.88, blue: 0.56) : Color.white.opacity(0.22))
+                                    .frame(width: 4.5, height: 4.5)
+                            }
+                            Text(platform.shortLabel)
+                                .font(.system(size: 8.8, weight: selected ? .bold : .medium, design: .rounded))
+                                .foregroundColor(selected ? .white : Color.white.opacity(0.68))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4.5)
+                        .padding(.horizontal, 2)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(bgCol)
+                                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(strokeCol, lineWidth: 0.8))
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help("切换到 \(platform.displayTitle)")
+                }
+            }
+        }
+    }
+
     // MARK: - Section 7: Model Pools
 
     @ViewBuilder
     private func modelPoolsSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
+        let groups = hub.visibleGroups()
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("MODEL QUOTA POOLS")
@@ -470,12 +535,34 @@ struct ExpandedMountainHUDView: View {
                     .tracking(0.9)
                     .foregroundColor(Color.white.opacity(0.46))
                 Spacer()
-                Text("点选绑定此山峰")
+                Text(groups.isEmpty ? "等待 \(hub.effectivePlatform.displayTitle) 数据" : "点选绑定此山峰")
                     .font(.system(size: 8.8))
                     .foregroundColor(Color.white.opacity(0.42))
             }
-            ForEach(hub.snapshot.groups) { group in
-                modelPoolRow(group: group, isSelected: group.id == hub.activeGroup(for: widgetId)?.id, primaryWindow: widget.primaryWindow, tokens: tokens)
+            if groups.isEmpty && hub.config.sourceMode == .liveFile && hub.snapshot.valid {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("暂未收到 \(hub.effectivePlatform.displayTitle) 实时配额")
+                        .font(.system(size: 9.2, weight: .semibold))
+                        .foregroundColor(tokens.brightHighlight)
+                    Text(hub.effectivePlatform.connectHint)
+                        .font(.system(size: 8.6))
+                        .foregroundColor(Color.white.opacity(0.68))
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        actionChip("一键接入 \(hub.effectivePlatform.shortLabel)") { hub.connectInstalledAgents() }
+                        actionChip("查看全部平台") { hub.selectPlatform(.universal, for: widgetId) }
+                    }
+                }
+                .padding(8)
+                .background(
+                    RoundedRectangle(cornerRadius: 9)
+                        .fill(tokens.primaryAccent.opacity(0.10))
+                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(tokens.brightHighlight.opacity(0.28), lineWidth: 0.7))
+                )
+            } else {
+                ForEach(groups) { group in
+                    modelPoolRow(group: group, isSelected: group.id == hub.activeGroup(for: widgetId)?.id, primaryWindow: widget.primaryWindow, tokens: tokens)
+                }
             }
         }
     }
@@ -541,10 +628,10 @@ struct ExpandedMountainHUDView: View {
 
             if hub.config.sourceMode == .liveFile && !hub.snapshot.valid {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("LIVE 模式等待数据（\(AppEditionFlavor.current.displayTitle)）")
+                    Text("LIVE 模式等待数据（\(hub.effectivePlatform.displayTitle)）")
                         .font(.system(size: 9.2, weight: .semibold))
                         .foregroundColor(tokens.brightHighlight)
-                    Text("支持一键自动接入本机 CodexBar / Claude Code / Codex / Grok / WorkBuddy / Antigravity CLI，也可手动校准。")
+                    Text(hub.effectivePlatform.connectHint)
                         .font(.system(size: 8.8))
                         .foregroundColor(Color.white.opacity(0.68))
                         .fixedSize(horizontal: false, vertical: true)
