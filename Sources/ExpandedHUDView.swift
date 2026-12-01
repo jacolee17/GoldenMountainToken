@@ -88,7 +88,7 @@ struct ExpandedMountainHUDView: View {
                 daylightScrubSection(daylight: daylight, tokens: tokens)
             }
             modelPoolsSection(widget: widget, tokens: tokens)
-            telemetrySourceSection(tokens: tokens)
+            removeWidgetFooterSection()
         }
         .padding(14)
         .frame(width: 356)
@@ -148,6 +148,7 @@ struct ExpandedMountainHUDView: View {
             Image(systemName: daylight < 0.15 ? "moon.stars.fill" : "mountain.2.fill")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(tokens.brightHighlight)
+                .frame(width: 16, height: 16)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(widget.style.peak.chineseName) · \(widget.primaryWindow.shortTag)")
@@ -159,55 +160,55 @@ struct ExpandedMountainHUDView: View {
                     .foregroundColor(hub.isSyncing ? tokens.brightHighlight : Color.white.opacity(0.56))
                     .lineLimit(1)
             }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button(action: { hub.refreshNow() }) {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundColor(hub.isSyncing ? tokens.brightHighlight : Color.white.opacity(0.78))
-                    .rotationEffect(.degrees(hub.isSyncing ? 360 : 0))
-                    .animation(hub.isSyncing ? .linear(duration: 0.9).repeatForever(autoreverses: false) : .default, value: hub.isSyncing)
-                    .frame(width: 22, height: 22)
-                    .background(Circle().fill(Color.white.opacity(0.10)))
-            }
-            .buttonStyle(.plain)
-            .help("立即向 agy CLI 拉取最新实时配额")
-
-            Button(action: { _ = hub.addWidget(near: widgetId) }) {
-                HStack(spacing: 2.5) {
-                    Image(systemName: "plus").font(.system(size: 9, weight: .bold))
-                    Text("加一座山").font(.system(size: 9.2, weight: .semibold))
+            HStack(spacing: 6) {
+                Button(action: { hub.refreshNow() }) {
+                    SpinningRefreshIcon(
+                        isSyncing: hub.isSyncing,
+                        color: hub.isSyncing ? tokens.brightHighlight : Color.white.opacity(0.78)
+                    )
                 }
-                .foregroundColor(tokens.brightHighlight)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 4)
-                .background(Capsule().fill(tokens.primaryAccent.opacity(0.20)))
-                .overlay(Capsule().strokeBorder(tokens.brightHighlight.opacity(0.45), lineWidth: 0.7))
-            }
-            .buttonStyle(.plain)
-            .help("在桌面再放一座独立山峰")
+                .buttonStyle(.plain)
+                .help("立即向 agy CLI 拉取最新实时配额")
 
-            Button(action: { hub.toggleWindowLayer(for: widgetId) }) {
-                Image(systemName: widget.windowLayer == .floatingTop ? "pin.fill" : "pin")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundColor(widget.windowLayer == .floatingTop ? tokens.brightHighlight : Color.white.opacity(0.75))
-                    .frame(width: 22, height: 22)
-                    .background(Circle().fill(Color.white.opacity(0.10)))
-            }
-            .buttonStyle(.plain)
-
-            Button(action: {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                    hub.collapseExpanded(for: widgetId)
+                Button(action: { _ = hub.addWidget(near: widgetId) }) {
+                    HStack(spacing: 2.5) {
+                        Image(systemName: "plus").font(.system(size: 9, weight: .bold))
+                        Text("加一座山").font(.system(size: 9.2, weight: .semibold))
+                    }
+                    .foregroundColor(tokens.brightHighlight)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(tokens.primaryAccent.opacity(0.20)))
+                    .overlay(Capsule().strokeBorder(tokens.brightHighlight.opacity(0.45), lineWidth: 0.7))
                 }
-            }) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundColor(Color.white.opacity(0.68))
-                    .frame(width: 22, height: 22)
-                    .background(Circle().fill(Color.white.opacity(0.10)))
+                .buttonStyle(.plain)
+                .help("在桌面再放一座独立山峰")
+
+                Button(action: { hub.toggleWindowLayer(for: widgetId) }) {
+                    Image(systemName: widget.windowLayer == .floatingTop ? "pin.fill" : "pin")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundColor(widget.windowLayer == .floatingTop ? tokens.brightHighlight : Color.white.opacity(0.75))
+                        .frame(width: 22, height: 22)
+                        .background(Circle().fill(Color.white.opacity(0.10)))
+                }
+                .buttonStyle(.plain)
+
+                Button(action: {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                        hub.collapseExpanded(for: widgetId)
+                    }
+                }) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundColor(Color.white.opacity(0.68))
+                        .frame(width: 22, height: 22)
+                        .background(Circle().fill(Color.white.opacity(0.10)))
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .fixedSize(horizontal: true, vertical: false)
         }
     }
 
@@ -480,7 +481,24 @@ struct ExpandedMountainHUDView: View {
         }
     }
 
-    // MARK: - Section 8: Telemetry Source & Remove Widget
+    // MARK: - Section 8: Footer (TELEMETRY SOURCE hidden on main for clean UI)
+
+    @ViewBuilder
+    private func removeWidgetFooterSection() -> some View {
+        if hub.config.widgets.count > 1 {
+            Button(action: { hub.removeWidget(id: widgetId) }) {
+                HStack(spacing: 4) {
+                    Image(systemName: "trash").font(.system(size: 9))
+                    Text("移除这座桌面山峰").font(.system(size: 9.5, weight: .medium))
+                }
+                .foregroundColor(Color(red: 1.0, green: 0.52, blue: 0.52))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 7).fill(Color.red.opacity(0.12)))
+            }
+            .buttonStyle(.plain)
+        }
+    }
 
     @ViewBuilder
     private func telemetrySourceSection(tokens: MountainSkinTokens) -> some View {
@@ -895,3 +913,32 @@ struct GlassOpacityScrubBar: View {
         .frame(height: 15)
     }
 }
+
+private struct SpinningRefreshIcon: View {
+    let isSyncing: Bool
+    let color: Color
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Color.white.opacity(0.10))
+            if isSyncing {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
+                    let deg = (tl.date.timeIntervalSinceReferenceDate * 360.0).truncatingRemainder(dividingBy: 360.0)
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundColor(color)
+                        .frame(width: 12, height: 12)
+                        .rotationEffect(.degrees(deg), anchor: .center)
+                }
+            } else {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundColor(color)
+                    .frame(width: 12, height: 12)
+            }
+        }
+        .frame(width: 22, height: 22)
+        .fixedSize()
+    }
+}
+
