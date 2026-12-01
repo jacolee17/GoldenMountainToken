@@ -430,12 +430,97 @@ struct QuotaBucket: Codable, Identifiable, Equatable {
     }
 }
 
+enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
+    case universal
+    case antigravity
+    case claude
+    case codex
+    case grok
+    case workbuddy
+
+    var id: String { rawValue }
+
+    static var current: AppEditionFlavor {
+        if let raw = Bundle.main.object(forInfoDictionaryKey: "GMTAEditionFlavor") as? String,
+           let parsed = AppEditionFlavor(rawValue: raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) {
+            return parsed
+        }
+        return .universal
+    }
+
+    var displayTitle: String {
+        switch self {
+        case .universal:   return "全部平台"
+        case .antigravity: return "Antigravity"
+        case .claude:      return "Claude Code"
+        case .codex:       return "Codex"
+        case .grok:        return "Grok"
+        case .workbuddy:   return "WorkBuddy"
+        }
+    }
+
+    var shortLabel: String {
+        switch self {
+        case .universal:   return "全部"
+        case .antigravity: return "AGY"
+        case .claude:      return "Claude"
+        case .codex:       return "Codex"
+        case .grok:        return "Grok"
+        case .workbuddy:   return "WorkBuddy"
+        }
+    }
+
+    var defaultGroupId: String {
+        switch self {
+        case .universal, .antigravity: return "gemini"
+        case .claude:                  return "claude"
+        case .codex:                   return "codex"
+        case .grok:                    return "grok"
+        case .workbuddy:               return "workbuddy"
+        }
+    }
+
+    var connectHint: String {
+        switch self {
+        case .universal:   return "点「一键接入」自动扫描本机已安装的 Agent（CodexBar / Claude / Codex / WorkBuddy / agy）。"
+        case .antigravity: return "在终端运行 agy 完成 Google OAuth 登录即可自动推送（已自动继承 macOS 系统代理）。"
+        case .claude:      return "点「一键接入」自动挂接 Claude Code statusLine，或安装 CodexBar 实时同步。"
+        case .codex:       return "启动过 Codex CLI 后自动直读 ~/.codex/sessions 日志，也可通过 CodexBar 同步。"
+        case .grok:        return "安装并启用 CodexBar（codexbar config enable --provider grok）即可自动同步。"
+        case .workbuddy:   return "点「一键接入」自动挂接 WorkBuddy / CodeBuddy Code statusLine 推流。"
+        }
+    }
+
+    func matches(_ group: ModelQuotaGroup) -> Bool {
+        if self == .universal { return true }
+        let p = (group.provider ?? "").lowercased()
+        let gid = group.id.lowercased()
+        let name = group.displayName.lowercased()
+        switch self {
+        case .universal:
+            return true
+        case .antigravity:
+            return p == "antigravity" || gid == "gemini" || gid == "gemini_flash" || gid == "3p" || name.contains("antigravity") || name.contains("gemini")
+        case .claude:
+            return p == "claude" || gid == "claude" || (name.contains("claude") && p != "antigravity" && gid != "3p")
+        case .codex:
+            return p == "codex" || gid == "codex" || name.contains("codex")
+        case .grok:
+            return p == "grok" || gid == "grok" || name.contains("grok")
+        case .workbuddy:
+            return p == "workbuddy" || gid == "workbuddy" || name.contains("workbuddy") || name.contains("codebuddy")
+        }
+    }
+}
+
 struct ModelQuotaGroup: Codable, Identifiable, Equatable {
     var id: String
     var displayName: String
     var shortCode: String
     var sprintBucket: QuotaBucket?
     var weeklyBucket: QuotaBucket?
+    var provider: String? = nil
+    var updatedAt: Date? = nil
 
     var primaryFraction: Double {
         if let s = sprintBucket, let w = weeklyBucket {
@@ -487,7 +572,7 @@ struct QuotaSnapshot: Codable, Equatable {
 
 struct DialConfig: Codable, Equatable {
     var configId: String = "alpenglow-multi-v3"
-    var sourceMode: TelemetrySourceMode = .demoSimulation
+    var sourceMode: TelemetrySourceMode = .liveFile
     var filterMode: ControlFilterMode = .fsdCybernetic
     var selectedGroupId: String = "gemini" // used by headless experiment controller
     var snapshotFilePath: String = DialPaths.defaultSnapshotPath
@@ -501,12 +586,13 @@ struct DialConfig: Codable, Equatable {
     var moderateThreshold: Double = 0.50
     var loggingEnabled: Bool = true
     var showMenuBarIcon: Bool = true
+    var activePlatform: AppEditionFlavor = AppEditionFlavor.current
     var widgets: [WidgetInstanceConfig] = [WidgetInstanceConfig()]
 
     enum CodingKeys: String, CodingKey {
         case configId, sourceMode, filterMode, selectedGroupId, snapshotFilePath, customCommand
         case pollIntervalSeconds, staleThresholdSeconds, emaAlpha, hysteresisBand
-        case warnThreshold, criticalThreshold, moderateThreshold, loggingEnabled, showMenuBarIcon, widgets
+        case warnThreshold, criticalThreshold, moderateThreshold, loggingEnabled, showMenuBarIcon, activePlatform, widgets
     }
 
     init() {}
@@ -514,7 +600,7 @@ struct DialConfig: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         configId = try c.decodeIfPresent(String.self, forKey: .configId) ?? "alpenglow-multi-v3"
-        sourceMode = try c.decodeIfPresent(TelemetrySourceMode.self, forKey: .sourceMode) ?? .demoSimulation
+        sourceMode = try c.decodeIfPresent(TelemetrySourceMode.self, forKey: .sourceMode) ?? .liveFile
         filterMode = try c.decodeIfPresent(ControlFilterMode.self, forKey: .filterMode) ?? .fsdCybernetic
         selectedGroupId = try c.decodeIfPresent(String.self, forKey: .selectedGroupId) ?? "gemini"
         let rawSnapPath = try c.decodeIfPresent(String.self, forKey: .snapshotFilePath) ?? DialPaths.defaultSnapshotPath
@@ -533,6 +619,7 @@ struct DialConfig: Codable, Equatable {
         moderateThreshold = try c.decodeIfPresent(Double.self, forKey: .moderateThreshold) ?? 0.50
         loggingEnabled = try c.decodeIfPresent(Bool.self, forKey: .loggingEnabled) ?? true
         showMenuBarIcon = try c.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon) ?? true
+        activePlatform = try c.decodeIfPresent(AppEditionFlavor.self, forKey: .activePlatform) ?? AppEditionFlavor.current
         widgets = try c.decodeIfPresent([WidgetInstanceConfig].self, forKey: .widgets) ?? [WidgetInstanceConfig()]
     }
 }
@@ -623,6 +710,10 @@ enum AntigravityQuotaParser {
     }()
 
     static func parseDate(_ value: Any?) -> Date? {
+        if let num = doubleVal(value), num > 0 {
+            let secs = num > 100_000_000_000 ? (num / 1000.0) : num
+            return Date(timeIntervalSince1970: secs)
+        }
         guard let str = value as? String, !str.isEmpty else { return nil }
         return isoWithFractional.date(from: str) ?? isoBasic.date(from: str)
     }
@@ -633,27 +724,35 @@ enum AntigravityQuotaParser {
         }
 
         let synthetic = (raw["synthetic"] as? Bool) ?? (raw["is_synthetic"] as? Bool) ?? false
-        let planTier = (raw["plan_tier"] as? String) ?? (raw["planTier"] as? String) ?? "Antigravity"
+        let planTier = (raw["plan_tier"] as? String) ?? (raw["planTier"] as? String) ?? "Multi-Agent Hub"
         let accountEmail = (raw["email"] as? String) ?? (raw["account_email"] as? String)
         let useG1 = (raw["useG1Credits"] as? Bool) ?? (raw["use_g1_credits"] as? Bool) ?? false
         let credits = doubleVal(raw["ai_credits"]) ?? doubleVal(raw["aiCredits"]) ?? doubleVal(raw["remaining_credits"])
         let snapshotTime = parseDate(raw["timestamp"]) ?? parseDate(raw["updated_at"]) ?? now
 
-        // Schema 1: Antigravity Quota Summary
-        let summaryRoot = (raw["response"] as? [String: Any]) ?? raw
+        // Schema 1: Unified Multi-Agent / Antigravity Quota Summary (response.groups[])
+        let summaryRoot = (raw["response"] as? [String: Any]) ?? (raw["summary"] as? [String: Any]) ?? raw
         if let rawGroups = summaryRoot["groups"] as? [[String: Any]], !rawGroups.isEmpty {
             var groups: [ModelQuotaGroup] = []
             for g in rawGroups {
-                let id = (g["id"] as? String) ?? UUID().uuidString
-                let name = (g["displayName"] as? String) ?? (g["display_name"] as? String) ?? id
-                let shortCode = deriveShortCode(id: id, displayName: name)
+                let rawId = (g["id"] as? String) ?? ""
+                let name = (g["displayName"] as? String) ?? (g["display_name"] as? String) ?? (g["name"] as? String) ?? (rawId.isEmpty ? "Quota" : rawId)
+                let provider = (g["provider"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let groupUpdatedAt = parseDate(g["updatedAt"] ?? g["updated_at"])
+                let id = normalizeSummaryGroupId(rawId: rawId, displayName: name, provider: provider)
+                let shortCode = deriveShortCode(id: id, displayName: name, provider: provider)
                 let rawBuckets = (g["buckets"] as? [[String: Any]]) ?? []
                 var sprint: QuotaBucket?
                 var weekly: QuotaBucket?
                 for b in rawBuckets {
-                    guard let frac = doubleVal(b["remainingFraction"]) ?? doubleVal(b["remaining_fraction"]) else { continue }
-                    let bid = (b["bucketId"] as? String) ?? (b["bucket_id"] as? String) ?? "\(id)-bucket"
-                    let window = (b["window"] as? String) ?? inferWindow(bucketId: bid)
+                    let remDict = b["remaining"] as? [String: Any]
+                    let nestedFrac = doubleVal(remDict?["remainingFraction"])
+                        ?? doubleVal(remDict?["remaining_fraction"])
+                        ?? ((remDict?["case"] as? String) == "remainingFraction" ? doubleVal(remDict?["value"]) : nil)
+                    guard let frac = doubleVal(b["remainingFraction"]) ?? doubleVal(b["remaining_fraction"]) ?? nestedFrac else { continue }
+                    let bid = (b["bucketId"] as? String) ?? (b["bucket_id"] as? String) ?? (b["id"] as? String) ?? "\(id)-bucket"
+                    let bname = (b["displayName"] as? String) ?? (b["name"] as? String) ?? bid
+                    let window = (b["window"] as? String) ?? inferWindow(bucketId: "\(bid) \(bname)")
                     let bucket = QuotaBucket(
                         id: bid,
                         windowLabel: window,
@@ -663,10 +762,11 @@ enum AntigravityQuotaParser {
                         descriptionText: b["description"] as? String,
                         disabled: (b["disabled"] as? Bool) ?? false
                     )
-                    if window.lowercased().contains("5h") || bid.lowercased().contains("5h") {
-                        sprint = bucket
-                    } else if window.lowercased().contains("7d") || window.lowercased().contains("week") || bid.lowercased().contains("week") {
+                    let lowWin = "\(window) \(bid) \(bname)".lowercased()
+                    if lowWin.contains("7d") || lowWin.contains("week") {
                         weekly = bucket
+                    } else if lowWin.contains("5h") || lowWin.contains("session") {
+                        sprint = bucket
                     } else if sprint == nil {
                         sprint = bucket
                     } else {
@@ -674,11 +774,19 @@ enum AntigravityQuotaParser {
                     }
                 }
                 if sprint != nil || weekly != nil {
-                    groups.append(ModelQuotaGroup(id: id, displayName: name, shortCode: shortCode, sprintBucket: sprint, weeklyBucket: weekly))
+                    groups.append(ModelQuotaGroup(
+                        id: id,
+                        displayName: name,
+                        shortCode: shortCode,
+                        sprintBucket: sprint,
+                        weeklyBucket: weekly,
+                        provider: provider,
+                        updatedAt: groupUpdatedAt
+                    ))
                 }
             }
             if !groups.isEmpty {
-                return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, aiCreditsRemaining: credits, useG1Credits: useG1, groups: groups, parseSchema: "antigravity_quota_summary", valid: true, invalidReason: nil)
+                return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, accountEmail: accountEmail, aiCreditsRemaining: credits, useG1Credits: useG1, groups: groups, parseSchema: "antigravity_quota_summary", valid: true, invalidReason: nil)
             }
         }
 
@@ -724,7 +832,7 @@ enum AntigravityQuotaParser {
             }
             let orderedGroups = grouped.keys.sorted().compactMap { key -> ModelQuotaGroup? in
                 guard let item = grouped[key] else { return nil }
-                return ModelQuotaGroup(id: key, displayName: item.name, shortCode: deriveShortCode(id: key, displayName: item.name), sprintBucket: item.sprint, weeklyBucket: item.weekly)
+                return ModelQuotaGroup(id: key, displayName: item.name, shortCode: deriveShortCode(id: key, displayName: item.name, provider: "antigravity"), sprintBucket: item.sprint, weeklyBucket: item.weekly, provider: "antigravity", updatedAt: snapshotTime)
             }
             if !orderedGroups.isEmpty {
                 return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, accountEmail: accountEmail, aiCreditsRemaining: extractedCredits, useG1Credits: useG1, groups: orderedGroups, parseSchema: "antigravity_cli_statusline", valid: true, invalidReason: nil)
@@ -742,14 +850,29 @@ enum AntigravityQuotaParser {
                 let label = (cfg["label"] as? String) ?? "Model"
                 let id = label.lowercased().replacingOccurrences(of: " ", with: "_")
                 let bucket = QuotaBucket(id: "\(id)-5h", windowLabel: "5h", remainingFraction: frac, resetTime: parseDate(quotaInfo["resetTime"]), resetInSeconds: nil, descriptionText: nil, disabled: false)
-                groups.append(ModelQuotaGroup(id: id, displayName: label, shortCode: deriveShortCode(id: id, displayName: label), sprintBucket: bucket, weeklyBucket: nil))
+                groups.append(ModelQuotaGroup(id: id, displayName: label, shortCode: deriveShortCode(id: id, displayName: label, provider: "antigravity"), sprintBucket: bucket, weeklyBucket: nil, provider: "antigravity", updatedAt: snapshotTime))
             }
             if !groups.isEmpty {
-                return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, aiCreditsRemaining: credits, useG1Credits: useG1, groups: groups, parseSchema: "antigravity_client_model_configs", valid: true, invalidReason: nil)
+                let statusEmail = accountEmail ?? (userStatus["email"] as? String)
+                return QuotaSnapshot(timestamp: snapshotTime, sourceLabel: sourceLabel, isSynthetic: synthetic, planTier: planTier, accountEmail: statusEmail, aiCreditsRemaining: credits, useG1Credits: useG1, groups: groups, parseSchema: "antigravity_client_model_configs", valid: true, invalidReason: nil)
             }
         }
 
         return .emptyInvalid(source: sourceLabel, reason: "unrecognized_or_empty_quota_schema")
+    }
+
+    private static func normalizeSummaryGroupId(rawId: String, displayName: String, provider: String?) -> String {
+        let trimmed = rawId.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { return trimmed }
+        if let p = provider, !p.isEmpty, p.lowercased() != "antigravity" { return p.lowercased() }
+        let combined = displayName.lowercased()
+        if combined.contains("workbuddy") || combined.contains("codebuddy") { return "workbuddy" }
+        if combined.contains("codex") { return "codex" }
+        if combined.contains("grok") { return "grok" }
+        if combined.contains("flash") { return "gemini_flash" }
+        if combined.contains("3p") || combined.contains("claude") || combined.contains("gpt") { return "3p" }
+        if combined.contains("gemini") || combined.contains("neon") || combined.contains("argon") || combined.contains("pro") { return "gemini" }
+        return displayName.lowercased().replacingOccurrences(of: " ", with: "_")
     }
 
     private static func doubleVal(_ any: Any?) -> Double? {
@@ -765,11 +888,18 @@ enum AntigravityQuotaParser {
         return "5h"
     }
 
-    private static func deriveShortCode(id: String, displayName: String) -> String {
-        let lower = "\(id) \(displayName)".lowercased()
+    private static func deriveShortCode(id: String, displayName: String, provider: String? = nil) -> String {
+        let p = (provider ?? "").lowercased()
+        let lower = "\(p) \(id) \(displayName)".lowercased()
+        if p == "workbuddy" || lower.contains("workbuddy") || lower.contains("codebuddy") { return "WORKBUDDY" }
+        if p == "codex" || lower.contains("codex") { return "CODEX" }
+        if p == "grok" || lower.contains("grok") { return "GROK" }
+        if p == "cursor" || lower.contains("cursor") { return "CURSOR" }
+        if p == "copilot" || lower.contains("copilot") { return "COPILOT" }
+        if p == "claude" || (lower.contains("claude") && !lower.contains("3p") && !lower.contains("antigravity")) { return "CLAUDE" }
         if lower.contains("flash") { return "FLASH" }
-        if lower.contains("gemini") || lower.contains("neon") || lower.contains("pro") { return "GEMINI" }
         if lower.contains("3p") || lower.contains("claude") || lower.contains("gpt") { return "3P·CLAUDE" }
-        return String(displayName.prefix(8)).uppercased()
+        if lower.contains("gemini") || lower.contains("neon") || lower.contains("pro") { return "GEMINI" }
+        return String(displayName.prefix(9)).uppercased()
     }
 }

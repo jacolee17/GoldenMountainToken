@@ -90,15 +90,37 @@ final class TelemetryHub: ObservableObject {
         config.widgets.first(where: { $0.id == widgetId }) ?? config.widgets.first ?? WidgetInstanceConfig()
     }
 
+    var effectivePlatform: AppEditionFlavor { config.activePlatform }
+
+    func hasLiveData(for platform: AppEditionFlavor) -> Bool {
+        guard snapshot.valid else { return false }
+        return snapshot.groups.contains(where: { platform.matches($0) })
+    }
+
+    func visibleGroups() -> [ModelQuotaGroup] {
+        let p = config.activePlatform
+        if p == .universal { return snapshot.groups }
+        return snapshot.groups.filter { p.matches($0) }
+    }
+
     func activeGroup(for widgetId: String) -> ModelQuotaGroup? {
         let w = widgetConfig(for: widgetId)
-        return snapshot.groups.first(where: { $0.id == w.selectedGroupId }) ?? snapshot.groups.first
+        let pool = visibleGroups()
+        if config.activePlatform == .universal {
+            return snapshot.groups.first(where: { $0.id == w.selectedGroupId }) ?? snapshot.groups.first
+        }
+        return pool.first(where: { $0.id == w.selectedGroupId }) ?? pool.first
     }
 
     func telemetry(for widgetId: String) -> TelemetryOutput {
-        let groupId = activeGroup(for: widgetId)?.id ?? widgetConfig(for: widgetId).selectedGroupId
-        if let t = telemetryByGroup[groupId] { return t }
-        if let first = telemetryByGroup.values.first { return first }
+        if let active = activeGroup(for: widgetId), let t = telemetryByGroup[active.id] {
+            return t
+        }
+        if config.activePlatform == .universal {
+            let fallbackId = widgetConfig(for: widgetId).selectedGroupId
+            if let t = telemetryByGroup[fallbackId] { return t }
+            if let first = telemetryByGroup.values.first { return first }
+        }
         return TelemetryOutput(
             displayedSprintFraction: 0,
             displayedWeeklyFraction: 0,
@@ -337,27 +359,73 @@ final class TelemetryHub: ObservableObject {
         }
     }
 
-    /// Triggers our zero-hang 0-token official agy statusLine sync helper in the background,
-    /// then immediately reloads quota_snapshot.json onto the UI with live status feedback!
-    func triggerLiveAgySyncAsync(force: Bool = false) {
+    /// Switches the active agent platform from the HUD or Menu Bar.
+    /// Immediately binds the mountain if live data is already cached, or triggers auto-connect + sync.
+    func selectPlatform(_ platform: AppEditionFlavor, for widgetId: String? = nil) {
+        config.activePlatform = platform
+        let targetWidgetId = widgetId ?? expandedWidgetId ?? config.widgets.first?.id
+        if let wid = targetWidgetId, let idx = config.widgets.firstIndex(where: { $0.id == wid }) {
+            if platform == .universal {
+                if !snapshot.groups.contains(where: { $0.id == config.widgets[idx].selectedGroupId }),
+                   let first = snapshot.groups.first {
+                    config.widgets[idx].selectedGroupId = first.id
+                }
+            } else if let match = snapshot.groups.first(where: { platform.matches($0) }) {
+                config.widgets[idx].selectedGroupId = match.id
+            } else {
+                config.widgets[idx].selectedGroupId = platform.defaultGroupId
+            }
+        }
+        saveConfig()
+        if let wid = targetWidgetId {
+            onWidgetUpdated?(wid)
+        } else {
+            onWidgetsLayoutChanged?()
+        }
+
+        if config.sourceMode == .liveFile {
+            if hasLiveData(for: platform) {
+                statusMessage = "已切换到 \(platform.displayTitle)"
+                triggerLiveAgySyncAsync(force: false, flavorOverride: platform)
+            } else {
+                statusMessage = "已切换到 \(platform.displayTitle)，正在自动检测并接入..."
+                connectInstalledAgents(flavorOverride: platform)
+            }
+        } else {
+            statusMessage = "已切换到 \(platform.displayTitle)（当前为 \(config.sourceMode.badgeText) 模式）"
+        }
+    }
+
+    /// Triggers the multi-agent quota sync hub (CodexBar / usage-cli / Codex local logs /
+    /// Antigravity / passive statusLine providers) according to the active platform,
+    /// then reloads quota_snapshot.json onto the UI with live status feedback.
+    func triggerLiveAgySyncAsync(force: Bool = false, flavorOverride: AppEditionFlavor? = nil) {
         if isSyncing { return }
+        let targetPlatform = flavorOverride ?? config.activePlatform
+        let flavor = targetPlatform.rawValue
         let candidates: [String] = [
+            (Bundle.main.resourcePath ?? "") + "/agent-hub-sync.py",
+            NSHomeDirectory() + "/.config/agy-fsd-dial/agent-hub-sync.py",
+            FileManager.default.currentDirectoryPath + "/Scripts/agent-hub-sync.py",
             (Bundle.main.resourcePath ?? "") + "/agy-live-sync.py",
             NSHomeDirectory() + "/.config/agy-fsd-dial/agy-live-sync.py",
             FileManager.default.currentDirectoryPath + "/Scripts/agy-live-sync.py"
         ]
         guard let scriptPath = candidates.first(where: { $0.hasPrefix("/") && FileManager.default.fileExists(atPath: $0) }) else {
-            statusMessage = "未找到 agy-live-sync.py 同步脚本"
+            statusMessage = "未找到 agent-hub-sync.py 同步脚本"
             return
         }
         isSyncing = true
-        statusMessage = "正在从 agy CLI 拉取实时配额..."
+        statusMessage = "正在同步 \(targetPlatform.displayTitle) 实时配额..."
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-            proc.arguments = force ? [scriptPath, "--force"] : [scriptPath]
+            var args = [scriptPath, "--flavor", flavor]
+            if force { args.append("--force") }
+            proc.arguments = args
+            let outPipe = Pipe()
             let errPipe = Pipe()
-            proc.standardOutput = Pipe()
+            proc.standardOutput = outPipe
             proc.standardError = errPipe
             var exitCode: Int32 = -1
             do {
@@ -367,23 +435,87 @@ final class TelemetryHub: ObservableObject {
             } catch {
                 exitCode = -2
             }
+            let finalExitCode = exitCode
+            let outMsg = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let errMsg = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.isSyncing = false
-                if exitCode == 0 {
-                    // Reset controllers on forced manual refresh so the new server value snaps immediately with zero EMA lag!
+                if finalExitCode == 0 {
                     if force { self.resetControllers() }
                     self.readSnapshotFile(forceReload: true)
-                    self.statusMessage = "已同步最新配额 (\(self.lastUpdatedText))"
-                } else if errMsg.contains("AGY_NOT_FOUND") || exitCode == 1 {
-                    self.statusMessage = "未检测到 agy CLI，请先安装并登录 Antigravity CLI"
+                    if let range = outMsg.range(of: "SOURCES=") {
+                        let srcs = String(outMsg[range.upperBound...]).components(separatedBy: .newlines).first ?? ""
+                        self.statusMessage = "已同步 [\(srcs)] (\(self.lastUpdatedText))"
+                    } else {
+                        self.statusMessage = "已同步最新配额 (\(self.lastUpdatedText))"
+                    }
+                } else if errMsg.contains("AGY_LOGIN_REQUIRED") || finalExitCode == 3 {
+                    self.readSnapshotFile(forceReload: true)
+                    self.statusMessage = "agy CLI 未登录（请在终端运行 agy 登录，或切换其他平台）"
+                } else if errMsg.contains("AGY_NOT_FOUND") || finalExitCode == 1 {
+                    self.statusMessage = "未检测到 \(targetPlatform.displayTitle) 数据源，点「一键接入」自动配置"
                 } else {
                     self.readSnapshotFile(forceReload: true)
-                    self.statusMessage = "同步超时 (code=\(exitCode))，请确认本机 agy 已登录"
+                    self.statusMessage = "同步超时 (code=\(finalExitCode))，请检查网络代理或 \(targetPlatform.displayTitle) 登录状态"
                 }
+            }
+        }
+    }
+
+    /// Runs the one-click marketplace connector (connect-agents.py --apply) to auto-detect
+    /// installed agents (Antigravity / Claude Code / Codex / WorkBuddy / CodexBar), safely
+    /// register statusLine hooks, and pull an immediate snapshot.
+    func connectInstalledAgents(flavorOverride: AppEditionFlavor? = nil) {
+        if isSyncing { return }
+        let targetPlatform = flavorOverride ?? config.activePlatform
+        let flavor = targetPlatform.rawValue
+        let candidates: [String] = [
+            (Bundle.main.resourcePath ?? "") + "/connect-agents.py",
+            NSHomeDirectory() + "/.config/agy-fsd-dial/connect-agents.py",
+            FileManager.default.currentDirectoryPath + "/Scripts/connect-agents.py"
+        ]
+        guard let scriptPath = candidates.first(where: { $0.hasPrefix("/") && FileManager.default.fileExists(atPath: $0) }) else {
+            statusMessage = "未找到 connect-agents.py 接入向导"
+            return
+        }
+        isSyncing = true
+        statusMessage = "正在扫描并接入 \(targetPlatform.displayTitle)..."
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let proc = Process()
+            proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+            proc.arguments = [scriptPath, "--apply", "--flavor", flavor, "--json"]
+            let outPipe = Pipe()
+            proc.standardOutput = outPipe
+            proc.standardError = Pipe()
+            var summary = "接入扫描已完成"
+            do {
+                try proc.run()
+                proc.waitUntilExit()
+                let data = outPipe.fileHandleForReading.readDataToEndOfFile()
+                if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let detected = obj["detected"] as? [String: Any] {
+                    let found = detected.compactMap { key, val -> String? in
+                        guard let dict = val as? [String: Any], (dict["detected"] as? Bool) == true else { return nil }
+                        return key
+                    }.sorted()
+                    summary = found.isEmpty
+                        ? "未检测到已安装 Agent（\(targetPlatform.connectHint)）"
+                        : "已检测并接入：\(found.joined(separator: ", "))"
+                }
+            } catch {
+                summary = "接入扫描失败：\(error.localizedDescription)"
+            }
+            let finalSummary = summary
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isSyncing = false
+                self.resetControllers()
+                self.readSnapshotFile(forceReload: true)
+                self.statusMessage = finalSummary
             }
         }
     }
@@ -593,7 +725,11 @@ final class TelemetryHub: ObservableObject {
         var updated: [String: TelemetryOutput] = [:]
         if snapshot.valid && !snapshot.groups.isEmpty {
             for g in snapshot.groups {
-                updated[g.id] = controller(for: g.id).step(snapshot: snapshot, monotonicTime: mono, now: now)
+                var groupSnap = snapshot
+                if let groupTime = g.updatedAt {
+                    groupSnap.timestamp = groupTime
+                }
+                updated[g.id] = controller(for: g.id).step(snapshot: groupSnap, monotonicTime: mono, now: now)
             }
         } else {
             // Propagate SIGNAL_LOST to all tracked groups

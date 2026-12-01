@@ -31,7 +31,7 @@ struct FloatingDetailHUDContainerView: View {
             ExpandedMountainHUDView(hub: hub, widgetId: widgetId)
         }
         .padding(40)
-        .frame(width: 436, height: 812, alignment: .center)
+        .frame(width: 436, height: 868, alignment: .center)
         .background(Color.clear)
     }
 }
@@ -87,8 +87,9 @@ struct ExpandedMountainHUDView: View {
             if hub.config.sourceMode == .demoSimulation {
                 daylightScrubSection(daylight: daylight, tokens: tokens)
             }
+            agentPlatformSection(tokens: tokens)
             modelPoolsSection(widget: widget, tokens: tokens)
-            removeWidgetFooterSection()
+            cleanFooterSection(tokens: tokens)
         }
         .padding(14)
         .frame(width: 356)
@@ -170,7 +171,7 @@ struct ExpandedMountainHUDView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .help("立即向 agy CLI 拉取最新实时配额")
+                .help("立即同步 \(hub.effectivePlatform.displayTitle) 实时配额")
 
                 Button(action: { _ = hub.addWidget(near: widgetId) }) {
                     HStack(spacing: 2.5) {
@@ -419,11 +420,20 @@ struct ExpandedMountainHUDView: View {
 
     // MARK: - Section 5 & 6: KPI & Daylight Scrub
 
+    private func isAntigravityActive() -> Bool {
+        if hub.effectivePlatform == .antigravity { return true }
+        if hub.effectivePlatform != .universal { return false }
+        guard let grp = hub.activeGroup(for: widgetId) else { return true }
+        return AppEditionFlavor.antigravity.matches(grp)
+    }
+
     @ViewBuilder
     private func kpiStripSection(tokens: MountainSkinTokens) -> some View {
         HStack(spacing: 7) {
             kpiTile(title: "山色天时", value: tokens.statusCaption, valueColor: tokens.brightHighlight, bg: tokens.cardSurface)
-            kpiTile(title: "AI CREDITS", value: hub.snapshot.aiCreditsRemaining.map { "\(Int(round($0))) CR" } ?? "--", valueColor: Color(red: 0.56, green: 0.92, blue: 0.74), bg: tokens.cardSurface)
+            if isAntigravityActive() {
+                kpiTile(title: "AI CREDITS", value: hub.snapshot.aiCreditsRemaining.map { "\(Int(round($0))) CR" } ?? "--", valueColor: Color(red: 0.56, green: 0.92, blue: 0.74), bg: tokens.cardSurface)
+            }
             kpiTile(title: "桌面群峰", value: "\(hub.config.widgets.count) 座", valueColor: .white.opacity(0.90), bg: tokens.cardSurface)
         }
     }
@@ -460,10 +470,74 @@ struct ExpandedMountainHUDView: View {
         .background(RoundedRectangle(cornerRadius: 10).fill(tokens.cardSurface))
     }
 
+    // MARK: - Section 6.5: Agent Platform Switcher
+
+    @ViewBuilder
+    private func agentPlatformSection(tokens: MountainSkinTokens) -> some View {
+        let active = hub.effectivePlatform
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text("AGENT PLATFORM")
+                    .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                    .tracking(0.9)
+                    .foregroundColor(Color.white.opacity(0.46))
+                Spacer()
+                Button(action: { hub.connectInstalledAgents() }) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "bolt.horizontal.circle").font(.system(size: 8.5))
+                        Text("一键接入").font(.system(size: 8.8, weight: .medium))
+                    }
+                    .foregroundColor(tokens.brightHighlight)
+                }
+                .buttonStyle(.plain)
+                .help("自动扫描本机已安装的 Agent 并配置桥接")
+            }
+
+            HStack(spacing: 4) {
+                ForEach(AppEditionFlavor.allCases) { platform in
+                    let selected = (active == platform)
+                    let live = (platform == .universal) ? hub.snapshot.valid : hub.hasLiveData(for: platform)
+                    let bgCol = selected ? tokens.primaryAccent.opacity(0.36) : tokens.cardSurface
+                    let strokeCol = selected ? tokens.brightHighlight.opacity(0.72) : Color.white.opacity(0.08)
+
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.16)) {
+                            hub.selectPlatform(platform, for: widgetId)
+                        }
+                    }) {
+                        HStack(spacing: 3) {
+                            if platform != .universal {
+                                Circle()
+                                    .fill(live ? Color(red: 0.35, green: 0.88, blue: 0.56) : Color.white.opacity(0.22))
+                                    .frame(width: 4.5, height: 4.5)
+                            }
+                            Text(platform.shortLabel)
+                                .font(.system(size: 8.8, weight: selected ? .bold : .medium, design: .rounded))
+                                .foregroundColor(selected ? .white : Color.white.opacity(0.68))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4.5)
+                        .padding(.horizontal, 2)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(bgCol)
+                                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(strokeCol, lineWidth: 0.8))
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help("切换到 \(platform.displayTitle)")
+                }
+            }
+        }
+    }
+
     // MARK: - Section 7: Model Pools
 
     @ViewBuilder
     private func modelPoolsSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
+        let groups = hub.visibleGroups()
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("MODEL QUOTA POOLS")
@@ -471,32 +545,95 @@ struct ExpandedMountainHUDView: View {
                     .tracking(0.9)
                     .foregroundColor(Color.white.opacity(0.46))
                 Spacer()
-                Text("点选绑定此山峰")
+                Text(groups.isEmpty ? "等待 \(hub.effectivePlatform.displayTitle) 数据" : "点选绑定此山峰")
                     .font(.system(size: 8.8))
                     .foregroundColor(Color.white.opacity(0.42))
             }
-            ForEach(hub.snapshot.groups) { group in
-                modelPoolRow(group: group, isSelected: group.id == hub.activeGroup(for: widgetId)?.id, primaryWindow: widget.primaryWindow, tokens: tokens)
+            if groups.isEmpty && hub.config.sourceMode == .liveFile && hub.snapshot.valid {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("暂未收到 \(hub.effectivePlatform.displayTitle) 实时配额")
+                        .font(.system(size: 9.2, weight: .semibold))
+                        .foregroundColor(tokens.brightHighlight)
+                    Text(hub.effectivePlatform.connectHint)
+                        .font(.system(size: 8.6))
+                        .foregroundColor(Color.white.opacity(0.68))
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        actionChip("一键接入 \(hub.effectivePlatform.shortLabel)") { hub.connectInstalledAgents() }
+                        actionChip("查看全部平台") { hub.selectPlatform(.universal, for: widgetId) }
+                    }
+                }
+                .padding(8)
+                .background(
+                    RoundedRectangle(cornerRadius: 9)
+                        .fill(tokens.primaryAccent.opacity(0.10))
+                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(tokens.brightHighlight.opacity(0.28), lineWidth: 0.7))
+                )
+            } else {
+                ForEach(groups) { group in
+                    modelPoolRow(group: group, isSelected: group.id == hub.activeGroup(for: widgetId)?.id, primaryWindow: widget.primaryWindow, tokens: tokens)
+                }
             }
         }
     }
 
-    // MARK: - Section 8: Footer (TELEMETRY SOURCE hidden on main for clean UI)
+    // MARK: - Section 8: Clean Footer (TELEMETRY SOURCE & LIVE/DEMO hidden on main)
 
     @ViewBuilder
-    private func removeWidgetFooterSection() -> some View {
-        if hub.config.widgets.count > 1 {
-            Button(action: { hub.removeWidget(id: widgetId) }) {
-                HStack(spacing: 4) {
-                    Image(systemName: "trash").font(.system(size: 9))
-                    Text("移除这座桌面山峰").font(.system(size: 9.5, weight: .medium))
+    private func cleanFooterSection(tokens: MountainSkinTokens) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let email = hub.snapshot.accountEmail, !email.isEmpty {
+                HStack(spacing: 5) {
+                    Circle().fill(Color(red: 0.35, green: 0.88, blue: 0.56)).frame(width: 5, height: 5)
+                    Text("已连账号 \(email) · 快照 \(hub.lastUpdatedText)")
+                        .font(.system(size: 8.6, design: .monospaced))
+                        .foregroundColor(Color.white.opacity(0.56))
+                        .lineLimit(1)
                 }
-                .foregroundColor(Color(red: 1.0, green: 0.52, blue: 0.52))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 5)
-                .background(RoundedRectangle(cornerRadius: 7).fill(Color.red.opacity(0.12)))
             }
-            .buttonStyle(.plain)
+
+            if let msg = hub.statusMessage, !msg.isEmpty {
+                Text(msg)
+                    .font(.system(size: 8.8))
+                    .foregroundColor(tokens.brightHighlight.opacity(0.90))
+                    .lineLimit(2)
+            }
+
+            if !hub.snapshot.valid {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("等待接入数据（\(hub.effectivePlatform.displayTitle)）")
+                        .font(.system(size: 9.2, weight: .semibold))
+                        .foregroundColor(tokens.brightHighlight)
+                    Text(hub.effectivePlatform.connectHint)
+                        .font(.system(size: 8.8))
+                        .foregroundColor(Color.white.opacity(0.68))
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        actionChip("一键接入本机 Agent") { hub.connectInstalledAgents() }
+                        actionChip("立即刷新") { hub.refreshNow() }
+                    }
+                }
+                .padding(8)
+                .background(
+                    RoundedRectangle(cornerRadius: 9)
+                        .fill(tokens.primaryAccent.opacity(0.12))
+                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(tokens.brightHighlight.opacity(0.32), lineWidth: 0.7))
+                )
+            }
+
+            if hub.config.widgets.count > 1 {
+                Button(action: { hub.removeWidget(id: widgetId) }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "trash").font(.system(size: 9))
+                        Text("移除这座桌面山峰").font(.system(size: 9.5, weight: .medium))
+                    }
+                    .foregroundColor(Color(red: 1.0, green: 0.52, blue: 0.52))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Color.red.opacity(0.12)))
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
@@ -559,16 +696,16 @@ struct ExpandedMountainHUDView: View {
 
             if hub.config.sourceMode == .liveFile && !hub.snapshot.valid {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("LIVE 真实模式等待数据（Antigravity 2.0 桌面端暂无公开本地配额 API）")
+                    Text("LIVE 模式等待数据（\(hub.effectivePlatform.displayTitle)）")
                         .font(.system(size: 9.2, weight: .semibold))
                         .foregroundColor(tokens.brightHighlight)
-                    Text("方式 1：安装官方 agy CLI 并接入 statusline 桥接脚本自动推送；方式 2：点下方「手动校准」同步 Antigravity 设置里的真实余额。")
+                    Text(hub.effectivePlatform.connectHint)
                         .font(.system(size: 8.8))
                         .foregroundColor(Color.white.opacity(0.68))
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        actionChip("生成 agy 桥接") { hub.installStatuslineBridgeScript() }
-                        actionChip("立即同步真实值") {
+                        actionChip("一键接入本机 Agent") { hub.connectInstalledAgents() }
+                        actionChip("手动校准") {
                             showConfigDrawer = true
                             showCalibrate = true
                         }
@@ -660,7 +797,7 @@ struct ExpandedMountainHUDView: View {
             }
 
             HStack(spacing: 6) {
-                actionChip("生成 agy 桥接") { hub.installStatuslineBridgeScript() }
+                actionChip("一键接入 Agent") { hub.connectInstalledAgents() }
                 actionChip("快照目录") {
                     DialPaths.ensureDirectories()
                     NSWorkspace.shared.open(URL(fileURLWithPath: DialPaths.configDir))
@@ -740,7 +877,15 @@ struct ExpandedMountainHUDView: View {
                 HStack {
                     HStack(spacing: 5) {
                         Circle().fill(barColor).frame(width: 6, height: 6)
-                        Text(group.displayName).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.white)
+                        Text(group.displayName).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.white).lineLimit(1)
+                        if let prov = group.provider, !prov.isEmpty {
+                            Text(prov.uppercased())
+                                .font(.system(size: 7.4, weight: .bold, design: .monospaced))
+                                .foregroundColor(tokens.brightHighlight.opacity(0.85))
+                                .padding(.horizontal, 4.5)
+                                .padding(.vertical, 1.5)
+                                .background(Capsule().fill(tokens.primaryAccent.opacity(0.20)))
+                        }
                     }
                     Spacer()
                     Text("↻ \(reset)").font(.system(size: 9, design: .monospaced)).foregroundColor(Color.white.opacity(0.50))
