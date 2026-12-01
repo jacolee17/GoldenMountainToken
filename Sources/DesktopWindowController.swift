@@ -170,7 +170,7 @@ final class DetailHUDPanelController {
     private let panel: FloatingHUDPanel
     private unowned let hub: TelemetryHub
     private var currentWidgetId: String?
-    private let panelSize = NSSize(width: 436, height: 812)
+    private let panelSize = NSSize(width: 436, height: 868)
 
     init(hub: TelemetryHub) {
         self.hub = hub
@@ -204,7 +204,7 @@ final class DetailHUDPanelController {
         }
 
         // Fixed transparent generous panel frame so opening/closing drawers inside never triggers NSWindow resize or shadow clipping!
-        let targetSize = NSSize(width: 436, height: 812)
+        let targetSize = NSSize(width: 436, height: 868)
         let targetFrame = computeAnchoredFrame(anchor: mountainFrame, panelSize: targetSize, screen: screen)
 
         if !panel.isVisible {
@@ -360,7 +360,7 @@ final class MultiWidgetWindowManager: NSObject {
 
     private func rebuildMenu() {
         let menu = NSMenu()
-        let titleItem = NSMenuItem(title: "日照金山 · 桌面群峰 (\(hub.config.widgets.count) 座 · \(hub.config.sourceMode.badgeText))", action: nil, keyEquivalent: "")
+        let titleItem = NSMenuItem(title: "日照金山 · 桌面群峰 (\(hub.config.widgets.count) 座 · \(hub.effectivePlatform.displayTitle))", action: nil, keyEquivalent: "")
         titleItem.isEnabled = false
         menu.addItem(titleItem)
         menu.addItem(.separator())
@@ -372,6 +372,27 @@ final class MultiWidgetWindowManager: NSObject {
         let refresh = NSMenuItem(title: "立即刷新数据", action: #selector(menuRefresh), keyEquivalent: "r")
         refresh.target = self
         menu.addItem(refresh)
+
+        let platformItem = NSMenuItem(title: "切换平台：\(hub.effectivePlatform.displayTitle)", action: nil, keyEquivalent: "")
+        let platformSubmenu = NSMenu()
+        for platform in AppEditionFlavor.allCases {
+            let liveMark = (platform != .universal && hub.hasLiveData(for: platform)) ? " ●" : ""
+            let pItem = NSMenuItem(
+                title: "\(platform.displayTitle)\(liveMark)",
+                action: #selector(menuSelectPlatform(_:)),
+                keyEquivalent: ""
+            )
+            pItem.target = self
+            pItem.representedObject = platform.rawValue
+            pItem.state = (hub.effectivePlatform == platform) ? .on : .off
+            platformSubmenu.addItem(pItem)
+        }
+        platformSubmenu.addItem(.separator())
+        let autoConnect = NSMenuItem(title: "一键扫描并接入本机 Agent...", action: #selector(menuConnectAgents), keyEquivalent: "")
+        autoConnect.target = self
+        platformSubmenu.addItem(autoConnect)
+        platformItem.submenu = platformSubmenu
+        menu.addItem(platformItem)
 
         menu.addItem(.separator())
 
@@ -388,16 +409,6 @@ final class MultiWidgetWindowManager: NSObject {
         }
 
         menu.addItem(.separator())
-
-        let liveMode = NSMenuItem(title: "切到 LIVE 快照文件", action: #selector(menuModeLive), keyEquivalent: "")
-        liveMode.target = self
-        liveMode.state = hub.config.sourceMode == .liveFile ? .on : .off
-        menu.addItem(liveMode)
-
-        let demoMode = NSMenuItem(title: "切到 DEMO 昼夜演示", action: #selector(menuModeDemo), keyEquivalent: "")
-        demoMode.target = self
-        demoMode.state = hub.config.sourceMode == .demoSimulation ? .on : .off
-        menu.addItem(demoMode)
 
         let openDir = NSMenuItem(title: "打开配置与日志目录 (~/.config/agy-fsd-dial)", action: #selector(menuOpenConfigDir), keyEquivalent: "")
         openDir.target = self
@@ -423,6 +434,13 @@ final class MultiWidgetWindowManager: NSObject {
     }
 
     @objc private func menuRefresh() { hub.refreshNow() }
+    @objc private func menuSelectPlatform(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let platform = AppEditionFlavor(rawValue: raw) else { return }
+        hub.selectPlatform(platform)
+        rebuildMenu()
+    }
+    @objc private func menuConnectAgents() { hub.connectInstalledAgents() }
     @objc private func menuModeLive() { hub.setSourceMode(.liveFile); rebuildMenu() }
     @objc private func menuModeDemo() { hub.setSourceMode(.demoSimulation); rebuildMenu() }
     @objc private func menuOpenConfigDir() {
