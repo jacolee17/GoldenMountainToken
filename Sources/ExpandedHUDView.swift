@@ -420,11 +420,20 @@ struct ExpandedMountainHUDView: View {
 
     // MARK: - Section 5 & 6: KPI & Daylight Scrub
 
+    private func isAntigravityActive() -> Bool {
+        if hub.effectivePlatform == .antigravity { return true }
+        if hub.effectivePlatform != .universal { return false }
+        guard let grp = hub.activeGroup(for: widgetId) else { return true }
+        return AppEditionFlavor.antigravity.matches(grp)
+    }
+
     @ViewBuilder
     private func kpiStripSection(tokens: MountainSkinTokens) -> some View {
         HStack(spacing: 7) {
             kpiTile(title: "山色天时", value: tokens.statusCaption, valueColor: tokens.brightHighlight, bg: tokens.cardSurface)
-            kpiTile(title: "AI CREDITS", value: hub.snapshot.aiCreditsRemaining.map { "\(Int(round($0))) CR" } ?? "--", valueColor: Color(red: 0.56, green: 0.92, blue: 0.74), bg: tokens.cardSurface)
+            if isAntigravityActive() {
+                kpiTile(title: "AI CREDITS", value: hub.snapshot.aiCreditsRemaining.map { "\(Int(round($0))) CR" } ?? "--", valueColor: Color(red: 0.56, green: 0.92, blue: 0.74), bg: tokens.cardSurface)
+            }
             kpiTile(title: "桌面群峰", value: "\(hub.config.widgets.count) 座", valueColor: .white.opacity(0.90), bg: tokens.cardSurface)
         }
     }
