@@ -171,7 +171,7 @@ struct ExpandedMountainHUDView: View {
                     .background(Circle().fill(Color.white.opacity(0.10)))
             }
             .buttonStyle(.plain)
-            .help("立即向 agy CLI 拉取最新实时配额")
+            .help("立即同步 \(AppEditionFlavor.current.displayTitle) 实时配额")
 
             Button(action: { _ = hub.addWidget(near: widgetId) }) {
                 HStack(spacing: 2.5) {
@@ -541,16 +541,16 @@ struct ExpandedMountainHUDView: View {
 
             if hub.config.sourceMode == .liveFile && !hub.snapshot.valid {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("LIVE 真实模式等待数据（Antigravity 2.0 桌面端暂无公开本地配额 API）")
+                    Text("LIVE 模式等待数据（\(AppEditionFlavor.current.displayTitle)）")
                         .font(.system(size: 9.2, weight: .semibold))
                         .foregroundColor(tokens.brightHighlight)
-                    Text("方式 1：安装官方 agy CLI 并接入 statusline 桥接脚本自动推送；方式 2：点下方「手动校准」同步 Antigravity 设置里的真实余额。")
+                    Text("支持一键自动接入本机 CodexBar / Claude Code / Codex / Grok / WorkBuddy / Antigravity CLI，也可手动校准。")
                         .font(.system(size: 8.8))
                         .foregroundColor(Color.white.opacity(0.68))
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        actionChip("生成 agy 桥接") { hub.installStatuslineBridgeScript() }
-                        actionChip("立即同步真实值") {
+                        actionChip("一键接入本机 Agent") { hub.connectInstalledAgents() }
+                        actionChip("手动校准") {
                             showConfigDrawer = true
                             showCalibrate = true
                         }
@@ -642,7 +642,7 @@ struct ExpandedMountainHUDView: View {
             }
 
             HStack(spacing: 6) {
-                actionChip("生成 agy 桥接") { hub.installStatuslineBridgeScript() }
+                actionChip("一键接入 Agent") { hub.connectInstalledAgents() }
                 actionChip("快照目录") {
                     DialPaths.ensureDirectories()
                     NSWorkspace.shared.open(URL(fileURLWithPath: DialPaths.configDir))
@@ -722,7 +722,15 @@ struct ExpandedMountainHUDView: View {
                 HStack {
                     HStack(spacing: 5) {
                         Circle().fill(barColor).frame(width: 6, height: 6)
-                        Text(group.displayName).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.white)
+                        Text(group.displayName).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.white).lineLimit(1)
+                        if let prov = group.provider, !prov.isEmpty {
+                            Text(prov.uppercased())
+                                .font(.system(size: 7.4, weight: .bold, design: .monospaced))
+                                .foregroundColor(tokens.brightHighlight.opacity(0.85))
+                                .padding(.horizontal, 4.5)
+                                .padding(.vertical, 1.5)
+                                .background(Capsule().fill(tokens.primaryAccent.opacity(0.20)))
+                        }
                     }
                     Spacer()
                     Text("↻ \(reset)").font(.system(size: 9, design: .monospaced)).foregroundColor(Color.white.opacity(0.50))
