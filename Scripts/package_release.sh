@@ -99,8 +99,16 @@ UID_NUM="$(id -u)"
 
 echo "🏔  开始安装 日照金山 桌面算力小部件 (flavor=${FLAVOR})..."
 
-# 1. Stop any running instance
+# 1. Stop any running instance & unload old LaunchAgents cleanly before replacing binary
+APP_PLIST="$LAUNCH_DIR/com.antigravity.alpenglow.app.plist"
+SYNC_PLIST="$LAUNCH_DIR/com.antigravity.alpenglow.sync.plist"
+launchctl bootout "gui/${UID_NUM}" "$APP_PLIST" 2>/dev/null || true
+launchctl bootout "gui/${UID_NUM}" "$SYNC_PLIST" 2>/dev/null || true
 pkill -x AntigravityFSD 2>/dev/null || true
+for _ in 1 2 3 4 5; do
+  pgrep -x AntigravityFSD >/dev/null 2>&1 || break
+  sleep 0.2
+done
 
 # 2. Install .app into /Applications (fallback to ~/Applications if /Applications is not writable)
 if [ -w "/Applications" ]; then
@@ -150,9 +158,6 @@ echo "🔌 [4/5] 正在自动检测并接入本机已安装的 Agent (flavor=${F
 /usr/bin/python3 "$CFG_DIR/connect-agents.py" --apply --flavor "$FLAVOR" || true
 
 # 6. Install & load LaunchAgents (login auto-start + 90s 0-token background multi-agent sync)
-APP_PLIST="$LAUNCH_DIR/com.antigravity.alpenglow.app.plist"
-SYNC_PLIST="$LAUNCH_DIR/com.antigravity.alpenglow.sync.plist"
-
 cat > "$APP_PLIST" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -198,14 +203,15 @@ cat > "$SYNC_PLIST" <<PLIST
 </plist>
 PLIST
 
-launchctl bootout "gui/${UID_NUM}" "$APP_PLIST" 2>/dev/null || true
-launchctl bootout "gui/${UID_NUM}" "$SYNC_PLIST" 2>/dev/null || true
 launchctl bootstrap "gui/${UID_NUM}" "$SYNC_PLIST" 2>/dev/null || launchctl load -w "$SYNC_PLIST" 2>/dev/null || true
 launchctl bootstrap "gui/${UID_NUM}" "$APP_PLIST" 2>/dev/null || launchctl load -w "$APP_PLIST" 2>/dev/null || true
 echo "✅ [5/5] 已配置开机自启 + 90 秒后台静默多源同步"
 
-# 7. Launch widget immediately
-open "$APP_DST"
+# 7. Only open manually if LaunchAgent did not already start a single instance
+sleep 0.4
+if ! pgrep -x AntigravityFSD >/dev/null 2>&1; then
+  open "$APP_DST"
+fi
 echo ""
 echo "🎉 安装完成！「日照金山」桌面小部件已启动到你的桌面。"
 INSTALL_EOF

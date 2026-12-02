@@ -272,12 +272,14 @@ final class MultiWidgetWindowManager: NSObject {
     private let hub: TelemetryHub
     private var windows: [String: SingleMountainWindow] = [:]
     private let detailPanel: DetailHUDPanelController
+    private let feedbackPanel: FeedbackPanelController
     private var statusItem: NSStatusItem?
     private var cancellables = Set<AnyCancellable>()
 
     init(hub: TelemetryHub) {
         self.hub = hub
         self.detailPanel = DetailHUDPanelController(hub: hub)
+        self.feedbackPanel = FeedbackPanelController(hub: hub)
         super.init()
 
         hub.onWidgetsLayoutChanged = { [weak self] in
@@ -410,9 +412,9 @@ final class MultiWidgetWindowManager: NSObject {
 
         menu.addItem(.separator())
 
-        let openDir = NSMenuItem(title: "打开配置与日志目录 (~/.config/agy-fsd-dial)", action: #selector(menuOpenConfigDir), keyEquivalent: "")
-        openDir.target = self
-        menu.addItem(openDir)
+        let feedback = NSMenuItem(title: "反馈与建议...", action: #selector(menuOpenFeedback), keyEquivalent: "")
+        feedback.target = self
+        menu.addItem(feedback)
 
         menu.addItem(.separator())
 
@@ -421,6 +423,15 @@ final class MultiWidgetWindowManager: NSObject {
         menu.addItem(quit)
 
         statusItem?.menu = menu
+    }
+
+    func teardown() {
+        if let existing = statusItem {
+            NSStatusBar.system.removeStatusItem(existing)
+            statusItem = nil
+        }
+        feedbackPanel.close()
+        detailPanel.hide()
     }
 
     @objc private func menuAddWidget() {
@@ -441,12 +452,7 @@ final class MultiWidgetWindowManager: NSObject {
         rebuildMenu()
     }
     @objc private func menuConnectAgents() { hub.connectInstalledAgents() }
-    @objc private func menuModeLive() { hub.setSourceMode(.liveFile); rebuildMenu() }
-    @objc private func menuModeDemo() { hub.setSourceMode(.demoSimulation); rebuildMenu() }
-    @objc private func menuOpenConfigDir() {
-        DialPaths.ensureDirectories()
-        NSWorkspace.shared.open(URL(fileURLWithPath: DialPaths.configDir))
-    }
+    @objc private func menuOpenFeedback() { feedbackPanel.show() }
     @objc private func menuQuit() {
         hub.flushLogs()
         NSApp.terminate(nil)
