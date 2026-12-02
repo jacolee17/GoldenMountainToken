@@ -235,7 +235,7 @@ struct ComposableMountainWidgetView: View {
                             .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.8))
                     }
                     .buttonStyle(.plain)
-                    .help("切换名山：\(widget.style.peak.chineseName) → \(widget.style.peak.next.chineseName)")
+                    .help(L10n.helpSwitchPeak(current: widget.style.peak.localizedName, next: widget.style.peak.next.localizedName))
 
                     Spacer()
 
@@ -248,7 +248,7 @@ struct ComposableMountainWidgetView: View {
                             .overlay(Circle().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.8))
                     }
                     .buttonStyle(.plain)
-                    .help(widget.windowLayer == .floatingTop ? "切回桌面壁纸层" : "置顶悬浮")
+                    .help(widget.windowLayer == .floatingTop ? L10n.helpPinToDesktop : L10n.helpFloatOnTop)
 
                     Button(action: {
                         withAnimation(.spring(response: 0.34, dampingFraction: 0.84)) {
@@ -263,7 +263,7 @@ struct ComposableMountainWidgetView: View {
                             .overlay(Circle().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.8))
                     }
                     .buttonStyle(.plain)
-                    .help("展开混搭与多山峰控制面板")
+                    .help(L10n.helpToggleStudio)
                 }
                 .padding(.horizontal, isCircle ? 30 : 12)
                 .padding(.top, isCircle ? 20 : 10)
@@ -1449,11 +1449,11 @@ struct HeroTypographyOverlay: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("点击文字直接切换 5h / 1w")
+                .help(L10n.helpToggleMetricWindow)
 
                 if fraction < 0.02 {
                     VibrantGlassCaption(
-                        text: "\(resetText) to dawn",
+                        text: L10n.countdownToDawn(resetText),
                         size: 8.6,
                         weight: .regular,
                         design: .rounded,
@@ -1496,7 +1496,7 @@ struct HeroTypographyOverlay: View {
 
             if fraction < 0.02 && widget.style.frameShape == .circle {
                 VibrantGlassCaption(
-                    text: widget.style.peak.chineseName,
+                    text: widget.style.peak.localizedName,
                     size: 8.8,
                     weight: .regular,
                     design: .rounded,

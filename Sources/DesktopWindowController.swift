@@ -299,6 +299,9 @@ final class MultiWidgetWindowManager: NSObject {
         hub.onMenuBarVisibilityChanged = { [weak self] visible in
             self?.syncMenuBarVisibility(visible: visible)
         }
+        hub.onLanguageChanged = { [weak self] in
+            self?.rebuildMenu()
+        }
 
         syncWindows()
         syncMenuBarVisibility(visible: hub.config.showMenuBarIcon)
@@ -362,20 +365,24 @@ final class MultiWidgetWindowManager: NSObject {
 
     private func rebuildMenu() {
         let menu = NSMenu()
-        let titleItem = NSMenuItem(title: "日照金山 · 桌面群峰 (\(hub.config.widgets.count) 座 · \(hub.effectivePlatform.displayTitle))", action: nil, keyEquivalent: "")
+        let titleItem = NSMenuItem(
+            title: L10n.menuTitle(count: hub.config.widgets.count, platform: hub.effectivePlatform.displayTitle),
+            action: nil,
+            keyEquivalent: ""
+        )
         titleItem.isEnabled = false
         menu.addItem(titleItem)
         menu.addItem(.separator())
 
-        let addMountain = NSMenuItem(title: "+ 在桌面新建一座山峰", action: #selector(menuAddWidget), keyEquivalent: "n")
+        let addMountain = NSMenuItem(title: L10n.menuAddPeak, action: #selector(menuAddWidget), keyEquivalent: "n")
         addMountain.target = self
         menu.addItem(addMountain)
 
-        let refresh = NSMenuItem(title: "立即刷新数据", action: #selector(menuRefresh), keyEquivalent: "r")
+        let refresh = NSMenuItem(title: L10n.menuRefreshNow, action: #selector(menuRefresh), keyEquivalent: "r")
         refresh.target = self
         menu.addItem(refresh)
 
-        let platformItem = NSMenuItem(title: "切换平台：\(hub.effectivePlatform.displayTitle)", action: nil, keyEquivalent: "")
+        let platformItem = NSMenuItem(title: L10n.menuPlatform(hub.effectivePlatform.displayTitle), action: nil, keyEquivalent: "")
         let platformSubmenu = NSMenu()
         for platform in AppEditionFlavor.allCases {
             let liveMark = (platform != .universal && hub.hasLiveData(for: platform)) ? " ●" : ""
@@ -390,18 +397,34 @@ final class MultiWidgetWindowManager: NSObject {
             platformSubmenu.addItem(pItem)
         }
         platformSubmenu.addItem(.separator())
-        let autoConnect = NSMenuItem(title: "一键扫描并接入本机 Agent...", action: #selector(menuConnectAgents), keyEquivalent: "")
+        let autoConnect = NSMenuItem(title: L10n.menuAutoConnectAgents, action: #selector(menuConnectAgents), keyEquivalent: "")
         autoConnect.target = self
         platformSubmenu.addItem(autoConnect)
         platformItem.submenu = platformSubmenu
         menu.addItem(platformItem)
+
+        let langItem = NSMenuItem(title: L10n.menuLanguage(L10n.preference.menuTitle), action: nil, keyEquivalent: "")
+        let langSubmenu = NSMenu()
+        for pref in AppLanguagePreference.allCases {
+            let item = NSMenuItem(
+                title: pref.menuTitle,
+                action: #selector(menuSelectLanguage(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.representedObject = pref.rawValue
+            item.state = (L10n.preference == pref) ? .on : .off
+            langSubmenu.addItem(item)
+        }
+        langItem.submenu = langSubmenu
+        menu.addItem(langItem)
 
         menu.addItem(.separator())
 
         for (idx, w) in hub.config.widgets.enumerated() {
             let frac = Int(round(hub.heroFraction(for: w.id) * 100))
             let item = NSMenuItem(
-                title: "山峰 \(idx + 1)：\(w.style.peak.chineseName) · \(w.primaryWindow.shortTag) (\(frac)%)",
+                title: L10n.menuPeakRow(index: idx + 1, peakName: w.style.peak.localizedName, windowTag: w.primaryWindow.shortTag, percent: frac),
                 action: #selector(menuFocusWidget(_:)),
                 keyEquivalent: idx < 9 ? "\(idx + 1)" : ""
             )
@@ -412,13 +435,13 @@ final class MultiWidgetWindowManager: NSObject {
 
         menu.addItem(.separator())
 
-        let feedback = NSMenuItem(title: "反馈与建议...", action: #selector(menuOpenFeedback), keyEquivalent: "")
+        let feedback = NSMenuItem(title: L10n.menuFeedback, action: #selector(menuOpenFeedback), keyEquivalent: "")
         feedback.target = self
         menu.addItem(feedback)
 
         menu.addItem(.separator())
 
-        let quit = NSMenuItem(title: "退出 日照金山表盘", action: #selector(menuQuit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: L10n.menuQuit, action: #selector(menuQuit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
 
@@ -450,6 +473,11 @@ final class MultiWidgetWindowManager: NSObject {
               let platform = AppEditionFlavor(rawValue: raw) else { return }
         hub.selectPlatform(platform)
         rebuildMenu()
+    }
+    @objc private func menuSelectLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let pref = AppLanguagePreference(rawValue: raw) else { return }
+        hub.setLanguage(pref)
     }
     @objc private func menuConnectAgents() { hub.connectInstalledAgents() }
     @objc private func menuOpenFeedback() { feedbackPanel.show() }

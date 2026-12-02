@@ -1,5 +1,7 @@
 # GoldenMountainToken · 日照金山（macOS 桌面多 Agent 算力群峰）
 
+**简体中文** | [English](README.en.md)
+
 一款纯原生 **Swift 6 + SwiftUI + AppKit** 打造的 macOS 桌面级 **AI Agent 算力余额小部件**（支持 **Antigravity / Claude Code / Codex / Grok / WorkBuddy** 多平台统一接入与一键切换）。
 
 将 AI 额度（`5H` 冲刺配额 / `1W` 周总额度）映射为雪山的日照进程：**100% 满额时呈「日照金山」晨光，随额度消耗金色日照线沿山脊缓缓退去，0% 耗尽时化作星空下的极夜空山轮廓**。
@@ -24,6 +26,7 @@
 
 | 维度 | 说明 |
 |---|---|
+| **中英双语适配（中文 & English）** | 内置完整简体中文 & 英文界面（[`Localization.swift`](Sources/Localization.swift)）：默认自动跟随 macOS 系统语言，支持在展开面板底部或顶部菜单栏实时切换 **自动 / 中文 / EN**（无需重启），同时支持 `--lang zh\|en` 启动参数与双语安装脚本。 |
 | **多 Agent 平台自由切换** | 内置 **`AGENT PLATFORM`** 展开面板切换条 + **macOS 顶部菜单栏切换子菜单**，支持 **全部 / Antigravity (AGY) / Claude Code / Codex / Grok / WorkBuddy**，带实时绿点状态指示；支持桌面多座山峰各自绑定不同 Agent 池。 |
 | **一键无痛接入（0-Token）** | 点击面板或菜单栏中的 **「一键接入」**（[`connect-agents.py`](Scripts/connect-agents.py)），自动扫描本机已安装的 `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLI，无损挂接 `statusLine` 桥接（不覆盖用户原有自定义 `statusLine`，自动生成 `.gmt.bak` 备份），并自动继承 macOS 系统代理（`scutil --proxy`）。 |
 | **6 座世界名峰** | **梅里雪山**（卡瓦格博 `6740m`）、**富士山**（`3776m`）、**珠穆朗玛峰**（`8849m`）、**马特洪峰**（`4478m`）、**贡嘎雪山**（`7556m`）、**央迈勇**（波拥措视角 `5958m`）——每座均配备 4 层像素对齐 RGBA 写实素材与手绘多面体矢量山脊。 |
@@ -84,19 +87,20 @@ cd GoldenMountainToken
 ```text
 GoldenMountainToken/
 ├── Sources/
+│   ├── Localization.swift            # 中英双语适配引擎（跟随系统自动识别 + 实时热切换）
 │   ├── Models.swift                  # 名峰 / 多平台 Flavor / 多格式配额解析器与每池独立时间戳
 │   ├── QuotaEngine.swift             # 非对称阻尼控制律与本地 JSONL 事件日志（无端口监听）
-│   ├── DialViewModel.swift           # 多桌面实例状态中心、平台切换、一键接入与文件监听
+│   ├── DialViewModel.swift           # 多桌面实例状态中心、平台与语言切换、一键接入与文件监听
 │   ├── MountainPeakGeometry.swift    # 6 座名峰手绘多面体矢量山脊与波拥措湖面几何
 │   ├── MountainThemePalette.swift    # 0% 极夜 -> 50% 暮光 -> 100% 晨光连续三段色板与资源注册
 │   ├── MountainViews.swift           # 写实/矢量/液态玻璃/唐卡渲染引擎、64-bit SDF 阴影与光融大字
-│   ├── ExpandedHUDView.swift         # 主题昼夜联动控制座舱（含 AGENT PLATFORM 切换条与一键接入）
-│   ├── DesktopWindowController.swift # 非激活贴壁纸 NSPanel、macOS 27 拖拽兜底与菜单栏平台切换
-│   └── AppMain.swift                 # 应用入口、控制律验证实验 (--run-experiment) 与画廊离屏渲染
+│   ├── ExpandedHUDView.swift         # 主题昼夜联动控制座舱（含平台切换、混搭工作台与语言切换）
+│   ├── DesktopWindowController.swift # 非激活贴壁纸 NSPanel、macOS 27 拖拽兜底与菜单栏平台/语言切换
+│   └── AppMain.swift                 # 应用入口、--lang 语言覆盖、控制律验证实验与画廊离屏渲染
 ├── Resources/                        # 6 座名峰 4 层 RGBA 抠图素材 + peaks_meta.json
 ├── Scripts/
 │   ├── build.sh                      # swiftc 原生构建（支持 --flavor）+ 打包 .app + ad-hoc 签名
-│   ├── package_release.sh            # 一键生成通用/平台专版迁移与分发压缩包
+│   ├── package_release.sh            # 一键生成通用/平台专版迁移与分发压缩包（双语安装引导）
 │   ├── agent-hub-sync.py             # 多 Agent 统一合流同步器（CodexBar / Codex / AGY / 系统代理继承）
 │   ├── agent-statusline-bridge.py    # 通用 statusLine stdin 桥接器（AGY / Claude Code / WorkBuddy）
 │   ├── connect-agents.py             # 一键扫描与无损接入向导
@@ -117,9 +121,13 @@ GoldenMountainToken/
 # 手动一键接入并立即同步
 /usr/bin/python3 ./Scripts/connect-agents.py --apply
 
+# 指定界面语言启动（强制英文或中文，默认跟随系统）
+./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --lang en
+./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --lang zh
+
 # 运行控制律离线回归验证实验
 ./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --run-experiment ./artifacts/exp_check
 
-# 离屏渲染全套高清预览画廊
+# 离屏渲染全套高清预览画廊（支持叠加 --lang en / --lang zh）
 ./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --render-previews ./artifacts/previews
 ```

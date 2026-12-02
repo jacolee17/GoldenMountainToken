@@ -319,11 +319,11 @@ struct MountainSkinTokens {
     }
 
     var statusCaption: String {
-        if daylight <= 0.01 { return "极夜空山" }
-        if daylight < 0.25  { return "残阳将尽" }
-        if daylight < 0.60  { return "暮色半山" }
-        if daylight < 0.92  { return "金光漫峰" }
-        return "日照金山"
+        if daylight <= 0.01 { return L10n.pick(zh: "极夜空山", en: "Polar Night") }
+        if daylight < 0.25  { return L10n.pick(zh: "残阳将尽", en: "Fading Dusk") }
+        if daylight < 0.60  { return L10n.pick(zh: "暮色半山", en: "Twilight Ridge") }
+        if daylight < 0.92  { return L10n.pick(zh: "金光漫峰", en: "Golden Glow") }
+        return L10n.pick(zh: "日照金山", en: "Alpenglow")
     }
 }
 

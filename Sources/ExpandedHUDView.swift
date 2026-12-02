@@ -152,11 +152,11 @@ struct ExpandedMountainHUDView: View {
                 .frame(width: 16, height: 16)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(widget.style.peak.chineseName) · \(widget.primaryWindow.shortTag)")
+                Text("\(widget.style.peak.localizedName) · \(widget.primaryWindow.shortTag)")
                     .font(.system(size: 11.5, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
                     .lineLimit(1)
-                Text("\(widget.style.peak.subtitle) · \(hub.isSyncing ? "同步中..." : hub.lastUpdatedText)")
+                Text("\(widget.style.peak.subtitle) · \(hub.isSyncing ? L10n.syncing : hub.lastUpdatedText)")
                     .font(.system(size: 9, weight: .medium, design: .monospaced))
                     .foregroundColor(hub.isSyncing ? tokens.brightHighlight : Color.white.opacity(0.56))
                     .lineLimit(1)
@@ -171,12 +171,12 @@ struct ExpandedMountainHUDView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .help("立即同步 \(hub.effectivePlatform.displayTitle) 实时配额")
+                .help(L10n.helpSyncPlatform(hub.effectivePlatform.displayTitle))
 
                 Button(action: { _ = hub.addWidget(near: widgetId) }) {
                     HStack(spacing: 2.5) {
                         Image(systemName: "plus").font(.system(size: 9, weight: .bold))
-                        Text("加一座山").font(.system(size: 9.2, weight: .semibold))
+                        Text(L10n.addPeakButton).font(.system(size: 9.2, weight: .semibold))
                     }
                     .foregroundColor(tokens.brightHighlight)
                     .padding(.horizontal, 7)
@@ -185,7 +185,7 @@ struct ExpandedMountainHUDView: View {
                     .overlay(Capsule().strokeBorder(tokens.brightHighlight.opacity(0.45), lineWidth: 0.7))
                 }
                 .buttonStyle(.plain)
-                .help("在桌面再放一座独立山峰")
+                .help(L10n.helpAddPeak)
 
                 Button(action: { hub.toggleWindowLayer(for: widgetId) }) {
                     Image(systemName: widget.windowLayer == .floatingTop ? "pin.fill" : "pin")
@@ -195,6 +195,7 @@ struct ExpandedMountainHUDView: View {
                         .background(Circle().fill(Color.white.opacity(0.10)))
                 }
                 .buttonStyle(.plain)
+                .help(widget.windowLayer == .floatingTop ? L10n.helpPinToDesktop : L10n.helpFloatOnTop)
 
                 Button(action: {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
@@ -218,7 +219,7 @@ struct ExpandedMountainHUDView: View {
     @ViewBuilder
     private func metricWindowSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
         HStack(spacing: 6) {
-            Text("大字指标")
+            Text(L10n.heroMetricLabel)
                 .font(.system(size: 9.5, weight: .semibold))
                 .foregroundColor(Color.white.opacity(0.56))
             Spacer()
@@ -232,6 +233,8 @@ struct ExpandedMountainHUDView: View {
                     Text(win.displayName)
                         .font(.system(size: 9.5, weight: .semibold, design: .rounded))
                         .foregroundColor(on ? .white : Color.white.opacity(0.58))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4.5)
                         .background(
@@ -245,12 +248,12 @@ struct ExpandedMountainHUDView: View {
         }
     }
 
-    // MARK: - Section 3: 5 Famous Peaks Selector
+    // MARK: - Section 3: 6 Famous Peaks Selector
 
     @ViewBuilder
     private func famousPeaksSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("世界名山 · FAMOUS PEAKS")
+            Text(L10n.famousPeaksHeader)
                 .font(.system(size: 8.5, weight: .bold, design: .rounded))
                 .tracking(0.9)
                 .foregroundColor(Color.white.opacity(0.46))
@@ -276,7 +279,8 @@ struct ExpandedMountainHUDView: View {
                 .font(.system(size: 8.8, weight: .semibold))
                 .foregroundColor(selected ? .white : Color.white.opacity(0.62))
                 .lineLimit(1)
-                .minimumScaleFactor(0.82)
+                .minimumScaleFactor(0.68)
+                .padding(.horizontal, 2)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 5)
                 .background(
@@ -286,16 +290,16 @@ struct ExpandedMountainHUDView: View {
                 )
         }
         .buttonStyle(.plain)
-        .help("\(pk.chineseName) (\(pk.subtitle))")
+        .help("\(pk.localizedName) (\(pk.subtitle))")
     }
 
-    // MARK: - Section 4: Presets A/B/C & Orthogonal Mix-and-Match
+    // MARK: - Section 4: Presets A/B/C/D/E & Orthogonal Mix-and-Match
 
     @ViewBuilder
     private func presetsAndMixSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("皮肤预设 & 自由混搭")
+                Text(L10n.presetsAndMixHeader)
                     .font(.system(size: 8.5, weight: .bold, design: .rounded))
                     .tracking(0.8)
                     .foregroundColor(Color.white.opacity(0.46))
@@ -303,7 +307,7 @@ struct ExpandedMountainHUDView: View {
                 Button(action: {
                     withAnimation(.easeInOut(duration: 0.18)) { showMixPanel.toggle() }
                 }) {
-                    Text(showMixPanel ? "收起混搭 ▴" : "自由混搭 ▾")
+                    Text(showMixPanel ? L10n.hideMixButton : L10n.showMixButton)
                         .font(.system(size: 9.2, weight: .semibold))
                         .foregroundColor(tokens.brightHighlight)
                 }
@@ -323,6 +327,9 @@ struct ExpandedMountainHUDView: View {
                         Text(preset.shortBadge)
                             .font(.system(size: 9.5, weight: .semibold, design: .rounded))
                             .foregroundColor(matched ? .white : Color.white.opacity(0.62))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                            .padding(.horizontal, 2)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 5)
                             .background(
@@ -337,22 +344,22 @@ struct ExpandedMountainHUDView: View {
 
             if showMixPanel {
                 VStack(spacing: 5) {
-                    mixRow(label: "外框", items: FrameShapeStyle.allCases, selected: widget.style.frameShape, title: { $0.displayName }, tokens: tokens) { v in
+                    mixRow(label: L10n.mixLabelFrame, items: FrameShapeStyle.allCases, selected: widget.style.frameShape, title: { $0.displayName }, tokens: tokens) { v in
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
                             hub.updateWidget(widgetId) { $0.style.frameShape = v }
                         }
                     }
-                    mixRow(label: "画风", items: MountainRenderStyle.allCases, selected: widget.style.renderStyle, title: { $0.displayName }, tokens: tokens) { v in
+                    mixRow(label: L10n.mixLabelStyle, items: MountainRenderStyle.allCases, selected: widget.style.renderStyle, title: { $0.displayName }, tokens: tokens) { v in
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
                             hub.updateWidget(widgetId) { $0.style.renderStyle = v }
                         }
                     }
-                    mixRow(label: "空山", items: EmptyPeakStyle.allCases, selected: widget.style.emptyStyle, title: { $0.displayName }, tokens: tokens) { v in
+                    mixRow(label: L10n.mixLabelEmpty, items: EmptyPeakStyle.allCases, selected: widget.style.emptyStyle, title: { $0.displayName }, tokens: tokens) { v in
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
                             hub.updateWidget(widgetId) { $0.style.emptyStyle = v }
                         }
                     }
-                    mixRow(label: "天象", items: CelestialAccentStyle.allCases, selected: widget.style.celestialStyle, title: { $0.displayName }, tokens: tokens) { v in
+                    mixRow(label: L10n.mixLabelSky, items: CelestialAccentStyle.allCases, selected: widget.style.celestialStyle, title: { $0.displayName }, tokens: tokens) { v in
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
                             hub.updateWidget(widgetId) { $0.style.celestialStyle = v }
                         }
@@ -362,7 +369,7 @@ struct ExpandedMountainHUDView: View {
                     if widget.style.renderStyle == .liquidGlass {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack {
-                                Text("液态玻璃 · Clear ↔ Regular")
+                                Text(L10n.liquidGlassSliderTitle)
                                     .font(.system(size: 8.8, weight: .semibold))
                                     .foregroundColor(Color.white.opacity(0.66))
                                 Spacer()
@@ -392,11 +399,13 @@ struct ExpandedMountainHUDView: View {
         tokens: MountainSkinTokens,
         onSelect: @escaping (T) -> Void
     ) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             Text(label)
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundColor(Color.white.opacity(0.50))
-                .frame(width: 24, alignment: .leading)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(width: L10n.isEnglish ? 34 : 24, alignment: .leading)
             ForEach(items) { item in
                 let on = (item == selected)
                 let fillCol = on ? tokens.primaryAccent.opacity(0.30) : tokens.cardSurface
@@ -405,6 +414,9 @@ struct ExpandedMountainHUDView: View {
                     Text(title(item))
                         .font(.system(size: 9, weight: on ? .semibold : .medium))
                         .foregroundColor(on ? .white : Color.white.opacity(0.58))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                        .padding(.horizontal, 2)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 4)
                         .background(
@@ -430,11 +442,11 @@ struct ExpandedMountainHUDView: View {
     @ViewBuilder
     private func kpiStripSection(tokens: MountainSkinTokens) -> some View {
         HStack(spacing: 7) {
-            kpiTile(title: "山色天时", value: tokens.statusCaption, valueColor: tokens.brightHighlight, bg: tokens.cardSurface)
+            kpiTile(title: L10n.kpiAtmosphereTitle, value: tokens.statusCaption, valueColor: tokens.brightHighlight, bg: tokens.cardSurface)
             if isAntigravityActive() {
                 kpiTile(title: "AI CREDITS", value: hub.snapshot.aiCreditsRemaining.map { "\(Int(round($0))) CR" } ?? "--", valueColor: Color(red: 0.56, green: 0.92, blue: 0.74), bg: tokens.cardSurface)
             }
-            kpiTile(title: "桌面群峰", value: "\(hub.config.widgets.count) 座", valueColor: .white.opacity(0.90), bg: tokens.cardSurface)
+            kpiTile(title: L10n.kpiDesktopPeaksTitle, value: L10n.kpiPeakCount(hub.config.widgets.count), valueColor: .white.opacity(0.90), bg: tokens.cardSurface)
         }
     }
 
@@ -444,15 +456,17 @@ struct ExpandedMountainHUDView: View {
         let isPinned = (widget.demoOverridePercent != nil)
         VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Text("此山昼夜预览 (0% 极夜 ↔ 100% 日照金山)")
+                Text(L10n.daylightPreviewTitle)
                     .font(.system(size: 8.8, weight: .semibold))
                     .foregroundColor(Color.white.opacity(0.64))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Spacer()
                 Text("\(Int(round(daylight * 100)))%")
                     .font(.system(size: 9.2, weight: .bold, design: .monospaced))
                     .foregroundColor(tokens.brightHighlight)
                 if isPinned {
-                    Button("恢复自动") { hub.clearDemoOverride(for: widgetId) }
+                    Button(L10n.restoreAutoButton) { hub.clearDemoOverride(for: widgetId) }
                         .font(.system(size: 8.8, weight: .semibold))
                         .foregroundColor(.white.opacity(0.84))
                         .padding(.horizontal, 5)
@@ -485,12 +499,12 @@ struct ExpandedMountainHUDView: View {
                 Button(action: { hub.connectInstalledAgents() }) {
                     HStack(spacing: 3) {
                         Image(systemName: "bolt.horizontal.circle").font(.system(size: 8.5))
-                        Text("一键接入").font(.system(size: 8.8, weight: .medium))
+                        Text(L10n.autoConnectButton).font(.system(size: 8.8, weight: .medium))
                     }
                     .foregroundColor(tokens.brightHighlight)
                 }
                 .buttonStyle(.plain)
-                .help("自动扫描本机已安装的 Agent 并配置桥接")
+                .help(L10n.helpAutoConnect)
             }
 
             HStack(spacing: 4) {
@@ -527,7 +541,7 @@ struct ExpandedMountainHUDView: View {
                         )
                     }
                     .buttonStyle(.plain)
-                    .help("切换到 \(platform.displayTitle)")
+                    .help(L10n.helpSwitchPlatform(platform.displayTitle))
                 }
             }
         }
@@ -545,13 +559,14 @@ struct ExpandedMountainHUDView: View {
                     .tracking(0.9)
                     .foregroundColor(Color.white.opacity(0.46))
                 Spacer()
-                Text(groups.isEmpty ? "等待 \(hub.effectivePlatform.displayTitle) 数据" : "点选绑定此山峰")
+                Text(groups.isEmpty ? L10n.waitingPlatformData(hub.effectivePlatform.displayTitle) : L10n.clickToBindPeak)
                     .font(.system(size: 8.8))
                     .foregroundColor(Color.white.opacity(0.42))
+                    .lineLimit(1)
             }
             if groups.isEmpty && hub.config.sourceMode == .liveFile && hub.snapshot.valid {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("暂未收到 \(hub.effectivePlatform.displayTitle) 实时配额")
+                    Text(L10n.noLiveQuotaFromPlatform(hub.effectivePlatform.displayTitle))
                         .font(.system(size: 9.2, weight: .semibold))
                         .foregroundColor(tokens.brightHighlight)
                     Text(hub.effectivePlatform.connectHint)
@@ -559,8 +574,8 @@ struct ExpandedMountainHUDView: View {
                         .foregroundColor(Color.white.opacity(0.68))
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        actionChip("一键接入 \(hub.effectivePlatform.shortLabel)") { hub.connectInstalledAgents() }
-                        actionChip("查看全部平台") { hub.selectPlatform(.universal, for: widgetId) }
+                        actionChip(L10n.connectPlatformChip(hub.effectivePlatform.shortLabel)) { hub.connectInstalledAgents() }
+                        actionChip(L10n.viewAllPlatformsChip) { hub.selectPlatform(.universal, for: widgetId) }
                     }
                 }
                 .padding(8)
@@ -585,7 +600,7 @@ struct ExpandedMountainHUDView: View {
             if let email = hub.snapshot.accountEmail, !email.isEmpty {
                 HStack(spacing: 5) {
                     Circle().fill(Color(red: 0.35, green: 0.88, blue: 0.56)).frame(width: 5, height: 5)
-                    Text("已连账号 \(email) · 快照 \(hub.lastUpdatedText)")
+                    Text(L10n.connectedAccountStatus(email: email, updated: hub.lastUpdatedText))
                         .font(.system(size: 8.6, design: .monospaced))
                         .foregroundColor(Color.white.opacity(0.56))
                         .lineLimit(1)
@@ -601,7 +616,7 @@ struct ExpandedMountainHUDView: View {
 
             if !hub.snapshot.valid {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("等待接入数据（\(hub.effectivePlatform.displayTitle)）")
+                    Text(L10n.waitingForData(hub.effectivePlatform.displayTitle))
                         .font(.system(size: 9.2, weight: .semibold))
                         .foregroundColor(tokens.brightHighlight)
                     Text(hub.effectivePlatform.connectHint)
@@ -609,8 +624,8 @@ struct ExpandedMountainHUDView: View {
                         .foregroundColor(Color.white.opacity(0.68))
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        actionChip("一键接入本机 Agent") { hub.connectInstalledAgents() }
-                        actionChip("立即刷新") { hub.refreshNow() }
+                        actionChip(L10n.autoConnectLocalAgentsChip) { hub.connectInstalledAgents() }
+                        actionChip(L10n.refreshNowChip) { hub.refreshNow() }
                     }
                 }
                 .padding(8)
@@ -621,11 +636,13 @@ struct ExpandedMountainHUDView: View {
                 )
             }
 
+            languageSwitcherRow(tokens: tokens)
+
             if hub.config.widgets.count > 1 {
                 Button(action: { hub.removeWidget(id: widgetId) }) {
                     HStack(spacing: 4) {
                         Image(systemName: "trash").font(.system(size: 9))
-                        Text("移除这座桌面山峰").font(.system(size: 9.5, weight: .medium))
+                        Text(L10n.removePeakButton).font(.system(size: 9.5, weight: .medium))
                     }
                     .foregroundColor(Color(red: 1.0, green: 0.52, blue: 0.52))
                     .frame(maxWidth: .infinity)
@@ -635,6 +652,45 @@ struct ExpandedMountainHUDView: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+
+    @ViewBuilder
+    private func languageSwitcherRow(tokens: MountainSkinTokens) -> some View {
+        let currentPref = L10n.preference
+        HStack(spacing: 6) {
+            HStack(spacing: 4) {
+                Image(systemName: "globe")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundColor(Color.white.opacity(0.50))
+                Text(L10n.languageRowLabel)
+                    .font(.system(size: 8.8, weight: .semibold))
+                    .foregroundColor(Color.white.opacity(0.50))
+            }
+            Spacer()
+            HStack(spacing: 4) {
+                ForEach(AppLanguagePreference.allCases) { pref in
+                    let on = (currentPref == pref)
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.16)) {
+                            hub.setLanguage(pref)
+                        }
+                    }) {
+                        Text(pref.shortChipTitle)
+                            .font(.system(size: 8.6, weight: on ? .bold : .medium, design: .rounded))
+                            .foregroundColor(on ? .white : Color.white.opacity(0.58))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(
+                                Capsule()
+                                    .fill(on ? tokens.primaryAccent.opacity(0.34) : tokens.cardSurface)
+                                    .overlay(Capsule().strokeBorder(on ? tokens.brightHighlight.opacity(0.68) : Color.white.opacity(0.08), lineWidth: 0.7))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.top, 2)
     }
 
     @ViewBuilder
@@ -649,7 +705,7 @@ struct ExpandedMountainHUDView: View {
                 Button(action: {
                     withAnimation(.easeInOut(duration: 0.18)) { showConfigDrawer.toggle() }
                 }) {
-                    Text(showConfigDrawer ? "收起设置 ▴" : "接入 / 校准 ▾")
+                    Text(showConfigDrawer ? L10n.hideSettingsButton : L10n.setupCalibrateButton)
                         .font(.system(size: 9.2, weight: .medium))
                         .foregroundColor(tokens.brightHighlight)
                 }
@@ -680,7 +736,7 @@ struct ExpandedMountainHUDView: View {
             if let email = hub.snapshot.accountEmail, !email.isEmpty, hub.config.sourceMode == .liveFile {
                 HStack(spacing: 5) {
                     Circle().fill(Color(red: 0.35, green: 0.88, blue: 0.56)).frame(width: 5, height: 5)
-                    Text("已连账号 \(email) · 快照 \(hub.lastUpdatedText)")
+                    Text(L10n.connectedAccountStatus(email: email, updated: hub.lastUpdatedText))
                         .font(.system(size: 8.6, design: .monospaced))
                         .foregroundColor(Color.white.opacity(0.56))
                         .lineLimit(1)
@@ -696,7 +752,7 @@ struct ExpandedMountainHUDView: View {
 
             if hub.config.sourceMode == .liveFile && !hub.snapshot.valid {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("LIVE 模式等待数据（\(hub.effectivePlatform.displayTitle)）")
+                    Text(L10n.liveWaitingData(hub.effectivePlatform.displayTitle))
                         .font(.system(size: 9.2, weight: .semibold))
                         .foregroundColor(tokens.brightHighlight)
                     Text(hub.effectivePlatform.connectHint)
@@ -704,8 +760,8 @@ struct ExpandedMountainHUDView: View {
                         .foregroundColor(Color.white.opacity(0.68))
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        actionChip("一键接入本机 Agent") { hub.connectInstalledAgents() }
-                        actionChip("手动校准") {
+                        actionChip(L10n.autoConnectLocalAgentsChip) { hub.connectInstalledAgents() }
+                        actionChip(L10n.manualCalibrateChip) {
                             showConfigDrawer = true
                             showCalibrate = true
                         }
@@ -727,7 +783,7 @@ struct ExpandedMountainHUDView: View {
                 Button(action: { hub.removeWidget(id: widgetId) }) {
                     HStack(spacing: 4) {
                         Image(systemName: "trash").font(.system(size: 9))
-                        Text("移除这座桌面山峰").font(.system(size: 9.5, weight: .medium))
+                        Text(L10n.removePeakButton).font(.system(size: 9.5, weight: .medium))
                     }
                     .foregroundColor(Color(red: 1.0, green: 0.52, blue: 0.52))
                     .frame(maxWidth: .infinity)
@@ -743,12 +799,12 @@ struct ExpandedMountainHUDView: View {
     private func configDrawerBody(tokens: MountainSkinTokens) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Text("菜单栏图标:")
+                Text(L10n.menuBarIconLabel)
                     .font(.system(size: 9.5))
                     .foregroundColor(Color.white.opacity(0.62))
                 Spacer()
                 Button(action: { hub.toggleMenuBarIcon() }) {
-                    Text(hub.config.showMenuBarIcon ? "显示中（点击隐身）" : "已隐身（点击显示）")
+                    Text(hub.config.showMenuBarIcon ? L10n.menuBarVisibleButton : L10n.menuBarHiddenButton)
                         .font(.system(size: 9.2, weight: .semibold))
                         .foregroundColor(.white)
                         .padding(.horizontal, 8)
@@ -759,14 +815,14 @@ struct ExpandedMountainHUDView: View {
             }
 
             HStack {
-                Text("控制律:")
+                Text(L10n.controlLawLabel)
                     .font(.system(size: 9.5))
                     .foregroundColor(Color.white.opacity(0.62))
                 Spacer()
                 ForEach(ControlFilterMode.allCases) { mode in
                     let on = (hub.config.filterMode == mode)
                     Button(action: { hub.setFilterMode(mode) }) {
-                        Text(mode == .fsdCybernetic ? "非对称阻尼" : "原始直出")
+                        Text(mode == .fsdCybernetic ? L10n.filterAsymmetricShort : L10n.filterRawShort)
                             .font(.system(size: 9.2, weight: .semibold))
                             .foregroundColor(on ? .white : Color.white.opacity(0.52))
                             .padding(.horizontal, 8)
@@ -779,14 +835,14 @@ struct ExpandedMountainHUDView: View {
 
             if hub.config.sourceMode == .customCommand {
                 HStack(spacing: 6) {
-                    TextField("输入输出 JSON 的命令", text: $cmdDraft)
+                    TextField(L10n.customCommandPlaceholder, text: $cmdDraft)
                         .textFieldStyle(.plain)
                         .font(.system(size: 9.5, design: .monospaced))
                         .foregroundColor(.white)
                         .padding(6)
                         .background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.38)))
                         .onAppear { cmdDraft = hub.config.customCommand }
-                    Button("应用") { hub.updateCustomCommand(cmdDraft) }
+                    Button(L10n.applyButton) { hub.updateCustomCommand(cmdDraft) }
                         .font(.system(size: 9.5, weight: .semibold))
                         .foregroundColor(.white)
                         .padding(.horizontal, 8)
@@ -797,12 +853,12 @@ struct ExpandedMountainHUDView: View {
             }
 
             HStack(spacing: 6) {
-                actionChip("一键接入 Agent") { hub.connectInstalledAgents() }
-                actionChip("快照目录") {
+                actionChip(L10n.autoConnectShortChip) { hub.connectInstalledAgents() }
+                actionChip(L10n.snapshotDirChip) {
                     DialPaths.ensureDirectories()
                     NSWorkspace.shared.open(URL(fileURLWithPath: DialPaths.configDir))
                 }
-                actionChip(showCalibrate ? "收起校准" : "手动校准") { showCalibrate.toggle() }
+                actionChip(showCalibrate ? L10n.hideCalibrateChip : L10n.manualCalibrateChip) { showCalibrate.toggle() }
             }
 
             if showCalibrate {
@@ -815,7 +871,7 @@ struct ExpandedMountainHUDView: View {
                         Text("1W \(Int(calWeekly))%").font(.system(size: 9.2, design: .monospaced)).foregroundColor(.white.opacity(0.85))
                         AlpenglowScrubBar(fraction: calWeekly / 100.0) { calWeekly = round($0 * 100) }
                     }
-                    Button("写入 LIVE 快照并切换") {
+                    Button(L10n.writeLiveAndSwitchButton) {
                         hub.writeManualCalibration(geminiSprintPct: calSprint, geminiWeeklyPct: calWeekly, credits: calCredits)
                         showCalibrate = false
                     }
@@ -930,6 +986,8 @@ struct ExpandedMountainHUDView: View {
             Text(title)
                 .font(.system(size: 9.2, weight: .medium))
                 .foregroundColor(Color.white.opacity(0.88))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 4.5)
                 .frame(maxWidth: .infinity)

@@ -97,7 +97,25 @@ LOG_DIR="$CFG_DIR/logs"
 LAUNCH_DIR="$HOME/Library/LaunchAgents"
 UID_NUM="$(id -u)"
 
-echo "🏔  开始安装 日照金山 桌面算力小部件 (flavor=${FLAVOR})..."
+SYS_LOCALE="$(defaults read -g AppleLanguages 2>/dev/null | head -n 2 | tr -d ' ",()\n' || true)"
+if [ -z "$SYS_LOCALE" ]; then
+  SYS_LOCALE="${LC_ALL:-${LANG:-en_US}}"
+fi
+IS_ZH=0
+case "$SYS_LOCALE" in
+  zh*|ZH*) IS_ZH=1 ;;
+esac
+
+msg() {
+  if [ "$IS_ZH" -eq 1 ]; then
+    echo "$1"
+  else
+    echo "$2"
+  fi
+}
+
+msg "🏔  开始安装 日照金山 桌面算力小部件 (flavor=${FLAVOR})..." \
+    "🏔  Installing Golden Mountain Desktop Widget (flavor=${FLAVOR})..."
 
 # 1. Stop any running instance & unload old LaunchAgents cleanly before replacing binary
 APP_PLIST="$LAUNCH_DIR/com.antigravity.alpenglow.app.plist"
@@ -124,7 +142,8 @@ fi
 # Strip macOS AirDrop/download quarantine flag & ad-hoc sign cleanly
 xattr -dr com.apple.quarantine "$APP_DST" 2>/dev/null || true
 codesign --force --deep --sign - "$APP_DST" >/dev/null 2>&1 || true
-echo "✅ [1/5] 已安装应用: $APP_DST"
+msg "✅ [1/5] 已安装应用: $APP_DST" \
+    "✅ [1/5] Installed app: $APP_DST"
 
 # 3. Deploy multi-agent hub & statusLine bridge scripts
 mkdir -p "$CFG_DIR" "$PROVIDERS_DIR" "$LOG_DIR" "$LAUNCH_DIR"
@@ -134,7 +153,8 @@ for script in agent-hub-sync.py agent-statusline-bridge.py connect-agents.py agy
     chmod +x "$CFG_DIR/$script"
   fi
 done
-echo "✅ [2/5] 已部署多 Agent 合流桥接脚本: $CFG_DIR"
+msg "✅ [2/5] 已部署多 Agent 合流桥接脚本: $CFG_DIR" \
+    "✅ [2/5] Deployed multi-agent sync & bridge scripts: $CFG_DIR"
 
 # 4. Seed starter_config.json only if user has no config.json yet (rebind $HOME automatically)
 if [ ! -f "$CFG_DIR/config.json" ] && [ -f "$PKG_DIR/starter_config.json" ]; then
@@ -148,13 +168,16 @@ cfg["snapshotFilePath"] = f"{home}/.config/agy-fsd-dial/quota_snapshot.json"
 with open(dst, "w", encoding="utf-8") as f:
     json.dump(cfg, f, ensure_ascii=False, indent=2)
 PY
-  echo "✅ [3/5] 已导入预设山峰布局与配置: $CFG_DIR/config.json"
+  msg "✅ [3/5] 已导入预设山峰布局与配置: $CFG_DIR/config.json" \
+      "✅ [3/5] Imported starter layout & config: $CFG_DIR/config.json"
 else
-  echo "ℹ️  [3/5] 保留本机已有配置: $CFG_DIR/config.json"
+  msg "ℹ️  [3/5] 保留本机已有配置: $CFG_DIR/config.json" \
+      "ℹ️  [3/5] Preserved existing config: $CFG_DIR/config.json"
 fi
 
 # 5. Auto-detect installed agents & safely attach non-intrusive statusLine hooks
-echo "🔌 [4/5] 正在自动检测并接入本机已安装的 Agent (flavor=${FLAVOR})..."
+msg "🔌 [4/5] 正在自动检测并接入本机已安装的 Agent (flavor=${FLAVOR})..." \
+    "🔌 [4/5] Scanning and connecting installed agents (flavor=${FLAVOR})..."
 /usr/bin/python3 "$CFG_DIR/connect-agents.py" --apply --flavor "$FLAVOR" || true
 
 # 6. Install & load LaunchAgents (login auto-start + 90s 0-token background multi-agent sync)
@@ -205,7 +228,8 @@ PLIST
 
 launchctl bootstrap "gui/${UID_NUM}" "$SYNC_PLIST" 2>/dev/null || launchctl load -w "$SYNC_PLIST" 2>/dev/null || true
 launchctl bootstrap "gui/${UID_NUM}" "$APP_PLIST" 2>/dev/null || launchctl load -w "$APP_PLIST" 2>/dev/null || true
-echo "✅ [5/5] 已配置开机自启 + 90 秒后台静默多源同步"
+msg "✅ [5/5] 已配置开机自启 + 90 秒后台静默多源同步" \
+    "✅ [5/5] Configured login auto-start + 90s background multi-source sync"
 
 # 7. Only open manually if LaunchAgent did not already start a single instance
 sleep 0.4
@@ -213,7 +237,8 @@ if ! pgrep -x AntigravityFSD >/dev/null 2>&1; then
   open "$APP_DST"
 fi
 echo ""
-echo "🎉 安装完成！「日照金山」桌面小部件已启动到你的桌面。"
+msg "🎉 安装完成！「日照金山」桌面小部件已启动到你的桌面。" \
+    "🎉 Installation complete! Golden Mountain widget is now running on your desktop."
 INSTALL_EOF
 
 chmod +x "$STAGE/install.sh"
@@ -223,7 +248,11 @@ cat > "$STAGE/Install.command" <<'CMD_EOF'
 cd "$(dirname "$0")"
 ./install.sh
 echo ""
-read -n 1 -s -r -p "按任意键关闭此窗口..."
+SYS_LOCALE="$(defaults read -g AppleLanguages 2>/dev/null | head -n 2 | tr -d ' ",()\n' || true)"
+case "${SYS_LOCALE:-${LANG:-en_US}}" in
+  zh*|ZH*) read -n 1 -s -r -p "按任意键关闭此窗口..." ;;
+  *)       read -n 1 -s -r -p "Press any key to close this window..." ;;
+esac
 echo ""
 CMD_EOF
 chmod +x "$STAGE/Install.command"
@@ -234,8 +263,17 @@ set -euo pipefail
 
 UID_NUM="$(id -u)"
 LAUNCH_DIR="$HOME/Library/LaunchAgents"
+SYS_LOCALE="$(defaults read -g AppleLanguages 2>/dev/null | head -n 2 | tr -d ' ",()\n' || true)"
+IS_ZH=0
+case "${SYS_LOCALE:-${LANG:-en_US}}" in
+  zh*|ZH*) IS_ZH=1 ;;
+esac
 
-echo "🧹 正在卸载 日照金山 桌面算力小部件..."
+if [ "$IS_ZH" -eq 1 ]; then
+  echo "🧹 正在卸载 日照金山 桌面算力小部件..."
+else
+  echo "🧹 Uninstalling Golden Mountain Desktop Widget..."
+fi
 pkill -x AntigravityFSD 2>/dev/null || true
 
 for plist in com.antigravity.alpenglow.app.plist com.antigravity.alpenglow.sync.plist; do
@@ -246,23 +284,32 @@ for plist in com.antigravity.alpenglow.app.plist com.antigravity.alpenglow.sync.
 done
 
 rm -rf "/Applications/AntigravityFSD.app" "$HOME/Applications/AntigravityFSD.app"
-echo "✅ 已移除应用与开机自启任务。（个人配置保留在 ~/.config/agy-fsd-dial，如需彻底清空可手动删除该目录）"
+if [ "$IS_ZH" -eq 1 ]; then
+  echo "✅ 已移除应用与开机自启任务。（个人配置保留在 ~/.config/agy-fsd-dial，如需彻底清空可手动删除该目录）"
+else
+  echo "✅ Removed app and LaunchAgents. (Personal config preserved in ~/.config/agy-fsd-dial; delete it manually to reset.)"
+fi
 UNINSTALL_EOF
 chmod +x "$STAGE/uninstall.sh"
 
 cat > "$STAGE/README.md" <<README_EOF
-# 日照金山 · 桌面算力群峰（${FLAVOR} 版）
+# Golden Mountain · 日照金山 (${FLAVOR})
 
-支持 **Apple Silicon (M1/M2/M3/M4)** 的 macOS 14–27+。
-支持 **Antigravity / Claude Code / Codex / Grok / WorkBuddy（CodeBuddy Code）** 多 Agent 算力同屏显示，每座山峰独立绑定一个 Agent 池。
+Supports **Apple Silicon (M1/M2/M3/M4)** on macOS 14–27+ with built-in **Chinese & English** localization (auto-detects system language, switchable anytime in the HUD or menu bar).
+Supports **Antigravity / Claude Code / Codex / Grok / WorkBuddy (CodeBuddy Code)** multi-agent quotas side-by-side — each desktop peak binds independently to an agent pool.
 
-## 一键安装
-双击 **`Install.command`**，或在终端执行：
+## Quick Install / 一键安装
+Double-click **\`Install.command\`** (or run in Terminal / 双击或终端执行):
 \`\`\`bash
 ./install.sh
 \`\`\`
 
-安装程序会自动检测本机已安装的 Agent（CodexBar / Claude Code / Codex / WorkBuddy / Antigravity CLI），以无损方式配置同步钩子并启动桌面小部件。
+The installer automatically detects installed agents (CodexBar / Claude Code / Codex / WorkBuddy / Antigravity CLI), attaches non-intrusive statusLine hooks, and launches the desktop widget.
+
+---
+
+支持 **Apple Silicon (M1/M2/M3/M4)** 的 macOS 14–27+，内置 **中文 / English** 双语适配（默认跟随系统语言，可在展开面板底部或顶部菜单栏随时切换）。
+安装程序会自动检测本机已安装的 Agent，以无损方式配置同步钩子并启动桌面小部件。
 README_EOF
 
 echo "=== [5/5] Creating macOS zip archive: $ZIP_PATH ==="

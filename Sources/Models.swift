@@ -19,9 +19,9 @@ enum TelemetrySourceMode: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .liveFile: return "实时快照文件 (LIVE)"
-        case .customCommand: return "自定义命令 (CMD)"
-        case .demoSimulation: return "昼夜演示 (DEMO)"
+        case .liveFile: return L10n.pick(zh: "实时快照文件 (LIVE)", en: "Live Snapshot File (LIVE)")
+        case .customCommand: return L10n.pick(zh: "自定义命令 (CMD)", en: "Custom Command (CMD)")
+        case .demoSimulation: return L10n.pick(zh: "昼夜演示 (DEMO)", en: "Daylight Demo (DEMO)")
         }
     }
 }
@@ -34,8 +34,8 @@ enum ControlFilterMode: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .fsdCybernetic: return "非对称阻尼 (Candidate)"
-        case .baselineRaw: return "原始直出 (Baseline)"
+        case .fsdCybernetic: return L10n.pick(zh: "非对称阻尼 (Candidate)", en: "Asymmetric Damping (Candidate)")
+        case .baselineRaw: return L10n.pick(zh: "原始直出 (Baseline)", en: "Raw Passthrough (Baseline)")
         }
     }
 }
@@ -48,8 +48,8 @@ enum DesktopWindowLayer: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .desktopPinned: return "贴壁纸层"
-        case .floatingTop: return "置顶悬浮"
+        case .desktopPinned: return L10n.pick(zh: "贴壁纸层", en: "Desktop Layer")
+        case .floatingTop: return L10n.pick(zh: "置顶悬浮", en: "Floating on Top")
         }
     }
 }
@@ -71,8 +71,8 @@ enum PrimaryMetricWindow: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .fiveHour: return "5H 冲刺配额"
-        case .oneWeek:  return "1W 周总额度"
+        case .fiveHour: return L10n.pick(zh: "5H 冲刺配额", en: "5H Sprint Quota")
+        case .oneWeek:  return L10n.pick(zh: "1W 周总额度", en: "1W Weekly Quota")
         }
     }
 
@@ -104,25 +104,40 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    var englishName: String {
+        switch self {
+        case .meili:       return "Meili Snow Mtn"
+        case .fuji:        return "Mt. Fuji"
+        case .everest:     return "Mt. Everest"
+        case .matterhorn:  return "Matterhorn"
+        case .gongga:      return "Mt. Gongga"
+        case .yangmaiyong: return "Jambeyang"
+        }
+    }
+
+    var localizedName: String {
+        L10n.pick(zh: chineseName, en: englishName)
+    }
+
     var shortChipName: String {
         switch self {
-        case .meili:       return "梅里"
-        case .fuji:        return "富士"
-        case .everest:     return "珠峰"
-        case .matterhorn:  return "马特洪"
-        case .gongga:      return "贡嘎"
-        case .yangmaiyong: return "央迈勇"
+        case .meili:       return L10n.pick(zh: "梅里", en: "Meili")
+        case .fuji:        return L10n.pick(zh: "富士", en: "Fuji")
+        case .everest:     return L10n.pick(zh: "珠峰", en: "Everest")
+        case .matterhorn:  return L10n.pick(zh: "马特洪", en: "Matterhorn")
+        case .gongga:      return L10n.pick(zh: "贡嘎", en: "Gongga")
+        case .yangmaiyong: return L10n.pick(zh: "央迈勇", en: "Jambeyang")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .meili:       return "卡瓦格博 · 6740m"
-        case .fuji:        return "Mt. Fuji · 3776m"
-        case .everest:     return "Everest · 8849m"
-        case .matterhorn:  return "Matterhorn · 4478m"
-        case .gongga:      return "蜀山之王 · 7556m"
-        case .yangmaiyong: return "波拥措 · 5958m"
+        case .meili:       return L10n.pick(zh: "卡瓦格博 · 6740m", en: "Kawagarbo · 6740m")
+        case .fuji:        return L10n.pick(zh: "Mt. Fuji · 3776m", en: "Honshu · 3776m")
+        case .everest:     return L10n.pick(zh: "Everest · 8849m", en: "Himalayas · 8849m")
+        case .matterhorn:  return L10n.pick(zh: "Matterhorn · 4478m", en: "Alps · 4478m")
+        case .gongga:      return L10n.pick(zh: "蜀山之王 · 7556m", en: "Minya Konka · 7556m")
+        case .yangmaiyong: return L10n.pick(zh: "波拥措 · 5958m", en: "Boyongcuo · 5958m")
         }
     }
 
@@ -144,9 +159,9 @@ enum FrameShapeStyle: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .squircle: return "圆角方块"
-        case .circle:   return "圆形视窗"
-        case .tallCard: return "竖版画卡"
+        case .squircle: return L10n.pick(zh: "圆角方块", en: "Squircle")
+        case .circle:   return L10n.pick(zh: "圆形视窗", en: "Circle")
+        case .tallCard: return L10n.pick(zh: "竖版画卡", en: "Tall Card")
         }
     }
 
@@ -170,11 +185,11 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .sculptedGlass:   return "雕塑"
-        case .cinematicPhoto:  return "实景"
-        case .easternShanShui: return "版画"
-        case .liquidGlass:     return "玻璃"
-        case .thangka:         return "唐卡"
+        case .sculptedGlass:   return L10n.pick(zh: "雕塑", en: "Sculpt")
+        case .cinematicPhoto:  return L10n.pick(zh: "实景", en: "Photo")
+        case .easternShanShui: return L10n.pick(zh: "版画", en: "Ink")
+        case .liquidGlass:     return L10n.pick(zh: "玻璃", en: "Glass")
+        case .thangka:         return L10n.pick(zh: "唐卡", en: "Thangka")
         }
     }
 }
@@ -188,9 +203,9 @@ enum EmptyPeakStyle: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .frostedSnow:  return "冷霜暗雪"
-        case .hollowWire:   return "镂空山骨"
-        case .obsidianVoid: return "黑曜剪影"
+        case .frostedSnow:  return L10n.pick(zh: "冷霜暗雪", en: "Frosted")
+        case .hollowWire:   return L10n.pick(zh: "镂空山骨", en: "Wireframe")
+        case .obsidianVoid: return L10n.pick(zh: "黑曜剪影", en: "Obsidian")
         }
     }
 }
@@ -204,9 +219,9 @@ enum CelestialAccentStyle: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .starrySky:  return "高原星空"
-        case .sunAndMoon: return "旭日弯月"
-        case .minimal:    return "纯净无扰"
+        case .starrySky:  return L10n.pick(zh: "高原星空", en: "Starry Sky")
+        case .sunAndMoon: return L10n.pick(zh: "旭日弯月", en: "Sun & Moon")
+        case .minimal:    return L10n.pick(zh: "纯净无扰", en: "Minimal")
         }
     }
 }
@@ -222,11 +237,11 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
 
     var shortBadge: String {
         switch self {
-        case .glassMountainA: return "A 雕塑"
-        case .meiliPortholeB: return "B 写实"
-        case .shanShuiC:      return "C 山水"
-        case .liquidGlassD:   return "D 玻璃"
-        case .thangkaE:       return "E 唐卡"
+        case .glassMountainA: return L10n.pick(zh: "A 雕塑", en: "A Sculpt")
+        case .meiliPortholeB: return L10n.pick(zh: "B 写实", en: "B Photo")
+        case .shanShuiC:      return L10n.pick(zh: "C 山水", en: "C Ink")
+        case .liquidGlassD:   return L10n.pick(zh: "D 玻璃", en: "D Glass")
+        case .thangkaE:       return L10n.pick(zh: "E 唐卡", en: "E Thangka")
         }
     }
 
@@ -450,7 +465,7 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
 
     var displayTitle: String {
         switch self {
-        case .universal:   return "全部平台"
+        case .universal:   return L10n.pick(zh: "全部平台", en: "All Platforms")
         case .antigravity: return "Antigravity"
         case .claude:      return "Claude Code"
         case .codex:       return "Codex"
@@ -461,7 +476,7 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
 
     var shortLabel: String {
         switch self {
-        case .universal:   return "全部"
+        case .universal:   return L10n.pick(zh: "全部", en: "All")
         case .antigravity: return "AGY"
         case .claude:      return "Claude"
         case .codex:       return "Codex"
@@ -482,12 +497,36 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
 
     var connectHint: String {
         switch self {
-        case .universal:   return "点「一键接入」自动扫描本机已安装的 Agent（CodexBar / Claude / Codex / WorkBuddy / agy）。"
-        case .antigravity: return "在终端运行 agy 完成 Google OAuth 登录即可自动推送（已自动继承 macOS 系统代理）。"
-        case .claude:      return "点「一键接入」自动挂接 Claude Code statusLine，或安装 CodexBar 实时同步。"
-        case .codex:       return "启动过 Codex CLI 后自动直读 ~/.codex/sessions 日志，也可通过 CodexBar 同步。"
-        case .grok:        return "安装并启用 CodexBar（codexbar config enable --provider grok）即可自动同步。"
-        case .workbuddy:   return "点「一键接入」自动挂接 WorkBuddy / CodeBuddy Code statusLine 推流。"
+        case .universal:
+            return L10n.pick(
+                zh: "点「一键接入」自动扫描本机已安装的 Agent（CodexBar / Claude / Codex / WorkBuddy / agy）。",
+                en: "Click 'Auto-Connect' to scan installed agents (CodexBar / Claude / Codex / WorkBuddy / agy)."
+            )
+        case .antigravity:
+            return L10n.pick(
+                zh: "在终端运行 agy 完成 Google OAuth 登录即可自动推送（已自动继承 macOS 系统代理）。",
+                en: "Run 'agy' in Terminal to sign in with Google OAuth for auto-sync (inherits macOS system proxy)."
+            )
+        case .claude:
+            return L10n.pick(
+                zh: "点「一键接入」自动挂接 Claude Code statusLine，或安装 CodexBar 实时同步。",
+                en: "Click 'Auto-Connect' to attach Claude Code statusLine, or install CodexBar for live sync."
+            )
+        case .codex:
+            return L10n.pick(
+                zh: "启动过 Codex CLI 后自动直读 ~/.codex/sessions 日志，也可通过 CodexBar 同步。",
+                en: "Reads ~/.codex/sessions logs automatically after running Codex CLI, or syncs via CodexBar."
+            )
+        case .grok:
+            return L10n.pick(
+                zh: "安装并启用 CodexBar（codexbar config enable --provider grok）即可自动同步。",
+                en: "Install and enable CodexBar (codexbar config enable --provider grok) for automatic sync."
+            )
+        case .workbuddy:
+            return L10n.pick(
+                zh: "点「一键接入」自动挂接 WorkBuddy / CodeBuddy Code statusLine 推流。",
+                en: "Click 'Auto-Connect' to attach the WorkBuddy / CodeBuddy Code statusLine stream."
+            )
         }
     }
 
@@ -587,12 +626,13 @@ struct DialConfig: Codable, Equatable {
     var loggingEnabled: Bool = true
     var showMenuBarIcon: Bool = true
     var activePlatform: AppEditionFlavor = AppEditionFlavor.current
+    var language: AppLanguagePreference = .system
     var widgets: [WidgetInstanceConfig] = [WidgetInstanceConfig()]
 
     enum CodingKeys: String, CodingKey {
         case configId, sourceMode, filterMode, selectedGroupId, snapshotFilePath, customCommand
         case pollIntervalSeconds, staleThresholdSeconds, emaAlpha, hysteresisBand
-        case warnThreshold, criticalThreshold, moderateThreshold, loggingEnabled, showMenuBarIcon, activePlatform, widgets
+        case warnThreshold, criticalThreshold, moderateThreshold, loggingEnabled, showMenuBarIcon, activePlatform, language, widgets
     }
 
     init() {}
@@ -620,6 +660,7 @@ struct DialConfig: Codable, Equatable {
         loggingEnabled = try c.decodeIfPresent(Bool.self, forKey: .loggingEnabled) ?? true
         showMenuBarIcon = try c.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon) ?? true
         activePlatform = try c.decodeIfPresent(AppEditionFlavor.self, forKey: .activePlatform) ?? AppEditionFlavor.current
+        language = try c.decodeIfPresent(AppLanguagePreference.self, forKey: .language) ?? .system
         widgets = try c.decodeIfPresent([WidgetInstanceConfig].self, forKey: .widgets) ?? [WidgetInstanceConfig()]
     }
 }

@@ -509,6 +509,10 @@ enum PreviewRenderer {
 struct AntigravityFSDMain {
     static func main() {
         let args = CommandLine.arguments
+        if let idx = args.firstIndex(of: "--lang"), idx + 1 < args.count,
+           let pref = AppLanguagePreference.fromCLI(args[idx + 1]) {
+            L10n.setCLIOverride(pref)
+        }
         if let idx = args.firstIndex(of: "--run-experiment"), idx + 1 < args.count {
             let ok = ExperimentRunner.runJacoLoopExperiment(outputDir: args[idx + 1])
             exit(ok ? 0 : 1)

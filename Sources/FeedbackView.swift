@@ -48,10 +48,10 @@ enum FeedbackCategory: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .bug:      return "Bug 反馈"
-        case .feature:  return "功能建议"
-        case .platform: return "平台适配"
-        case .other:    return "其他"
+        case .bug:      return L10n.pick(zh: "Bug 反馈", en: "Bug Report")
+        case .feature:  return L10n.pick(zh: "功能建议", en: "Feature")
+        case .platform: return L10n.pick(zh: "平台适配", en: "Platform")
+        case .other:    return L10n.pick(zh: "其他", en: "Other")
         }
     }
 
@@ -198,12 +198,14 @@ struct FeedbackSheetView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(highlight)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("反馈与建议")
+                    Text(L10n.feedbackTitle)
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .foregroundColor(.white)
-                    Text("日照金山 v\(FeedbackConfig.appVersion) · 欢迎提交问题或新平台需求")
+                    Text(L10n.feedbackSubtitle(version: FeedbackConfig.appVersion))
                         .font(.system(size: 9.2))
                         .foregroundColor(Color.white.opacity(0.54))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
                 Spacer()
                 Button(action: onClose) {
@@ -224,6 +226,8 @@ struct FeedbackSheetView: View {
                         Text(item.title)
                             .font(.system(size: 10, weight: on ? .bold : .medium, design: .rounded))
                             .foregroundColor(on ? .white : Color.white.opacity(0.68))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 5)
                             .background(
@@ -241,10 +245,10 @@ struct FeedbackSheetView: View {
 
             // Title input
             VStack(alignment: .leading, spacing: 4) {
-                Text("标题（选填）")
+                Text(L10n.feedbackTitleFieldLabel)
                     .font(.system(size: 9.5, weight: .semibold))
                     .foregroundColor(Color.white.opacity(0.56))
-                TextField("一句话概括遇到的问题或建议", text: $titleText)
+                TextField(L10n.feedbackTitlePlaceholder, text: $titleText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 11.5))
                     .foregroundColor(.white)
@@ -259,7 +263,7 @@ struct FeedbackSheetView: View {
 
             // Body TextEditor
             VStack(alignment: .leading, spacing: 4) {
-                Text("详细描述")
+                Text(L10n.feedbackBodyFieldLabel)
                     .font(.system(size: 9.5, weight: .semibold))
                     .foregroundColor(Color.white.opacity(0.56))
                 ZStack(alignment: .topLeading) {
@@ -270,7 +274,7 @@ struct FeedbackSheetView: View {
                         .padding(6)
                         .frame(height: 118)
                     if bodyText.isEmpty {
-                        Text("请描述复现步骤、使用的 Agent 平台，或希望新增的功能...")
+                        Text(L10n.feedbackBodyPlaceholder)
                             .font(.system(size: 11))
                             .foregroundColor(Color.white.opacity(0.34))
                             .padding(.horizontal, 11)
@@ -287,10 +291,10 @@ struct FeedbackSheetView: View {
 
             // Contact input
             VStack(alignment: .leading, spacing: 4) {
-                Text("联系方式（选填，方便回复你）")
+                Text(L10n.feedbackContactFieldLabel)
                     .font(.system(size: 9.5, weight: .semibold))
                     .foregroundColor(Color.white.opacity(0.56))
-                TextField("邮箱 / GitHub / 微信", text: $contactText)
+                TextField(L10n.feedbackContactPlaceholder, text: $contactText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 11))
                     .foregroundColor(.white)
@@ -305,7 +309,7 @@ struct FeedbackSheetView: View {
 
             // Diagnostics toggle
             Toggle(isOn: $includeDiagnostics) {
-                Text("附带匿名环境信息（macOS 版本、当前平台、山峰数，不含账号与 Token）")
+                Text(L10n.feedbackDiagnosticsToggle)
                     .font(.system(size: 9.4))
                     .foregroundColor(Color.white.opacity(0.68))
             }
@@ -326,7 +330,7 @@ struct FeedbackSheetView: View {
                     Button(action: submitDirectWebhook) {
                         HStack(spacing: 4) {
                             Image(systemName: "paperplane.fill").font(.system(size: 10))
-                            Text(isSending ? "发送中..." : "直接发送").font(.system(size: 11, weight: .semibold))
+                            Text(isSending ? L10n.feedbackSending : L10n.feedbackSendDirect).font(.system(size: 11, weight: .semibold))
                         }
                         .foregroundColor(.black)
                         .frame(maxWidth: .infinity)
@@ -339,7 +343,7 @@ struct FeedbackSheetView: View {
                     Button(action: openGitHubIssue) {
                         HStack(spacing: 5) {
                             Image(systemName: "sparkles").font(.system(size: 10))
-                            Text("提交 GitHub Issue").font(.system(size: 11, weight: .semibold))
+                            Text(L10n.feedbackSubmitGitHubIssue).font(.system(size: 11, weight: .semibold))
                         }
                         .foregroundColor(.black)
                         .frame(maxWidth: .infinity)
@@ -347,13 +351,13 @@ struct FeedbackSheetView: View {
                         .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(highlight))
                     }
                     .buttonStyle(.plain)
-                    .help("自动预填内容并在浏览器打开 GitHub Issue（推荐）")
+                    .help(L10n.feedbackHelpGitHubIssue)
                 }
 
                 Button(action: openMailComposer) {
                     HStack(spacing: 4) {
                         Image(systemName: "envelope.fill").font(.system(size: 10))
-                        Text("发邮件").font(.system(size: 11, weight: .semibold))
+                        Text(L10n.feedbackSendEmail).font(.system(size: 11, weight: .semibold))
                     }
                     .foregroundColor(.white)
                     .padding(.horizontal, 12)
@@ -365,12 +369,12 @@ struct FeedbackSheetView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .help("调用系统邮件发送至 \(FeedbackConfig.contactEmail)")
+                .help(L10n.feedbackHelpEmail(FeedbackConfig.contactEmail))
 
                 Button(action: copyToClipboard) {
                     HStack(spacing: 4) {
                         Image(systemName: "doc.on.doc").font(.system(size: 10))
-                        Text("复制").font(.system(size: 10.5, weight: .medium))
+                        Text(L10n.feedbackCopy).font(.system(size: 10.5, weight: .medium))
                     }
                     .foregroundColor(Color.white.opacity(0.84))
                     .padding(.horizontal, 10)
@@ -381,7 +385,7 @@ struct FeedbackSheetView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .help("复制完整反馈内容到剪贴板")
+                .help(L10n.feedbackHelpCopy)
             }
         }
         .padding(18)
@@ -415,34 +419,35 @@ struct FeedbackSheetView: View {
         if !trimmed.isEmpty {
             return "[\(category.title)] \(trimmed)"
         }
-        return "[\(category.title)] 日照金山桌面小部件反馈"
+        return "[\(category.title)] \(L10n.feedbackDefaultSubjectSuffix)"
     }
 
     private func formattedBody() -> String {
         var lines: [String] = []
         let trimmedBody = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
-        lines.append("### 反馈类型")
+        lines.append(L10n.feedbackTemplateCategoryHeading)
         lines.append(category.title)
         lines.append("")
-        lines.append("### 详细描述")
-        lines.append(trimmedBody.isEmpty ? "（未填写）" : trimmedBody)
+        lines.append(L10n.feedbackTemplateDetailsHeading)
+        lines.append(trimmedBody.isEmpty ? L10n.feedbackTemplateNotProvided : trimmedBody)
 
         let trimmedContact = contactText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedContact.isEmpty {
             lines.append("")
-            lines.append("### 联系方式")
+            lines.append(L10n.feedbackTemplateContactHeading)
             lines.append(trimmedContact)
         }
 
         if includeDiagnostics {
             let osVer = ProcessInfo.processInfo.operatingSystemVersionString
+            let snapStatus = hub.snapshot.valid ? "valid (\(hub.snapshot.parseSchema), \(hub.snapshot.groups.count) groups)" : "empty"
             lines.append("")
-            lines.append("### 匿名环境信息")
-            lines.append("- App 版本: \(FeedbackConfig.appVersion) (flavor=\(AppEditionFlavor.current.rawValue))")
-            lines.append("- 系统版本: \(osVer)")
-            lines.append("- 当前平台: \(hub.effectivePlatform.displayTitle)")
-            lines.append("- 桌面山峰数: \(hub.config.widgets.count)")
-            lines.append("- 快照状态: \(hub.snapshot.valid ? "valid (\(hub.snapshot.parseSchema), \(hub.snapshot.groups.count) groups)" : "empty")")
+            lines.append(L10n.feedbackTemplateDiagnosticsHeading)
+            lines.append(L10n.feedbackDiagAppVersion(FeedbackConfig.appVersion, flavor: AppEditionFlavor.current.rawValue))
+            lines.append(L10n.feedbackDiagOSVersion(osVer))
+            lines.append(L10n.feedbackDiagPlatform(hub.effectivePlatform.displayTitle))
+            lines.append(L10n.feedbackDiagPeaks(hub.config.widgets.count))
+            lines.append(L10n.feedbackDiagSnapshot(snapStatus))
         }
         return lines.joined(separator: "\n")
     }
@@ -456,7 +461,7 @@ struct FeedbackSheetView: View {
         ]
         if let url = comps.url {
             NSWorkspace.shared.open(url)
-            statusBanner = "已在浏览器打开 GitHub Issue 提交页（内容已自动预填）"
+            statusBanner = L10n.feedbackOpenedGitHubBanner
         }
     }
 
@@ -469,10 +474,10 @@ struct FeedbackSheetView: View {
             URLQueryItem(name: "body", value: formattedBody())
         ]
         if let url = comps.url, NSWorkspace.shared.open(url) {
-            statusBanner = "已调起邮件客户端（收件人：\(FeedbackConfig.contactEmail)）"
+            statusBanner = L10n.feedbackOpenedMailBanner(FeedbackConfig.contactEmail)
         } else {
             copyToClipboard()
-            statusBanner = "未检测到默认邮件客户端，已自动复制到剪贴板，可发至 \(FeedbackConfig.contactEmail)"
+            statusBanner = L10n.feedbackMailFallbackCopiedBanner(FeedbackConfig.contactEmail)
         }
     }
 
@@ -480,18 +485,18 @@ struct FeedbackSheetView: View {
         let full = "\(resolvedSubject())\n\n\(formattedBody())"
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(full, forType: .string)
-        statusBanner = "已复制反馈内容到剪贴板（收件邮箱：\(FeedbackConfig.contactEmail)）"
+        statusBanner = L10n.feedbackCopiedBanner(FeedbackConfig.contactEmail)
     }
 
     private func submitDirectWebhook() {
         guard let url = FeedbackConfig.endpointURL else { return }
         let trimmedBody = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedBody.isEmpty {
-            statusBanner = "请先填写一点反馈描述再发送"
+            statusBanner = L10n.feedbackEmptyBodyWarning
             return
         }
         isSending = true
-        statusBanner = "正在发送反馈..."
+        statusBanner = L10n.feedbackSendingBanner
         let payload: [String: String] = [
             "category": category.rawValue,
             "subject": resolvedSubject(),
@@ -515,11 +520,11 @@ struct FeedbackSheetView: View {
             }
             isSending = false
             if ok {
-                statusBanner = "反馈已直接发送成功，感谢！"
+                statusBanner = L10n.feedbackSentSuccessBanner
                 bodyText = ""
                 titleText = ""
             } else {
-                statusBanner = "直发失败，请改用「发邮件」或「复制」提交"
+                statusBanner = L10n.feedbackSendFailedBanner
             }
         }
     }

@@ -20,6 +20,7 @@ final class TelemetryHub: ObservableObject {
     var onWidgetUpdated: ((String) -> Void)?
     var onWidgetLayerChanged: ((String, DesktopWindowLayer) -> Void)?
     var onMenuBarVisibilityChanged: ((Bool) -> Void)?
+    var onLanguageChanged: (() -> Void)?
 
     private let logger: EventLogger
     private var controllersByGroup: [String: CyberneticQuotaController] = [:]
@@ -40,6 +41,7 @@ final class TelemetryHub: ObservableObject {
         if loaded.widgets.isEmpty {
             loaded.widgets = [WidgetInstanceConfig()]
         }
+        L10n.setPreference(loaded.language)
         self.config = loaded
         self.logger = EventLogger(filePath: DialPaths.defaultEventsLogPath)
         self.snapshot = QuotaSnapshot.emptyInvalid(source: loaded.sourceMode.rawValue, reason: "initializing")
@@ -62,7 +64,7 @@ final class TelemetryHub: ObservableObject {
         self.logger = EventLogger(filePath: "/dev/null")
         self.snapshot = previewSnapshot
         self.expandedWidgetId = expandedWidgetId
-        self.lastUpdatedText = "Just now"
+        self.lastUpdatedText = L10n.justNow
 
         for g in previewSnapshot.groups {
             let s = g.sprintFraction
@@ -311,6 +313,14 @@ final class TelemetryHub: ObservableObject {
         onMenuBarVisibilityChanged?(config.showMenuBarIcon)
     }
 
+    func setLanguage(_ preference: AppLanguagePreference) {
+        L10n.setPreference(preference, clearCLIOverride: true)
+        config.language = preference
+        statusMessage = nil
+        saveConfig()
+        onLanguageChanged?()
+    }
+
     func updateCustomCommand(_ cmd: String) {
         config.customCommand = cmd
         saveConfig()
@@ -385,14 +395,14 @@ final class TelemetryHub: ObservableObject {
 
         if config.sourceMode == .liveFile {
             if hasLiveData(for: platform) {
-                statusMessage = "已切换到 \(platform.displayTitle)"
+                statusMessage = L10n.switchedPlatform(platform.displayTitle)
                 triggerLiveAgySyncAsync(force: false, flavorOverride: platform)
             } else {
-                statusMessage = "已切换到 \(platform.displayTitle)，正在自动检测并接入..."
+                statusMessage = L10n.switchedPlatformScanning(platform.displayTitle)
                 connectInstalledAgents(flavorOverride: platform)
             }
         } else {
-            statusMessage = "已切换到 \(platform.displayTitle)（当前为 \(config.sourceMode.badgeText) 模式）"
+            statusMessage = L10n.switchedPlatformInMode(platform.displayTitle, modeBadge: config.sourceMode.badgeText)
         }
     }
 
@@ -412,11 +422,11 @@ final class TelemetryHub: ObservableObject {
             FileManager.default.currentDirectoryPath + "/Scripts/agy-live-sync.py"
         ]
         guard let scriptPath = candidates.first(where: { $0.hasPrefix("/") && FileManager.default.fileExists(atPath: $0) }) else {
-            statusMessage = "未找到 agent-hub-sync.py 同步脚本"
+            statusMessage = L10n.syncScriptNotFound
             return
         }
         isSyncing = true
-        statusMessage = "正在同步 \(targetPlatform.displayTitle) 实时配额..."
+        statusMessage = L10n.syncingPlatformQuota(targetPlatform.displayTitle)
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
@@ -449,18 +459,18 @@ final class TelemetryHub: ObservableObject {
                     self.readSnapshotFile(forceReload: true)
                     if let range = outMsg.range(of: "SOURCES=") {
                         let srcs = String(outMsg[range.upperBound...]).components(separatedBy: .newlines).first ?? ""
-                        self.statusMessage = "已同步 [\(srcs)] (\(self.lastUpdatedText))"
+                        self.statusMessage = L10n.syncedWithSources(srcs, time: self.lastUpdatedText)
                     } else {
-                        self.statusMessage = "已同步最新配额 (\(self.lastUpdatedText))"
+                        self.statusMessage = L10n.syncedLatest(time: self.lastUpdatedText)
                     }
                 } else if errMsg.contains("AGY_LOGIN_REQUIRED") || finalExitCode == 3 {
                     self.readSnapshotFile(forceReload: true)
-                    self.statusMessage = "agy CLI 未登录（请在终端运行 agy 登录，或切换其他平台）"
+                    self.statusMessage = L10n.agyLoginRequired
                 } else if errMsg.contains("AGY_NOT_FOUND") || finalExitCode == 1 {
-                    self.statusMessage = "未检测到 \(targetPlatform.displayTitle) 数据源，点「一键接入」自动配置"
+                    self.statusMessage = L10n.noSourceDetected(targetPlatform.displayTitle)
                 } else {
                     self.readSnapshotFile(forceReload: true)
-                    self.statusMessage = "同步超时 (code=\(finalExitCode))，请检查网络代理或 \(targetPlatform.displayTitle) 登录状态"
+                    self.statusMessage = L10n.syncTimedOut(code: finalExitCode, platform: targetPlatform.displayTitle)
                 }
             }
         }
@@ -479,11 +489,11 @@ final class TelemetryHub: ObservableObject {
             FileManager.default.currentDirectoryPath + "/Scripts/connect-agents.py"
         ]
         guard let scriptPath = candidates.first(where: { $0.hasPrefix("/") && FileManager.default.fileExists(atPath: $0) }) else {
-            statusMessage = "未找到 connect-agents.py 接入向导"
+            statusMessage = L10n.connectorScriptNotFound
             return
         }
         isSyncing = true
-        statusMessage = "正在扫描并接入 \(targetPlatform.displayTitle)..."
+        statusMessage = L10n.scanningAndConnecting(targetPlatform.displayTitle)
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
@@ -491,7 +501,7 @@ final class TelemetryHub: ObservableObject {
             let outPipe = Pipe()
             proc.standardOutput = outPipe
             proc.standardError = Pipe()
-            var summary = "接入扫描已完成"
+            var summary = L10n.scanCompleted
             do {
                 try proc.run()
                 proc.waitUntilExit()
@@ -503,11 +513,11 @@ final class TelemetryHub: ObservableObject {
                         return key
                     }.sorted()
                     summary = found.isEmpty
-                        ? "未检测到已安装 Agent（\(targetPlatform.connectHint)）"
-                        : "已检测并接入：\(found.joined(separator: ", "))"
+                        ? L10n.noInstalledAgents(hint: targetPlatform.connectHint)
+                        : L10n.detectedAndConnected(found.joined(separator: ", "))
                 }
             } catch {
-                summary = "接入扫描失败：\(error.localizedDescription)"
+                summary = L10n.scanFailed(error.localizedDescription)
             }
             let finalSummary = summary
             Task { @MainActor [weak self] in
@@ -552,7 +562,7 @@ final class TelemetryHub: ObservableObject {
             try? FileManager.default.removeItem(atPath: config.snapshotFilePath)
             try? FileManager.default.moveItem(atPath: tmpPath, toPath: config.snapshotFilePath)
             setSourceMode(.liveFile)
-            statusMessage = "已写入快照并切到 LIVE"
+            statusMessage = L10n.snapshotWrittenSwitchedLive
         }
     }
 
@@ -573,9 +583,9 @@ final class TelemetryHub: ObservableObject {
         do {
             try script.write(toFile: scriptPath, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: scriptPath)
-            statusMessage = "桥接脚本已生成：~/.config/agy-fsd-dial/agy-statusline-bridge.sh"
+            statusMessage = L10n.bridgeScriptGenerated
         } catch {
-            statusMessage = "生成失败：\(error.localizedDescription)"
+            statusMessage = L10n.generationFailed(error.localizedDescription)
         }
     }
 
@@ -655,7 +665,7 @@ final class TelemetryHub: ObservableObject {
     private func readSnapshotFile(forceReload: Bool = false) {
         let path = config.snapshotFilePath
         guard FileManager.default.fileExists(atPath: path) else {
-            lastErrorText = "等待快照：~/.config/agy-fsd-dial/quota_snapshot.json"
+            lastErrorText = L10n.waitingForSnapshotFile
             ingest(snapshot: .emptyInvalid(source: "live_file", reason: "snapshot_file_not_found"))
             return
         }
@@ -670,7 +680,7 @@ final class TelemetryHub: ObservableObject {
             lastLoadedSnapshotKey = sig
         }
         guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
-            lastErrorText = "无法读取快照文件"
+            lastErrorText = L10n.cannotReadSnapshotFile
             ingest(snapshot: .emptyInvalid(source: "live_file", reason: "snapshot_unreadable"))
             return
         }
@@ -681,14 +691,14 @@ final class TelemetryHub: ObservableObject {
            raw["timestamp"] == nil && raw["updated_at"] == nil {
             parsed.timestamp = modDate
         }
-        lastErrorText = parsed.valid ? nil : "JSON 格式未识别：\(parsed.invalidReason ?? "unknown")"
+        lastErrorText = parsed.valid ? nil : L10n.unrecognizedJsonFormat(parsed.invalidReason ?? "unknown")
         ingest(snapshot: parsed)
     }
 
     private func runCustomCommand() {
         let cmd = config.customCommand.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cmd.isEmpty else {
-            lastErrorText = "请在展开面板中填写输出 JSON 的自定义命令"
+            lastErrorText = L10n.emptyCustomCommandError
             ingest(snapshot: .emptyInvalid(source: "custom_command", reason: "empty_custom_command"))
             return
         }
@@ -705,12 +715,12 @@ final class TelemetryHub: ObservableObject {
                 let data = pipe.fileHandleForReading.readDataToEndOfFile()
                 let parsed = AntigravityQuotaParser.parse(data: data, sourceLabel: "custom_command")
                 Task { @MainActor in
-                    self?.lastErrorText = parsed.valid ? nil : "命令输出非合法配额 JSON"
+                    self?.lastErrorText = parsed.valid ? nil : L10n.invalidCommandJsonError
                     self?.ingest(snapshot: parsed)
                 }
             } catch {
                 Task { @MainActor in
-                    self?.lastErrorText = "命令执行失败：\(error.localizedDescription)"
+                    self?.lastErrorText = L10n.commandExecFailed(error.localizedDescription)
                     self?.ingest(snapshot: .emptyInvalid(source: "custom_command", reason: "command_exec_failed"))
                 }
             }
