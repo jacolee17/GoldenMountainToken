@@ -14,11 +14,13 @@ final class FSDAppDelegate: NSObject, NSApplicationDelegate {
     private func acquireSingleInstanceLock() -> Bool {
         DialPaths.ensureDirectories()
         let lockPath = "\(DialPaths.configDir)/.app.lock"
-        let fd = Darwin.open(lockPath, O_CREAT | O_RDWR, 0o600)
-        guard fd >= 0 else { return true }
-        if Darwin.flock(fd, LOCK_EX | LOCK_NB) != 0 {
-            Darwin.close(fd)
-            return false
+        // O_EXLOCK | O_NONBLOCK atomically acquires a kernel flock without colliding with Darwin's `struct flock` type name.
+        let fd = Darwin.open(lockPath, O_CREAT | O_RDWR | O_EXLOCK | O_NONBLOCK, 0o600)
+        if fd < 0 {
+            if errno == EWOULDBLOCK || errno == EAGAIN {
+                return false
+            }
+            return true
         }
         instanceLockFD = fd
         return true
@@ -40,7 +42,6 @@ final class FSDAppDelegate: NSObject, NSApplicationDelegate {
         windowManager?.teardown()
         hub?.flushLogs()
         if instanceLockFD >= 0 {
-            Darwin.flock(instanceLockFD, LOCK_UN)
             Darwin.close(instanceLockFD)
             instanceLockFD = -1
         }
