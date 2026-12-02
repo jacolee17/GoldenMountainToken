@@ -1,0 +1,6 @@
+name = "gmt-feedback-to-github"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+GITHUB_REPO = "jacolee17/GoldenMountainToken"

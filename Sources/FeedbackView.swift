@@ -14,6 +14,14 @@ enum FeedbackConfig {
         return "https://github.com/jacolee17/GoldenMountainToken"
     }
 
+    static var repoSlug: String {
+        let cleaned = repoURLString
+            .replacingOccurrences(of: "https://github.com/", with: "")
+            .replacingOccurrences(of: "http://github.com/", with: "")
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+        return cleaned.isEmpty ? "jacolee17/GoldenMountainToken" : cleaned
+    }
+
     static var contactEmail: String {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "GMTFeedbackEmail") as? String,
            !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -22,16 +30,13 @@ enum FeedbackConfig {
         return "anivilds@gmail.com"
     }
 
-    /// Direct in-app POST endpoint: uses custom GMTFeedbackEndpoint (Formspree / Cloudflare Worker / FormSubmit alias)
-    /// when configured, otherwise defaults to FormSubmit's zero-backend AJAX endpoint for contactEmail.
+    /// Cloudflare Worker / webhook relay URL that creates a GitHub Issue on `repoSlug`.
     static var endpointURL: URL? {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "GMTFeedbackEndpoint") as? String,
-           !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           let custom = URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)) {
-            return custom
+           !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        let encoded = contactEmail.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? contactEmail
-        return URL(string: "https://formsubmit.co/ajax/\(encoded)")
+        return nil
     }
 
     static var appVersion: String {
@@ -63,7 +68,7 @@ enum FeedbackCategory: String, CaseIterable, Identifiable {
         case .bug:      return "bug"
         case .feature:  return "enhancement"
         case .platform: return "enhancement"
-        case .other:    return "feedback"
+        case .other:    return "question"
         }
     }
 }
@@ -420,12 +425,13 @@ struct FeedbackSheetView: View {
         return lines.joined(separator: "\n")
     }
 
+    private enum IssueSubmitOutcome: Sendable {
+        case created(Int?)
+        case notConfigured
+        case failed
+    }
+
     private func submitDirect() {
-        guard let url = FeedbackConfig.endpointURL else {
-            isErrorBanner = true
-            statusBanner = L10n.feedbackSendFailedBanner
-            return
-        }
         let trimmedBody = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedTitle = titleText.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedBody.isEmpty && trimmedTitle.isEmpty {
@@ -440,83 +446,207 @@ struct FeedbackSheetView: View {
 
         let subject = resolvedSubject()
         let fullBody = formattedBody()
-        let trimmedContact = contactText.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        var payload: [String: String] = [
-            "_subject": subject,
-            "_template": "box",
-            "_captcha": "false",
-            "category": category.title,
-            "subject": subject,
-            "message": fullBody,
-            "body": fullBody
-        ]
-        if !trimmedContact.isEmpty {
-            payload["contact"] = trimmedContact
-            if trimmedContact.contains("@") && trimmedContact.contains(".") {
-                payload["_replyto"] = trimmedContact
-            }
-        }
-        let reqData = try? JSONSerialization.data(withJSONObject: payload)
-        let refererURL = FeedbackConfig.repoURLString
+        let label = category.githubLabel
+        let categoryRaw = category.rawValue
+        let repoSlug = FeedbackConfig.repoSlug
+        let relayURL = FeedbackConfig.endpointURL
 
         Task { @MainActor in
-            enum SendResult {
-                case success
-                case needsActivation
-                case failed
-            }
-
-            var result: SendResult = .failed
-            if let data = reqData {
-                var req = URLRequest(url: url)
-                req.httpMethod = "POST"
-                req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                req.setValue("application/json", forHTTPHeaderField: "Accept")
-                req.setValue("https://github.com", forHTTPHeaderField: "Origin")
-                req.setValue(refererURL, forHTTPHeaderField: "Referer")
-                req.httpBody = data
-                req.timeoutInterval = 15
-
-                if let (respData, resp) = try? await URLSession.shared.data(for: req),
-                   let http = resp as? HTTPURLResponse,
-                   (200...299).contains(http.statusCode) {
-                    if let obj = try? JSONSerialization.jsonObject(with: respData) as? [String: Any] {
-                        let rawSuccess = obj["success"]
-                        let msg = (obj["message"] as? String ?? "").lowercased()
-                        let explicitlyFalse: Bool = {
-                            if let b = rawSuccess as? Bool { return !b }
-                            if let s = rawSuccess as? String { return s.lowercased() == "false" }
-                            return false
-                        }()
-                        if explicitlyFalse {
-                            result = (msg.contains("activate") || msg.contains("confirm")) ? .needsActivation : .failed
-                        } else {
-                            result = .success
-                        }
-                    } else {
-                        result = .success
-                    }
-                }
+            let outcome: IssueSubmitOutcome
+            if let url = relayURL {
+                outcome = await Self.submitViaRelay(
+                    url: url,
+                    title: subject,
+                    body: fullBody,
+                    label: label,
+                    category: categoryRaw
+                )
+            } else {
+                outcome = await Task.detached(priority: .userInitiated) {
+                    Self.submitViaLocalGH(
+                        repo: repoSlug,
+                        title: subject,
+                        body: fullBody,
+                        label: label
+                    )
+                }.value
             }
 
             isSending = false
-            switch result {
-            case .success:
+            switch outcome {
+            case .created(let issueNumber):
                 isSubmitted = true
                 isErrorBanner = false
-                statusBanner = L10n.feedbackSentSuccessBanner
+                statusBanner = L10n.feedbackIssueCreatedBanner(issueNumber)
                 bodyText = ""
                 titleText = ""
-                try? await Task.sleep(nanoseconds: 1_400_000_000)
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
                 onClose()
-            case .needsActivation:
+            case .notConfigured:
                 isErrorBanner = true
-                statusBanner = L10n.feedbackActivationPendingBanner
+                statusBanner = L10n.feedbackEndpointNotConfiguredBanner
             case .failed:
                 isErrorBanner = true
                 statusBanner = L10n.feedbackSendFailedBanner
             }
         }
+    }
+
+    private static func submitViaRelay(
+        url: URL,
+        title: String,
+        body: String,
+        label: String,
+        category: String
+    ) async -> IssueSubmitOutcome {
+        let payload: [String: Any] = [
+            "title": title,
+            "body": body,
+            "labels": [label],
+            "category": category
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload) else {
+            return .failed
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.httpBody = data
+        req.timeoutInterval = 15
+
+        guard let (respData, resp) = try? await URLSession.shared.data(for: req),
+              let http = resp as? HTTPURLResponse,
+              (200...299).contains(http.statusCode) else {
+            return .failed
+        }
+
+        if let obj = try? JSONSerialization.jsonObject(with: respData) as? [String: Any] {
+            if let ok = obj["ok"] as? Bool, !ok {
+                return .failed
+            }
+            let num = (obj["issue_number"] as? Int) ?? (obj["number"] as? Int)
+            return .created(num)
+        }
+        return .created(nil)
+    }
+
+    nonisolated private static func submitViaLocalGH(
+        repo: String,
+        title: String,
+        body: String,
+        label: String
+    ) -> IssueSubmitOutcome {
+        let fm = FileManager.default
+        let candidates = [
+            "/opt/homebrew/bin/gh",
+            "/usr/local/bin/gh",
+            "/usr/bin/gh"
+        ]
+        guard let ghPath = candidates.first(where: { fm.isExecutableFile(atPath: $0) }) else {
+            return .notConfigured
+        }
+
+        var env = ProcessInfo.processInfo.environment
+        let extraPath = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+        env["PATH"] = env["PATH"].map { "\(extraPath):\($0)" } ?? extraPath
+        if env["HTTPS_PROXY"] == nil && env["https_proxy"] == nil && env["ALL_PROXY"] == nil && env["all_proxy"] == nil {
+            if let proxyURL = detectMacSystemProxyURL() {
+                env["HTTPS_PROXY"] = proxyURL
+                env["HTTP_PROXY"] = proxyURL
+                env["https_proxy"] = proxyURL
+                env["http_proxy"] = proxyURL
+            }
+        }
+
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: ghPath)
+        proc.arguments = [
+            "issue", "create",
+            "-R", repo,
+            "--title", title,
+            "--body", body,
+            "--label", label
+        ]
+        proc.environment = env
+
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        proc.standardOutput = outPipe
+        proc.standardError = errPipe
+
+        do {
+            try proc.run()
+        } catch {
+            return .notConfigured
+        }
+
+        let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+        proc.waitUntilExit()
+
+        if proc.terminationStatus == 0 {
+            let stdout = String(data: outData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let num = extractIssueNumber(from: stdout)
+            return .created(num)
+        }
+
+        let stderr = (String(data: errData, encoding: .utf8) ?? "").lowercased()
+        if stderr.contains("not logged") || stderr.contains("auth login") || stderr.contains("gh_token") {
+            return .notConfigured
+        }
+        return .failed
+    }
+
+    nonisolated private static func extractIssueNumber(from text: String) -> Int? {
+        for line in text.split(whereSeparator: \.isNewline).reversed() {
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let url = URL(string: trimmed),
+               let last = url.pathComponents.last,
+               let num = Int(last) {
+                return num
+            }
+        }
+        return nil
+    }
+
+    nonisolated private static func detectMacSystemProxyURL() -> String? {
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/usr/sbin/scutil")
+        proc.arguments = ["--proxy"]
+        let pipe = Pipe()
+        proc.standardOutput = pipe
+        proc.standardError = Pipe()
+        do {
+            try proc.run()
+        } catch {
+            return nil
+        }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        proc.waitUntilExit()
+        guard proc.terminationStatus == 0,
+              let text = String(data: data, encoding: .utf8) else {
+            return nil
+        }
+
+        var kv: [String: String] = [:]
+        for line in text.split(whereSeparator: \.isNewline) {
+            let parts = line.split(separator: ":", maxSplits: 1)
+            if parts.count == 2 {
+                let k = parts[0].trimmingCharacters(in: .whitespaces)
+                let v = parts[1].trimmingCharacters(in: .whitespaces)
+                kv[k] = v
+            }
+        }
+        if kv["HTTPSEnable"] == "1", let host = kv["HTTPSProxy"], let port = kv["HTTPSPort"], !host.isEmpty, !port.isEmpty {
+            return "http://\(host):\(port)"
+        }
+        if kv["HTTPEnable"] == "1", let host = kv["HTTPProxy"], let port = kv["HTTPPort"], !host.isEmpty, !port.isEmpty {
+            return "http://\(host):\(port)"
+        }
+        if kv["SOCKSEnable"] == "1", let host = kv["SOCKSProxy"], let port = kv["SOCKSPort"], !host.isEmpty, !port.isEmpty {
+            return "socks5://\(host):\(port)"
+        }
+        return nil
     }
 }

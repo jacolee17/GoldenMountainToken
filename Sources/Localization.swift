@@ -913,27 +913,34 @@ enum L10n {
         pick(zh: "正在提交反馈...", zhHant: "正在提交回饋...", en: "Submitting feedback...")
     }
 
-    static var feedbackSentSuccessBanner: String {
-        pick(
-            zh: "反馈已提交成功，感谢你的支持！",
-            zhHant: "回饋已成功提交，感謝您的支持！",
-            en: "Feedback submitted — thank you!"
+    static func feedbackIssueCreatedBanner(_ issueNumber: Int?) -> String {
+        if let num = issueNumber {
+            return pick(
+                zh: "已自动提交至 GitHub Issue #\(num)，感谢你的支持！",
+                zhHant: "已自動提交至 GitHub Issue #\(num)，感謝您的支持！",
+                en: "Created GitHub Issue #\(num) — thank you!"
+            )
+        }
+        return pick(
+            zh: "已自动提交至 GitHub Issue，感谢你的支持！",
+            zhHant: "已自動提交至 GitHub Issue，感謝您的支持！",
+            en: "Created GitHub Issue — thank you!"
         )
     }
 
-    static var feedbackActivationPendingBanner: String {
+    static var feedbackEndpointNotConfiguredBanner: String {
         pick(
-            zh: "首次使用需在收件邮箱点击一次 FormSubmit 激活链接，激活后即可自动直达。",
-            zhHant: "首次使用需在收件信箱點擊一次 FormSubmit 啟用連結，啟用後即可自動送達。",
-            en: "First-time setup: please click the one-time FormSubmit activation link sent to the inbox."
+            zh: "未配置 GitHub 中转服务（GMTFeedbackEndpoint），且本机未登录 gh CLI",
+            zhHant: "未設定 GitHub 中繼服務（GMTFeedbackEndpoint），且本機未登入 gh CLI",
+            en: "No GitHub relay endpoint configured (GMTFeedbackEndpoint) and local gh CLI is not logged in"
         )
     }
 
     static var feedbackSendFailedBanner: String {
         pick(
-            zh: "提交失败，请检查网络或代理设置后重试",
-            zhHant: "提交失敗，請檢查網路或代理設定後重試",
-            en: "Submission failed — please check your network or proxy and try again"
+            zh: "提交 GitHub Issue 失败，请检查网络或代理设置后重试",
+            zhHant: "提交 GitHub Issue 失敗，請檢查網路或代理設定後重試",
+            en: "Failed to create GitHub Issue — please check your network or proxy and try again"
         )
     }
 }
