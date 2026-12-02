@@ -12,7 +12,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FLAVOR="universal"
-FEEDBACK_ENDPOINT="${GMT_FEEDBACK_ENDPOINT:-}"
+FEEDBACK_ENDPOINT="${GMT_FEEDBACK_ENDPOINT:-https://goldenmountaintoken.vercel.app/api/feedback}"
 FEEDBACK_REPO="${GMT_FEEDBACK_REPO:-https://github.com/jacolee17/GoldenMountainToken}"
 
 while [ $# -gt 0 ]; do

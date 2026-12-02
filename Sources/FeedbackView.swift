@@ -22,13 +22,16 @@ enum FeedbackConfig {
         return cleaned.isEmpty ? "jacolee17/GoldenMountainToken" : cleaned
     }
 
-    /// Cloudflare Worker / webhook relay URL that creates a GitHub Issue on `repoSlug`.
+    static let defaultEndpointURLString = "https://goldenmountaintoken.vercel.app/api/feedback"
+
+    /// Vercel / Cloudflare Worker relay URL that creates a GitHub Issue on `repoSlug`.
     static var endpointURL: URL? {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "GMTFeedbackEndpoint") as? String,
-           !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines))
+           !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           let custom = URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            return custom
         }
-        return nil
+        return URL(string: defaultEndpointURLString)
     }
 
     static var appVersion: String {
