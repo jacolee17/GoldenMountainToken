@@ -73,6 +73,9 @@ cd GoldenMountainToken
 ./Scripts/package_release.sh --flavor codex       # Codex 专版
 ./Scripts/package_release.sh --flavor workbuddy   # WorkBuddy 专版
 ./Scripts/package_release.sh --flavor grok        # Grok 专版
+
+# 对外分发时注入 GitHub Issue 中转 Worker（详见 Workers/feedback-to-github/README.md），终端用户零配置一键提交 Issue
+./Scripts/package_release.sh --feedback-endpoint https://<your-worker>.workers.dev
 ```
 
 把生成的 `dist/*.zip` 传到另一台 MacBook 解压后，双击 **`Install.command`**（或终端执行 `./install.sh`）即可自动完成：
@@ -87,7 +90,7 @@ cd GoldenMountainToken
 ```text
 GoldenMountainToken/
 ├── Sources/
-│   ├── Localization.swift            # 中英双语适配引擎（跟随系统自动识别 + 实时热切换）
+│   ├── Localization.swift            # 三语适配引擎（简体中文 / 繁體中文 / English + 跟随系统热切换）
 │   ├── Models.swift                  # 名峰 / 多平台 Flavor / 多格式配额解析器与每池独立时间戳
 │   ├── QuotaEngine.swift             # 非对称阻尼控制律与本地 JSONL 事件日志（无端口监听）
 │   ├── DialViewModel.swift           # 多桌面实例状态中心、平台与语言切换、一键接入与文件监听
@@ -95,12 +98,15 @@ GoldenMountainToken/
 │   ├── MountainThemePalette.swift    # 0% 极夜 -> 50% 暮光 -> 100% 晨光连续三段色板与资源注册
 │   ├── MountainViews.swift           # 写实/矢量/液态玻璃/唐卡渲染引擎、64-bit SDF 阴影与光融大字
 │   ├── ExpandedHUDView.swift         # 主题昼夜联动控制座舱（含平台切换、混搭工作台与语言切换）
+│   ├── FeedbackView.swift            # 原生意见反馈面板（应用内一键直发 GitHub Issue，不跳转浏览器）
 │   ├── DesktopWindowController.swift # 非激活贴壁纸 NSPanel、macOS 27 拖拽兜底与菜单栏平台/语言切换
-│   └── AppMain.swift                 # 应用入口、--lang 语言覆盖、控制律验证实验与画廊离屏渲染
+│   └── AppMain.swift                 # 应用入口、单实例锁、--lang 语言覆盖与画廊离屏渲染
 ├── Resources/                        # 6 座名峰 4 层 RGBA 抠图素材 + peaks_meta.json
+├── Workers/
+│   └── feedback-to-github/           # 免费 Cloudflare Worker 中转（零密钥泄露，终端用户免登录直发 GitHub Issue）
 ├── Scripts/
-│   ├── build.sh                      # swiftc 原生构建（支持 --flavor）+ 打包 .app + ad-hoc 签名
-│   ├── package_release.sh            # 一键生成通用/平台专版迁移与分发压缩包（双语安装引导）
+│   ├── build.sh                      # swiftc 原生构建（支持 --flavor / --feedback-endpoint）+ 打包 .app + ad-hoc 签名
+│   ├── package_release.sh            # 一键生成通用/平台专版迁移与分发压缩包（三语安装引导）
 │   ├── agent-hub-sync.py             # 多 Agent 统一合流同步器（CodexBar / Codex / AGY / 系统代理继承）
 │   ├── agent-statusline-bridge.py    # 通用 statusLine stdin 桥接器（AGY / Claude Code / WorkBuddy）
 │   ├── connect-agents.py             # 一键扫描与无损接入向导

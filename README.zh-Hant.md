@@ -73,6 +73,9 @@ cd GoldenMountainToken
 ./Scripts/package_release.sh --flavor codex       # Codex 專版
 ./Scripts/package_release.sh --flavor workbuddy   # WorkBuddy 專版
 ./Scripts/package_release.sh --flavor grok        # Grok 專版
+
+# 對外分發時注入 GitHub Issue 中繼 Worker（詳見 Workers/feedback-to-github/README.md），終端使用者零設定一鍵提交 Issue
+./Scripts/package_release.sh --feedback-endpoint https://<your-worker>.workers.dev
 ```
 
 把產生的 `dist/*.zip` 傳到另一台 MacBook 解壓縮後，雙擊 **`Install.command`**（或於終端機執行 `./install.sh`）即可自動完成：
@@ -95,12 +98,14 @@ GoldenMountainToken/
 │   ├── MountainThemePalette.swift    # 0% 極夜 -> 50% 暮光 -> 100% 晨光連續三段色板與資源註冊
 │   ├── MountainViews.swift           # 寫實/向量/液態玻璃/唐卡渲染引擎、64-bit SDF 陰影與光融大字
 │   ├── ExpandedHUDView.swift         # 主題晝夜聯動控制座艙（含平台切換、混搭工作台與語言切換）
-│   ├── FeedbackView.swift            # 原生意見回饋視窗（GitHub Issue 預填 / 郵件 / 剪貼簿複製）
+│   ├── FeedbackView.swift            # 原生意見回饋視窗（應用內一鍵直發 GitHub Issue，不跳轉瀏覽器）
 │   ├── DesktopWindowController.swift # 非啟用貼桌布 NSPanel、macOS 27 拖曳兜底與選單列平台/語言切換
 │   └── AppMain.swift                 # 應用進入點、單實例鎖、--lang 語言覆蓋與離屏畫廊渲染
 ├── Resources/                        # 6 座名峰 4 層 RGBA 去背素材 + peaks_meta.json
+├── Workers/
+│   └── feedback-to-github/           # 免費 Cloudflare Worker 中繼（無金鑰外洩，終端使用者免登入直發 GitHub Issue）
 ├── Scripts/
-│   ├── build.sh                      # swiftc 原生建置（支援 --flavor）+ 打包 .app + ad-hoc 簽章
+│   ├── build.sh                      # swiftc 原生建置（支援 --flavor / --feedback-endpoint）+ 打包 .app + ad-hoc 簽章
 │   ├── package_release.sh            # 一鍵產生通用/平台專版遷移與分發壓縮包（三語安裝引導）
 │   ├── agent-hub-sync.py             # 多 Agent 統一合流同步器（CodexBar / Codex / AGY / 系統代理繼承）
 │   ├── agent-statusline-bridge.py    # 通用 statusLine stdin 橋接器（AGY / Claude Code / WorkBuddy）

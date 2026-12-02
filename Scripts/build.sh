@@ -3,6 +3,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FLAVOR="universal"
+FEEDBACK_REPO="${GMT_FEEDBACK_REPO:-https://github.com/jacolee17/GoldenMountainToken}"
+FEEDBACK_ENDPOINT="${GMT_FEEDBACK_ENDPOINT:-}"
+
 while [ $# -gt 0 ]; do
   case "$1" in
     --flavor)
@@ -11,6 +14,22 @@ while [ $# -gt 0 ]; do
       ;;
     --flavor=*)
       FLAVOR="${1#*=}"
+      shift
+      ;;
+    --feedback-endpoint)
+      FEEDBACK_ENDPOINT="${2:-}"
+      shift 2
+      ;;
+    --feedback-endpoint=*)
+      FEEDBACK_ENDPOINT="${1#*=}"
+      shift
+      ;;
+    --feedback-repo)
+      FEEDBACK_REPO="${2:-$FEEDBACK_REPO}"
+      shift 2
+      ;;
+    --feedback-repo=*)
+      FEEDBACK_REPO="${1#*=}"
       shift
       ;;
     *)
@@ -35,10 +54,6 @@ case "$FLAVOR" in
 esac
 
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
-
-FEEDBACK_EMAIL="${GMT_FEEDBACK_EMAIL:-anivilds@gmail.com}"
-FEEDBACK_REPO="${GMT_FEEDBACK_REPO:-https://github.com/jacolee17/GoldenMountainToken}"
-FEEDBACK_ENDPOINT="${GMT_FEEDBACK_ENDPOINT:-}"
 
 echo "[1/4] Compiling Swift 6 native binary (macOS 14-27+, flavor=${FLAVOR})..."
 swiftc \
@@ -102,11 +117,9 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
   <key>CFBundleShortVersionString</key>
   <string>1.1.0</string>
   <key>CFBundleVersion</key>
-  <string>3</string>
+  <string>4</string>
   <key>GMTAEditionFlavor</key>
   <string>${FLAVOR}</string>
-  <key>GMTFeedbackEmail</key>
-  <string>${FEEDBACK_EMAIL}</string>
   <key>GMTFeedbackRepoURL</key>
   <string>${FEEDBACK_REPO}</string>
   <key>GMTFeedbackEndpoint</key>
