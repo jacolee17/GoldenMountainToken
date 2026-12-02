@@ -36,6 +36,10 @@ esac
 
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 
+FEEDBACK_EMAIL="${GMT_FEEDBACK_EMAIL:-anivilds@gmail.com}"
+FEEDBACK_REPO="${GMT_FEEDBACK_REPO:-https://github.com/jacolee17/GoldenMountainToken}"
+FEEDBACK_ENDPOINT="${GMT_FEEDBACK_ENDPOINT:-}"
+
 echo "[1/4] Compiling Swift 6 native binary (macOS 14-27+, flavor=${FLAVOR})..."
 swiftc \
   -O \
@@ -52,6 +56,7 @@ swiftc \
   "$ROOT/Sources/MountainThemePalette.swift" \
   "$ROOT/Sources/MountainViews.swift" \
   "$ROOT/Sources/ExpandedHUDView.swift" \
+  "$ROOT/Sources/FeedbackView.swift" \
   "$ROOT/Sources/DesktopWindowController.swift" \
   "$ROOT/Sources/AppMain.swift" \
   -o "$MACOS_DIR/$APP_NAME"
@@ -90,9 +95,15 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
   <key>CFBundleShortVersionString</key>
   <string>1.1.0</string>
   <key>CFBundleVersion</key>
-  <string>2</string>
+  <string>3</string>
   <key>GMTAEditionFlavor</key>
   <string>${FLAVOR}</string>
+  <key>GMTFeedbackEmail</key>
+  <string>${FEEDBACK_EMAIL}</string>
+  <key>GMTFeedbackRepoURL</key>
+  <string>${FEEDBACK_REPO}</string>
+  <key>GMTFeedbackEndpoint</key>
+  <string>${FEEDBACK_ENDPOINT}</string>
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
   <key>LSUIElement</key>
