@@ -22,13 +22,16 @@ enum FeedbackConfig {
         return "anivilds@gmail.com"
     }
 
-    /// Optional webhook/Formspree/Worker endpoint for direct in-app POST submission.
+    /// Direct in-app POST endpoint: uses custom GMTFeedbackEndpoint (Formspree / Cloudflare Worker / FormSubmit alias)
+    /// when configured, otherwise defaults to FormSubmit's zero-backend AJAX endpoint for contactEmail.
     static var endpointURL: URL? {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "GMTFeedbackEndpoint") as? String,
-           !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines))
+           !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           let custom = URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            return custom
         }
-        return nil
+        let encoded = contactEmail.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? contactEmail
+        return URL(string: "https://formsubmit.co/ajax/\(encoded)")
     }
 
     static var appVersion: String {
@@ -184,7 +187,9 @@ struct FeedbackSheetView: View {
     @ViewState private var contactText: String = ""
     @ViewState private var includeDiagnostics: Bool = true
     @ViewState private var statusBanner: String? = nil
+    @ViewState private var isErrorBanner: Bool = false
     @ViewState private var isSending: Bool = false
+    @ViewState private var isSubmitted: Bool = false
 
     private let accent = Color(red: 0.96, green: 0.68, blue: 0.28)
     private let highlight = Color(red: 1.00, green: 0.85, blue: 0.48)
@@ -318,75 +323,38 @@ struct FeedbackSheetView: View {
             if let msg = statusBanner, !msg.isEmpty {
                 Text(msg)
                     .font(.system(size: 9.8, weight: .medium))
-                    .foregroundColor(highlight)
+                    .foregroundColor(isErrorBanner ? Color(red: 1.00, green: 0.56, blue: 0.48) : Color(red: 0.48, green: 0.92, blue: 0.64))
                     .lineLimit(2)
             }
 
             Spacer(minLength: 0)
 
-            // Action buttons
-            HStack(spacing: 8) {
-                if FeedbackConfig.endpointURL != nil {
-                    Button(action: submitDirectWebhook) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "paperplane.fill").font(.system(size: 10))
-                            Text(isSending ? L10n.feedbackSending : L10n.feedbackSendDirect).font(.system(size: 11, weight: .semibold))
-                        }
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(highlight))
+            // Single direct in-app submit button (no external browser / mail redirects)
+            Button(action: submitDirect) {
+                HStack(spacing: 6) {
+                    if isSending {
+                        ProgressView()
+                            .controlSize(.small)
+                            .scaleEffect(0.72)
+                            .colorScheme(.light)
+                    } else {
+                        Image(systemName: isSubmitted ? "checkmark.circle.fill" : "paperplane.fill")
+                            .font(.system(size: 11, weight: .semibold))
                     }
-                    .buttonStyle(.plain)
-                    .disabled(isSending)
-                } else {
-                    Button(action: openGitHubIssue) {
-                        HStack(spacing: 5) {
-                            Image(systemName: "sparkles").font(.system(size: 10))
-                            Text(L10n.feedbackSubmitGitHubIssue).font(.system(size: 11, weight: .semibold))
-                        }
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(highlight))
-                    }
-                    .buttonStyle(.plain)
-                    .help(L10n.feedbackHelpGitHubIssue)
+                    Text(isSending ? L10n.feedbackSending : (isSubmitted ? L10n.feedbackSubmitted : L10n.feedbackSendDirect))
+                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
                 }
-
-                Button(action: openMailComposer) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "envelope.fill").font(.system(size: 10))
-                        Text(L10n.feedbackSendEmail).font(.system(size: 11, weight: .semibold))
-                    }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(accent.opacity(0.32))
-                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(highlight.opacity(0.48), lineWidth: 0.8))
-                    )
-                }
-                .buttonStyle(.plain)
-                .help(L10n.feedbackHelpEmail(FeedbackConfig.contactEmail))
-
-                Button(action: copyToClipboard) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "doc.on.doc").font(.system(size: 10))
-                        Text(L10n.feedbackCopy).font(.system(size: 10.5, weight: .medium))
-                    }
-                    .foregroundColor(Color.white.opacity(0.84))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(Color.white.opacity(0.08))
-                    )
-                }
-                .buttonStyle(.plain)
-                .help(L10n.feedbackHelpCopy)
+                .foregroundColor(.black)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 9)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(isSubmitted ? Color(red: 0.48, green: 0.90, blue: 0.62) : highlight)
+                )
             }
+            .buttonStyle(.plain)
+            .disabled(isSending || isSubmitted)
+            .opacity(isSending ? 0.78 : 1.0)
         }
         .padding(18)
         .frame(width: 416, height: 472)
@@ -452,78 +420,101 @@ struct FeedbackSheetView: View {
         return lines.joined(separator: "\n")
     }
 
-    private func openGitHubIssue() {
-        guard var comps = URLComponents(string: "\(FeedbackConfig.repoURLString)/issues/new") else { return }
-        comps.queryItems = [
-            URLQueryItem(name: "title", value: resolvedSubject()),
-            URLQueryItem(name: "labels", value: category.githubLabel),
-            URLQueryItem(name: "body", value: formattedBody())
-        ]
-        if let url = comps.url {
-            NSWorkspace.shared.open(url)
-            statusBanner = L10n.feedbackOpenedGitHubBanner
+    private func submitDirect() {
+        guard let url = FeedbackConfig.endpointURL else {
+            isErrorBanner = true
+            statusBanner = L10n.feedbackSendFailedBanner
+            return
         }
-    }
-
-    private func openMailComposer() {
-        var comps = URLComponents()
-        comps.scheme = "mailto"
-        comps.path = FeedbackConfig.contactEmail
-        comps.queryItems = [
-            URLQueryItem(name: "subject", value: resolvedSubject()),
-            URLQueryItem(name: "body", value: formattedBody())
-        ]
-        if let url = comps.url, NSWorkspace.shared.open(url) {
-            statusBanner = L10n.feedbackOpenedMailBanner(FeedbackConfig.contactEmail)
-        } else {
-            copyToClipboard()
-            statusBanner = L10n.feedbackMailFallbackCopiedBanner(FeedbackConfig.contactEmail)
-        }
-    }
-
-    private func copyToClipboard() {
-        let full = "\(resolvedSubject())\n\n\(formattedBody())"
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(full, forType: .string)
-        statusBanner = L10n.feedbackCopiedBanner(FeedbackConfig.contactEmail)
-    }
-
-    private func submitDirectWebhook() {
-        guard let url = FeedbackConfig.endpointURL else { return }
         let trimmedBody = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmedBody.isEmpty {
+        let trimmedTitle = titleText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedBody.isEmpty && trimmedTitle.isEmpty {
+            isErrorBanner = true
             statusBanner = L10n.feedbackEmptyBodyWarning
             return
         }
+
         isSending = true
+        isErrorBanner = false
         statusBanner = L10n.feedbackSendingBanner
-        let payload: [String: String] = [
-            "category": category.rawValue,
-            "subject": resolvedSubject(),
-            "body": formattedBody(),
-            "contact": contactText.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        let subject = resolvedSubject()
+        let fullBody = formattedBody()
+        let trimmedContact = contactText.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        var payload: [String: String] = [
+            "_subject": subject,
+            "_template": "box",
+            "_captcha": "false",
+            "category": category.title,
+            "subject": subject,
+            "message": fullBody,
+            "body": fullBody
         ]
+        if !trimmedContact.isEmpty {
+            payload["contact"] = trimmedContact
+            if trimmedContact.contains("@") && trimmedContact.contains(".") {
+                payload["_replyto"] = trimmedContact
+            }
+        }
         let reqData = try? JSONSerialization.data(withJSONObject: payload)
+        let refererURL = FeedbackConfig.repoURLString
+
         Task { @MainActor in
-            var ok = false
+            enum SendResult {
+                case success
+                case needsActivation
+                case failed
+            }
+
+            var result: SendResult = .failed
             if let data = reqData {
                 var req = URLRequest(url: url)
                 req.httpMethod = "POST"
                 req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                req.setValue("application/json", forHTTPHeaderField: "Accept")
+                req.setValue("https://github.com", forHTTPHeaderField: "Origin")
+                req.setValue(refererURL, forHTTPHeaderField: "Referer")
                 req.httpBody = data
-                req.timeoutInterval = 12
-                if let (_, resp) = try? await URLSession.shared.data(for: req),
+                req.timeoutInterval = 15
+
+                if let (respData, resp) = try? await URLSession.shared.data(for: req),
                    let http = resp as? HTTPURLResponse,
                    (200...299).contains(http.statusCode) {
-                    ok = true
+                    if let obj = try? JSONSerialization.jsonObject(with: respData) as? [String: Any] {
+                        let rawSuccess = obj["success"]
+                        let msg = (obj["message"] as? String ?? "").lowercased()
+                        let explicitlyFalse: Bool = {
+                            if let b = rawSuccess as? Bool { return !b }
+                            if let s = rawSuccess as? String { return s.lowercased() == "false" }
+                            return false
+                        }()
+                        if explicitlyFalse {
+                            result = (msg.contains("activate") || msg.contains("confirm")) ? .needsActivation : .failed
+                        } else {
+                            result = .success
+                        }
+                    } else {
+                        result = .success
+                    }
                 }
             }
+
             isSending = false
-            if ok {
+            switch result {
+            case .success:
+                isSubmitted = true
+                isErrorBanner = false
                 statusBanner = L10n.feedbackSentSuccessBanner
                 bodyText = ""
                 titleText = ""
-            } else {
+                try? await Task.sleep(nanoseconds: 1_400_000_000)
+                onClose()
+            case .needsActivation:
+                isErrorBanner = true
+                statusBanner = L10n.feedbackActivationPendingBanner
+            case .failed:
+                isErrorBanner = true
                 statusBanner = L10n.feedbackSendFailedBanner
             }
         }

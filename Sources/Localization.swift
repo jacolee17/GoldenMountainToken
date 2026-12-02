@@ -822,47 +822,15 @@ enum L10n {
     }
 
     static var feedbackSending: String {
-        pick(zh: "发送中...", zhHant: "傳送中...", en: "Sending...")
+        pick(zh: "正在提交...", zhHant: "正在提交...", en: "Submitting...")
     }
 
     static var feedbackSendDirect: String {
-        pick(zh: "直接发送", zhHant: "直接傳送", en: "Send Now")
+        pick(zh: "提交反馈", zhHant: "提交回饋", en: "Submit Feedback")
     }
 
-    static var feedbackSubmitGitHubIssue: String {
-        pick(zh: "提交 GitHub Issue", zhHant: "提交 GitHub Issue", en: "Open GitHub Issue")
-    }
-
-    static var feedbackHelpGitHubIssue: String {
-        pick(
-            zh: "自动预填内容并在浏览器打开 GitHub Issue（推荐）",
-            zhHant: "自動預填內容並在瀏覽器開啟 GitHub Issue（推薦）",
-            en: "Pre-fill and open a GitHub Issue in your browser (Recommended)"
-        )
-    }
-
-    static var feedbackSendEmail: String {
-        pick(zh: "发邮件", zhHant: "寄送郵件", en: "Email")
-    }
-
-    static func feedbackHelpEmail(_ email: String) -> String {
-        pick(
-            zh: "调用系统邮件发送至 \(email)",
-            zhHant: "呼叫系統郵件傳送至 \(email)",
-            en: "Open default mail app to send to \(email)"
-        )
-    }
-
-    static var feedbackCopy: String {
-        pick(zh: "复制", zhHant: "複製", en: "Copy")
-    }
-
-    static var feedbackHelpCopy: String {
-        pick(
-            zh: "复制完整反馈内容到剪贴板",
-            zhHant: "複製完整回饋內容至剪貼簿",
-            en: "Copy full feedback text to clipboard"
-        )
+    static var feedbackSubmitted: String {
+        pick(zh: "已提交", zhHant: "已提交", en: "Submitted")
     }
 
     static var feedbackDefaultSubjectSuffix: String {
@@ -933,63 +901,39 @@ enum L10n {
         )
     }
 
-    static var feedbackOpenedGitHubBanner: String {
-        pick(
-            zh: "已在浏览器打开 GitHub Issue 提交页（内容已自动预填）",
-            zhHant: "已在瀏覽器開啟 GitHub Issue 提交頁（內容已自動預填）",
-            en: "Opened GitHub Issue form in browser (pre-filled)"
-        )
-    }
-
-    static func feedbackOpenedMailBanner(_ email: String) -> String {
-        pick(
-            zh: "已调起邮件客户端（收件人：\(email)）",
-            zhHant: "已開啟郵件用戶端（收件人：\(email)）",
-            en: "Opened mail composer (To: \(email))"
-        )
-    }
-
-    static func feedbackMailFallbackCopiedBanner(_ email: String) -> String {
-        pick(
-            zh: "未检测到默认邮件客户端，已自动复制到剪贴板，可发至 \(email)",
-            zhHant: "未偵測到預設郵件用戶端，已自動複製至剪貼簿，可寄送至 \(email)",
-            en: "No default mail app found — copied to clipboard; please send to \(email)"
-        )
-    }
-
-    static func feedbackCopiedBanner(_ email: String) -> String {
-        pick(
-            zh: "已复制反馈内容到剪贴板（收件邮箱：\(email)）",
-            zhHant: "已複製回饋內容至剪貼簿（收件信箱：\(email)）",
-            en: "Copied feedback to clipboard (Contact: \(email))"
-        )
-    }
-
     static var feedbackEmptyBodyWarning: String {
         pick(
-            zh: "请先填写一点反馈描述再发送",
-            zhHant: "請先填寫一些回饋說明再傳送",
-            en: "Please enter a brief description before sending"
+            zh: "请先填写一点反馈描述再提交",
+            zhHant: "請先填寫一些回饋說明再提交",
+            en: "Please enter a brief description before submitting"
         )
     }
 
     static var feedbackSendingBanner: String {
-        pick(zh: "正在发送反馈...", zhHant: "正在傳送回饋...", en: "Sending feedback...")
+        pick(zh: "正在提交反馈...", zhHant: "正在提交回饋...", en: "Submitting feedback...")
     }
 
     static var feedbackSentSuccessBanner: String {
         pick(
-            zh: "反馈已直接发送成功，感谢！",
-            zhHant: "回饋已成功傳送，感謝您！",
-            en: "Feedback sent successfully — thank you!"
+            zh: "反馈已提交成功，感谢你的支持！",
+            zhHant: "回饋已成功提交，感謝您的支持！",
+            en: "Feedback submitted — thank you!"
+        )
+    }
+
+    static var feedbackActivationPendingBanner: String {
+        pick(
+            zh: "首次使用需在收件邮箱点击一次 FormSubmit 激活链接，激活后即可自动直达。",
+            zhHant: "首次使用需在收件信箱點擊一次 FormSubmit 啟用連結，啟用後即可自動送達。",
+            en: "First-time setup: please click the one-time FormSubmit activation link sent to the inbox."
         )
     }
 
     static var feedbackSendFailedBanner: String {
         pick(
-            zh: "直发失败，请改用「发邮件」或「复制」提交",
-            zhHant: "直接傳送失敗，請改用「寄送郵件」或「複製」提交",
-            en: "Direct send failed — please use Email or Copy instead"
+            zh: "提交失败，请检查网络或代理设置后重试",
+            zhHant: "提交失敗，請檢查網路或代理設定後重試",
+            en: "Submission failed — please check your network or proxy and try again"
         )
     }
 }
