@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FLAVOR="universal"
 FEEDBACK_REPO="${GMT_FEEDBACK_REPO:-https://github.com/jacolee17/GoldenMountainToken}"
-FEEDBACK_ENDPOINT="${GMT_FEEDBACK_ENDPOINT:-}"
+FEEDBACK_ENDPOINT="${GMT_FEEDBACK_ENDPOINT:-https://goldenmountaintoken.vercel.app/api/feedback}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -117,7 +117,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
   <key>CFBundleShortVersionString</key>
   <string>1.1.0</string>
   <key>CFBundleVersion</key>
-  <string>4</string>
+  <string>5</string>
   <key>GMTAEditionFlavor</key>
   <string>${FLAVOR}</string>
   <key>GMTFeedbackRepoURL</key>
