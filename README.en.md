@@ -73,6 +73,9 @@ cd GoldenMountainToken
 ./Scripts/package_release.sh --flavor codex       # Codex Edition
 ./Scripts/package_release.sh --flavor workbuddy   # WorkBuddy Edition
 ./Scripts/package_release.sh --flavor grok        # Grok Edition
+
+# Bundle a GitHub Issue relay Worker (see Workers/feedback-to-github/README.md) so end users submit Issues with zero setup
+./Scripts/package_release.sh --feedback-endpoint https://<your-worker>.workers.dev
 ```
 
 Unzip the generated `dist/*.zip` on another Mac and double-click **`Install.command`** (or run `./install.sh`) to automatically:
@@ -87,7 +90,7 @@ Unzip the generated `dist/*.zip` on another Mac and double-click **`Install.comm
 ```text
 GoldenMountainToken/
 ├── Sources/
-│   ├── Localization.swift            # Bilingual (Chinese & English) runtime localization & system auto-detect
+│   ├── Localization.swift            # Trilingual (简体中文 / 繁體中文 / English) runtime localization
 │   ├── Models.swift                  # 6 Peaks / Multi-Platform Flavors / Multi-schema quota parser & config
 │   ├── QuotaEngine.swift             # Asymmetric damping control law & local JSONL event logger
 │   ├── DialViewModel.swift           # Multi-widget state hub, platform & language switcher, file watcher
@@ -95,12 +98,15 @@ GoldenMountainToken/
 │   ├── MountainThemePalette.swift    # Continuous 0% Polar Night -> 50% Dusk -> 100% Alpenglow palette
 │   ├── MountainViews.swift           # Photo/Vector/Liquid Glass/Thangka renderers, 64-bit SDF shadows
 │   ├── ExpandedHUDView.swift         # Daylight-synced control cockpit (Platform, Mix Studio, Language)
+│   ├── FeedbackView.swift            # Native in-app feedback sheet (one-click GitHub Issue submission, no redirects)
 │   ├── DesktopWindowController.swift # Non-activating desktop NSPanel, macOS 27 drag fallback & menu bar
-│   └── AppMain.swift                 # App entry point, --lang override, --run-experiment & --render-previews
+│   └── AppMain.swift                 # App entry point, single-instance lock, --lang override & preview renderer
 ├── Resources/                        # 6 Famous Peaks 4-layer RGBA textures + peaks_meta.json
+├── Workers/
+│   └── feedback-to-github/           # Free Cloudflare Worker relay (creates GitHub Issues without client tokens)
 ├── Scripts/
-│   ├── build.sh                      # Native swiftc build (--flavor) + .app bundle + ad-hoc signing
-│   ├── package_release.sh            # Bilingual universal / platform-edition release packager
+│   ├── build.sh                      # Native swiftc build (--flavor / --feedback-endpoint) + .app + ad-hoc signing
+│   ├── package_release.sh            # Trilingual universal / platform-edition release packager
 │   ├── agent-hub-sync.py             # Unified multi-agent quota aggregator with system proxy inheritance
 │   ├── agent-statusline-bridge.py    # Universal statusLine stdin bridge (AGY / Claude Code / WorkBuddy)
 │   ├── connect-agents.py             # One-click non-intrusive agent scanner & hook installer

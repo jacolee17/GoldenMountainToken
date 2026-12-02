@@ -22,14 +22,6 @@ enum FeedbackConfig {
         return cleaned.isEmpty ? "jacolee17/GoldenMountainToken" : cleaned
     }
 
-    static var contactEmail: String {
-        if let raw = Bundle.main.object(forInfoDictionaryKey: "GMTFeedbackEmail") as? String,
-           !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return "anivilds@gmail.com"
-    }
-
     /// Cloudflare Worker / webhook relay URL that creates a GitHub Issue on `repoSlug`.
     static var endpointURL: URL? {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "GMTFeedbackEndpoint") as? String,
