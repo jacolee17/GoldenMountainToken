@@ -3,7 +3,6 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FLAVOR="universal"
-FEEDBACK_REPO="${GMT_FEEDBACK_REPO:-https://github.com/jacolee17/GoldenMountainToken}"
 FEEDBACK_ENDPOINT="${GMT_FEEDBACK_ENDPOINT:-https://goldenmountaintoken.vercel.app/api/feedback}"
 
 while [ $# -gt 0 ]; do
@@ -22,14 +21,6 @@ while [ $# -gt 0 ]; do
       ;;
     --feedback-endpoint=*)
       FEEDBACK_ENDPOINT="${1#*=}"
-      shift
-      ;;
-    --feedback-repo)
-      FEEDBACK_REPO="${2:-$FEEDBACK_REPO}"
-      shift 2
-      ;;
-    --feedback-repo=*)
-      FEEDBACK_REPO="${1#*=}"
       shift
       ;;
     *)
@@ -120,8 +111,6 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
   <string>5</string>
   <key>GMTAEditionFlavor</key>
   <string>${FLAVOR}</string>
-  <key>GMTFeedbackRepoURL</key>
-  <string>${FEEDBACK_REPO}</string>
   <key>GMTFeedbackEndpoint</key>
   <string>${FEEDBACK_ENDPOINT}</string>
   <key>LSMinimumSystemVersion</key>

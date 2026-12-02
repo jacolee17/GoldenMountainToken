@@ -206,14 +206,6 @@ enum L10n {
         )
     }
 
-    static var menuOpenConfigDir: String {
-        pick(
-            zh: "打开配置与日志目录 (~/.config/agy-fsd-dial)",
-            zhHant: "開啟設定與日誌目錄 (~/.config/agy-fsd-dial)",
-            en: "Open Config & Logs (~/.config/agy-fsd-dial)"
-        )
-    }
-
     static var menuFeedback: String {
         pick(
             zh: "反馈与建议...",
@@ -925,14 +917,6 @@ enum L10n {
             zh: "已自动提交至 GitHub Issue，感谢你的支持！",
             zhHant: "已自動提交至 GitHub Issue，感謝您的支持！",
             en: "Created GitHub Issue — thank you!"
-        )
-    }
-
-    static var feedbackEndpointNotConfiguredBanner: String {
-        pick(
-            zh: "未配置 GitHub 中转服务（GMTFeedbackEndpoint），且本机未登录 gh CLI",
-            zhHant: "未設定 GitHub 中繼服務（GMTFeedbackEndpoint），且本機未登入 gh CLI",
-            en: "No GitHub relay endpoint configured (GMTFeedbackEndpoint) and local gh CLI is not logged in"
         )
     }
 
