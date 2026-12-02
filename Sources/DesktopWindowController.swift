@@ -272,12 +272,14 @@ final class MultiWidgetWindowManager: NSObject {
     private let hub: TelemetryHub
     private var windows: [String: SingleMountainWindow] = [:]
     private let detailPanel: DetailHUDPanelController
+    private let feedbackPanel: FeedbackPanelController
     private var statusItem: NSStatusItem?
     private var cancellables = Set<AnyCancellable>()
 
     init(hub: TelemetryHub) {
         self.hub = hub
         self.detailPanel = DetailHUDPanelController(hub: hub)
+        self.feedbackPanel = FeedbackPanelController(hub: hub)
         super.init()
 
         hub.onWidgetsLayoutChanged = { [weak self] in
@@ -424,6 +426,10 @@ final class MultiWidgetWindowManager: NSObject {
         openDir.target = self
         menu.addItem(openDir)
 
+        let feedback = NSMenuItem(title: "反馈与建议...", action: #selector(menuOpenFeedback), keyEquivalent: "")
+        feedback.target = self
+        menu.addItem(feedback)
+
         menu.addItem(.separator())
 
         let quit = NSMenuItem(title: "退出 日照金山表盘", action: #selector(menuQuit), keyEquivalent: "q")
@@ -431,6 +437,15 @@ final class MultiWidgetWindowManager: NSObject {
         menu.addItem(quit)
 
         statusItem?.menu = menu
+    }
+
+    func teardown() {
+        if let existing = statusItem {
+            NSStatusBar.system.removeStatusItem(existing)
+            statusItem = nil
+        }
+        feedbackPanel.close()
+        detailPanel.hide()
     }
 
     @objc private func menuAddWidget() {
@@ -457,6 +472,7 @@ final class MultiWidgetWindowManager: NSObject {
         DialPaths.ensureDirectories()
         NSWorkspace.shared.open(URL(fileURLWithPath: DialPaths.configDir))
     }
+    @objc private func menuOpenFeedback() { feedbackPanel.show() }
     @objc private func menuQuit() {
         hub.flushLogs()
         NSApp.terminate(nil)
