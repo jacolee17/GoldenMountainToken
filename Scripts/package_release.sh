@@ -101,20 +101,22 @@ SYS_LOCALE="$(defaults read -g AppleLanguages 2>/dev/null | head -n 2 | tr -d ' 
 if [ -z "$SYS_LOCALE" ]; then
   SYS_LOCALE="${LC_ALL:-${LANG:-en_US}}"
 fi
-IS_ZH=0
+LANG_CODE="en"
 case "$SYS_LOCALE" in
-  zh*|ZH*) IS_ZH=1 ;;
+  zh-Hant*|zh_Hant*|zh-TW*|zh_TW*|zh-HK*|zh_HK*|zh-MO*|zh_MO*|ZH-HANT*|ZH_TW*|ZH_HK*) LANG_CODE="zh-Hant" ;;
+  zh*|ZH*) LANG_CODE="zh-Hans" ;;
 esac
 
 msg() {
-  if [ "$IS_ZH" -eq 1 ]; then
-    echo "$1"
-  else
-    echo "$2"
-  fi
+  case "$LANG_CODE" in
+    zh-Hans) echo "$1" ;;
+    zh-Hant) echo "$2" ;;
+    *)       echo "$3" ;;
+  esac
 }
 
 msg "🏔  开始安装 日照金山 桌面算力小部件 (flavor=${FLAVOR})..." \
+    "🏔  開始安裝 日照金山 桌面算力小工具 (flavor=${FLAVOR})..." \
     "🏔  Installing Golden Mountain Desktop Widget (flavor=${FLAVOR})..."
 
 # 1. Stop any running instance & unload old LaunchAgents cleanly before replacing binary
@@ -143,6 +145,7 @@ fi
 xattr -dr com.apple.quarantine "$APP_DST" 2>/dev/null || true
 codesign --force --deep --sign - "$APP_DST" >/dev/null 2>&1 || true
 msg "✅ [1/5] 已安装应用: $APP_DST" \
+    "✅ [1/5] 已安裝應用程式: $APP_DST" \
     "✅ [1/5] Installed app: $APP_DST"
 
 # 3. Deploy multi-agent hub & statusLine bridge scripts
@@ -154,6 +157,7 @@ for script in agent-hub-sync.py agent-statusline-bridge.py connect-agents.py agy
   fi
 done
 msg "✅ [2/5] 已部署多 Agent 合流桥接脚本: $CFG_DIR" \
+    "✅ [2/5] 已部署多 Agent 合流橋接腳本: $CFG_DIR" \
     "✅ [2/5] Deployed multi-agent sync & bridge scripts: $CFG_DIR"
 
 # 4. Seed starter_config.json only if user has no config.json yet (rebind $HOME automatically)
@@ -169,14 +173,17 @@ with open(dst, "w", encoding="utf-8") as f:
     json.dump(cfg, f, ensure_ascii=False, indent=2)
 PY
   msg "✅ [3/5] 已导入预设山峰布局与配置: $CFG_DIR/config.json" \
+      "✅ [3/5] 已匯入預設山峰版面與設定: $CFG_DIR/config.json" \
       "✅ [3/5] Imported starter layout & config: $CFG_DIR/config.json"
 else
   msg "ℹ️  [3/5] 保留本机已有配置: $CFG_DIR/config.json" \
+      "ℹ️  [3/5] 保留本機既有設定: $CFG_DIR/config.json" \
       "ℹ️  [3/5] Preserved existing config: $CFG_DIR/config.json"
 fi
 
 # 5. Auto-detect installed agents & safely attach non-intrusive statusLine hooks
 msg "🔌 [4/5] 正在自动检测并接入本机已安装的 Agent (flavor=${FLAVOR})..." \
+    "🔌 [4/5] 正在自動偵測並接入本機已安裝的 Agent (flavor=${FLAVOR})..." \
     "🔌 [4/5] Scanning and connecting installed agents (flavor=${FLAVOR})..."
 /usr/bin/python3 "$CFG_DIR/connect-agents.py" --apply --flavor "$FLAVOR" || true
 
@@ -229,6 +236,7 @@ PLIST
 launchctl bootstrap "gui/${UID_NUM}" "$SYNC_PLIST" 2>/dev/null || launchctl load -w "$SYNC_PLIST" 2>/dev/null || true
 launchctl bootstrap "gui/${UID_NUM}" "$APP_PLIST" 2>/dev/null || launchctl load -w "$APP_PLIST" 2>/dev/null || true
 msg "✅ [5/5] 已配置开机自启 + 90 秒后台静默多源同步" \
+    "✅ [5/5] 已設定開機自動啟動 + 90 秒背景靜默多源同步" \
     "✅ [5/5] Configured login auto-start + 90s background multi-source sync"
 
 # 7. Only open manually if LaunchAgent did not already start a single instance
@@ -238,6 +246,7 @@ if ! pgrep -x AntigravityFSD >/dev/null 2>&1; then
 fi
 echo ""
 msg "🎉 安装完成！「日照金山」桌面小部件已启动到你的桌面。" \
+    "🎉 安裝完成！「日照金山」桌面小工具已啟動至您的桌面。" \
     "🎉 Installation complete! Golden Mountain widget is now running on your desktop."
 INSTALL_EOF
 
@@ -250,8 +259,12 @@ cd "$(dirname "$0")"
 echo ""
 SYS_LOCALE="$(defaults read -g AppleLanguages 2>/dev/null | head -n 2 | tr -d ' ",()\n' || true)"
 case "${SYS_LOCALE:-${LANG:-en_US}}" in
-  zh*|ZH*) read -n 1 -s -r -p "按任意键关闭此窗口..." ;;
-  *)       read -n 1 -s -r -p "Press any key to close this window..." ;;
+  zh-Hant*|zh_Hant*|zh-TW*|zh_TW*|zh-HK*|zh_HK*|zh-MO*|zh_MO*|ZH-HANT*|ZH_TW*|ZH_HK*)
+    read -n 1 -s -r -p "按任意鍵關閉此視窗..." ;;
+  zh*|ZH*)
+    read -n 1 -s -r -p "按任意键关闭此窗口..." ;;
+  *)
+    read -n 1 -s -r -p "Press any key to close this window..." ;;
 esac
 echo ""
 CMD_EOF
@@ -264,16 +277,17 @@ set -euo pipefail
 UID_NUM="$(id -u)"
 LAUNCH_DIR="$HOME/Library/LaunchAgents"
 SYS_LOCALE="$(defaults read -g AppleLanguages 2>/dev/null | head -n 2 | tr -d ' ",()\n' || true)"
-IS_ZH=0
+LANG_CODE="en"
 case "${SYS_LOCALE:-${LANG:-en_US}}" in
-  zh*|ZH*) IS_ZH=1 ;;
+  zh-Hant*|zh_Hant*|zh-TW*|zh_TW*|zh-HK*|zh_HK*|zh-MO*|zh_MO*|ZH-HANT*|ZH_TW*|ZH_HK*) LANG_CODE="zh-Hant" ;;
+  zh*|ZH*) LANG_CODE="zh-Hans" ;;
 esac
 
-if [ "$IS_ZH" -eq 1 ]; then
-  echo "🧹 正在卸载 日照金山 桌面算力小部件..."
-else
-  echo "🧹 Uninstalling Golden Mountain Desktop Widget..."
-fi
+case "$LANG_CODE" in
+  zh-Hans) echo "🧹 正在卸载 日照金山 桌面算力小部件..." ;;
+  zh-Hant) echo "🧹 正在解除安裝 日照金山 桌面算力小工具..." ;;
+  *)       echo "🧹 Uninstalling Golden Mountain Desktop Widget..." ;;
+esac
 pkill -x AntigravityFSD 2>/dev/null || true
 
 for plist in com.antigravity.alpenglow.app.plist com.antigravity.alpenglow.sync.plist; do
@@ -284,22 +298,22 @@ for plist in com.antigravity.alpenglow.app.plist com.antigravity.alpenglow.sync.
 done
 
 rm -rf "/Applications/AntigravityFSD.app" "$HOME/Applications/AntigravityFSD.app"
-if [ "$IS_ZH" -eq 1 ]; then
-  echo "✅ 已移除应用与开机自启任务。（个人配置保留在 ~/.config/agy-fsd-dial，如需彻底清空可手动删除该目录）"
-else
-  echo "✅ Removed app and LaunchAgents. (Personal config preserved in ~/.config/agy-fsd-dial; delete it manually to reset.)"
-fi
+case "$LANG_CODE" in
+  zh-Hans) echo "✅ 已移除应用与开机自启任务。（个人配置保留在 ~/.config/agy-fsd-dial，如需彻底清空可手动删除该目录）" ;;
+  zh-Hant) echo "✅ 已移除應用程式與開機自動啟動任務。（個人設定保留於 ~/.config/agy-fsd-dial，如需徹底清空請手動刪除該目錄）" ;;
+  *)       echo "✅ Removed app and LaunchAgents. (Personal config preserved in ~/.config/agy-fsd-dial; delete it manually to reset.)" ;;
+esac
 UNINSTALL_EOF
 chmod +x "$STAGE/uninstall.sh"
 
 cat > "$STAGE/README.md" <<README_EOF
 # Golden Mountain · 日照金山 (${FLAVOR})
 
-Supports **Apple Silicon (M1/M2/M3/M4)** on macOS 14–27+ with built-in **Chinese & English** localization (auto-detects system language, switchable anytime in the HUD or menu bar).
+Supports **Apple Silicon (M1/M2/M3/M4)** on macOS 14–27+ with built-in **简体中文 / 繁體中文 / English** localization (auto-detects system language, switchable anytime in the HUD or menu bar).
 Supports **Antigravity / Claude Code / Codex / Grok / WorkBuddy (CodeBuddy Code)** multi-agent quotas side-by-side — each desktop peak binds independently to an agent pool.
 
-## Quick Install / 一键安装
-Double-click **\`Install.command\`** (or run in Terminal / 双击或终端执行):
+## Quick Install / 一键安装 / 一鍵安裝
+Double-click **\`Install.command\`** (or run in Terminal / 双击或终端执行 / 雙擊或終端機執行):
 \`\`\`bash
 ./install.sh
 \`\`\`
@@ -308,8 +322,8 @@ The installer automatically detects installed agents (CodexBar / Claude Code / C
 
 ---
 
-支持 **Apple Silicon (M1/M2/M3/M4)** 的 macOS 14–27+，内置 **中文 / English** 双语适配（默认跟随系统语言，可在展开面板底部或顶部菜单栏随时切换）。
-安装程序会自动检测本机已安装的 Agent，以无损方式配置同步钩子并启动桌面小部件。
+支持 **Apple Silicon (M1/M2/M3/M4)** 的 macOS 14–27+，内置 **简体中文 / 繁體中文 / English** 多语言适配（默认跟随系统语言，可在展开面板底部或顶部菜单栏随时切换）。
+支援 **Apple Silicon (M1/M2/M3/M4)** 的 macOS 14–27+，內建 **簡體中文 / 繁體中文 / English** 多語言適配（預設跟隨系統語言，可在展開面板底部或頂部選單列隨時切換）。
 README_EOF
 
 echo "=== [5/5] Creating macOS zip archive: $ZIP_PATH ==="

@@ -48,10 +48,10 @@ enum FeedbackCategory: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .bug:      return L10n.pick(zh: "Bug 反馈", en: "Bug Report")
-        case .feature:  return L10n.pick(zh: "功能建议", en: "Feature")
-        case .platform: return L10n.pick(zh: "平台适配", en: "Platform")
-        case .other:    return L10n.pick(zh: "其他", en: "Other")
+        case .bug:      return L10n.pick(zh: "Bug 反馈", zhHant: "Bug 回報", en: "Bug Report")
+        case .feature:  return L10n.pick(zh: "功能建议", zhHant: "功能建議", en: "Feature")
+        case .platform: return L10n.pick(zh: "平台适配", zhHant: "平台適配", en: "Platform")
+        case .other:    return L10n.pick(zh: "其他", zhHant: "其他", en: "Other")
         }
     }
 

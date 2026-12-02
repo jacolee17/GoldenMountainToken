@@ -19,9 +19,9 @@ enum TelemetrySourceMode: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .liveFile: return L10n.pick(zh: "实时快照文件 (LIVE)", en: "Live Snapshot File (LIVE)")
-        case .customCommand: return L10n.pick(zh: "自定义命令 (CMD)", en: "Custom Command (CMD)")
-        case .demoSimulation: return L10n.pick(zh: "昼夜演示 (DEMO)", en: "Daylight Demo (DEMO)")
+        case .liveFile: return L10n.pick(zh: "实时快照文件 (LIVE)", zhHant: "即時快照檔案 (LIVE)", en: "Live Snapshot File (LIVE)")
+        case .customCommand: return L10n.pick(zh: "自定义命令 (CMD)", zhHant: "自訂指令 (CMD)", en: "Custom Command (CMD)")
+        case .demoSimulation: return L10n.pick(zh: "昼夜演示 (DEMO)", zhHant: "晝夜展示 (DEMO)", en: "Daylight Demo (DEMO)")
         }
     }
 }
@@ -34,8 +34,8 @@ enum ControlFilterMode: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .fsdCybernetic: return L10n.pick(zh: "非对称阻尼 (Candidate)", en: "Asymmetric Damping (Candidate)")
-        case .baselineRaw: return L10n.pick(zh: "原始直出 (Baseline)", en: "Raw Passthrough (Baseline)")
+        case .fsdCybernetic: return L10n.pick(zh: "非对称阻尼 (Candidate)", zhHant: "非對稱阻尼 (Candidate)", en: "Asymmetric Damping (Candidate)")
+        case .baselineRaw: return L10n.pick(zh: "原始直出 (Baseline)", zhHant: "原始直出 (Baseline)", en: "Raw Passthrough (Baseline)")
         }
     }
 }
@@ -48,8 +48,8 @@ enum DesktopWindowLayer: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .desktopPinned: return L10n.pick(zh: "贴壁纸层", en: "Desktop Layer")
-        case .floatingTop: return L10n.pick(zh: "置顶悬浮", en: "Floating on Top")
+        case .desktopPinned: return L10n.pick(zh: "贴壁纸层", zhHant: "貼桌布層", en: "Desktop Layer")
+        case .floatingTop: return L10n.pick(zh: "置顶悬浮", zhHant: "置頂懸浮", en: "Floating on Top")
         }
     }
 }
@@ -71,8 +71,8 @@ enum PrimaryMetricWindow: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .fiveHour: return L10n.pick(zh: "5H 冲刺配额", en: "5H Sprint Quota")
-        case .oneWeek:  return L10n.pick(zh: "1W 周总额度", en: "1W Weekly Quota")
+        case .fiveHour: return L10n.pick(zh: "5H 冲刺配额", zhHant: "5H 衝刺配額", en: "5H Sprint Quota")
+        case .oneWeek:  return L10n.pick(zh: "1W 周总额度", zhHant: "1W 週總額度", en: "1W Weekly Quota")
         }
     }
 
@@ -104,6 +104,17 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    var traditionalChineseName: String {
+        switch self {
+        case .meili:       return "梅里雪山"
+        case .fuji:        return "富士山"
+        case .everest:     return "珠穆朗瑪"
+        case .matterhorn:  return "馬特洪峰"
+        case .gongga:      return "貢嘎雪山"
+        case .yangmaiyong: return "央邁勇"
+        }
+    }
+
     var englishName: String {
         switch self {
         case .meili:       return "Meili Snow Mtn"
@@ -116,28 +127,28 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
     }
 
     var localizedName: String {
-        L10n.pick(zh: chineseName, en: englishName)
+        L10n.pick(zh: chineseName, zhHant: traditionalChineseName, en: englishName)
     }
 
     var shortChipName: String {
         switch self {
-        case .meili:       return L10n.pick(zh: "梅里", en: "Meili")
-        case .fuji:        return L10n.pick(zh: "富士", en: "Fuji")
-        case .everest:     return L10n.pick(zh: "珠峰", en: "Everest")
-        case .matterhorn:  return L10n.pick(zh: "马特洪", en: "Matterhorn")
-        case .gongga:      return L10n.pick(zh: "贡嘎", en: "Gongga")
-        case .yangmaiyong: return L10n.pick(zh: "央迈勇", en: "Jambeyang")
+        case .meili:       return L10n.pick(zh: "梅里", zhHant: "梅里", en: "Meili")
+        case .fuji:        return L10n.pick(zh: "富士", zhHant: "富士", en: "Fuji")
+        case .everest:     return L10n.pick(zh: "珠峰", zhHant: "珠峰", en: "Everest")
+        case .matterhorn:  return L10n.pick(zh: "马特洪", zhHant: "馬特洪", en: "Matterhorn")
+        case .gongga:      return L10n.pick(zh: "贡嘎", zhHant: "貢嘎", en: "Gongga")
+        case .yangmaiyong: return L10n.pick(zh: "央迈勇", zhHant: "央邁勇", en: "Jambeyang")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .meili:       return L10n.pick(zh: "卡瓦格博 · 6740m", en: "Kawagarbo · 6740m")
-        case .fuji:        return L10n.pick(zh: "Mt. Fuji · 3776m", en: "Honshu · 3776m")
-        case .everest:     return L10n.pick(zh: "Everest · 8849m", en: "Himalayas · 8849m")
-        case .matterhorn:  return L10n.pick(zh: "Matterhorn · 4478m", en: "Alps · 4478m")
-        case .gongga:      return L10n.pick(zh: "蜀山之王 · 7556m", en: "Minya Konka · 7556m")
-        case .yangmaiyong: return L10n.pick(zh: "波拥措 · 5958m", en: "Boyongcuo · 5958m")
+        case .meili:       return L10n.pick(zh: "卡瓦格博 · 6740m", zhHant: "卡瓦格博 · 6740m", en: "Kawagarbo · 6740m")
+        case .fuji:        return L10n.pick(zh: "Mt. Fuji · 3776m", zhHant: "Mt. Fuji · 3776m", en: "Honshu · 3776m")
+        case .everest:     return L10n.pick(zh: "Everest · 8849m", zhHant: "Everest · 8849m", en: "Himalayas · 8849m")
+        case .matterhorn:  return L10n.pick(zh: "Matterhorn · 4478m", zhHant: "Matterhorn · 4478m", en: "Alps · 4478m")
+        case .gongga:      return L10n.pick(zh: "蜀山之王 · 7556m", zhHant: "蜀山之王 · 7556m", en: "Minya Konka · 7556m")
+        case .yangmaiyong: return L10n.pick(zh: "波拥措 · 5958m", zhHant: "波擁措 · 5958m", en: "Boyongcuo · 5958m")
         }
     }
 
@@ -159,9 +170,9 @@ enum FrameShapeStyle: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .squircle: return L10n.pick(zh: "圆角方块", en: "Squircle")
-        case .circle:   return L10n.pick(zh: "圆形视窗", en: "Circle")
-        case .tallCard: return L10n.pick(zh: "竖版画卡", en: "Tall Card")
+        case .squircle: return L10n.pick(zh: "圆角方块", zhHant: "圓角方塊", en: "Squircle")
+        case .circle:   return L10n.pick(zh: "圆形视窗", zhHant: "圓形視窗", en: "Circle")
+        case .tallCard: return L10n.pick(zh: "竖版画卡", zhHant: "豎版畫卡", en: "Tall Card")
         }
     }
 
@@ -185,11 +196,11 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .sculptedGlass:   return L10n.pick(zh: "雕塑", en: "Sculpt")
-        case .cinematicPhoto:  return L10n.pick(zh: "实景", en: "Photo")
-        case .easternShanShui: return L10n.pick(zh: "版画", en: "Ink")
-        case .liquidGlass:     return L10n.pick(zh: "玻璃", en: "Glass")
-        case .thangka:         return L10n.pick(zh: "唐卡", en: "Thangka")
+        case .sculptedGlass:   return L10n.pick(zh: "雕塑", zhHant: "雕塑", en: "Sculpt")
+        case .cinematicPhoto:  return L10n.pick(zh: "实景", zhHant: "實景", en: "Photo")
+        case .easternShanShui: return L10n.pick(zh: "版画", zhHant: "版畫", en: "Ink")
+        case .liquidGlass:     return L10n.pick(zh: "玻璃", zhHant: "玻璃", en: "Glass")
+        case .thangka:         return L10n.pick(zh: "唐卡", zhHant: "唐卡", en: "Thangka")
         }
     }
 }
@@ -203,9 +214,9 @@ enum EmptyPeakStyle: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .frostedSnow:  return L10n.pick(zh: "冷霜暗雪", en: "Frosted")
-        case .hollowWire:   return L10n.pick(zh: "镂空山骨", en: "Wireframe")
-        case .obsidianVoid: return L10n.pick(zh: "黑曜剪影", en: "Obsidian")
+        case .frostedSnow:  return L10n.pick(zh: "冷霜暗雪", zhHant: "冷霜暗雪", en: "Frosted")
+        case .hollowWire:   return L10n.pick(zh: "镂空山骨", zhHant: "鏤空山骨", en: "Wireframe")
+        case .obsidianVoid: return L10n.pick(zh: "黑曜剪影", zhHant: "黑曜剪影", en: "Obsidian")
         }
     }
 }
@@ -219,9 +230,9 @@ enum CelestialAccentStyle: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .starrySky:  return L10n.pick(zh: "高原星空", en: "Starry Sky")
-        case .sunAndMoon: return L10n.pick(zh: "旭日弯月", en: "Sun & Moon")
-        case .minimal:    return L10n.pick(zh: "纯净无扰", en: "Minimal")
+        case .starrySky:  return L10n.pick(zh: "高原星空", zhHant: "高原星空", en: "Starry Sky")
+        case .sunAndMoon: return L10n.pick(zh: "旭日弯月", zhHant: "旭日彎月", en: "Sun & Moon")
+        case .minimal:    return L10n.pick(zh: "纯净无扰", zhHant: "純淨無擾", en: "Minimal")
         }
     }
 }
@@ -237,11 +248,11 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
 
     var shortBadge: String {
         switch self {
-        case .glassMountainA: return L10n.pick(zh: "A 雕塑", en: "A Sculpt")
-        case .meiliPortholeB: return L10n.pick(zh: "B 写实", en: "B Photo")
-        case .shanShuiC:      return L10n.pick(zh: "C 山水", en: "C Ink")
-        case .liquidGlassD:   return L10n.pick(zh: "D 玻璃", en: "D Glass")
-        case .thangkaE:       return L10n.pick(zh: "E 唐卡", en: "E Thangka")
+        case .glassMountainA: return L10n.pick(zh: "A 雕塑", zhHant: "A 雕塑", en: "A Sculpt")
+        case .meiliPortholeB: return L10n.pick(zh: "B 写实", zhHant: "B 寫實", en: "B Photo")
+        case .shanShuiC:      return L10n.pick(zh: "C 山水", zhHant: "C 山水", en: "C Ink")
+        case .liquidGlassD:   return L10n.pick(zh: "D 玻璃", zhHant: "D 玻璃", en: "D Glass")
+        case .thangkaE:       return L10n.pick(zh: "E 唐卡", zhHant: "E 唐卡", en: "E Thangka")
         }
     }
 
@@ -465,7 +476,7 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
 
     var displayTitle: String {
         switch self {
-        case .universal:   return L10n.pick(zh: "全部平台", en: "All Platforms")
+        case .universal:   return L10n.pick(zh: "全部平台", zhHant: "全部平台", en: "All Platforms")
         case .antigravity: return "Antigravity"
         case .claude:      return "Claude Code"
         case .codex:       return "Codex"
@@ -476,7 +487,7 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
 
     var shortLabel: String {
         switch self {
-        case .universal:   return L10n.pick(zh: "全部", en: "All")
+        case .universal:   return L10n.pick(zh: "全部", zhHant: "全部", en: "All")
         case .antigravity: return "AGY"
         case .claude:      return "Claude"
         case .codex:       return "Codex"
@@ -500,31 +511,37 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
         case .universal:
             return L10n.pick(
                 zh: "点「一键接入」自动扫描本机已安装的 Agent（CodexBar / Claude / Codex / WorkBuddy / agy）。",
+                zhHant: "點擊「一鍵接入」自動掃描本機已安裝的 Agent（CodexBar / Claude / Codex / WorkBuddy / agy）。",
                 en: "Click 'Auto-Connect' to scan installed agents (CodexBar / Claude / Codex / WorkBuddy / agy)."
             )
         case .antigravity:
             return L10n.pick(
                 zh: "在终端运行 agy 完成 Google OAuth 登录即可自动推送（已自动继承 macOS 系统代理）。",
+                zhHant: "在終端機執行 agy 完成 Google OAuth 登入即可自動推送（已自動繼承 macOS 系統代理）。",
                 en: "Run 'agy' in Terminal to sign in with Google OAuth for auto-sync (inherits macOS system proxy)."
             )
         case .claude:
             return L10n.pick(
                 zh: "点「一键接入」自动挂接 Claude Code statusLine，或安装 CodexBar 实时同步。",
+                zhHant: "點擊「一鍵接入」自動掛接 Claude Code statusLine，或安裝 CodexBar 即時同步。",
                 en: "Click 'Auto-Connect' to attach Claude Code statusLine, or install CodexBar for live sync."
             )
         case .codex:
             return L10n.pick(
                 zh: "启动过 Codex CLI 后自动直读 ~/.codex/sessions 日志，也可通过 CodexBar 同步。",
+                zhHant: "啟動過 Codex CLI 後自動直讀 ~/.codex/sessions 日誌，亦可透過 CodexBar 同步。",
                 en: "Reads ~/.codex/sessions logs automatically after running Codex CLI, or syncs via CodexBar."
             )
         case .grok:
             return L10n.pick(
                 zh: "安装并启用 CodexBar（codexbar config enable --provider grok）即可自动同步。",
+                zhHant: "安裝並啟用 CodexBar（codexbar config enable --provider grok）即可自動同步。",
                 en: "Install and enable CodexBar (codexbar config enable --provider grok) for automatic sync."
             )
         case .workbuddy:
             return L10n.pick(
                 zh: "点「一键接入」自动挂接 WorkBuddy / CodeBuddy Code statusLine 推流。",
+                zhHant: "點擊「一鍵接入」自動掛接 WorkBuddy / CodeBuddy Code statusLine 推流。",
                 en: "Click 'Auto-Connect' to attach the WorkBuddy / CodeBuddy Code statusLine stream."
             )
         }

@@ -1,6 +1,6 @@
 # GoldenMountainToken · Alpenglow Desktop Peaks (macOS Multi-Agent Quota Widget)
 
-[简体中文](README.md) | **English**
+[简体中文](README.md) | [繁體中文](README.zh-Hant.md) | **English**
 
 A pure native **Swift 6 + SwiftUI + AppKit** macOS desktop widget for monitoring **AI Agent quota balances** — supporting **Antigravity / Claude Code / Codex / Grok / WorkBuddy** with unified sync and one-click switching.
 
@@ -26,7 +26,7 @@ Maps your AI quota (`5H` sprint quota / `1W` weekly pool) onto sunlit snow-cappe
 
 | Feature | Details |
 |---|---|
-| **Bilingual UI (中文 & English)** | Built-in **Simplified Chinese & English** localization (`Sources/Localization.swift`). Automatically follows macOS system language by default, and supports instant live switching (**Auto / 中文 / EN**) from the expanded HUD footer or the top menu bar — plus optional `--lang zh\|en` CLI launch flag. |
+| **Multi-Language UI (简体 / 繁體 / English)** | Built-in **Simplified Chinese, Traditional Chinese & English** localization (`Sources/Localization.swift`). Automatically follows macOS system language by default, and supports instant live switching (**Auto / 简体 / 繁體 / EN**) from the expanded HUD footer or the top menu bar — plus optional `--lang zh\|zh-Hant\|en` CLI launch flag. |
 | **Multi-Agent Platform Switching** | Built-in **`AGENT PLATFORM`** switcher in the expanded HUD + **macOS menu bar submenu**, supporting **All Platforms / Antigravity (AGY) / Claude Code / Codex / Grok / WorkBuddy** with live status dots. Place multiple peaks on your desktop, each bound to a different agent pool. |
 | **One-Click Auto-Connect (0-Token)** | Click **Auto-Connect** ([`connect-agents.py`](Scripts/connect-agents.py)) in the HUD or menu bar to scan installed `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLIs, safely attach `statusLine` hooks without overwriting custom hooks (creates `.gmt.bak` backup), and inherit macOS system proxy settings (`scutil --proxy`). |
 | **6 World-Famous Peaks** | **Meili Snow Mtn** (Kawagarbo `6740m`), **Mt. Fuji** (`3776m`), **Mt. Everest** (`8849m`), **Matterhorn** (`4478m`), **Mt. Gongga** (Minya Konka `7556m`), and **Jambeyang** (Boyongcuo view `5958m`) — each with 4-layer pixel-aligned RGBA textures and hand-crafted faceted vector ridges. |
@@ -121,9 +121,10 @@ GoldenMountainToken/
 # Run one-click auto-connect and sync immediately
 /usr/bin/python3 ./Scripts/connect-agents.py --apply
 
-# Launch the app forced to English or Chinese
+# Launch the app forced to English, Simplified Chinese, or Traditional Chinese
 ./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --lang en
 ./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --lang zh
+./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --lang zh-Hant
 
 # Run offline control-law regression experiments
 ./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --run-experiment ./artifacts/exp_check

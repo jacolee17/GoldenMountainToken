@@ -1,6 +1,6 @@
 # GoldenMountainToken · 日照金山（macOS 桌面多 Agent 算力群峰）
 
-**简体中文** | [English](README.en.md)
+**简体中文** | [繁體中文](README.zh-Hant.md) | [English](README.en.md)
 
 一款纯原生 **Swift 6 + SwiftUI + AppKit** 打造的 macOS 桌面级 **AI Agent 算力余额小部件**（支持 **Antigravity / Claude Code / Codex / Grok / WorkBuddy** 多平台统一接入与一键切换）。
 
@@ -26,7 +26,7 @@
 
 | 维度 | 说明 |
 |---|---|
-| **中英双语适配（中文 & English）** | 内置完整简体中文 & 英文界面（[`Localization.swift`](Sources/Localization.swift)）：默认自动跟随 macOS 系统语言，支持在展开面板底部或顶部菜单栏实时切换 **自动 / 中文 / EN**（无需重启），同时支持 `--lang zh\|en` 启动参数与双语安装脚本。 |
+| **多语言适配（简体 / 繁體 / English）** | 内置完整**简体中文、繁體中文 & 英文**界面（[`Localization.swift`](Sources/Localization.swift)）：默认自动跟随 macOS 系统语言，支持在展开面板底部或顶部菜单栏实时切换 **自动 / 简体 / 繁體 / EN**（无需重启），同时支持 `--lang zh\|zh-Hant\|en` 启动参数与三语安装脚本。 |
 | **多 Agent 平台自由切换** | 内置 **`AGENT PLATFORM`** 展开面板切换条 + **macOS 顶部菜单栏切换子菜单**，支持 **全部 / Antigravity (AGY) / Claude Code / Codex / Grok / WorkBuddy**，带实时绿点状态指示；支持桌面多座山峰各自绑定不同 Agent 池。 |
 | **一键无痛接入（0-Token）** | 点击面板或菜单栏中的 **「一键接入」**（[`connect-agents.py`](Scripts/connect-agents.py)），自动扫描本机已安装的 `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLI，无损挂接 `statusLine` 桥接（不覆盖用户原有自定义 `statusLine`，自动生成 `.gmt.bak` 备份），并自动继承 macOS 系统代理（`scutil --proxy`）。 |
 | **6 座世界名峰** | **梅里雪山**（卡瓦格博 `6740m`）、**富士山**（`3776m`）、**珠穆朗玛峰**（`8849m`）、**马特洪峰**（`4478m`）、**贡嘎雪山**（`7556m`）、**央迈勇**（波拥措视角 `5958m`）——每座均配备 4 层像素对齐 RGBA 写实素材与手绘多面体矢量山脊。 |
@@ -121,9 +121,10 @@ GoldenMountainToken/
 # 手动一键接入并立即同步
 /usr/bin/python3 ./Scripts/connect-agents.py --apply
 
-# 指定界面语言启动（强制英文或中文，默认跟随系统）
-./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --lang en
+# 指定界面语言启动（强制简体中文 / 繁體中文 / 英文，默认跟随系统）
 ./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --lang zh
+./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --lang zh-Hant
+./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --lang en
 
 # 运行控制律离线回归验证实验
 ./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --run-experiment ./artifacts/exp_check

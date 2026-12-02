@@ -85,6 +85,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
   <array>
     <string>en</string>
     <string>zh-Hans</string>
+    <string>zh-Hant</string>
   </array>
   <key>CFBundleExecutable</key>
   <string>AntigravityFSD</string>
