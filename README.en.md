@@ -74,8 +74,8 @@ cd GoldenMountainToken
 ./Scripts/package_release.sh --flavor workbuddy   # WorkBuddy Edition
 ./Scripts/package_release.sh --flavor grok        # Grok Edition
 
-# Bundle a GitHub Issue relay Worker (see Workers/feedback-to-github/README.md) so end users submit Issues with zero setup
-./Scripts/package_release.sh --feedback-endpoint https://<your-worker>.workers.dev
+# Override the built-in Vercel GitHub Issue relay endpoint (optional; built-in default works out of the box)
+./Scripts/package_release.sh --feedback-endpoint https://<your-project>.vercel.app/api/feedback
 ```
 
 Unzip the generated `dist/*.zip` on another Mac and double-click **`Install.command`** (or run `./install.sh`) to automatically:
@@ -102,8 +102,8 @@ GoldenMountainToken/
 │   ├── DesktopWindowController.swift # Non-activating desktop NSPanel, macOS 27 drag fallback & menu bar
 │   └── AppMain.swift                 # App entry point, single-instance lock, --lang override & preview renderer
 ├── Resources/                        # 6 Famous Peaks 4-layer RGBA textures + peaks_meta.json
-├── Workers/
-│   └── feedback-to-github/           # Free Cloudflare Worker relay (creates GitHub Issues without client tokens)
+├── api/
+│   └── feedback.js                   # Vercel Serverless relay (creates GitHub Issues without client tokens)
 ├── Scripts/
 │   ├── build.sh                      # Native swiftc build (--flavor / --feedback-endpoint) + .app + ad-hoc signing
 │   ├── package_release.sh            # Trilingual universal / platform-edition release packager

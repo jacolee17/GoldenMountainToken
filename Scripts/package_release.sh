@@ -13,7 +13,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FLAVOR="universal"
 FEEDBACK_ENDPOINT="${GMT_FEEDBACK_ENDPOINT:-https://goldenmountaintoken.vercel.app/api/feedback}"
-FEEDBACK_REPO="${GMT_FEEDBACK_REPO:-https://github.com/jacolee17/GoldenMountainToken}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -33,14 +32,6 @@ while [ $# -gt 0 ]; do
       FEEDBACK_ENDPOINT="${1#*=}"
       shift
       ;;
-    --feedback-repo)
-      FEEDBACK_REPO="${2:-$FEEDBACK_REPO}"
-      shift 2
-      ;;
-    --feedback-repo=*)
-      FEEDBACK_REPO="${1#*=}"
-      shift
-      ;;
     *)
       shift
       ;;
@@ -57,7 +48,7 @@ STAGE="$DIST_DIR/$PKG_NAME"
 ZIP_PATH="$DIST_DIR/${PKG_NAME}.zip"
 
 echo "=== [1/5] Building portable AntigravityFSD.app (flavor=${FLAVOR}) ==="
-BUILD_ARGS=(--flavor "$FLAVOR" --feedback-repo "$FEEDBACK_REPO")
+BUILD_ARGS=(--flavor "$FLAVOR")
 if [ -n "$FEEDBACK_ENDPOINT" ]; then
   BUILD_ARGS+=(--feedback-endpoint "$FEEDBACK_ENDPOINT")
 fi
@@ -69,9 +60,6 @@ mkdir -p "$STAGE/source_backup/Scripts"
 
 cp -R "$ROOT/build/AntigravityFSD.app" "$STAGE/AntigravityFSD.app"
 cp -R "$ROOT/Sources" "$STAGE/source_backup/Sources"
-if [ -d "$ROOT/Workers" ]; then
-  cp -R "$ROOT/Workers" "$STAGE/source_backup/Workers"
-fi
 cp -f "$ROOT/Scripts/build.sh" \
       "$ROOT/Scripts/agent-hub-sync.py" \
       "$ROOT/Scripts/agent-statusline-bridge.py" \
@@ -358,10 +346,6 @@ ditto -c -k --sequesterRsrc --keepParent "$STAGE" "$ZIP_PATH"
 
 echo ""
 echo "📦 Package Ready! (flavor=${FLAVOR})"
-if [ -n "$FEEDBACK_ENDPOINT" ]; then
-  echo "📝 Feedback -> GitHub Issue Relay: ${FEEDBACK_ENDPOINT} (zero-config for end users)"
-else
-  echo "📝 Feedback -> Local gh CLI fallback (${FEEDBACK_REPO}); pass --feedback-endpoint for zero-config end-user distribution"
-fi
+echo "📝 Feedback -> GitHub Issue Relay: ${FEEDBACK_ENDPOINT}"
 ls -lh "$ZIP_PATH"
 du -sh "$STAGE"

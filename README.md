@@ -74,8 +74,8 @@ cd GoldenMountainToken
 ./Scripts/package_release.sh --flavor workbuddy   # WorkBuddy 专版
 ./Scripts/package_release.sh --flavor grok        # Grok 专版
 
-# 对外分发时注入 GitHub Issue 中转 Worker（详见 Workers/feedback-to-github/README.md），终端用户零配置一键提交 Issue
-./Scripts/package_release.sh --feedback-endpoint https://<your-worker>.workers.dev
+# 如需替换默认 GitHub Issue 反馈中转地址（默认内置 Vercel /api/feedback，开箱即用）：
+./Scripts/package_release.sh --feedback-endpoint https://<your-project>.vercel.app/api/feedback
 ```
 
 把生成的 `dist/*.zip` 传到另一台 MacBook 解压后，双击 **`Install.command`**（或终端执行 `./install.sh`）即可自动完成：
@@ -102,8 +102,8 @@ GoldenMountainToken/
 │   ├── DesktopWindowController.swift # 非激活贴壁纸 NSPanel、macOS 27 拖拽兜底与菜单栏平台/语言切换
 │   └── AppMain.swift                 # 应用入口、单实例锁、--lang 语言覆盖与画廊离屏渲染
 ├── Resources/                        # 6 座名峰 4 层 RGBA 抠图素材 + peaks_meta.json
-├── Workers/
-│   └── feedback-to-github/           # 免费 Cloudflare Worker 中转（零密钥泄露，终端用户免登录直发 GitHub Issue）
+├── api/
+│   └── feedback.js                   # Vercel Serverless 反馈中转（零密钥泄露，终端用户免登录直发 GitHub Issue）
 ├── Scripts/
 │   ├── build.sh                      # swiftc 原生构建（支持 --flavor / --feedback-endpoint）+ 打包 .app + ad-hoc 签名
 │   ├── package_release.sh            # 一键生成通用/平台专版迁移与分发压缩包（三语安装引导）

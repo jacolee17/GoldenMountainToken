@@ -6,25 +6,9 @@ import Foundation
 private typealias ViewState<Value> = SwiftUI.State<Value>
 
 enum FeedbackConfig {
-    static var repoURLString: String {
-        if let raw = Bundle.main.object(forInfoDictionaryKey: "GMTFeedbackRepoURL") as? String,
-           !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return "https://github.com/jacolee17/GoldenMountainToken"
-    }
-
-    static var repoSlug: String {
-        let cleaned = repoURLString
-            .replacingOccurrences(of: "https://github.com/", with: "")
-            .replacingOccurrences(of: "http://github.com/", with: "")
-            .trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
-        return cleaned.isEmpty ? "jacolee17/GoldenMountainToken" : cleaned
-    }
-
     static let defaultEndpointURLString = "https://goldenmountaintoken.vercel.app/api/feedback"
 
-    /// Vercel / Cloudflare Worker relay URL that creates a GitHub Issue on `repoSlug`.
+    /// Vercel serverless relay URL that creates a GitHub Issue without embedding tokens in the app.
     static var endpointURL: URL? {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "GMTFeedbackEndpoint") as? String,
            !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -422,7 +406,6 @@ struct FeedbackSheetView: View {
 
     private enum IssueSubmitOutcome: Sendable {
         case created(Int?)
-        case notConfigured
         case failed
     }
 
@@ -434,6 +417,11 @@ struct FeedbackSheetView: View {
             statusBanner = L10n.feedbackEmptyBodyWarning
             return
         }
+        guard let url = FeedbackConfig.endpointURL else {
+            isErrorBanner = true
+            statusBanner = L10n.feedbackSendFailedBanner
+            return
+        }
 
         isSending = true
         isErrorBanner = false
@@ -443,29 +431,15 @@ struct FeedbackSheetView: View {
         let fullBody = formattedBody()
         let label = category.githubLabel
         let categoryRaw = category.rawValue
-        let repoSlug = FeedbackConfig.repoSlug
-        let relayURL = FeedbackConfig.endpointURL
 
         Task { @MainActor in
-            let outcome: IssueSubmitOutcome
-            if let url = relayURL {
-                outcome = await Self.submitViaRelay(
-                    url: url,
-                    title: subject,
-                    body: fullBody,
-                    label: label,
-                    category: categoryRaw
-                )
-            } else {
-                outcome = await Task.detached(priority: .userInitiated) {
-                    Self.submitViaLocalGH(
-                        repo: repoSlug,
-                        title: subject,
-                        body: fullBody,
-                        label: label
-                    )
-                }.value
-            }
+            let outcome = await Self.submitViaRelay(
+                url: url,
+                title: subject,
+                body: fullBody,
+                label: label,
+                category: categoryRaw
+            )
 
             isSending = false
             switch outcome {
@@ -477,9 +451,6 @@ struct FeedbackSheetView: View {
                 titleText = ""
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
                 onClose()
-            case .notConfigured:
-                isErrorBanner = true
-                statusBanner = L10n.feedbackEndpointNotConfiguredBanner
             case .failed:
                 isErrorBanner = true
                 statusBanner = L10n.feedbackSendFailedBanner
@@ -524,124 +495,5 @@ struct FeedbackSheetView: View {
             return .created(num)
         }
         return .created(nil)
-    }
-
-    nonisolated private static func submitViaLocalGH(
-        repo: String,
-        title: String,
-        body: String,
-        label: String
-    ) -> IssueSubmitOutcome {
-        let fm = FileManager.default
-        let candidates = [
-            "/opt/homebrew/bin/gh",
-            "/usr/local/bin/gh",
-            "/usr/bin/gh"
-        ]
-        guard let ghPath = candidates.first(where: { fm.isExecutableFile(atPath: $0) }) else {
-            return .notConfigured
-        }
-
-        var env = ProcessInfo.processInfo.environment
-        let extraPath = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
-        env["PATH"] = env["PATH"].map { "\(extraPath):\($0)" } ?? extraPath
-        if env["HTTPS_PROXY"] == nil && env["https_proxy"] == nil && env["ALL_PROXY"] == nil && env["all_proxy"] == nil {
-            if let proxyURL = detectMacSystemProxyURL() {
-                env["HTTPS_PROXY"] = proxyURL
-                env["HTTP_PROXY"] = proxyURL
-                env["https_proxy"] = proxyURL
-                env["http_proxy"] = proxyURL
-            }
-        }
-
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: ghPath)
-        proc.arguments = [
-            "issue", "create",
-            "-R", repo,
-            "--title", title,
-            "--body", body,
-            "--label", label
-        ]
-        proc.environment = env
-
-        let outPipe = Pipe()
-        let errPipe = Pipe()
-        proc.standardOutput = outPipe
-        proc.standardError = errPipe
-
-        do {
-            try proc.run()
-        } catch {
-            return .notConfigured
-        }
-
-        let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-        proc.waitUntilExit()
-
-        if proc.terminationStatus == 0 {
-            let stdout = String(data: outData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let num = extractIssueNumber(from: stdout)
-            return .created(num)
-        }
-
-        let stderr = (String(data: errData, encoding: .utf8) ?? "").lowercased()
-        if stderr.contains("not logged") || stderr.contains("auth login") || stderr.contains("gh_token") {
-            return .notConfigured
-        }
-        return .failed
-    }
-
-    nonisolated private static func extractIssueNumber(from text: String) -> Int? {
-        for line in text.split(whereSeparator: \.isNewline).reversed() {
-            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            if let url = URL(string: trimmed),
-               let last = url.pathComponents.last,
-               let num = Int(last) {
-                return num
-            }
-        }
-        return nil
-    }
-
-    nonisolated private static func detectMacSystemProxyURL() -> String? {
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/sbin/scutil")
-        proc.arguments = ["--proxy"]
-        let pipe = Pipe()
-        proc.standardOutput = pipe
-        proc.standardError = Pipe()
-        do {
-            try proc.run()
-        } catch {
-            return nil
-        }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        proc.waitUntilExit()
-        guard proc.terminationStatus == 0,
-              let text = String(data: data, encoding: .utf8) else {
-            return nil
-        }
-
-        var kv: [String: String] = [:]
-        for line in text.split(whereSeparator: \.isNewline) {
-            let parts = line.split(separator: ":", maxSplits: 1)
-            if parts.count == 2 {
-                let k = parts[0].trimmingCharacters(in: .whitespaces)
-                let v = parts[1].trimmingCharacters(in: .whitespaces)
-                kv[k] = v
-            }
-        }
-        if kv["HTTPSEnable"] == "1", let host = kv["HTTPSProxy"], let port = kv["HTTPSPort"], !host.isEmpty, !port.isEmpty {
-            return "http://\(host):\(port)"
-        }
-        if kv["HTTPEnable"] == "1", let host = kv["HTTPProxy"], let port = kv["HTTPPort"], !host.isEmpty, !port.isEmpty {
-            return "http://\(host):\(port)"
-        }
-        if kv["SOCKSEnable"] == "1", let host = kv["SOCKSProxy"], let port = kv["SOCKSPort"], !host.isEmpty, !port.isEmpty {
-            return "socks5://\(host):\(port)"
-        }
-        return nil
     }
 }
