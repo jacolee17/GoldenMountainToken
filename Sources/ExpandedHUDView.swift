@@ -945,7 +945,7 @@ struct ExpandedMountainHUDView: View {
                     }
                     Spacer()
                     Text("↻ \(reset)").font(.system(size: 9, design: .monospaced)).foregroundColor(Color.white.opacity(0.50))
-                    Text("\(Int(round(heroFrac * 100)))%").font(.system(size: 11.5, weight: .bold, design: .monospaced)).foregroundColor(.white)
+                    Text("\(TelemetryHub.formatDisplayPercent(heroFrac))%").font(.system(size: 11.5, weight: .bold, design: .monospaced)).foregroundColor(.white)
                 }
 
                 VStack(spacing: 2.5) {
@@ -976,7 +976,7 @@ struct ExpandedMountainHUDView: View {
                 }
             }
             .frame(height: 3.8)
-            Text("\(Int(round(fraction * 100)))%").font(.system(size: 8.2, design: .monospaced)).foregroundColor(Color.white.opacity(0.58)).frame(width: 28, alignment: .trailing)
+            Text("\(TelemetryHub.formatDisplayPercent(fraction))%").font(.system(size: 8.2, design: .monospaced)).foregroundColor(Color.white.opacity(0.58)).frame(width: 28, alignment: .trailing)
         }
     }
 
