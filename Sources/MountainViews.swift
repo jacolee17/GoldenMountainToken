@@ -308,39 +308,14 @@ struct SkyAndCelestialLayer: View {
             let rect = CGRect(origin: .zero, size: size)
 
             // Continuous Dawn -> Dusk -> Midnight Sky
-            // In Liquid Glass mode, keep the outermost ~6pt curved bezel unobstructed so macOS 27's native
-            // hardware edge-refraction lensing shines crisply around the perimeter.
-            if tokens.isPureLiquidGlass {
-                ctx.drawLayer { skyLayer in
-                    skyLayer.fill(
-                        Path(rect),
-                        with: .linearGradient(
-                            Gradient(colors: [tokens.skyTop, tokens.skyMid, tokens.skyHorizon]),
-                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
-                            endPoint: CGPoint(x: size.width * 0.5, y: size.height * 0.92)
-                        )
-                    )
-                    let bevelShape: Path
-                    if style.frameShape == .circle {
-                        bevelShape = Path(ellipseIn: rect)
-                    } else {
-                        let r: CGFloat = (style.frameShape == .squircle) ? 40 : 32
-                        bevelShape = Path(roundedRect: rect, cornerRadius: r, style: .continuous)
-                    }
-                    skyLayer.blendMode = .destinationOut
-                    skyLayer.stroke(bevelShape, with: .color(Color.white.opacity(0.65)), lineWidth: 11)
-                    skyLayer.stroke(bevelShape, with: .color(Color.white.opacity(0.92)), lineWidth: 5)
-                }
-            } else {
-                ctx.fill(
-                    Path(rect),
-                    with: .linearGradient(
-                        Gradient(colors: [tokens.skyTop, tokens.skyMid, tokens.skyHorizon]),
-                        startPoint: CGPoint(x: size.width * 0.5, y: 0),
-                        endPoint: CGPoint(x: size.width * 0.5, y: size.height * 0.92)
-                    )
+            ctx.fill(
+                Path(rect),
+                with: .linearGradient(
+                    Gradient(colors: [tokens.skyTop, tokens.skyMid, tokens.skyHorizon]),
+                    startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                    endPoint: CGPoint(x: size.width * 0.5, y: size.height * 0.92)
                 )
-            }
+            )
 
             // Warm alpenglow aura behind summit when balance > 35%
             // In Liquid Glass mode, scale aura by glassDensity so 0% stays crystal-clear with zero haze!
@@ -1058,12 +1033,11 @@ struct LiquidGlassBackdropLayer: View {
 }
 
 // MARK: - macOS 27 (Golden Gate) Analytical SDF Optical Liquid Glass Rim Cache
-// Renders a Retina @2x physical glass bezel driven by true SDF surface-normal curvature atan2(ny, nx):
-//   1. Crisp darkened outer separation edge (~0.55pt — signature macOS 27 depth/separation refinement)
-//   2. Brighter, sharper overhead (-90°) + diagonal corner (-135° / +45°) specular arcs, tapering whisper-quiet on straight sides
-//   3. Subtle inner refractive dark trough + secondary internal-reflection corner caustic hairline
-//   4. Delicate micro-Fresnel dispersion (ice-cyan upper arc / rose-blush or warm-gold lower bounce arc)
-//   5. Strictly zero alpha inside the card (> 8pt inward) so interior clarity & hardware refraction stay 100% pure!
+// Renders a razor-thin Retina @2x optical hairline driven by true SDF surface-normal curvature atan2(ny, nx):
+//   1. Ultra-fine darkened outer separation hairline (~0.35pt — crisp depth separation on light & dark wallpapers)
+//   2. Razor-crisp overhead (-90°) + diagonal corner (-135° / +45°) specular hairline (~0.75pt), tapering near-invisible on straight sides
+//   3. Subtle micro-Fresnel tint whisper tightly hugging the hairline (no thick double-ring stacking on native NSGlassEffectView)
+//   4. Strictly zero alpha inside the card (> 2.4pt on macOS 26/27, > 3.8pt fallback) so hardware glass stays sleek & pure!
 
 final class LiquidGlassOpticalRimCache {
     static let shared = LiquidGlassOpticalRimCache()
@@ -1149,12 +1123,11 @@ final class LiquidGlassOpticalRimCache {
         let halfH = totalH * 0.5
         let effectiveR = isCircle ? min(halfW, halfH) : min(Double(radius), min(halfW, halfH))
 
-        // On live macOS 26/27, NSGlassEffectView already renders native hardware bezel underneath,
-        // so harmonize inner meniscus & dispersion gently while keeping macOS 27's darkened separation edge
-        // and sharp specular corner crescents super crisp.
-        let meniscusScale: Double = nativeGlass ? 0.66 : 1.00
-        let specularBoost: Double = isNight ? 0.84 : 1.00
-        let maxInwardPt: Double = 8.5
+        // On live macOS 26/27, NSGlassEffectView already draws the real hardware refractive bevel.
+        // Keep our SDF optical finish razor-thin (~0.8pt hairline + subtle 0.4pt outer separation dark edge)
+        // so it sharpens macOS 27's specular corners without ever feeling thick or heavy!
+        let specularBoost: Double = isNight ? 0.82 : 1.00
+        let maxInwardPt: Double = nativeGlass ? 2.4 : 3.8
 
         var outBytes = [UInt8](repeating: 0, count: pxW * pxH * 4)
 
@@ -1165,7 +1138,7 @@ final class LiquidGlassOpticalRimCache {
             for x in 0..<pxW {
                 let px = (Double(x) + 0.5) / scale
                 let d = Self.roundedRectSDF(px: px, py: py, cx: cx, cy: cy, halfW: halfW, halfH: halfH, r: effectiveR)
-                if d > 0.65 || d < -maxInwardPt { continue }
+                if d > 0.55 || d < -maxInwardPt { continue }
 
                 let inward = -d
 
@@ -1178,7 +1151,7 @@ final class LiquidGlassOpticalRimCache {
                 let gl = hypot(gx, gy) + 1e-6
                 let nx = gx / gl
                 let ny = gy / gl
-                // CGImage y=0 is top: top = -90° (-pi/2), TL = -135° (-3pi/4), BR = +45° (+pi/4), bottom = +90° (+pi/2)
+                // CGImage y=0 is top: top = -90°, TL = -135°, BR = +45°, bottom = +90°
                 let ang = atan2(ny, nx)
 
                 func lobe(_ deg: Double, _ power: Double) -> Double {
@@ -1186,19 +1159,17 @@ final class LiquidGlassOpticalRimCache {
                     return pow(c, power)
                 }
 
-                // macOS 27 Golden Gate light distribution:
-                // Brighter overhead vertical crest (-90°) + sharp TL/BR diagonal corner arcs (-135° / +45°)
-                // + subtle bottom catchlight (+90°); straight vertical side walls stay whisper-quiet (~0.06)!
-                let lobeTop = lobe(-90.0, 4.6)
-                let lobeTL  = lobe(-135.0, 4.8)
-                let lobeBR  = lobe(45.0, 5.2)
-                let lobeBot = lobe(90.0, 5.6)
-                let lobeTR  = lobe(-42.0, 7.5)
-                let lobeBL  = lobe(138.0, 7.5)
+                // Tight macOS 27 corner + overhead specular lobes; straight side walls fade almost invisible (~0.04)
+                let lobeTop = lobe(-90.0, 5.2)
+                let lobeTL  = lobe(-135.0, 5.4)
+                let lobeBR  = lobe(45.0, 5.8)
+                let lobeBot = lobe(90.0, 6.2)
+                let lobeTR  = lobe(-42.0, 8.0)
+                let lobeBL  = lobe(138.0, 8.0)
 
-                let upperEnergy = min(1.0, lobeTL * 0.88 + lobeTop * 0.52)
-                let lowerEnergy = min(1.0, lobeBR * 0.78 + lobeBot * 0.34)
-                let specEnv = min(1.0, 0.06 + upperEnergy * 0.96 + lowerEnergy * 0.78 + lobeTR * 0.14 + lobeBL * 0.12)
+                let upperEnergy = min(1.0, lobeTL * 0.88 + lobeTop * 0.44)
+                let lowerEnergy = min(1.0, lobeBR * 0.74 + lobeBot * 0.28)
+                let specEnv = min(1.0, 0.04 + upperEnergy * 0.94 + lowerEnergy * 0.72 + lobeTR * 0.10 + lobeBL * 0.08)
 
                 var rAcc = 0.0
                 var gAcc = 0.0
@@ -1217,61 +1188,45 @@ final class LiquidGlassOpticalRimCache {
                     }
                 }
 
-                // 1) Sleek curved inner glass meniscus cushion (0.8 .. 7.2pt inward)
-                if inward >= 0.7 && inward <= 7.4 {
-                    let menProf = Self.smoothstep(0.7, 1.8, inward) * pow(1.0 - Self.smoothstep(1.8, 7.4, inward), 1.85)
-                    let menA = menProf * (0.025 + 0.22 * upperEnergy + 0.16 * lowerEnergy) * meniscusScale * specularBoost
+                // 1) Whisper-thin inner glass glow ONLY in non-native fallback / offscreen preview (never stacks on macOS 26/27!)
+                if !nativeGlass && inward >= 0.7 && inward <= 3.6 {
+                    let menProf = Self.smoothstep(0.7, 1.3, inward) * pow(1.0 - Self.smoothstep(1.3, 3.6, inward), 1.8)
+                    let menA = menProf * (0.02 + 0.16 * upperEnergy + 0.12 * lowerEnergy) * specularBoost
                     let wWarm = lowerEnergy / (upperEnergy + lowerEnergy + 0.01)
-                    let mr = 0.91 * (1.0 - wWarm) + 1.00 * wWarm
-                    let mg = 0.96 * (1.0 - wWarm) + (isPink ? 0.85 : 0.90) * wWarm
-                    let mb = 1.00 * (1.0 - wWarm) + (isPink ? 0.91 : 0.78) * wWarm
+                    let mr = 0.92 * (1.0 - wWarm) + 1.00 * wWarm
+                    let mg = 0.97 * (1.0 - wWarm) + (isPink ? 0.86 : 0.91) * wWarm
+                    let mb = 1.00 * (1.0 - wWarm) + (isPink ? 0.92 : 0.80) * wWarm
                     blendOver(mr, mg, mb, menA)
                 }
 
-                // 2) Subtle inner refractive dark trough (1.2 .. 2.9pt inward -> convex 3D glass wall thickness)
-                if inward >= 1.2 && inward <= 2.9 {
-                    let trough = Self.smoothstep(1.2, 1.85, inward) * (1.0 - Self.smoothstep(2.05, 2.9, inward))
-                    let troughA = trough * (0.18 * (1.0 - 0.45 * upperEnergy)) * (nativeGlass ? 0.82 : 1.0)
-                    blendOver(0.03, 0.045, 0.10, troughA)
-                }
-
-                // 3) Secondary internal-reflection caustic hairline (2.2 .. 3.7pt inside curved corners & top)
-                if inward >= 2.15 && inward <= 3.75 {
-                    let c2Prof = Self.smoothstep(2.15, 2.7, inward) * (1.0 - Self.smoothstep(2.9, 3.75, inward))
-                    let c2A = c2Prof * (0.34 * lobeTL + 0.18 * lobeTop + 0.26 * lobeBR) * meniscusScale * specularBoost
-                    blendOver(1.0, 1.0, 1.0, c2A)
-                }
-
-                // 4) Micro-Fresnel prismatic dispersion fringe (0.65 .. 2.2pt inward)
-                if inward >= 0.65 && inward <= 2.25 {
-                    let dispProf = Self.smoothstep(0.65, 1.1, inward) * (1.0 - Self.smoothstep(1.3, 2.25, inward))
-                    if upperEnergy > 0.10 {
-                        blendOver(0.56, 0.88, 1.00, dispProf * upperEnergy * 0.34 * meniscusScale)
+                // 2) Micro-Fresnel tint whisper tightly hugging the hairline (0.55 .. 1.65pt inward)
+                if inward >= 0.55 && inward <= 1.75 {
+                    let dispProf = Self.smoothstep(0.55, 0.95, inward) * (1.0 - Self.smoothstep(1.05, 1.75, inward))
+                    let dispScale = nativeGlass ? 0.18 : 0.26
+                    if upperEnergy > 0.14 {
+                        blendOver(0.62, 0.90, 1.00, dispProf * upperEnergy * dispScale)
                     }
-                    if lowerEnergy > 0.10 {
+                    if lowerEnergy > 0.14 {
                         if isPink {
-                            blendOver(1.00, 0.73, 0.83, dispProf * lowerEnergy * 0.34 * meniscusScale)
+                            blendOver(1.00, 0.76, 0.85, dispProf * lowerEnergy * dispScale)
                         } else {
-                            blendOver(1.00, 0.84, 0.64, dispProf * lowerEnergy * 0.30 * meniscusScale)
+                            blendOver(1.00, 0.86, 0.68, dispProf * lowerEnergy * dispScale)
                         }
                     }
-                    if lobeTR > 0.12 {
-                        blendOver(0.76, 0.70, 1.00, dispProf * lobeTR * 0.22 * meniscusScale)
-                    }
                 }
 
-                // 5) Razor-crisp macOS 27 Bright Specular Rim (0.25 .. 1.55pt inward)
-                if inward >= 0.22 && inward <= 1.65 {
-                    let peakW = 0.78 + 0.46 * max(upperEnergy, lowerEnergy)
-                    let rimProf = Self.smoothstep(0.22, 0.50, inward) * (1.0 - Self.smoothstep(peakW * 0.72, peakW + 0.26, inward))
-                    let rimA = rimProf * specEnv * (nativeGlass ? 0.90 : 0.98) * specularBoost
+                // 3) Razor-thin macOS 27 Specular Hairline (0.20 .. 1.05pt inward — crisp ~0.75pt peak at corners!)
+                if inward >= 0.18 && inward <= 1.20 {
+                    let peakW = 0.56 + 0.28 * max(upperEnergy, lowerEnergy)
+                    let rimProf = Self.smoothstep(0.18, 0.42, inward) * (1.0 - Self.smoothstep(peakW * 0.70, peakW + 0.22, inward))
+                    let rimA = rimProf * specEnv * (nativeGlass ? 0.78 : 0.94) * specularBoost
                     blendOver(1.0, 1.0, 1.0, rimA)
                 }
 
-                // 6) macOS 27 Darkened Outer Separation Edge (-0.30 .. +0.42pt at exact boundary)
-                if inward >= -0.35 && inward <= 0.48 {
-                    let outProf = Self.smoothstep(-0.35, 0.05, inward) * (1.0 - Self.smoothstep(0.16, 0.48, inward))
-                    let edgeDarkA = outProf * (isNight ? 0.44 : 0.36)
+                // 4) Ultra-fine macOS 27 Darkened Outer Separation Hairline (-0.25 .. +0.35pt at exact boundary)
+                if inward >= -0.28 && inward <= 0.36 {
+                    let outProf = Self.smoothstep(-0.28, 0.02, inward) * (1.0 - Self.smoothstep(0.12, 0.36, inward))
+                    let edgeDarkA = outProf * (nativeGlass ? (isNight ? 0.28 : 0.22) : (isNight ? 0.38 : 0.30))
                     blendOver(0.02, 0.035, 0.08, edgeDarkA)
                 }
 
@@ -1342,7 +1297,7 @@ struct LiquidGlassOpticalRimView: View {
             isNight: isNight,
             nativeGlass: hasNativeGlass
         )
-        let hoverOpacity: Double = hasNativeGlass ? (isHovering ? 1.00 : 0.86) : 1.00
+        let hoverOpacity: Double = hasNativeGlass ? (isHovering ? 0.80 : 0.56) : 1.00
         Image(nsImage: img)
             .interpolation(.high)
             .frame(width: cardSize.width, height: cardSize.height)
