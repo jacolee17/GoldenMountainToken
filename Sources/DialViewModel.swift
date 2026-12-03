@@ -151,6 +151,24 @@ final class TelemetryHub: ObservableObject {
         }
     }
 
+    /// Single source of truth for percentage rounding across desktop widgets, HUD, and Menu Bar.
+    static func formatDisplayPercent(_ fraction: Double) -> Int {
+        let clamped = min(max(fraction, 0), 1)
+        return (clamped < 0.9995 && clamped >= 0.995) ? 99 : Int(round(clamped * 100))
+    }
+
+    /// Returns nil when the widget is in `.signalLost`, otherwise the exact integer percentage rendered on the widget.
+    func displayedHeroPercent(for widgetId: String) -> Int? {
+        let t = telemetry(for: widgetId)
+        if t.driveState == .signalLost { return nil }
+        return Self.formatDisplayPercent(heroFraction(for: widgetId))
+    }
+
+    func formattedHeroPercent(for widgetId: String) -> String {
+        guard let pct = displayedHeroPercent(for: widgetId) else { return "--" }
+        return "\(pct)%"
+    }
+
     func secondaryFraction(for widgetId: String) -> Double {
         let w = widgetConfig(for: widgetId)
         if config.sourceMode == .demoSimulation, let ov = w.demoOverridePercent {

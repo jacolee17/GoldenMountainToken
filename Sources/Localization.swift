@@ -198,11 +198,11 @@ enum L10n {
         )
     }
 
-    static func menuPeakRow(index: Int, peakName: String, windowTag: String, percent: Int) -> String {
+    static func menuPeakRow(index: Int, peakName: String, windowTag: String, percentText: String) -> String {
         pick(
-            zh: "山峰 \(index)：\(peakName) · \(windowTag) (\(percent)%)",
-            zhHant: "山峰 \(index)：\(peakName) · \(windowTag) (\(percent)%)",
-            en: "Peak \(index): \(peakName) · \(windowTag) (\(percent)%)"
+            zh: "山峰 \(index)：\(peakName) · \(windowTag) (\(percentText))",
+            zhHant: "山峰 \(index)：\(peakName) · \(windowTag) (\(percentText))",
+            en: "Peak \(index): \(peakName) · \(windowTag) (\(percentText))"
         )
     }
 

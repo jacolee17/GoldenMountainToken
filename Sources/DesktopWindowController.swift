@@ -268,12 +268,14 @@ final class DetailHUDPanelController {
 // MARK: - Multi-Mountain Desktop Window Manager + Menu Bar Companion
 
 @MainActor
-final class MultiWidgetWindowManager: NSObject {
+final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
     private let hub: TelemetryHub
     private var windows: [String: SingleMountainWindow] = [:]
     private let detailPanel: DetailHUDPanelController
     private let feedbackPanel: FeedbackPanelController
     private var statusItem: NSStatusItem?
+    private let statusMenu = NSMenu()
+    private var isMenuOpen = false
     private var cancellables = Set<AnyCancellable>()
 
     init(hub: TelemetryHub) {
@@ -282,25 +284,27 @@ final class MultiWidgetWindowManager: NSObject {
         self.feedbackPanel = FeedbackPanelController(hub: hub)
         super.init()
 
+        statusMenu.delegate = self
+
         hub.onWidgetsLayoutChanged = { [weak self] in
             self?.syncWindows()
             self?.syncDetailPanel()
-            self?.rebuildMenu()
+            self?.refreshMenuBar()
         }
         hub.onWidgetUpdated = { [weak self] _ in
             // Compact mountain window NEVER resizes! Only update detail panel & menu bar.
             self?.syncDetailPanel()
-            self?.rebuildMenu()
+            self?.refreshMenuBar()
         }
         hub.onWidgetLayerChanged = { [weak self] wid, layer in
             self?.windows[wid]?.applyLayer(layer)
-            self?.rebuildMenu()
+            self?.refreshMenuBar()
         }
         hub.onMenuBarVisibilityChanged = { [weak self] visible in
             self?.syncMenuBarVisibility(visible: visible)
         }
         hub.onLanguageChanged = { [weak self] in
-            self?.rebuildMenu()
+            self?.refreshMenuBar()
         }
 
         syncWindows()
@@ -308,7 +312,17 @@ final class MultiWidgetWindowManager: NSObject {
 
         hub.$telemetryByGroup
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.updateStatusBarTitle() }
+            .sink { [weak self] _ in self?.refreshMenuBar() }
+            .store(in: &cancellables)
+
+        hub.$config
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refreshMenuBar() }
+            .store(in: &cancellables)
+
+        hub.$snapshot
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refreshMenuBar() }
             .store(in: &cancellables)
     }
 
@@ -343,28 +357,46 @@ final class MultiWidgetWindowManager: NSObject {
     private func syncMenuBarVisibility(visible: Bool) {
         if visible {
             if statusItem == nil {
-                statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+                item.menu = statusMenu
+                statusItem = item
             }
-            updateStatusBarTitle()
-            rebuildMenu()
+            refreshMenuBar()
         } else if let existing = statusItem {
             NSStatusBar.system.removeStatusItem(existing)
             statusItem = nil
         }
     }
 
+    private func refreshMenuBar() {
+        updateStatusBarTitle()
+        if !isMenuOpen {
+            populateMenu(statusMenu)
+        }
+    }
+
     private func updateStatusBarTitle() {
         guard let button = statusItem?.button, let firstWidget = hub.config.widgets.first else { return }
-        let t = hub.telemetry(for: firstWidget.id)
-        let frac = hub.heroFraction(for: firstWidget.id)
-        let pctStr = t.driveState == .signalLost ? "--" : "\(Int(round(frac * 100)))%"
-        let symbol = (t.driveState == .signalLost || frac < 0.05) ? "☾" : "⛰"
+        let pctOpt = hub.displayedHeroPercent(for: firstWidget.id)
+        let pctStr = hub.formattedHeroPercent(for: firstWidget.id)
+        let symbol = (pctOpt == nil || hub.heroFraction(for: firstWidget.id) < 0.05) ? "☾" : "⛰"
         button.title = "\(symbol) \(pctStr)"
         button.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
     }
 
-    private func rebuildMenu() {
-        let menu = NSMenu()
+    func menuWillOpen(_ menu: NSMenu) {
+        isMenuOpen = true
+        updateStatusBarTitle()
+        populateMenu(menu)
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        isMenuOpen = false
+    }
+
+    private func populateMenu(_ menu: NSMenu) {
+        menu.removeAllItems()
+
         let titleItem = NSMenuItem(
             title: L10n.menuTitle(count: hub.config.widgets.count, platform: hub.effectivePlatform.displayTitle),
             action: nil,
@@ -422,9 +454,9 @@ final class MultiWidgetWindowManager: NSObject {
         menu.addItem(.separator())
 
         for (idx, w) in hub.config.widgets.enumerated() {
-            let frac = Int(round(hub.heroFraction(for: w.id) * 100))
+            let pctText = hub.formattedHeroPercent(for: w.id)
             let item = NSMenuItem(
-                title: L10n.menuPeakRow(index: idx + 1, peakName: w.style.peak.localizedName, windowTag: w.primaryWindow.shortTag, percent: frac),
+                title: L10n.menuPeakRow(index: idx + 1, peakName: w.style.peak.localizedName, windowTag: w.primaryWindow.shortTag, percentText: pctText),
                 action: #selector(menuFocusWidget(_:)),
                 keyEquivalent: idx < 9 ? "\(idx + 1)" : ""
             )
@@ -444,8 +476,6 @@ final class MultiWidgetWindowManager: NSObject {
         let quit = NSMenuItem(title: L10n.menuQuit, action: #selector(menuQuit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
-
-        statusItem?.menu = menu
     }
 
     func teardown() {
@@ -472,7 +502,7 @@ final class MultiWidgetWindowManager: NSObject {
         guard let raw = sender.representedObject as? String,
               let platform = AppEditionFlavor(rawValue: raw) else { return }
         hub.selectPlatform(platform)
-        rebuildMenu()
+        refreshMenuBar()
     }
     @objc private func menuSelectLanguage(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String,
