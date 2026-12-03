@@ -8,9 +8,9 @@ private typealias ViewState<Value> = SwiftUI.State<Value>
 
 // MARK: - Unified Composable Mix-and-Match Mountain Widget View
 // Supports ANY combination of:
-//   5 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga)
+//   7 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga / Jambeyang / King's Peak)
 // × 3 Frame Shapes (Squircle / Circle / Tall Card)
-// × 3 Render Styles (Sculpted Glass / Cinematic Photo / Eastern Shan-Shui)
+// × 5 Render Styles (Sculpted Glass / Cinematic Photo / Eastern Shan-Shui / Pure Liquid Glass / Tibetan Thangka)
 // × 3 Empty Upper Styles (Frosted Snow / Hollow Wireframe / Obsidian Void)
 // × 3 Celestial Accents (Starry Sky / Sun & Moon / Minimal)
 // × 2 Hero Metrics (5H Sprint / 1W Weekly)
@@ -301,15 +301,22 @@ struct SkyAndCelestialLayer: View {
             let glassAuraScale: Double = tokens.isPureLiquidGlass ? (tokens.glassDensity * 0.72) : 1.0
             if fraction > 0.35 && glassAuraScale > 0.01 {
                 let auraAlpha = min(1.0, (fraction - 0.35) / 0.65) * 0.62 * glassAuraScale
-                let center = CGPoint(x: size.width * 0.5, y: size.height * 0.50)
+                let center = CGPoint(x: size.width * (tokens.isPinkAlpenglow ? 0.49 : 0.50), y: size.height * 0.50)
+                let auraColors: [Color] = tokens.isPinkAlpenglow
+                    ? [
+                        Color(red: 1.0, green: 0.84, blue: 0.78).opacity(auraAlpha),
+                        Color(red: 0.98, green: 0.56, blue: 0.66).opacity(auraAlpha * 0.38),
+                        .clear
+                    ]
+                    : [
+                        Color(red: 1.0, green: 0.89, blue: 0.62).opacity(auraAlpha),
+                        Color(red: 1.0, green: 0.68, blue: 0.30).opacity(auraAlpha * 0.32),
+                        .clear
+                    ]
                 ctx.fill(
                     Path(rect),
                     with: .radialGradient(
-                        Gradient(colors: [
-                            Color(red: 1.0, green: 0.89, blue: 0.62).opacity(auraAlpha),
-                            Color(red: 1.0, green: 0.68, blue: 0.30).opacity(auraAlpha * 0.32),
-                            .clear
-                        ]),
+                        Gradient(colors: auraColors),
                         center: center,
                         startRadius: 4,
                         endRadius: size.width * 0.52
@@ -349,10 +356,15 @@ struct SkyAndCelestialLayer: View {
                     ctx.fill(
                         Path(ellipseIn: CGRect(x: sunCenter.x - sunR, y: sunCenter.y - sunR, width: sunR * 2, height: sunR * 2)),
                         with: .linearGradient(
-                            Gradient(colors: [
-                                Color(red: 1.0, green: 0.95, blue: 0.76).opacity(0.92 * sunT),
-                                Color(red: 0.96, green: 0.78, blue: 0.44).opacity(0.65 * sunT)
-                            ]),
+                            Gradient(colors: tokens.isPinkAlpenglow
+                                ? [
+                                    Color(red: 1.0, green: 0.92, blue: 0.84).opacity(0.92 * sunT),
+                                    Color(red: 0.98, green: 0.66, blue: 0.68).opacity(0.68 * sunT)
+                                ]
+                                : [
+                                    Color(red: 1.0, green: 0.95, blue: 0.76).opacity(0.92 * sunT),
+                                    Color(red: 0.96, green: 0.78, blue: 0.44).opacity(0.65 * sunT)
+                                ]),
                             startPoint: CGPoint(x: sunCenter.x, y: sunCenter.y - sunR),
                             endPoint: CGPoint(x: sunCenter.x, y: sunCenter.y + sunR)
                         )
@@ -377,7 +389,7 @@ struct SkyAndCelestialLayer: View {
     }
 }
 
-// MARK: - Layer 2A: Photorealistic Mountain Mask Layer (Works for ALL 5 Peaks + All 3 Empty Styles!)
+// MARK: - Layer 2A: Photorealistic Mountain Mask Layer (Works for ALL 7 Peaks + All 3 Empty Styles!)
 
 struct PhotorealisticMountainLayer: View {
     let style: WidgetStyleMix
@@ -471,11 +483,14 @@ struct PhotorealisticMountainLayer: View {
                     .frame(width: w, height: h)
                 }
 
-                // Subtle Golden Dawn Base Mist Wash
+                // Subtle Dawn Base Mist Wash (rose-pink alpenglow for King's Peak, golden dawn for other peaks)
                 if fraction > 0.25 {
-                    let mistAlpha = min(1.0, (fraction - 0.25) / 0.75) * 0.34
+                    let mistAlpha = min(1.0, (fraction - 0.25) / 0.75) * (style.peak.isPinkAlpenglow ? 0.28 : 0.34)
+                    let mistTone = style.peak.isPinkAlpenglow
+                        ? Color(red: 1.0, green: 0.74, blue: 0.78)
+                        : Color(red: 1.0, green: 0.85, blue: 0.56)
                     LinearGradient(
-                        colors: [.clear, Color(red: 1.0, green: 0.85, blue: 0.56).opacity(mistAlpha)],
+                        colors: [.clear, mistTone.opacity(mistAlpha)],
                         startPoint: UnitPoint(x: 0.5, y: 0.76),
                         endPoint: UnitPoint(x: 0.5, y: 1.0)
                     )
@@ -488,7 +503,7 @@ struct PhotorealisticMountainLayer: View {
     }
 }
 
-// MARK: - Layer 2B: Vector Sculpted Glass / Eastern Shan-Shui Layer (All 5 Famous Peaks!)
+// MARK: - Layer 2B: Vector Sculpted Glass / Eastern Shan-Shui Layer (All 7 Famous Peaks!)
 
 struct VectorMountainLayer: View {
     let style: WidgetStyleMix
@@ -594,12 +609,19 @@ struct VectorMountainLayer: View {
             } else if fraction > 0.08 {
                 let mistStrength = min(1.0, (fraction - 0.08) / 0.85)
                 let drift = sin(phase * 0.35) * 9.0
-                let mistColor = RGBColor.daylight3(
-                    night: RGBColor(r: 0.16, g: 0.19, b: 0.28),
-                    dusk:  RGBColor(r: 0.82, g: 0.58, b: 0.34),
-                    dawn:  RGBColor(r: 1.00, g: 0.88, b: 0.64),
-                    level: fraction
-                )
+                let mistColor = style.peak.isPinkAlpenglow
+                    ? RGBColor.daylight3(
+                        night: RGBColor(r: 0.18, g: 0.15, b: 0.28),
+                        dusk:  RGBColor(r: 0.88, g: 0.52, b: 0.62),
+                        dawn:  RGBColor(r: 1.00, g: 0.78, b: 0.80),
+                        level: fraction
+                    )
+                    : RGBColor.daylight3(
+                        night: RGBColor(r: 0.16, g: 0.19, b: 0.28),
+                        dusk:  RGBColor(r: 0.82, g: 0.58, b: 0.34),
+                        dawn:  RGBColor(r: 1.00, g: 0.88, b: 0.64),
+                        level: fraction
+                    )
                 ctx.fill(
                     Path(rect),
                     with: .linearGradient(
@@ -952,7 +974,7 @@ struct LiquidGlassBackdropLayer: View {
     }
 }
 
-// MARK: - Layer 2C: Pure macOS Liquid Glass Crystal Mountain Vessel (Preset D — All 5 Famous Peaks!)
+// MARK: - Layer 2C: Pure macOS Liquid Glass Crystal Mountain Vessel (Preset D — All 7 Famous Peaks!)
 
 struct LiquidGlassMountainLayer: View {
     let style: WidgetStyleMix
@@ -963,6 +985,7 @@ struct LiquidGlassMountainLayer: View {
     var body: some View {
         let profile = FamousPeakGeometryCatalog.profile(for: style.peak)
         let g = min(max(glassOpacity, 0.10), 1.00)
+        let isPink = style.peak.isPinkAlpenglow
 
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
@@ -974,10 +997,13 @@ struct LiquidGlassMountainLayer: View {
                 layer.clip(to: mountainPath)
                 switch style.emptyStyle {
                 case .frostedSnow:
+                    let frostTint = isPink
+                        ? Color(red: 0.94, green: 0.88, blue: 0.98)
+                        : Color(red: 0.86, green: 0.93, blue: 1.0)
                     for (idx, f) in profile.facets.enumerated() {
                         let p = facetPath(f.pts, in: size)
                         let base = (fraction < 0.05) ? (0.03 + 0.025 * Double(idx % 3)) : (0.05 + 0.05 * Double(idx % 3))
-                        layer.fill(p, with: .color(Color(red: 0.86, green: 0.93, blue: 1.0).opacity(base * (0.45 + 0.95 * g))))
+                        layer.fill(p, with: .color(frostTint.opacity(base * (0.45 + 0.95 * g))))
                     }
                 case .obsidianVoid:
                     layer.fill(Path(rect), with: .color(Color(red: 0.03, green: 0.05, blue: 0.09).opacity(0.22 + 0.42 * g)))
@@ -986,7 +1012,7 @@ struct LiquidGlassMountainLayer: View {
                 }
             }
 
-            // 2. Filled Lower Crystal Zone: Translucent Molten Liquid Gold refracting INSIDE the glass mountain!
+            // 2. Filled Lower Crystal Zone: Translucent Molten Liquid Gold (or Rose-Gold Pink Alpenglow for King's Peak) refracting INSIDE the glass mountain!
             if fraction > 0.005 {
                 let fillScale = 0.52 + 0.48 * g
                 ctx.drawLayer { layer in
@@ -994,14 +1020,22 @@ struct LiquidGlassMountainLayer: View {
                     let fillRect = CGRect(x: 0, y: fillY, width: size.width, height: max(0, size.height - fillY))
                     layer.clip(to: Path(fillRect))
 
+                    let moltenColors: [Color] = isPink
+                        ? [
+                            Color(red: 1.00, green: 0.90, blue: 0.58).opacity(0.78 * fillScale),
+                            Color(red: 1.00, green: 0.66, blue: 0.74).opacity(0.68 * fillScale),
+                            Color(red: 0.72, green: 0.44, blue: 0.66).opacity(0.56 * fillScale)
+                        ]
+                        : [
+                            Color(red: 1.00, green: 0.90, blue: 0.56).opacity(0.76 * fillScale),
+                            Color(red: 0.98, green: 0.72, blue: 0.28).opacity(0.64 * fillScale),
+                            Color(red: 0.88, green: 0.48, blue: 0.18).opacity(0.54 * fillScale)
+                        ]
+
                     layer.fill(
                         Path(rect),
                         with: .linearGradient(
-                            Gradient(colors: [
-                                Color(red: 1.00, green: 0.90, blue: 0.56).opacity(0.76 * fillScale),
-                                Color(red: 0.98, green: 0.72, blue: 0.28).opacity(0.64 * fillScale),
-                                Color(red: 0.88, green: 0.48, blue: 0.18).opacity(0.54 * fillScale)
-                            ]),
+                            Gradient(colors: moltenColors),
                             startPoint: CGPoint(x: size.width * 0.5, y: fillY),
                             endPoint: CGPoint(x: size.width * 0.5, y: size.height)
                         )
@@ -1010,17 +1044,35 @@ struct LiquidGlassMountainLayer: View {
                     for (idx, f) in profile.facets.dropFirst().enumerated() {
                         let p = facetPath(f.pts, in: size)
                         let isLit = (idx % 2 == 0)
-                        let col = isLit
-                            ? Color(red: 1.00, green: 0.96, blue: 0.78).opacity(0.38 * fillScale)
-                            : Color(red: 0.94, green: 0.58, blue: 0.20).opacity(0.30 * fillScale)
+                        let col: Color
+                        if isPink {
+                            if idx == 0 {
+                                col = Color(red: 1.00, green: 0.92, blue: 0.60).opacity(0.42 * fillScale)
+                            } else if idx == 2 || idx == 4 {
+                                col = Color(red: 1.00, green: 0.78, blue: 0.84).opacity(0.40 * fillScale)
+                            } else if idx == 5 {
+                                col = Color(red: 0.60, green: 0.64, blue: 0.88).opacity(0.30 * fillScale)
+                            } else {
+                                col = isLit
+                                    ? Color(red: 1.00, green: 0.84, blue: 0.74).opacity(0.34 * fillScale)
+                                    : Color(red: 0.92, green: 0.56, blue: 0.62).opacity(0.28 * fillScale)
+                            }
+                        } else {
+                            col = isLit
+                                ? Color(red: 1.00, green: 0.96, blue: 0.78).opacity(0.38 * fillScale)
+                                : Color(red: 0.94, green: 0.58, blue: 0.20).opacity(0.30 * fillScale)
+                        }
                         layer.fill(p, with: .color(col))
                     }
 
                     let drift = sin(phase * 0.35) * 10.0
+                    let baseGlow = isPink
+                        ? Color(red: 1.00, green: 0.78, blue: 0.86).opacity(0.36 * fillScale)
+                        : Color(red: 1.0, green: 0.95, blue: 0.78).opacity(0.34 * fillScale)
                     layer.fill(
                         Path(rect),
                         with: .radialGradient(
-                            Gradient(colors: [Color(red: 1.0, green: 0.95, blue: 0.78).opacity(0.34 * fillScale), .clear]),
+                            Gradient(colors: [baseGlow, .clear]),
                             center: CGPoint(x: size.width * 0.52 + drift, y: size.height * 0.88),
                             startRadius: 4,
                             endRadius: size.width * 0.48
@@ -1032,8 +1084,8 @@ struct LiquidGlassMountainLayer: View {
             // 3. Refractive Specular Crystal Ridge Edges & Silhouette Contour
             let rimCol = RGBColor.daylight3(
                 night: RGBColor(r: 0.76, g: 0.86, b: 1.00),
-                dusk:  RGBColor(r: 0.96, g: 0.92, b: 0.86),
-                dawn:  RGBColor(r: 1.00, g: 0.97, b: 0.90),
+                dusk:  isPink ? RGBColor(r: 0.98, g: 0.82, b: 0.88) : RGBColor(r: 0.96, g: 0.92, b: 0.86),
+                dawn:  isPink ? RGBColor(r: 1.00, g: 0.90, b: 0.88) : RGBColor(r: 1.00, g: 0.97, b: 0.90),
                 level: fraction
             )
             ctx.stroke(
@@ -1085,12 +1137,13 @@ struct ThangkaMountainLayer: View {
 
     var body: some View {
         let profile = FamousPeakGeometryCatalog.profile(for: style.peak)
+        let isPink = style.peak.isPinkAlpenglow
 
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
             let mountainPath = profile.silhouettePath(in: size)
             let fillY = size.height * (1.0 - fraction * (1.0 - profile.peakTopRatio))
-            let haloXRatio: Double = (style.peak == .yangmaiyong) ? 0.55 : 0.50
+            let haloXRatio: Double = (style.peak == .yangmaiyong) ? 0.55 : (isPink ? 0.49 : 0.50)
             let haloCenter = CGPoint(x: size.width * haloXRatio, y: size.height * (profile.peakTopRatio + 0.08))
 
             // 1. Sacred Solar Mandala Halo (佛光同心日轮 + 24 道金芒, fades gracefully into night)
@@ -1099,11 +1152,15 @@ struct ThangkaMountainLayer: View {
                 let outerR = size.width * 0.27
                 let innerR = size.width * 0.19
 
-                // Soft sacred golden aura behind summit
+                // Soft sacred golden aura behind summit (blended with Tibetan lotus-coral glow for King's Peak)
                 ctx.fill(
                     Path(rect),
                     with: .radialGradient(
-                        Gradient(colors: [
+                        Gradient(colors: isPink ? [
+                            Color(red: 1.00, green: 0.88, blue: 0.50).opacity(0.44 * haloAlpha),
+                            Color(red: 0.94, green: 0.50, blue: 0.58).opacity(0.24 * haloAlpha),
+                            .clear
+                        ] : [
                             Color(red: 1.0, green: 0.86, blue: 0.46).opacity(0.42 * haloAlpha),
                             Color(red: 0.86, green: 0.42, blue: 0.18).opacity(0.18 * haloAlpha),
                             .clear
@@ -1166,11 +1223,15 @@ struct ThangkaMountainLayer: View {
                     let fillRect = CGRect(x: 0, y: fillY, width: size.width, height: max(0, size.height - fillY))
                     layer.clip(to: Path(fillRect))
 
-                    // Deep cinnabar-ochre mineral underpainting
+                    // Deep cinnabar-ochre (or lotus-coral rose for King's Peak) mineral underpainting
                     layer.fill(
                         Path(rect),
                         with: .linearGradient(
-                            Gradient(colors: [
+                            Gradient(colors: isPink ? [
+                                Color(red: 0.98, green: 0.84, blue: 0.44),
+                                Color(red: 0.88, green: 0.44, blue: 0.52),
+                                Color(red: 0.34, green: 0.18, blue: 0.34)
+                            ] : [
                                 Color(red: 0.96, green: 0.78, blue: 0.36),
                                 Color(red: 0.80, green: 0.34, blue: 0.18),
                                 Color(red: 0.44, green: 0.14, blue: 0.13)
@@ -1198,6 +1259,17 @@ struct ThangkaMountainLayer: View {
                         } else if style.peak == .yangmaiyong && idx == 6 {
                             // Golden inverted reflection shimmer of Jambeyang on Boyongcuo
                             col = Color(red: 0.94, green: 0.76, blue: 0.44).opacity(0.78)
+                        } else if isPink {
+                            // King's Peak Lotus-Pink & 24K Gold Thangka mineral pigments (莲粉金唐)
+                            switch idx {
+                            case 0: col = Color(red: 1.00, green: 0.88, blue: 0.48) // 24K Gold Leaf Summit Crest
+                            case 1: col = Color(red: 0.92, green: 0.54, blue: 0.50) // Coral-Cinnabar Rose Granite Wall
+                            case 2: col = Color(red: 0.98, green: 0.70, blue: 0.76) // Lotus-Pink Snow Tooth Face (莲粉)
+                            case 3: col = Color(red: 0.96, green: 0.76, blue: 0.42) // Burnished Gold Satellite Peak
+                            case 4: col = Color(red: 0.96, green: 0.62, blue: 0.70) // Sakura-Lotus Upper Snow Basin
+                            case 5: col = Color(red: 0.24, green: 0.30, blue: 0.52) // Mineral Lapis Qulonggamu Glacier (青金石冰川)
+                            default: col = Color(red: 0.74, green: 0.32, blue: 0.36) // Deep Mineral Rose-Crimson Ridge
+                            }
                         } else {
                             col = thangkaPalette[idx % thangkaPalette.count]
                         }

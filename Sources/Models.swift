@@ -81,7 +81,7 @@ enum PrimaryMetricWindow: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - 6 Iconic World-Famous Mountain Peaks
+// MARK: - 7 Iconic World-Famous Mountain Peaks
 
 enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
     case meili       = "meili"
@@ -90,8 +90,13 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
     case matterhorn  = "matterhorn"
     case gongga      = "gongga"
     case yangmaiyong = "yangmaiyong"
+    case kingspeak   = "kingspeak"
 
     var id: String { rawValue }
+
+    var isPinkAlpenglow: Bool {
+        self == .kingspeak
+    }
 
     var chineseName: String {
         switch self {
@@ -101,6 +106,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .matterhorn:  return "马特洪峰"
         case .gongga:      return "贡嘎雪山"
         case .yangmaiyong: return "央迈勇"
+        case .kingspeak:   return "国王峰"
         }
     }
 
@@ -112,6 +118,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .matterhorn:  return "馬特洪峰"
         case .gongga:      return "貢嘎雪山"
         case .yangmaiyong: return "央邁勇"
+        case .kingspeak:   return "國王峰"
         }
     }
 
@@ -123,6 +130,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .matterhorn:  return "Matterhorn"
         case .gongga:      return "Mt. Gongga"
         case .yangmaiyong: return "Jambeyang"
+        case .kingspeak:   return "King's Peak"
         }
     }
 
@@ -138,6 +146,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .matterhorn:  return L10n.pick(zh: "马特洪", zhHant: "馬特洪", en: "Matterhorn")
         case .gongga:      return L10n.pick(zh: "贡嘎", zhHant: "貢嘎", en: "Gongga")
         case .yangmaiyong: return L10n.pick(zh: "央迈勇", zhHant: "央邁勇", en: "Jambeyang")
+        case .kingspeak:   return L10n.pick(zh: "国王峰", zhHant: "國王峰", en: "King's Peak")
         }
     }
 
@@ -149,6 +158,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .matterhorn:  return L10n.pick(zh: "Matterhorn · 4478m", zhHant: "Matterhorn · 4478m", en: "Alps · 4478m")
         case .gongga:      return L10n.pick(zh: "蜀山之王 · 7556m", zhHant: "蜀山之王 · 7556m", en: "Minya Konka · 7556m")
         case .yangmaiyong: return L10n.pick(zh: "波拥措 · 5958m", zhHant: "波擁措 · 5958m", en: "Boyongcuo · 5958m")
+        case .kingspeak:   return L10n.pick(zh: "普拉喜琼 · 6530m", zhHant: "普拉喜瓊 · 6530m", en: "Phola Kyung · 6530m")
         }
     }
 

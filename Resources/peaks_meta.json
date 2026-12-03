@@ -11,12 +11,16 @@
     "peakTopNormalized": 0.2891,
     "size": 768
   },
+  "kingspeak": {
+    "peakTopNormalized": 0.3255,
+    "size": 768
+  },
   "matterhorn": {
     "peakTopNormalized": 0.2669,
     "size": 768
   },
   "meili": {
-    "peakTopNormalized": 0.3464,
+    "peakTopNormalized": 0.3281,
     "size": 768
   },
   "yangmaiyong": {

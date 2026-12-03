@@ -489,6 +489,29 @@ enum PreviewRenderer {
             .padding(28)
         }
         saveView(sheetY, to: "\(outputDir)/gallery_yangmaiyong_boyongcuo.png")
+
+        // 6. King's Peak (国王峰 · 普拉喜琼 6530m) Pink-Gold Alpenglow Showcase (100% 粉调日照金山 / 55% 粉紫暮光 / 0% 极夜 / 唐卡)
+        let k100 = WidgetInstanceConfig(id: "k100", selectedGroupId: "gemini", primaryWindow: .fiveHour, style: .preset(.meiliPortholeB, peak: .kingspeak))
+        let k55  = WidgetInstanceConfig(id: "k55",  selectedGroupId: "gemini", primaryWindow: .oneWeek,  style: WidgetStyleMix(peak: .kingspeak, frameShape: .squircle, renderStyle: .cinematicPhoto, emptyStyle: .frostedSnow, celestialStyle: .starrySky))
+        let k0   = WidgetInstanceConfig(id: "k0",   selectedGroupId: "gemini", primaryWindow: .fiveHour, style: .preset(.meiliPortholeB, peak: .kingspeak))
+        let kTh  = WidgetInstanceConfig(id: "kTh",  selectedGroupId: "gemini", primaryWindow: .oneWeek,  style: .preset(.thangkaE, peak: .kingspeak))
+
+        let hubK100 = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 1.00, weekly: 0.94, credits: 148, synthetic: false), widgets: [k100])
+        let hubK55  = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.88, weekly: 0.55, credits: 148, synthetic: false), widgets: [k55])
+        let hubK0   = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.00, weekly: 0.14, credits: 148, synthetic: false), widgets: [k0])
+        let hubKTh  = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.92, weekly: 0.96, credits: 148, synthetic: false), widgets: [kTh])
+
+        let sheetK = ZStack {
+            Color(red: 0.04, green: 0.05, blue: 0.08)
+            HStack(spacing: 22) {
+                ComposableMountainWidgetView(hub: hubK100, widgetId: "k100", staticPhase: 1.2)
+                ComposableMountainWidgetView(hub: hubK55,  widgetId: "k55",  staticPhase: 1.2)
+                ComposableMountainWidgetView(hub: hubK0,   widgetId: "k0",   staticPhase: 1.2)
+                ComposableMountainWidgetView(hub: hubKTh,  widgetId: "kTh",  staticPhase: 1.2)
+            }
+            .padding(28)
+        }
+        saveView(sheetK, to: "\(outputDir)/gallery_kingspeak_pink_alpenglow.png")
     }
 
     private static func saveView<V: View>(_ view: V, to path: String) {

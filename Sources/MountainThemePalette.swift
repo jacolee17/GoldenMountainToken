@@ -43,7 +43,51 @@ struct MountainSkinTokens {
         min(max(style.glassOpacity, 0.00), 1.00)
     }
 
+    var isPinkAlpenglow: Bool {
+        style.peak.isPinkAlpenglow
+    }
+
     var skyTop: Color {
+        if isPinkAlpenglow {
+            switch style.renderStyle {
+            case .sculptedGlass:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.04, g: 0.045, b: 0.10),
+                    dusk:  RGBColor(r: 0.18, g: 0.20, b: 0.38),
+                    dawn:  RGBColor(r: 0.24, g: 0.33, b: 0.56),
+                    level: daylight
+                )
+            case .cinematicPhoto:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.04, g: 0.045, b: 0.10),
+                    dusk:  RGBColor(r: 0.14, g: 0.18, b: 0.37),
+                    dawn:  RGBColor(r: 0.25, g: 0.35, b: 0.59),
+                    level: daylight
+                )
+            case .easternShanShui:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.03, g: 0.035, b: 0.075),
+                    dusk:  RGBColor(r: 0.26, g: 0.26, b: 0.39),
+                    dawn:  RGBColor(r: 0.30, g: 0.36, b: 0.52),
+                    level: daylight
+                )
+            case .liquidGlass:
+                let g = glassDensity
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.04, g: 0.045, b: 0.10, a: 0.14 + 0.64 * g),
+                    dusk:  RGBColor(r: 0.18, g: 0.20, b: 0.38, a: 0.38 * g),
+                    dawn:  RGBColor(r: 0.28, g: 0.40, b: 0.66, a: 0.28 * g),
+                    level: daylight
+                )
+            case .thangka:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.03, g: 0.025, b: 0.045),
+                    dusk:  RGBColor(r: 0.12, g: 0.12, b: 0.26),
+                    dawn:  RGBColor(r: 0.14, g: 0.20, b: 0.40),
+                    level: daylight
+                )
+            }
+        }
         switch style.renderStyle {
         case .sculptedGlass:
             return RGBColor.daylight3(
@@ -86,6 +130,46 @@ struct MountainSkinTokens {
     }
 
     var skyMid: Color {
+        if isPinkAlpenglow {
+            switch style.renderStyle {
+            case .sculptedGlass:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.07, g: 0.075, b: 0.15),
+                    dusk:  RGBColor(r: 0.38, g: 0.30, b: 0.48),
+                    dawn:  RGBColor(r: 0.54, g: 0.50, b: 0.68),
+                    level: daylight
+                )
+            case .cinematicPhoto:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.065, g: 0.07, b: 0.14),
+                    dusk:  RGBColor(r: 0.36, g: 0.30, b: 0.48),
+                    dawn:  RGBColor(r: 0.51, g: 0.52, b: 0.70),
+                    level: daylight
+                )
+            case .easternShanShui:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.05, g: 0.055, b: 0.11),
+                    dusk:  RGBColor(r: 0.46, g: 0.35, b: 0.46),
+                    dawn:  RGBColor(r: 0.72, g: 0.64, b: 0.72),
+                    level: daylight
+                )
+            case .liquidGlass:
+                let g = glassDensity
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.06, g: 0.065, b: 0.14, a: 0.16 + 0.62 * g),
+                    dusk:  RGBColor(r: 0.38, g: 0.28, b: 0.46, a: 0.32 * g),
+                    dawn:  RGBColor(r: 0.78, g: 0.74, b: 0.86, a: 0.18 * g),
+                    level: daylight
+                )
+            case .thangka:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.045, g: 0.035, b: 0.06),
+                    dusk:  RGBColor(r: 0.22, g: 0.14, b: 0.28),
+                    dawn:  RGBColor(r: 0.26, g: 0.24, b: 0.44),
+                    level: daylight
+                )
+            }
+        }
         switch style.renderStyle {
         case .sculptedGlass:
             return RGBColor.daylight3(
@@ -127,6 +211,46 @@ struct MountainSkinTokens {
     }
 
     var skyHorizon: Color {
+        if isPinkAlpenglow {
+            switch style.renderStyle {
+            case .sculptedGlass:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.12, g: 0.10, b: 0.20),
+                    dusk:  RGBColor(r: 0.70, g: 0.48, b: 0.56),
+                    dawn:  RGBColor(r: 0.88, g: 0.69, b: 0.72),
+                    level: daylight
+                )
+            case .cinematicPhoto:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.10, g: 0.09, b: 0.18),
+                    dusk:  RGBColor(r: 0.65, g: 0.45, b: 0.54),
+                    dawn:  RGBColor(r: 0.81, g: 0.65, b: 0.70),
+                    level: daylight
+                )
+            case .easternShanShui:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.08, g: 0.07, b: 0.13),
+                    dusk:  RGBColor(r: 0.70, g: 0.48, b: 0.52),
+                    dawn:  RGBColor(r: 0.90, g: 0.76, b: 0.74),
+                    level: daylight
+                )
+            case .liquidGlass:
+                let g = glassDensity
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.10, g: 0.08, b: 0.16, a: 0.18 + 0.62 * g),
+                    dusk:  RGBColor(r: 0.74, g: 0.50, b: 0.58, a: 0.32 * g),
+                    dawn:  RGBColor(r: 0.92, g: 0.74, b: 0.74, a: 0.28 * g),
+                    level: daylight
+                )
+            case .thangka:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.055, g: 0.04, b: 0.065),
+                    dusk:  RGBColor(r: 0.46, g: 0.20, b: 0.28),
+                    dawn:  RGBColor(r: 0.86, g: 0.56, b: 0.50),
+                    level: daylight
+                )
+            }
+        }
         switch style.renderStyle {
         case .sculptedGlass:
             return RGBColor.daylight3(
@@ -168,7 +292,15 @@ struct MountainSkinTokens {
     }
 
     var primaryAccent: Color {
-        RGBColor.daylight3(
+        if isPinkAlpenglow {
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.68, g: 0.74, b: 0.92),
+                dusk:  RGBColor(r: 0.96, g: 0.56, b: 0.66),
+                dawn:  RGBColor(r: 1.00, g: 0.72, b: 0.56),
+                level: daylight
+            )
+        }
+        return RGBColor.daylight3(
             night: RGBColor(r: 0.62, g: 0.74, b: 0.90),
             dusk:  RGBColor(r: 0.96, g: 0.66, b: 0.26),
             dawn:  RGBColor(r: 1.00, g: 0.78, b: 0.32),
@@ -179,7 +311,15 @@ struct MountainSkinTokens {
     /// Subdued-luminance, ultra-subtle low-saturation tint for "5h" / "1w" prefix tags
     /// (~22% chroma at quiet luminance: whisper of warm champagne / dusk taupe / mist slate, never competes with hero numeral).
     var deepPrefixTint: Color {
-        RGBColor.daylight3(
+        if isPinkAlpenglow {
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.44, g: 0.46, b: 0.60),
+                dusk:  RGBColor(r: 0.66, g: 0.48, b: 0.54),
+                dawn:  RGBColor(r: 0.74, g: 0.56, b: 0.58),
+                level: daylight
+            )
+        }
+        return RGBColor.daylight3(
             night: RGBColor(r: 0.41, g: 0.47, b: 0.57),
             dusk:  RGBColor(r: 0.60, g: 0.50, b: 0.41),
             dawn:  RGBColor(r: 0.68, g: 0.60, b: 0.48),
@@ -188,7 +328,15 @@ struct MountainSkinTokens {
     }
 
     var brightHighlight: Color {
-        RGBColor.daylight3(
+        if isPinkAlpenglow {
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.82, g: 0.86, b: 0.98),
+                dusk:  RGBColor(r: 1.00, g: 0.78, b: 0.82),
+                dawn:  RGBColor(r: 1.00, g: 0.88, b: 0.76),
+                level: daylight
+            )
+        }
+        return RGBColor.daylight3(
             night: RGBColor(r: 0.78, g: 0.87, b: 0.98),
             dusk:  RGBColor(r: 1.00, g: 0.84, b: 0.48),
             dawn:  RGBColor(r: 1.00, g: 0.92, b: 0.64),
@@ -197,7 +345,15 @@ struct MountainSkinTokens {
     }
 
     var secondaryBarColor: Color {
-        RGBColor.daylight3(
+        if isPinkAlpenglow {
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.48, g: 0.54, b: 0.76),
+                dusk:  RGBColor(r: 0.78, g: 0.58, b: 0.78),
+                dawn:  RGBColor(r: 0.94, g: 0.68, b: 0.78),
+                level: daylight
+            )
+        }
+        return RGBColor.daylight3(
             night: RGBColor(r: 0.42, g: 0.54, b: 0.70),
             dusk:  RGBColor(r: 0.68, g: 0.64, b: 0.82),
             dawn:  RGBColor(r: 0.55, g: 0.77, b: 0.90),
@@ -214,6 +370,14 @@ struct MountainSkinTokens {
     }
 
     var panelBgTop: Color {
+        if isPinkAlpenglow && style.renderStyle != .liquidGlass {
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.05, g: 0.05, b: 0.11, a: 0.96),
+                dusk:  RGBColor(r: 0.16, g: 0.11, b: 0.22, a: 0.95),
+                dawn:  RGBColor(r: 0.15, g: 0.13, b: 0.25, a: 0.95),
+                level: daylight
+            )
+        }
         switch style.renderStyle {
         case .sculptedGlass:
             return RGBColor.daylight3(
@@ -255,6 +419,14 @@ struct MountainSkinTokens {
     }
 
     var panelBgBottom: Color {
+        if isPinkAlpenglow && style.renderStyle != .liquidGlass {
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.03, g: 0.03, b: 0.06, a: 0.97),
+                dusk:  RGBColor(r: 0.20, g: 0.11, b: 0.17, a: 0.97),
+                dawn:  RGBColor(r: 0.24, g: 0.14, b: 0.17, a: 0.96),
+                level: daylight
+            )
+        }
         switch style.renderStyle {
         case .sculptedGlass:
             return RGBColor.daylight3(
@@ -327,7 +499,7 @@ struct MountainSkinTokens {
     }
 }
 
-// MARK: - Multi-Peak Photorealistic Texture Bundle Loader (All 5 Famous Peaks!)
+// MARK: - Multi-Peak Photorealistic Texture Bundle Loader (All 7 Famous Peaks!)
 
 struct PeakPhotoAssets {
     let golden: NSImage?

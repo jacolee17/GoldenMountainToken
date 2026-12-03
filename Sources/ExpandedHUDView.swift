@@ -248,19 +248,32 @@ struct ExpandedMountainHUDView: View {
         }
     }
 
-    // MARK: - Section 3: 6 Famous Peaks Selector
+    // MARK: - Section 3: 7 Famous Peaks Selector
 
     @ViewBuilder
     private func famousPeaksSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
+        let allPeaks = Array(FamousMountainPeak.allCases)
+        let row1 = Array(allPeaks.prefix(4))
+        let row2 = Array(allPeaks.dropFirst(4))
+
         VStack(alignment: .leading, spacing: 5) {
             Text(L10n.famousPeaksHeader)
                 .font(.system(size: 8.5, weight: .bold, design: .rounded))
                 .tracking(0.9)
                 .foregroundColor(Color.white.opacity(0.46))
 
-            HStack(spacing: 4) {
-                ForEach(FamousMountainPeak.allCases) { pk in
-                    peakButton(pk: pk, selected: widget.style.peak == pk, tokens: tokens)
+            VStack(spacing: 4) {
+                HStack(spacing: 4) {
+                    ForEach(row1) { pk in
+                        peakButton(pk: pk, selected: widget.style.peak == pk, tokens: tokens)
+                    }
+                }
+                if !row2.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(row2) { pk in
+                            peakButton(pk: pk, selected: widget.style.peak == pk, tokens: tokens)
+                        }
+                    }
                 }
             }
         }
