@@ -72,17 +72,12 @@ struct ComposableMountainWidgetView: View {
         let isPreview = (staticPhase != nil)
 
         let shapeCornerRadius: CGFloat = (shape == .circle) ? 123 : (shape == .squircle ? 40 : 32)
-        let content = ZStack {
-            // 0. True macOS 26 Native NSGlassEffectView Hardware Liquid Glass Lens (Preset D!)
-            if tokens.isPureLiquidGlass {
-                LiquidGlassBackdropLayer(
-                    isOffscreenPreview: isPreview,
-                    daylight: frac,
-                    glassOpacity: tokens.glassDensity,
-                    cornerRadius: shapeCornerRadius
-                )
-            }
+        let cardSize = CGSize(width: shape.compactSize.width, height: shape.compactSize.height)
+        let isLG = tokens.isPureLiquidGlass
+        let isThangka = tokens.isThangka
+        let thangkaGold = Color(red: 0.94, green: 0.78, blue: 0.38)
 
+        let foregroundContent = ZStack {
             // 1. Sky + Celestial Layer (shared across all shapes & peaks!)
             SkyAndCelestialLayer(
                 style: widget.style,
@@ -137,81 +132,107 @@ struct ComposableMountainWidgetView: View {
             )
         }
 
-        let isLG = tokens.isPureLiquidGlass
-        let isThangka = tokens.isThangka
-        let thangkaGold = Color(red: 0.94, green: 0.78, blue: 0.38)
-
-        switch shape {
-        case .circle:
-            content
-                .clipShape(Circle())
-                .overlay(
-                    Circle().strokeBorder(
-                        LinearGradient(
-                            colors: isThangka
-                                ? [thangkaGold.opacity(0.75), Color(red: 0.72, green: 0.48, blue: 0.18).opacity(0.45), thangkaGold.opacity(0.72)]
-                                : (isLG
-                                    ? [Color.white.opacity(0.68), Color.white.opacity(0.14), tokens.brightHighlight.opacity(frac < 0.05 ? 0.30 : 0.48), Color.white.opacity(0.38)]
-                                    : [Color.white.opacity(0.32), Color.white.opacity(0.10), tokens.primaryAccent.opacity(frac < 0.05 ? 0.34 : 0.55), Color.white.opacity(0.12)]),
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: isThangka ? 1.8 : (isLG ? 1.6 : 2.1)
-                    )
-                )
-                .overlay(
-                    Circle()
-                        .inset(by: isThangka ? 4.5 : 1.5)
-                        .strokeBorder(isThangka ? thangkaGold.opacity(0.38) : Color.white.opacity(isLG ? 0.16 : 0.0), lineWidth: 0.7)
+        if isLG {
+            // Native macOS 26/27 Liquid Glass composition:
+            // Keep NSGlassEffectView UNCLIPPED in `.background` so WindowServer renders its full continuous-curve
+            // edge refraction & native bezel, clip only the inner sky/mountain/text layers, and finish with
+            // the macOS 27 analytical SDF optical rim (darkened separation edge + sharper overhead/corner speculars).
+            ZStack {
+                LiquidGlassBackdropLayer(
+                    isOffscreenPreview: isPreview,
+                    daylight: frac,
+                    glassOpacity: tokens.glassDensity,
+                    cornerRadius: shapeCornerRadius,
+                    isCircle: shape == .circle,
+                    isPink: tokens.isPinkAlpenglow
                 )
 
-        case .squircle:
-            let rr = RoundedRectangle(cornerRadius: 40, style: .continuous)
-            content
-                .clipShape(rr)
-                .overlay(
-                    rr.strokeBorder(
-                        LinearGradient(
-                            colors: isThangka
-                                ? [thangkaGold.opacity(0.75), Color(red: 0.70, green: 0.45, blue: 0.18).opacity(0.42), thangkaGold.opacity(0.68)]
-                                : (isLG
-                                    ? [Color.white.opacity(0.72), Color.white.opacity(0.16), tokens.brightHighlight.opacity(frac < 0.05 ? 0.24 : 0.42), Color.white.opacity(0.40)]
-                                    : [Color.white.opacity(0.36), Color.white.opacity(0.10), tokens.primaryAccent.opacity(0.24), Color.white.opacity(0.14)]),
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: isThangka ? 1.6 : (isLG ? 1.5 : 1.25)
-                    )
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: isThangka ? 35.5 : 38.5, style: .continuous)
-                        .inset(by: isThangka ? 4.5 : 1.5)
-                        .strokeBorder(isThangka ? thangkaGold.opacity(0.36) : Color.white.opacity(isLG ? 0.16 : 0.0), lineWidth: 0.7)
-                )
+                Group {
+                    if shape == .circle {
+                        foregroundContent.clipShape(Circle())
+                    } else {
+                        foregroundContent.clipShape(RoundedRectangle(cornerRadius: shapeCornerRadius, style: .continuous))
+                    }
+                }
 
-        case .tallCard:
-            let rr = RoundedRectangle(cornerRadius: 32, style: .continuous)
-            content
-                .clipShape(rr)
-                .overlay(
-                    rr.strokeBorder(
-                        LinearGradient(
-                            colors: isThangka
-                                ? [thangkaGold.opacity(0.78), Color(red: 0.68, green: 0.44, blue: 0.18).opacity(0.42), thangkaGold.opacity(0.72)]
-                                : (isLG
-                                    ? [Color.white.opacity(0.70), Color.white.opacity(0.16), Color.white.opacity(0.38)]
-                                    : [Color.white.opacity(0.26), Color.white.opacity(0.06)]),
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: isThangka ? 1.6 : (isLG ? 1.4 : 0.95)
+                LiquidGlassOpticalRimView(
+                    cardSize: cardSize,
+                    cornerRadius: shapeCornerRadius,
+                    isCircle: shape == .circle,
+                    isPink: tokens.isPinkAlpenglow,
+                    isNight: frac < 0.08,
+                    isOffscreenPreview: isPreview,
+                    isHovering: isHovering
+                )
+                .allowsHitTesting(false)
+            }
+        } else {
+            switch shape {
+            case .circle:
+                foregroundContent
+                    .clipShape(Circle())
+                    .overlay(
+                        Circle().strokeBorder(
+                            LinearGradient(
+                                colors: isThangka
+                                    ? [thangkaGold.opacity(0.75), Color(red: 0.72, green: 0.48, blue: 0.18).opacity(0.45), thangkaGold.opacity(0.72)]
+                                    : [Color.white.opacity(0.32), Color.white.opacity(0.10), tokens.primaryAccent.opacity(frac < 0.05 ? 0.34 : 0.55), Color.white.opacity(0.12)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: isThangka ? 1.8 : 2.1
+                        )
                     )
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 27.5, style: .continuous)
-                        .inset(by: 4.5)
-                        .strokeBorder(isThangka ? thangkaGold.opacity(0.36) : .clear, lineWidth: 0.7)
-                )
+                    .overlay(
+                        Circle()
+                            .inset(by: 4.5)
+                            .strokeBorder(isThangka ? thangkaGold.opacity(0.38) : .clear, lineWidth: 0.7)
+                    )
+
+            case .squircle:
+                let rr = RoundedRectangle(cornerRadius: 40, style: .continuous)
+                foregroundContent
+                    .clipShape(rr)
+                    .overlay(
+                        rr.strokeBorder(
+                            LinearGradient(
+                                colors: isThangka
+                                    ? [thangkaGold.opacity(0.75), Color(red: 0.70, green: 0.45, blue: 0.18).opacity(0.42), thangkaGold.opacity(0.68)]
+                                    : [Color.white.opacity(0.36), Color.white.opacity(0.10), tokens.primaryAccent.opacity(0.24), Color.white.opacity(0.14)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: isThangka ? 1.6 : 1.25
+                        )
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 35.5, style: .continuous)
+                            .inset(by: 4.5)
+                            .strokeBorder(isThangka ? thangkaGold.opacity(0.36) : .clear, lineWidth: 0.7)
+                    )
+
+            case .tallCard:
+                let rr = RoundedRectangle(cornerRadius: 32, style: .continuous)
+                foregroundContent
+                    .clipShape(rr)
+                    .overlay(
+                        rr.strokeBorder(
+                            LinearGradient(
+                                colors: isThangka
+                                    ? [thangkaGold.opacity(0.78), Color(red: 0.68, green: 0.44, blue: 0.18).opacity(0.42), thangkaGold.opacity(0.72)]
+                                    : [Color.white.opacity(0.26), Color.white.opacity(0.06)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: isThangka ? 1.6 : 0.95
+                        )
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 27.5, style: .continuous)
+                            .inset(by: 4.5)
+                            .strokeBorder(isThangka ? thangkaGold.opacity(0.36) : .clear, lineWidth: 0.7)
+                    )
+            }
         }
     }
 
@@ -287,14 +308,39 @@ struct SkyAndCelestialLayer: View {
             let rect = CGRect(origin: .zero, size: size)
 
             // Continuous Dawn -> Dusk -> Midnight Sky
-            ctx.fill(
-                Path(rect),
-                with: .linearGradient(
-                    Gradient(colors: [tokens.skyTop, tokens.skyMid, tokens.skyHorizon]),
-                    startPoint: CGPoint(x: size.width * 0.5, y: 0),
-                    endPoint: CGPoint(x: size.width * 0.5, y: size.height * 0.92)
+            // In Liquid Glass mode, keep the outermost ~6pt curved bezel unobstructed so macOS 27's native
+            // hardware edge-refraction lensing shines crisply around the perimeter.
+            if tokens.isPureLiquidGlass {
+                ctx.drawLayer { skyLayer in
+                    skyLayer.fill(
+                        Path(rect),
+                        with: .linearGradient(
+                            Gradient(colors: [tokens.skyTop, tokens.skyMid, tokens.skyHorizon]),
+                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                            endPoint: CGPoint(x: size.width * 0.5, y: size.height * 0.92)
+                        )
+                    )
+                    let bevelShape: Path
+                    if style.frameShape == .circle {
+                        bevelShape = Path(ellipseIn: rect)
+                    } else {
+                        let r: CGFloat = (style.frameShape == .squircle) ? 40 : 32
+                        bevelShape = Path(roundedRect: rect, cornerRadius: r, style: .continuous)
+                    }
+                    skyLayer.blendMode = .destinationOut
+                    skyLayer.stroke(bevelShape, with: .color(Color.white.opacity(0.65)), lineWidth: 11)
+                    skyLayer.stroke(bevelShape, with: .color(Color.white.opacity(0.92)), lineWidth: 5)
+                }
+            } else {
+                ctx.fill(
+                    Path(rect),
+                    with: .linearGradient(
+                        Gradient(colors: [tokens.skyTop, tokens.skyMid, tokens.skyHorizon]),
+                        startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                        endPoint: CGPoint(x: size.width * 0.5, y: size.height * 0.92)
+                    )
                 )
-            )
+            }
 
             // Warm alpenglow aura behind summit when balance > 35%
             // In Liquid Glass mode, scale aura by glassDensity so 0% stays crystal-clear with zero haze!
@@ -848,13 +894,13 @@ struct RetinaSmoothShadowView: View {
     }
 }
 
-// MARK: - Authentic macOS 26/27 Native NSGlassEffectView (Continuous Zero-Jump Crossfade: .clear -> .regular, macOS 14-15 fallback!)
+// MARK: - Authentic macOS 26/27 Native NSGlassEffectView (Full-Strength .clear Optical Lensing -> .regular Crossfade, macOS 14-15 Fallback)
 
 @available(macOS 26.0, *)
 struct SingleNSGlassView: NSViewRepresentable {
     let style: NSGlassEffectView.Style
     var cornerRadius: CGFloat
-    var tintColor: NSColor
+    var tintColor: NSColor?
 
     func makeNSView(context: Context) -> NSGlassEffectView {
         let view = NSGlassEffectView()
@@ -866,8 +912,21 @@ struct SingleNSGlassView: NSViewRepresentable {
 
     func updateNSView(_ nsView: NSGlassEffectView, context: Context) {
         if nsView.style != style { nsView.style = style }
-        if nsView.cornerRadius != cornerRadius { nsView.cornerRadius = cornerRadius }
-        nsView.tintColor = tintColor
+        if abs(nsView.cornerRadius - cornerRadius) > 0.25 { nsView.cornerRadius = cornerRadius }
+        if !Self.colorsMatch(nsView.tintColor, tintColor) {
+            nsView.tintColor = tintColor
+        }
+    }
+
+    private static func colorsMatch(_ lhs: NSColor?, _ rhs: NSColor?) -> Bool {
+        if lhs == nil && rhs == nil { return true }
+        guard let a = lhs?.usingColorSpace(.sRGB), let b = rhs?.usingColorSpace(.sRGB) else {
+            return lhs == rhs
+        }
+        return abs(a.redComponent - b.redComponent) < 0.008
+            && abs(a.greenComponent - b.greenComponent) < 0.008
+            && abs(a.blueComponent - b.blueComponent) < 0.008
+            && abs(a.alphaComponent - b.alphaComponent) < 0.008
     }
 }
 
@@ -892,39 +951,47 @@ struct LegacyVisualEffectGlass: NSViewRepresentable {
 
 struct NativeMacOSLiquidGlass: View {
     var cornerRadius: CGFloat
-    var glassOpacity: Double // 0.00 (100% .clear optical lens) ... 1.00 (100% .regular frosted)
+    var glassOpacity: Double // 0.00 (100% .clear macOS 27 optical lens) ... 1.00 (100% .regular frosted)
     var daylight: Double
+    var isPink: Bool = false
 
     var body: some View {
         let g = min(max(glassOpacity, 0.0), 1.0)
-        // Two-stage continuous optical curve:
-        // 0% -> 35%: .clear glass ramps smoothly from ultra-naked water-drop crystal (0.28) to full .clear (1.0)
-        // 28% -> 100%: .regular frosted glass smoothly crossfades in (0.0 -> 1.0) with ZERO jump!
-        let clearOpacity = min(1.0, 0.28 + (g / 0.35) * 0.72)
-        let regT = min(max((g - 0.28) / 0.72, 0.0), 1.0)
+        // macOS 27 Golden Gate optical curve:
+        // Keep base `.clear` NSGlassEffectView at FULL opacity (1.0) across the entire slider so
+        // WindowServer renders 100% native hardware wallpaper refraction, darkened outer separation edge,
+        // and brighter adaptive specular highlights even at 0% ultra-clear!
+        // Smoothly crossfade `.regular` diffusion on top as glassOpacity increases (0.20 -> 1.00).
+        let regT = min(max((g - 0.20) / 0.80, 0.0), 1.0)
         let regularBlend = regT * regT * (3.0 - 2.0 * regT)
 
-        let clearTint: NSColor = (daylight < 0.10)
-            ? NSColor(srgbRed: 0.04, green: 0.06, blue: 0.14, alpha: CGFloat(0.14 * (1.0 - regularBlend)))
-            : .clear
+        let clearTint: NSColor? = (daylight < 0.08)
+            ? NSColor(srgbRed: 0.04, green: 0.06, blue: 0.14, alpha: CGFloat(0.10 * (1.0 - regularBlend)))
+            : nil
 
-        let regularTint: NSColor = {
-            if daylight < 0.10 {
-                return NSColor(srgbRed: 0.04, green: 0.06, blue: 0.14, alpha: CGFloat(0.24 + 0.42 * g))
+        let regularTint: NSColor? = {
+            guard regularBlend > 0.01 else { return nil }
+            if daylight < 0.08 {
+                return NSColor(srgbRed: 0.04, green: 0.06, blue: 0.14, alpha: CGFloat(0.20 + 0.34 * g))
             } else if daylight < 0.55 {
-                return NSColor(srgbRed: 0.24, green: 0.22, blue: 0.36, alpha: CGFloat(0.32 * regT))
+                return isPink
+                    ? NSColor(srgbRed: 0.26, green: 0.20, blue: 0.36, alpha: CGFloat(0.22 * regT))
+                    : NSColor(srgbRed: 0.20, green: 0.22, blue: 0.34, alpha: CGFloat(0.22 * regT))
             } else {
-                return NSColor(srgbRed: 0.96, green: 0.84, blue: 0.62, alpha: CGFloat(0.24 * regT))
+                return isPink
+                    ? NSColor(srgbRed: 0.94, green: 0.76, blue: 0.84, alpha: CGFloat(0.16 * regT))
+                    : NSColor(srgbRed: 0.96, green: 0.84, blue: 0.66, alpha: CGFloat(0.16 * regT))
             }
         }()
 
         if #available(macOS 26.0, *) {
             ZStack {
                 SingleNSGlassView(style: .clear, cornerRadius: cornerRadius, tintColor: clearTint)
-                    .opacity(clearOpacity)
 
-                SingleNSGlassView(style: .regular, cornerRadius: cornerRadius, tintColor: regularTint)
-                    .opacity(regularBlend)
+                if regularBlend > 0.005 {
+                    SingleNSGlassView(style: .regular, cornerRadius: cornerRadius, tintColor: regularTint)
+                        .opacity(regularBlend)
+                }
             }
         } else {
             LegacyVisualEffectGlass(cornerRadius: cornerRadius)
@@ -936,41 +1003,351 @@ struct NativeMacOSLiquidGlass: View {
 struct LiquidGlassBackdropLayer: View {
     let isOffscreenPreview: Bool
     let daylight: Double
-    let glassOpacity: Double // 0.00 (ultra-clear water-drop crystal) ... 1.00 (dense frosted glass)
+    let glassOpacity: Double // 0.00 (ultra-clear macOS 27 optical lens) ... 1.00 (dense frosted glass)
     var cornerRadius: CGFloat = 40
+    var isCircle: Bool = false
+    var isPink: Bool = false
 
     var body: some View {
         let g = min(max(glassOpacity, 0.00), 1.00)
         ZStack {
             if isOffscreenPreview {
-                LinearGradient(
+                let previewFill = LinearGradient(
                     colors: [
-                        Color.white.opacity(0.24 * g),
-                        Color.white.opacity(0.10 * g),
-                        Color.white.opacity(0.20 * g)
+                        Color.white.opacity(0.06 + 0.20 * g),
+                        Color.white.opacity(0.02 + 0.09 * g),
+                        Color.white.opacity(0.05 + 0.16 * g)
                     ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
+                if isCircle {
+                    previewFill.clipShape(Circle())
+                } else {
+                    previewFill.clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                }
             } else {
                 NativeMacOSLiquidGlass(
                     cornerRadius: cornerRadius,
                     glassOpacity: g,
-                    daylight: daylight
+                    daylight: daylight,
+                    isPink: isPink
                 )
             }
 
-            // Whisper-light optical curvature catchlight (scales down cleanly to ~0.03 at 0% clear!)
-            LinearGradient(
-                colors: [
-                    Color.white.opacity(0.03 + 0.14 * g),
-                    .clear,
-                    Color.white.opacity(0.015 + 0.06 * g)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            // Delicate overhead vertical dome sheen matching macOS 27's sharper vertical light angle
+            // (vanishes cleanly near 0% clear so hardware refraction stays crystal-sharp).
+            if g > 0.04 {
+                let sheen = LinearGradient(
+                    colors: [
+                        Color.white.opacity(0.09 * g),
+                        .clear,
+                        Color.white.opacity(0.03 * g)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                if isCircle {
+                    sheen.clipShape(Circle())
+                } else {
+                    sheen.clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                }
+            }
         }
+    }
+}
+
+// MARK: - macOS 27 (Golden Gate) Analytical SDF Optical Liquid Glass Rim Cache
+// Renders a Retina @2x physical glass bezel driven by true SDF surface-normal curvature atan2(ny, nx):
+//   1. Crisp darkened outer separation edge (~0.55pt — signature macOS 27 depth/separation refinement)
+//   2. Brighter, sharper overhead (-90°) + diagonal corner (-135° / +45°) specular arcs, tapering whisper-quiet on straight sides
+//   3. Subtle inner refractive dark trough + secondary internal-reflection corner caustic hairline
+//   4. Delicate micro-Fresnel dispersion (ice-cyan upper arc / rose-blush or warm-gold lower bounce arc)
+//   5. Strictly zero alpha inside the card (> 8pt inward) so interior clarity & hardware refraction stay 100% pure!
+
+final class LiquidGlassOpticalRimCache {
+    static let shared = LiquidGlassOpticalRimCache()
+
+    private struct Key: Hashable {
+        let w: Int
+        let h: Int
+        let r: Int
+        let isCircle: Bool
+        let isPink: Bool
+        let isNight: Bool
+        let nativeGlass: Bool
+    }
+
+    private var cache: [Key: NSImage] = [:]
+
+    func rimImage(
+        cardSize: CGSize,
+        cornerRadius: CGFloat,
+        isCircle: Bool,
+        isPink: Bool,
+        isNight: Bool,
+        nativeGlass: Bool
+    ) -> NSImage {
+        let key = Key(
+            w: max(16, Int(cardSize.width.rounded())),
+            h: max(16, Int(cardSize.height.rounded())),
+            r: max(2, Int(cornerRadius.rounded())),
+            isCircle: isCircle,
+            isPink: isPink,
+            isNight: isNight,
+            nativeGlass: nativeGlass
+        )
+        if let existing = cache[key] { return existing }
+
+        let img = renderOpticalRim(
+            cardW: CGFloat(key.w),
+            cardH: CGFloat(key.h),
+            radius: CGFloat(key.r),
+            isCircle: isCircle,
+            isPink: isPink,
+            isNight: isNight,
+            nativeGlass: nativeGlass
+        )
+        if cache.count > 64 { cache.removeAll() }
+        cache[key] = img
+        return img
+    }
+
+    @inline(__always)
+    private static func smoothstep(_ e0: Double, _ e1: Double, _ x: Double) -> Double {
+        let t = min(max((x - e0) / (e1 - e0), 0.0), 1.0)
+        return t * t * (3.0 - 2.0 * t)
+    }
+
+    @inline(__always)
+    private static func roundedRectSDF(px: Double, py: Double, cx: Double, cy: Double, halfW: Double, halfH: Double, r: Double) -> Double {
+        let bx = max(0.0, halfW - r)
+        let by = max(0.0, halfH - r)
+        let qx = abs(px - cx) - bx
+        let qy = abs(py - cy) - by
+        return hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - r
+    }
+
+    private func renderOpticalRim(
+        cardW: CGFloat,
+        cardH: CGFloat,
+        radius: CGFloat,
+        isCircle: Bool,
+        isPink: Bool,
+        isNight: Bool,
+        nativeGlass: Bool
+    ) -> NSImage {
+        let scale = 2.0
+        let totalW = Double(cardW)
+        let totalH = Double(cardH)
+        let pxW = max(1, Int((totalW * scale).rounded()))
+        let pxH = max(1, Int((totalH * scale).rounded()))
+
+        let cx = totalW * 0.5
+        let cy = totalH * 0.5
+        let halfW = totalW * 0.5
+        let halfH = totalH * 0.5
+        let effectiveR = isCircle ? min(halfW, halfH) : min(Double(radius), min(halfW, halfH))
+
+        // On live macOS 26/27, NSGlassEffectView already renders native hardware bezel underneath,
+        // so harmonize inner meniscus & dispersion gently while keeping macOS 27's darkened separation edge
+        // and sharp specular corner crescents super crisp.
+        let meniscusScale: Double = nativeGlass ? 0.66 : 1.00
+        let specularBoost: Double = isNight ? 0.84 : 1.00
+        let maxInwardPt: Double = 8.5
+
+        var outBytes = [UInt8](repeating: 0, count: pxW * pxH * 4)
+
+        for y in 0..<pxH {
+            let py = (Double(y) + 0.5) / scale
+            let fy = Double(y)
+            let rowBase = y * pxW * 4
+            for x in 0..<pxW {
+                let px = (Double(x) + 0.5) / scale
+                let d = Self.roundedRectSDF(px: px, py: py, cx: cx, cy: cy, halfW: halfW, halfH: halfH, r: effectiveR)
+                if d > 0.65 || d < -maxInwardPt { continue }
+
+                let inward = -d
+
+                // True outward surface normal via finite-difference SDF gradient
+                let eps = 0.35
+                let gx = Self.roundedRectSDF(px: px + eps, py: py, cx: cx, cy: cy, halfW: halfW, halfH: halfH, r: effectiveR)
+                       - Self.roundedRectSDF(px: px - eps, py: py, cx: cx, cy: cy, halfW: halfW, halfH: halfH, r: effectiveR)
+                let gy = Self.roundedRectSDF(px: px, py: py + eps, cx: cx, cy: cy, halfW: halfW, halfH: halfH, r: effectiveR)
+                       - Self.roundedRectSDF(px: px, py: py - eps, cx: cx, cy: cy, halfW: halfW, halfH: halfH, r: effectiveR)
+                let gl = hypot(gx, gy) + 1e-6
+                let nx = gx / gl
+                let ny = gy / gl
+                // CGImage y=0 is top: top = -90° (-pi/2), TL = -135° (-3pi/4), BR = +45° (+pi/4), bottom = +90° (+pi/2)
+                let ang = atan2(ny, nx)
+
+                func lobe(_ deg: Double, _ power: Double) -> Double {
+                    let c = max(0.0, cos(ang - deg * (.pi / 180.0)))
+                    return pow(c, power)
+                }
+
+                // macOS 27 Golden Gate light distribution:
+                // Brighter overhead vertical crest (-90°) + sharp TL/BR diagonal corner arcs (-135° / +45°)
+                // + subtle bottom catchlight (+90°); straight vertical side walls stay whisper-quiet (~0.06)!
+                let lobeTop = lobe(-90.0, 4.6)
+                let lobeTL  = lobe(-135.0, 4.8)
+                let lobeBR  = lobe(45.0, 5.2)
+                let lobeBot = lobe(90.0, 5.6)
+                let lobeTR  = lobe(-42.0, 7.5)
+                let lobeBL  = lobe(138.0, 7.5)
+
+                let upperEnergy = min(1.0, lobeTL * 0.88 + lobeTop * 0.52)
+                let lowerEnergy = min(1.0, lobeBR * 0.78 + lobeBot * 0.34)
+                let specEnv = min(1.0, 0.06 + upperEnergy * 0.96 + lowerEnergy * 0.78 + lobeTR * 0.14 + lobeBL * 0.12)
+
+                var rAcc = 0.0
+                var gAcc = 0.0
+                var bAcc = 0.0
+                var aAcc = 0.0
+
+                func blendOver(_ cr: Double, _ cg: Double, _ cb: Double, _ alphaIn: Double) {
+                    let a = min(max(alphaIn, 0.0), 1.0)
+                    if a <= 0.0005 { return }
+                    let outA = a + aAcc * (1.0 - a)
+                    if outA > 1e-5 {
+                        rAcc = (cr * a + rAcc * aAcc * (1.0 - a)) / outA
+                        gAcc = (cg * a + gAcc * aAcc * (1.0 - a)) / outA
+                        bAcc = (cb * a + bAcc * aAcc * (1.0 - a)) / outA
+                        aAcc = outA
+                    }
+                }
+
+                // 1) Sleek curved inner glass meniscus cushion (0.8 .. 7.2pt inward)
+                if inward >= 0.7 && inward <= 7.4 {
+                    let menProf = Self.smoothstep(0.7, 1.8, inward) * pow(1.0 - Self.smoothstep(1.8, 7.4, inward), 1.85)
+                    let menA = menProf * (0.025 + 0.22 * upperEnergy + 0.16 * lowerEnergy) * meniscusScale * specularBoost
+                    let wWarm = lowerEnergy / (upperEnergy + lowerEnergy + 0.01)
+                    let mr = 0.91 * (1.0 - wWarm) + 1.00 * wWarm
+                    let mg = 0.96 * (1.0 - wWarm) + (isPink ? 0.85 : 0.90) * wWarm
+                    let mb = 1.00 * (1.0 - wWarm) + (isPink ? 0.91 : 0.78) * wWarm
+                    blendOver(mr, mg, mb, menA)
+                }
+
+                // 2) Subtle inner refractive dark trough (1.2 .. 2.9pt inward -> convex 3D glass wall thickness)
+                if inward >= 1.2 && inward <= 2.9 {
+                    let trough = Self.smoothstep(1.2, 1.85, inward) * (1.0 - Self.smoothstep(2.05, 2.9, inward))
+                    let troughA = trough * (0.18 * (1.0 - 0.45 * upperEnergy)) * (nativeGlass ? 0.82 : 1.0)
+                    blendOver(0.03, 0.045, 0.10, troughA)
+                }
+
+                // 3) Secondary internal-reflection caustic hairline (2.2 .. 3.7pt inside curved corners & top)
+                if inward >= 2.15 && inward <= 3.75 {
+                    let c2Prof = Self.smoothstep(2.15, 2.7, inward) * (1.0 - Self.smoothstep(2.9, 3.75, inward))
+                    let c2A = c2Prof * (0.34 * lobeTL + 0.18 * lobeTop + 0.26 * lobeBR) * meniscusScale * specularBoost
+                    blendOver(1.0, 1.0, 1.0, c2A)
+                }
+
+                // 4) Micro-Fresnel prismatic dispersion fringe (0.65 .. 2.2pt inward)
+                if inward >= 0.65 && inward <= 2.25 {
+                    let dispProf = Self.smoothstep(0.65, 1.1, inward) * (1.0 - Self.smoothstep(1.3, 2.25, inward))
+                    if upperEnergy > 0.10 {
+                        blendOver(0.56, 0.88, 1.00, dispProf * upperEnergy * 0.34 * meniscusScale)
+                    }
+                    if lowerEnergy > 0.10 {
+                        if isPink {
+                            blendOver(1.00, 0.73, 0.83, dispProf * lowerEnergy * 0.34 * meniscusScale)
+                        } else {
+                            blendOver(1.00, 0.84, 0.64, dispProf * lowerEnergy * 0.30 * meniscusScale)
+                        }
+                    }
+                    if lobeTR > 0.12 {
+                        blendOver(0.76, 0.70, 1.00, dispProf * lobeTR * 0.22 * meniscusScale)
+                    }
+                }
+
+                // 5) Razor-crisp macOS 27 Bright Specular Rim (0.25 .. 1.55pt inward)
+                if inward >= 0.22 && inward <= 1.65 {
+                    let peakW = 0.78 + 0.46 * max(upperEnergy, lowerEnergy)
+                    let rimProf = Self.smoothstep(0.22, 0.50, inward) * (1.0 - Self.smoothstep(peakW * 0.72, peakW + 0.26, inward))
+                    let rimA = rimProf * specEnv * (nativeGlass ? 0.90 : 0.98) * specularBoost
+                    blendOver(1.0, 1.0, 1.0, rimA)
+                }
+
+                // 6) macOS 27 Darkened Outer Separation Edge (-0.30 .. +0.42pt at exact boundary)
+                if inward >= -0.35 && inward <= 0.48 {
+                    let outProf = Self.smoothstep(-0.35, 0.05, inward) * (1.0 - Self.smoothstep(0.16, 0.48, inward))
+                    let edgeDarkA = outProf * (isNight ? 0.44 : 0.36)
+                    blendOver(0.02, 0.035, 0.08, edgeDarkA)
+                }
+
+                if aAcc <= 0.001 { continue }
+
+                // Interleaved Gradient Noise sub-LSB dither + premultiplied RGBA write
+                let n1 = 0.06711056 * Double(x) + 0.00583715 * fy
+                let f1 = n1 - floor(n1)
+                let n2 = 52.9829189 * f1
+                let ign = (n2 - floor(n2)) - 0.5
+
+                let qa = min(max(Int((aAcc * 255.0 + ign * 0.75).rounded()), 0), 255)
+                if qa == 0 { continue }
+                let premulR = min(max(Int((rAcc * aAcc * 255.0 + ign * 0.5).rounded()), 0), qa)
+                let premulG = min(max(Int((gAcc * aAcc * 255.0 + ign * 0.5).rounded()), 0), qa)
+                let premulB = min(max(Int((bAcc * aAcc * 255.0 + ign * 0.5).rounded()), 0), qa)
+
+                outBytes[rowBase + x * 4 + 0] = UInt8(premulR)
+                outBytes[rowBase + x * 4 + 1] = UInt8(premulG)
+                outBytes[rowBase + x * 4 + 2] = UInt8(premulB)
+                outBytes[rowBase + x * 4 + 3] = UInt8(qa)
+            }
+        }
+
+        let cs = CGColorSpaceCreateDeviceRGB()
+        let data = Data(outBytes)
+        guard let provider = CGDataProvider(data: data as CFData),
+              let cgImg = CGImage(
+                width: pxW,
+                height: pxH,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: pxW * 4,
+                space: cs,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+              ) else {
+            return NSImage(size: NSSize(width: totalW, height: totalH))
+        }
+        return NSImage(cgImage: cgImg, size: NSSize(width: totalW, height: totalH))
+    }
+}
+
+struct LiquidGlassOpticalRimView: View {
+    let cardSize: CGSize
+    let cornerRadius: CGFloat
+    let isCircle: Bool
+    let isPink: Bool
+    let isNight: Bool
+    let isOffscreenPreview: Bool
+    var isHovering: Bool = false
+
+    private var hasNativeGlass: Bool {
+        if isOffscreenPreview { return false }
+        if #available(macOS 26.0, *) { return true }
+        return false
+    }
+
+    var body: some View {
+        let img = LiquidGlassOpticalRimCache.shared.rimImage(
+            cardSize: cardSize,
+            cornerRadius: cornerRadius,
+            isCircle: isCircle,
+            isPink: isPink,
+            isNight: isNight,
+            nativeGlass: hasNativeGlass
+        )
+        let hoverOpacity: Double = hasNativeGlass ? (isHovering ? 1.00 : 0.86) : 1.00
+        Image(nsImage: img)
+            .interpolation(.high)
+            .frame(width: cardSize.width, height: cardSize.height)
+            .opacity(hoverOpacity)
+            .animation(.easeOut(duration: 0.18), value: isHovering)
     }
 }
 

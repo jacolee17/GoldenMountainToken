@@ -100,24 +100,39 @@ struct ExpandedMountainHUDView: View {
                         isOffscreenPreview: isOffscreenPreview,
                         daylight: daylight,
                         glassOpacity: tokens.glassDensity,
-                        cornerRadius: tokens.panelCornerRadius
+                        cornerRadius: tokens.panelCornerRadius,
+                        isCircle: false,
+                        isPink: tokens.isPinkAlpenglow
                     )
-                    .clipShape(panelShape)
                 }
                 panelShape
                     .fill(LinearGradient(colors: [tokens.panelBgTop, tokens.panelBgBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
-                panelShape.strokeBorder(
-                    LinearGradient(
-                        colors: tokens.isThangka
-                            ? [Color(red: 0.95, green: 0.80, blue: 0.42).opacity(0.70), Color(red: 0.68, green: 0.44, blue: 0.18).opacity(0.36), Color(red: 0.95, green: 0.80, blue: 0.42).opacity(0.62)]
-                            : (tokens.isPureLiquidGlass
-                                ? [Color.white.opacity(0.58), Color.white.opacity(0.14), tokens.brightHighlight.opacity(0.38), Color.white.opacity(0.32)]
-                                : [Color.white.opacity(0.24), tokens.primaryAccent.opacity(0.32), Color.white.opacity(0.08)]),
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: tokens.isThangka ? 1.45 : (tokens.isPureLiquidGlass ? 1.35 : 1.05)
-                )
+                if tokens.isPureLiquidGlass {
+                    GeometryReader { geo in
+                        let snappedH = max(120, (geo.size.height / 2.0).rounded() * 2.0)
+                        LiquidGlassOpticalRimView(
+                            cardSize: CGSize(width: geo.size.width, height: snappedH),
+                            cornerRadius: tokens.panelCornerRadius,
+                            isCircle: false,
+                            isPink: tokens.isPinkAlpenglow,
+                            isNight: daylight < 0.08,
+                            isOffscreenPreview: isOffscreenPreview
+                        )
+                        .position(x: geo.size.width * 0.5, y: geo.size.height * 0.5)
+                        .allowsHitTesting(false)
+                    }
+                } else {
+                    panelShape.strokeBorder(
+                        LinearGradient(
+                            colors: tokens.isThangka
+                                ? [Color(red: 0.95, green: 0.80, blue: 0.42).opacity(0.70), Color(red: 0.68, green: 0.44, blue: 0.18).opacity(0.36), Color(red: 0.95, green: 0.80, blue: 0.42).opacity(0.62)]
+                                : [Color.white.opacity(0.24), tokens.primaryAccent.opacity(0.32), Color.white.opacity(0.08)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: tokens.isThangka ? 1.45 : 1.05
+                    )
+                }
                 if tokens.isThangka {
                     RoundedRectangle(cornerRadius: max(12, tokens.panelCornerRadius - 4), style: .continuous)
                         .inset(by: 4)
