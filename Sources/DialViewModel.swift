@@ -209,7 +209,9 @@ final class TelemetryHub: ObservableObject {
             frameShape: source.style.frameShape,
             renderStyle: source.style.renderStyle,
             emptyStyle: source.style.emptyStyle,
-            celestialStyle: source.style.celestialStyle
+            celestialStyle: source.style.celestialStyle,
+            glassOpacity: source.style.glassOpacity,
+            showLightBlade: source.style.showLightBlade
         )
 
         var newWidget = WidgetInstanceConfig(
@@ -278,7 +280,12 @@ final class TelemetryHub: ObservableObject {
 
     func applyPreset(_ preset: DialVisualTheme, to widgetId: String) {
         updateWidget(widgetId) { w in
-            w.style = .preset(preset, peak: w.style.peak, glassOpacity: w.style.glassOpacity)
+            w.style = .preset(
+                preset,
+                peak: w.style.peak,
+                glassOpacity: w.style.glassOpacity,
+                showLightBlade: w.style.showLightBlade
+            )
         }
     }
 

@@ -513,6 +513,23 @@ struct PhotorealisticMountainLayer: View {
                             .opacity(baseRim)
                     }
                 }
+
+                // Optional whisper-subtle horizontal sunlight terminator line
+                if style.showLightBlade && fraction > 0.015 && fraction < 0.985 {
+                    Canvas { ctx, size in
+                        drawAlpenglowTerminator(
+                            ctx: &ctx,
+                            size: size,
+                            fraction: fraction,
+                            effectivePeakTop: effectivePeakTop,
+                            isMirrorLake: isMirrorLake,
+                            shoreNorm: shoreNorm,
+                            intensity: 0.30
+                        )
+                    }
+                    .frame(width: w, height: h)
+                    .allowsHitTesting(false)
+                }
             }
             .frame(width: w, height: h)
             .clipped()
@@ -639,7 +656,20 @@ struct VectorMountainLayer: View {
                 )
             }
 
-            // 4. Render-Style Base Mist Accent (cool twilight mist for Meili/Gongga, clean mirror lake for Yangmaiyong)
+            // 4. Optional Whisper-Subtle Horizontal Sunlight Terminator Line
+            if style.showLightBlade {
+                drawAlpenglowTerminator(
+                    ctx: &ctx,
+                    size: size,
+                    fraction: fraction,
+                    effectivePeakTop: profile.peakTopRatio,
+                    isMirrorLake: isMirrorLake,
+                    shoreNorm: shoreNorm,
+                    intensity: 0.28
+                )
+            }
+
+            // 5. Render-Style Base Mist Accent (cool twilight mist for Meili/Gongga, clean mirror lake for Yangmaiyong)
             if isShanShui {
                 let mistShift = sin(phase * 0.28) * 6.0
                 let bandColor = fraction < 0.15 ? Color.white.opacity(0.14) : Color.white.opacity(0.38)
@@ -1480,6 +1510,18 @@ struct LiquidGlassMountainLayer: View {
                 }
                 ctx.stroke(rp, with: .color(Color.white.opacity(0.30)), style: StrokeStyle(lineWidth: 0.75, lineCap: .round, lineJoin: .round))
             }
+
+            if style.showLightBlade {
+                drawAlpenglowTerminator(
+                    ctx: &ctx,
+                    size: size,
+                    fraction: fraction,
+                    effectivePeakTop: profile.peakTopRatio,
+                    isMirrorLake: isMirrorLake,
+                    shoreNorm: 0.65,
+                    intensity: 0.28
+                )
+            }
         }
     }
 
@@ -1688,6 +1730,19 @@ struct ThangkaMountainLayer: View {
                     rp.addLine(to: CGPoint(x: pt.0 * size.width, y: pt.1 * size.height))
                 }
                 ctx.stroke(rp, with: .color(antiqueGold.opacity(goldLineAlpha * 0.65)), style: StrokeStyle(lineWidth: 0.9, lineCap: .round, lineJoin: .round))
+            }
+
+            // 6. Optional Whisper-Subtle Horizontal Gold Terminator Line
+            if style.showLightBlade {
+                drawAlpenglowTerminator(
+                    ctx: &ctx,
+                    size: size,
+                    fraction: fraction,
+                    effectivePeakTop: profile.peakTopRatio,
+                    isMirrorLake: isMirrorLake,
+                    shoreNorm: 0.65,
+                    intensity: 0.28
+                )
             }
         }
     }
@@ -2022,6 +2077,71 @@ private func alpenglowMaskStops(
         stops.append(Gradient.Stop(color: Color.white.opacity(finalAlpha), location: CGFloat(y)))
     }
     return stops
+}
+
+private func drawAlpenglowTerminator(
+    ctx: inout GraphicsContext,
+    size: CGSize,
+    fraction: Double,
+    effectivePeakTop: Double,
+    isMirrorLake: Bool,
+    shoreNorm: Double = 0.654,
+    intensity: Double
+) {
+    guard fraction > 0.015 && fraction < 0.985 else { return }
+    let edgeFade = min(1.0, min(fraction - 0.015, 0.985 - fraction) / 0.035)
+    let effIntensity = intensity * edgeFade
+    guard effIntensity > 0.005 else { return }
+
+    if isMirrorLake {
+        let span = max(0.05, shoreNorm - effectivePeakTop)
+        let mtnFillY = size.height * (shoreNorm - fraction * span)
+        let reflFillY = size.height * (shoreNorm + fraction * span)
+        drawGoldenLightBlade(ctx: &ctx, size: size, y: mtnFillY, intensity: effIntensity)
+        if reflFillY < size.height - 2.0 {
+            drawGoldenLightBlade(ctx: &ctx, size: size, y: reflFillY, intensity: effIntensity * 0.62)
+        }
+    } else {
+        let fillY = size.height * (1.0 - fraction * (1.0 - effectivePeakTop))
+        drawGoldenLightBlade(ctx: &ctx, size: size, y: fillY, intensity: effIntensity)
+    }
+}
+
+private func drawGoldenLightBlade(ctx: inout GraphicsContext, size: CGSize, y: Double, intensity: Double) {
+    // Ultra-subtle alpine sunlight terminator (whisper-soft ambient transition, never harsh/laser-like)
+    let auraRect = CGRect(x: 0, y: y - 4.5, width: size.width, height: 9)
+    ctx.fill(
+        Path(auraRect),
+        with: .linearGradient(
+            Gradient(colors: [
+                .clear,
+                Color(red: 1.0, green: 0.84, blue: 0.48).opacity(0.18 * intensity),
+                Color(red: 1.0, green: 0.92, blue: 0.68).opacity(0.28 * intensity),
+                Color(red: 1.0, green: 0.84, blue: 0.48).opacity(0.18 * intensity),
+                .clear
+            ]),
+            startPoint: CGPoint(x: size.width * 0.5, y: y - 4.5),
+            endPoint: CGPoint(x: size.width * 0.5, y: y + 4.5)
+        )
+    )
+    var line = Path()
+    line.move(to: CGPoint(x: 0, y: y))
+    line.addLine(to: CGPoint(x: size.width, y: y))
+    ctx.stroke(
+        line,
+        with: .linearGradient(
+            Gradient(colors: [
+                .clear,
+                Color(red: 1.0, green: 0.90, blue: 0.66).opacity(0.45 * intensity),
+                Color(red: 1.0, green: 0.95, blue: 0.80).opacity(0.72 * intensity),
+                Color(red: 1.0, green: 0.90, blue: 0.66).opacity(0.45 * intensity),
+                .clear
+            ]),
+            startPoint: CGPoint(x: 0, y: y),
+            endPoint: CGPoint(x: size.width, y: y)
+        ),
+        lineWidth: 0.75
+    )
 }
 
 private func drawStarfield(

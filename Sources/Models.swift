@@ -294,9 +294,10 @@ struct WidgetStyleMix: Codable, Equatable {
     var emptyStyle: EmptyPeakStyle = .frostedSnow
     var celestialStyle: CelestialAccentStyle = .starrySky
     var glassOpacity: Double = 0.52 // 0.10 (ultra-clear macOS glass) ... 1.00 (dense frosted)
+    var showLightBlade: Bool = true // Optional whisper-subtle horizontal alpenglow dividing shimmer
 
     enum CodingKeys: String, CodingKey {
-        case peak, frameShape, renderStyle, emptyStyle, celestialStyle, glassOpacity
+        case peak, frameShape, renderStyle, emptyStyle, celestialStyle, glassOpacity, showLightBlade
     }
 
     init(
@@ -305,7 +306,8 @@ struct WidgetStyleMix: Codable, Equatable {
         renderStyle: MountainRenderStyle = .cinematicPhoto,
         emptyStyle: EmptyPeakStyle = .frostedSnow,
         celestialStyle: CelestialAccentStyle = .starrySky,
-        glassOpacity: Double = 0.52
+        glassOpacity: Double = 0.52,
+        showLightBlade: Bool = true
     ) {
         self.peak = peak
         self.frameShape = frameShape
@@ -313,6 +315,7 @@ struct WidgetStyleMix: Codable, Equatable {
         self.emptyStyle = emptyStyle
         self.celestialStyle = celestialStyle
         self.glassOpacity = glassOpacity
+        self.showLightBlade = showLightBlade
     }
 
     init(from decoder: Decoder) throws {
@@ -323,9 +326,15 @@ struct WidgetStyleMix: Codable, Equatable {
         emptyStyle = try c.decodeIfPresent(EmptyPeakStyle.self, forKey: .emptyStyle) ?? .frostedSnow
         celestialStyle = try c.decodeIfPresent(CelestialAccentStyle.self, forKey: .celestialStyle) ?? .starrySky
         glassOpacity = try c.decodeIfPresent(Double.self, forKey: .glassOpacity) ?? 0.52
+        showLightBlade = try c.decodeIfPresent(Bool.self, forKey: .showLightBlade) ?? true
     }
 
-    static func preset(_ theme: DialVisualTheme, peak: FamousMountainPeak? = nil, glassOpacity: Double = 0.52) -> WidgetStyleMix {
+    static func preset(
+        _ theme: DialVisualTheme,
+        peak: FamousMountainPeak? = nil,
+        glassOpacity: Double = 0.52,
+        showLightBlade: Bool = true
+    ) -> WidgetStyleMix {
         switch theme {
         case .glassMountainA:
             return WidgetStyleMix(
@@ -334,7 +343,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 renderStyle: .sculptedGlass,
                 emptyStyle: .frostedSnow,
                 celestialStyle: .starrySky,
-                glassOpacity: glassOpacity
+                glassOpacity: glassOpacity,
+                showLightBlade: showLightBlade
             )
         case .meiliPortholeB:
             return WidgetStyleMix(
@@ -343,7 +353,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 renderStyle: .cinematicPhoto,
                 emptyStyle: .frostedSnow,
                 celestialStyle: .starrySky,
-                glassOpacity: glassOpacity
+                glassOpacity: glassOpacity,
+                showLightBlade: showLightBlade
             )
         case .shanShuiC:
             return WidgetStyleMix(
@@ -352,7 +363,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 renderStyle: .easternShanShui,
                 emptyStyle: .hollowWire,
                 celestialStyle: .sunAndMoon,
-                glassOpacity: glassOpacity
+                glassOpacity: glassOpacity,
+                showLightBlade: showLightBlade
             )
         case .liquidGlassD:
             return WidgetStyleMix(
@@ -361,7 +373,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 renderStyle: .liquidGlass,
                 emptyStyle: .frostedSnow,
                 celestialStyle: .starrySky,
-                glassOpacity: glassOpacity
+                glassOpacity: glassOpacity,
+                showLightBlade: showLightBlade
             )
         case .thangkaE:
             return WidgetStyleMix(
@@ -370,7 +383,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 renderStyle: .thangka,
                 emptyStyle: .hollowWire,
                 celestialStyle: .sunAndMoon,
-                glassOpacity: glassOpacity
+                glassOpacity: glassOpacity,
+                showLightBlade: showLightBlade
             )
         }
     }

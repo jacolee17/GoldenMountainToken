@@ -392,6 +392,17 @@ struct ExpandedMountainHUDView: View {
                             hub.updateWidget(widgetId) { $0.style.celestialStyle = v }
                         }
                     }
+                    mixToggleRow(
+                        label: L10n.mixLabelGlow,
+                        isOn: widget.style.showLightBlade,
+                        onTitle: L10n.lightBladeOnTitle,
+                        offTitle: L10n.lightBladeOffTitle,
+                        tokens: tokens
+                    ) { v in
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                            hub.updateWidget(widgetId) { $0.style.showLightBlade = v }
+                        }
+                    }
 
                     // Custom macOS 26 Liquid Glass Style & Transparency Control (Clear 0% <-> Regular Frosted 100%)
                     if widget.style.renderStyle == .liquidGlass {
@@ -414,6 +425,46 @@ struct ExpandedMountainHUDView: View {
                 }
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.20)))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mixToggleRow(
+        label: String,
+        isOn: Bool,
+        onTitle: String,
+        offTitle: String,
+        tokens: MountainSkinTokens,
+        onSelect: @escaping (Bool) -> Void
+    ) -> some View {
+        HStack(spacing: 4) {
+            Text(label)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundColor(Color.white.opacity(0.50))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(width: L10n.isEnglish ? 34 : 24, alignment: .leading)
+            ForEach([true, false], id: \.self) { option in
+                let active = (option == isOn)
+                let fillCol = active ? tokens.primaryAccent.opacity(0.30) : tokens.cardSurface
+                let strokeCol = active ? tokens.brightHighlight.opacity(0.65) : Color.white.opacity(0.06)
+                Button(action: { onSelect(option) }) {
+                    Text(option ? onTitle : offTitle)
+                        .font(.system(size: 9, weight: active ? .semibold : .medium))
+                        .foregroundColor(active ? .white : Color.white.opacity(0.58))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                        .padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(fillCol)
+                                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(strokeCol, lineWidth: 0.7))
+                        )
+                }
+                .buttonStyle(.plain)
             }
         }
     }
