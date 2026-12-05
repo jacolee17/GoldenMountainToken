@@ -42,41 +42,52 @@ enum FamousPeakGeometryCatalog {
         }
     }
 
-    // 1. 梅里雪山 · 卡瓦格博 (Kawagarbo — Symmetrical jagged Himalayan pyramid)
+    // 1. 梅里雪山 · 卡瓦格博 (Kawagarbo 6740m — Authentic Feilaisi silhouette: sweeping convex left snow shoulder, stepped fluted east face, twin right snow ridges & cool valley mist!)
     private static let meiliProfile = PeakVectorProfile(
-        peakTopRatio: 0.37,
+        peakTopRatio: 0.29,
         silhouette: [
-            (-0.02, 1.02), (-0.02, 0.82), (0.08, 0.76), (0.16, 0.66), (0.23, 0.68),
-            (0.32, 0.54), (0.38, 0.56), (0.50, 0.37), (0.58, 0.50), (0.64, 0.48),
-            (0.73, 0.64), (0.80, 0.61), (0.90, 0.76), (1.02, 0.84), (1.02, 1.02)
+            (-0.02, 1.02), (-0.02, 0.48), (0.06, 0.49), (0.12, 0.46), (0.18, 0.44),
+            (0.25, 0.42), (0.32, 0.40), (0.39, 0.36), (0.45, 0.325),
+            (0.50, 0.288), // Authentic prominent Kawagarbo stepped summit crown
+            (0.55, 0.334), (0.62, 0.40), (0.70, 0.43), (0.78, 0.465),
+            (0.85, 0.45), (0.92, 0.448), (1.02, 0.47), (1.02, 1.02)
         ],
         facets: [
-            .init(pts: [(-0.02, 1.02), (-0.02, 0.82), (0.50, 0.37), (1.02, 0.84), (1.02, 1.02)],
-                  warmGlass: Color(red: 0.74, green: 0.41, blue: 0.16), coldGlass: Color(red: 0.35, green: 0.40, blue: 0.52),
-                  shanShuiDawn: RGBColor(r: 0.84, g: 0.44, b: 0.24), shanShuiDusk: RGBColor(r: 0.40, g: 0.27, b: 0.21)),
-            .init(pts: [(0.50, 0.37), (0.58, 0.50), (0.64, 0.68), (0.47, 0.76), (0.44, 0.56)],
-                  warmGlass: Color(red: 1.00, green: 0.88, blue: 0.50), coldGlass: Color(red: 0.64, green: 0.69, blue: 0.80),
-                  shanShuiDawn: RGBColor(r: 1.00, g: 0.96, b: 0.84), shanShuiDusk: RGBColor(r: 0.96, g: 0.78, b: 0.42)),
-            .init(pts: [(0.50, 0.37), (0.44, 0.56), (0.37, 0.71), (0.32, 0.54), (0.38, 0.56)],
-                  warmGlass: Color(red: 0.84, green: 0.48, blue: 0.20), coldGlass: Color(red: 0.42, green: 0.47, blue: 0.60),
-                  shanShuiDawn: RGBColor(r: 0.82, g: 0.37, b: 0.20), shanShuiDusk: RGBColor(r: 0.36, g: 0.25, b: 0.24)),
-            .init(pts: [(0.32, 0.54), (0.39, 0.67), (0.28, 0.86), (0.16, 0.66), (0.23, 0.68)],
-                  warmGlass: Color(red: 0.96, green: 0.70, blue: 0.32), coldGlass: Color(red: 0.52, green: 0.57, blue: 0.69),
-                  shanShuiDawn: RGBColor(r: 0.80, g: 0.62, b: 0.28), shanShuiDusk: RGBColor(r: 0.54, g: 0.40, b: 0.22)),
-            .init(pts: [(0.44, 0.56), (0.56, 0.74), (0.64, 1.02), (0.34, 1.02)],
-                  warmGlass: Color(red: 0.99, green: 0.82, blue: 0.42), coldGlass: Color(red: 0.56, green: 0.61, blue: 0.73),
-                  shanShuiDawn: RGBColor(r: 0.99, g: 0.86, b: 0.52), shanShuiDusk: RGBColor(r: 0.88, g: 0.64, b: 0.28)),
-            .init(pts: [(0.64, 0.48), (0.73, 0.64), (0.71, 0.86), (0.56, 0.74), (0.58, 0.50)],
-                  warmGlass: Color(red: 0.94, green: 0.60, blue: 0.25), coldGlass: Color(red: 0.48, green: 0.53, blue: 0.65),
-                  shanShuiDawn: RGBColor(r: 0.96, g: 0.74, b: 0.46), shanShuiDusk: RGBColor(r: 0.64, g: 0.48, b: 0.28)),
-            .init(pts: [(0.80, 0.61), (0.90, 0.76), (1.02, 0.84), (1.02, 1.02), (0.68, 1.02), (0.73, 0.64)],
-                  warmGlass: Color(red: 0.82, green: 0.46, blue: 0.20), coldGlass: Color(red: 0.36, green: 0.41, blue: 0.54),
-                  shanShuiDawn: RGBColor(r: 0.80, g: 0.42, b: 0.24), shanShuiDusk: RGBColor(r: 0.28, g: 0.22, b: 0.26))
+            // Base deep warm-bronze silhouette
+            .init(pts: [(-0.02, 1.02), (-0.02, 0.48), (0.32, 0.40), (0.50, 0.288), (0.70, 0.43), (0.92, 0.448), (1.02, 0.47), (1.02, 1.02)],
+                  warmGlass: Color(red: 0.54, green: 0.31, blue: 0.16), coldGlass: Color(red: 0.27, green: 0.33, blue: 0.45),
+                  shanShuiDawn: RGBColor(r: 0.78, g: 0.40, b: 0.22), shanShuiDusk: RGBColor(r: 0.32, g: 0.24, b: 0.22)),
+            // Broad sweeping smooth convex left snow shoulder (blazing sunrise gold)
+            .init(pts: [(-0.02, 0.48), (0.18, 0.44), (0.32, 0.40), (0.41, 0.62), (0.22, 0.70), (-0.02, 0.63)],
+                  warmGlass: Color(red: 1.00, green: 0.82, blue: 0.44), coldGlass: Color(red: 0.60, green: 0.66, blue: 0.78),
+                  shanShuiDawn: RGBColor(r: 0.96, g: 0.76, b: 0.40), shanShuiDusk: RGBColor(r: 0.62, g: 0.46, b: 0.26)),
+            // Kawagarbo deeply fluted central east wall (brightest 24K molten gold!)
+            .init(pts: [(0.50, 0.288), (0.55, 0.334), (0.62, 0.40), (0.66, 0.67), (0.45, 0.70), (0.32, 0.40), (0.45, 0.325)],
+                  warmGlass: Color(red: 1.00, green: 0.88, blue: 0.50), coldGlass: Color(red: 0.68, green: 0.74, blue: 0.85),
+                  shanShuiDawn: RGBColor(r: 1.00, g: 0.95, b: 0.82), shanShuiDusk: RGBColor(r: 0.95, g: 0.76, b: 0.40)),
+            // Sculpted fluted rock-and-ice shadow rib descending the east face
+            .init(pts: [(0.44, 0.335), (0.49, 0.52), (0.56, 0.68), (0.46, 0.68), (0.38, 0.46)],
+                  warmGlass: Color(red: 0.80, green: 0.46, blue: 0.20), coldGlass: Color(red: 0.40, green: 0.46, blue: 0.58),
+                  shanShuiDawn: RGBColor(r: 0.82, g: 0.42, b: 0.22), shanShuiDusk: RGBColor(r: 0.38, g: 0.27, b: 0.24)),
+            // Right descending twin snowy saddle ridge (warm golden-amber)
+            .init(pts: [(0.62, 0.40), (0.70, 0.43), (0.78, 0.465), (0.92, 0.448), (1.02, 0.47), (1.02, 0.68), (0.64, 0.69)],
+                  warmGlass: Color(red: 0.95, green: 0.66, blue: 0.28), coldGlass: Color(red: 0.50, green: 0.56, blue: 0.68),
+                  shanShuiDawn: RGBColor(r: 0.94, g: 0.70, b: 0.38), shanShuiDusk: RGBColor(r: 0.64, g: 0.46, b: 0.26)),
+            // Mingyong Glacier bowl & dark forested Lancang valley flanks
+            .init(pts: [(-0.02, 0.66), (0.24, 0.65), (0.52, 0.72), (0.80, 0.66), (1.02, 0.70), (1.02, 1.02), (-0.02, 1.02)],
+                  warmGlass: Color(red: 0.24, green: 0.28, blue: 0.38), coldGlass: Color(red: 0.18, green: 0.22, blue: 0.32),
+                  shanShuiDawn: RGBColor(r: 0.30, g: 0.34, b: 0.44), shanShuiDusk: RGBColor(r: 0.16, g: 0.19, b: 0.28)),
+            // Cool pre-dawn silver-slate Lancang valley mist band (zero artificial orange!)
+            .init(pts: [(-0.02, 0.83), (0.30, 0.81), (0.65, 0.84), (1.02, 0.80), (1.02, 1.02), (-0.02, 1.02)],
+                  warmGlass: Color(red: 0.48, green: 0.54, blue: 0.64), coldGlass: Color(red: 0.36, green: 0.42, blue: 0.54),
+                  shanShuiDawn: RGBColor(r: 0.64, g: 0.70, b: 0.78), shanShuiDusk: RGBColor(r: 0.26, g: 0.31, b: 0.42))
         ],
         ridgeLines: [
-            [(0.50, 0.37), (0.44, 0.56), (0.34, 0.76), (0.26, 0.88)],
-            [(0.50, 0.37), (0.58, 0.52), (0.64, 0.70), (0.73, 0.86)],
-            [(0.32, 0.54), (0.27, 0.69), (0.16, 0.82)]
+            [(0.50, 0.288), (0.55, 0.48), (0.62, 0.67)],
+            [(0.45, 0.325), (0.50, 0.52), (0.56, 0.69)],
+            [(0.39, 0.36), (0.43, 0.54), (0.48, 0.69)],
+            [(0.25, 0.42), (0.28, 0.56), (0.35, 0.68)],
+            [(0.85, 0.45), (0.78, 0.59), (0.70, 0.70)]
         ]
     )
 
@@ -184,36 +195,55 @@ enum FamousPeakGeometryCatalog {
         ]
     )
 
-    // 5. 贡嘎雪山 · Minya Konka ("蜀山之王" — Towering sharp central glacial spire with dramatic twin shoulders!)
+    // 5. 贡嘎雪山 · 二层山东坡 ("蜀山之王" 7556m — Authentic Ercengshan East Face broad imperial crown, left shoulder step, Hailuogou Great Icefall & cool twilight gorge mist!)
     private static let gonggaProfile = PeakVectorProfile(
-        peakTopRatio: 0.35,
+        peakTopRatio: 0.285,
         silhouette: [
-            (-0.02, 1.02), (-0.02, 0.74), (0.09, 0.62), (0.17, 0.67), (0.26, 0.52),
-            (0.35, 0.58), (0.49, 0.35), // Towering Gongga Main Spire
-            (0.61, 0.54), (0.70, 0.49), (0.79, 0.63), (0.89, 0.59), (1.02, 0.75), (1.02, 1.02)
+            (-0.02, 1.02), (-0.02, 0.39), (0.04, 0.40), (0.10, 0.44), (0.18, 0.446),
+            (0.25, 0.434), (0.32, 0.387), (0.39, 0.316), (0.44, 0.310),
+            (0.50, 0.283), // Authentic broad imperial Gongga East Face crown (dead-centered)
+            (0.55, 0.305), (0.62, 0.354), (0.70, 0.396), (0.78, 0.454),
+            (0.84, 0.482), (0.91, 0.520), (0.96, 0.524), (1.02, 0.505), (1.02, 1.02)
         ],
         facets: [
-            .init(pts: [(-0.02, 1.02), (-0.02, 0.74), (0.49, 0.35), (1.02, 0.75), (1.02, 1.02)],
-                  warmGlass: Color(red: 0.72, green: 0.38, blue: 0.16), coldGlass: Color(red: 0.33, green: 0.39, blue: 0.51),
-                  shanShuiDawn: RGBColor(r: 0.82, g: 0.42, b: 0.22), shanShuiDusk: RGBColor(r: 0.36, g: 0.25, b: 0.22)),
-            .init(pts: [(0.49, 0.35), (0.61, 0.54), (0.58, 0.78), (0.44, 0.76), (0.42, 0.56)],
-                  warmGlass: Color(red: 1.00, green: 0.90, blue: 0.54), coldGlass: Color(red: 0.66, green: 0.71, blue: 0.82),
+            // Base deep canyon silhouette
+            .init(pts: [(-0.02, 1.02), (-0.02, 0.39), (0.25, 0.434), (0.50, 0.283), (0.78, 0.454), (1.02, 0.505), (1.02, 1.02)],
+                  warmGlass: Color(red: 0.50, green: 0.29, blue: 0.16), coldGlass: Color(red: 0.26, green: 0.32, blue: 0.44),
+                  shanShuiDawn: RGBColor(r: 0.76, g: 0.38, b: 0.20), shanShuiDusk: RGBColor(r: 0.30, g: 0.23, b: 0.22)),
+            // Left golden sunlit snow saddle & upper flank
+            .init(pts: [(-0.02, 0.39), (0.18, 0.446), (0.25, 0.434), (0.30, 0.67), (-0.02, 0.66)],
+                  warmGlass: Color(red: 0.98, green: 0.80, blue: 0.44), coldGlass: Color(red: 0.58, green: 0.64, blue: 0.76),
+                  shanShuiDawn: RGBColor(r: 0.96, g: 0.76, b: 0.42), shanShuiDusk: RGBColor(r: 0.60, g: 0.44, b: 0.26)),
+            // Monumental Gongga East Face broad imperial snow throne (blazing 24K molten gold!)
+            .init(pts: [(0.50, 0.283), (0.44, 0.310), (0.39, 0.316), (0.25, 0.434), (0.24, 0.70), (0.68, 0.70), (0.78, 0.454), (0.62, 0.354), (0.55, 0.305)],
+                  warmGlass: Color(red: 1.00, green: 0.88, blue: 0.52), coldGlass: Color(red: 0.70, green: 0.76, blue: 0.87),
                   shanShuiDawn: RGBColor(r: 1.00, g: 0.96, b: 0.84), shanShuiDusk: RGBColor(r: 0.96, g: 0.78, b: 0.42)),
-            .init(pts: [(0.26, 0.52), (0.35, 0.58), (0.42, 0.56), (0.38, 0.82), (0.18, 0.84), (0.17, 0.67)],
-                  warmGlass: Color(red: 0.94, green: 0.66, blue: 0.28), coldGlass: Color(red: 0.48, green: 0.54, blue: 0.66),
-                  shanShuiDawn: RGBColor(r: 0.86, g: 0.64, b: 0.30), shanShuiDusk: RGBColor(r: 0.54, g: 0.38, b: 0.24)),
-            .init(pts: [(0.70, 0.49), (0.79, 0.63), (0.89, 0.59), (0.94, 0.88), (0.64, 0.86), (0.61, 0.54)],
-                  warmGlass: Color(red: 0.96, green: 0.64, blue: 0.26), coldGlass: Color(red: 0.46, green: 0.52, blue: 0.64),
-                  shanShuiDawn: RGBColor(r: 0.95, g: 0.70, b: 0.40), shanShuiDusk: RGBColor(r: 0.62, g: 0.44, b: 0.26)),
-            .init(pts: [(0.44, 0.76), (0.58, 0.78), (0.68, 1.02), (0.32, 1.02)],
-                  warmGlass: Color(red: 0.99, green: 0.82, blue: 0.42), coldGlass: Color(red: 0.55, green: 0.61, blue: 0.73),
-                  shanShuiDawn: RGBColor(r: 0.99, g: 0.84, b: 0.48), shanShuiDusk: RGBColor(r: 0.84, g: 0.60, b: 0.28))
+            // Central sculpted sunlit snow crest descending the East Face
+            .init(pts: [(0.50, 0.283), (0.55, 0.305), (0.64, 0.68), (0.45, 0.68)],
+                  warmGlass: Color(red: 1.00, green: 0.93, blue: 0.64), coldGlass: Color(red: 0.76, green: 0.82, blue: 0.92),
+                  shanShuiDawn: RGBColor(r: 1.00, g: 0.97, b: 0.88), shanShuiDusk: RGBColor(r: 0.98, g: 0.82, b: 0.48)),
+            // Cascading 1,080m Hailuogou Great Icefall pouring down the center!
+            .init(pts: [(0.28, 0.69), (0.64, 0.69), (0.60, 0.88), (0.31, 0.89)],
+                  warmGlass: Color(red: 0.96, green: 0.68, blue: 0.32), coldGlass: Color(red: 0.56, green: 0.64, blue: 0.76),
+                  shanShuiDawn: RGBColor(r: 0.96, g: 0.74, b: 0.44), shanShuiDusk: RGBColor(r: 0.72, g: 0.54, b: 0.30)),
+            // Left & right dramatic framing canyon spurs
+            .init(pts: [(-0.02, 0.62), (0.14, 0.63), (0.34, 0.76), (0.32, 1.02), (-0.02, 1.02)],
+                  warmGlass: Color(red: 0.68, green: 0.40, blue: 0.22), coldGlass: Color(red: 0.24, green: 0.29, blue: 0.40),
+                  shanShuiDawn: RGBColor(r: 0.66, g: 0.40, b: 0.26), shanShuiDusk: RGBColor(r: 0.22, g: 0.20, b: 0.26)),
+            .init(pts: [(0.78, 0.454), (0.91, 0.520), (1.02, 0.505), (1.02, 1.02), (0.58, 1.02), (0.60, 0.76)],
+                  warmGlass: Color(red: 0.76, green: 0.46, blue: 0.24), coldGlass: Color(red: 0.26, green: 0.31, blue: 0.42),
+                  shanShuiDawn: RGBColor(r: 0.74, g: 0.44, b: 0.26), shanShuiDusk: RGBColor(r: 0.24, g: 0.22, b: 0.28)),
+            // Cool pre-dawn silver-slate canyon fog across lower gorge (zero artificial orange!)
+            .init(pts: [(-0.02, 0.85), (0.32, 0.88), (0.66, 0.87), (1.02, 0.84), (1.02, 1.02), (-0.02, 1.02)],
+                  warmGlass: Color(red: 0.46, green: 0.52, blue: 0.63), coldGlass: Color(red: 0.34, green: 0.40, blue: 0.52),
+                  shanShuiDawn: RGBColor(r: 0.62, g: 0.68, b: 0.77), shanShuiDusk: RGBColor(r: 0.24, g: 0.29, b: 0.40))
         ],
         ridgeLines: [
-            [(0.49, 0.35), (0.42, 0.56), (0.32, 0.82)],
-            [(0.49, 0.35), (0.58, 0.56), (0.68, 0.84)],
-            [(0.26, 0.52), (0.21, 0.70), (0.10, 0.86)],
-            [(0.70, 0.49), (0.75, 0.70), (0.88, 0.86)]
+            [(0.50, 0.283), (0.46, 0.48), (0.45, 0.69)],
+            [(0.39, 0.316), (0.34, 0.50), (0.32, 0.69)],
+            [(0.55, 0.305), (0.62, 0.50), (0.64, 0.69)],
+            [(0.14, 0.63), (0.26, 0.71), (0.34, 0.79)],
+            [(0.96, 0.524), (0.78, 0.66), (0.60, 0.76)]
         ]
     )
 
@@ -230,20 +260,20 @@ enum FamousPeakGeometryCatalog {
         facets: [
             // Base deep shadow silhouette
             .init(pts: [(-0.02, 1.02), (-0.02, 0.42), (0.32, 0.44), (0.55, 0.32), (0.76, 0.49), (1.02, 0.49), (1.02, 1.02)],
-                  warmGlass: Color(red: 0.46, green: 0.36, blue: 0.42), coldGlass: Color(red: 0.24, green: 0.30, blue: 0.42),
-                  shanShuiDawn: RGBColor(r: 0.72, g: 0.44, b: 0.34), shanShuiDusk: RGBColor(r: 0.28, g: 0.24, b: 0.32)),
-            // Jambeyang left sunlit rose-gold snow pyramid face (iconic primary light face from Boyongcuo)
+                  warmGlass: Color(red: 0.48, green: 0.36, blue: 0.38), coldGlass: Color(red: 0.24, green: 0.30, blue: 0.42),
+                  shanShuiDawn: RGBColor(r: 0.74, g: 0.44, b: 0.32), shanShuiDusk: RGBColor(r: 0.28, g: 0.24, b: 0.32)),
+            // Jambeyang left sunlit warm apricot-gold snow pyramid face (hue-locked subtle sunrise gold!)
             .init(pts: [(0.55, 0.32), (0.46, 0.44), (0.38, 0.65), (0.56, 0.65)],
-                  warmGlass: Color(red: 1.00, green: 0.86, blue: 0.72), coldGlass: Color(red: 0.70, green: 0.76, blue: 0.86),
-                  shanShuiDawn: RGBColor(r: 1.00, g: 0.92, b: 0.84), shanShuiDusk: RGBColor(r: 0.94, g: 0.74, b: 0.62)),
+                  warmGlass: Color(red: 1.00, green: 0.82, blue: 0.60), coldGlass: Color(red: 0.70, green: 0.76, blue: 0.86),
+                  shanShuiDawn: RGBColor(r: 1.00, g: 0.88, b: 0.70), shanShuiDusk: RGBColor(r: 0.94, g: 0.72, b: 0.54)),
             // Jambeyang right sculpted ice facet + stepped shoulder
             .init(pts: [(0.55, 0.32), (0.63, 0.42), (0.76, 0.49), (0.84, 0.65), (0.56, 0.65)],
-                  warmGlass: Color(red: 0.92, green: 0.70, blue: 0.58), coldGlass: Color(red: 0.52, green: 0.60, blue: 0.74),
-                  shanShuiDawn: RGBColor(r: 0.92, g: 0.72, b: 0.58), shanShuiDusk: RGBColor(r: 0.56, g: 0.46, b: 0.50)),
+                  warmGlass: Color(red: 0.91, green: 0.68, blue: 0.50), coldGlass: Color(red: 0.52, green: 0.60, blue: 0.74),
+                  shanShuiDawn: RGBColor(r: 0.92, g: 0.70, b: 0.52), shanShuiDusk: RGBColor(r: 0.56, g: 0.45, b: 0.46)),
             // Secondary snow shoulder peeking on the left
             .init(pts: [(0.26, 0.47), (0.32, 0.44), (0.40, 0.49), (0.38, 0.60), (0.24, 0.60)],
-                  warmGlass: Color(red: 0.94, green: 0.78, blue: 0.68), coldGlass: Color(red: 0.58, green: 0.66, blue: 0.78),
-                  shanShuiDawn: RGBColor(r: 0.94, g: 0.80, b: 0.70), shanShuiDusk: RGBColor(r: 0.54, g: 0.46, b: 0.52)),
+                  warmGlass: Color(red: 0.95, green: 0.76, blue: 0.58), coldGlass: Color(red: 0.58, green: 0.66, blue: 0.78),
+                  shanShuiDawn: RGBColor(r: 0.94, g: 0.78, b: 0.62), shanShuiDusk: RGBColor(r: 0.54, g: 0.45, b: 0.48)),
             // Foreground dark craggy left ridge cradling Jambeyang
             .init(pts: [(-0.02, 0.65), (-0.02, 0.42), (0.14, 0.45), (0.30, 0.49), (0.46, 0.55), (0.64, 0.65)],
                   warmGlass: Color(red: 0.22, green: 0.24, blue: 0.32), coldGlass: Color(red: 0.16, green: 0.20, blue: 0.29),
@@ -256,10 +286,10 @@ enum FamousPeakGeometryCatalog {
             .init(pts: [(-0.02, 0.65), (1.02, 0.65), (1.02, 1.02), (-0.02, 1.02)],
                   warmGlass: Color(red: 0.14, green: 0.21, blue: 0.32), coldGlass: Color(red: 0.10, green: 0.16, blue: 0.26),
                   shanShuiDawn: RGBColor(r: 0.16, g: 0.24, b: 0.34), shanShuiDusk: RGBColor(r: 0.09, g: 0.13, b: 0.22)),
-            // Soft inverted rose-gold pyramid reflection of Jambeyang in Boyongcuo lake!
+            // Hue-locked warm apricot-gold pyramid reflection of Jambeyang in Boyongcuo lake!
             .init(pts: [(0.40, 0.65), (0.76, 0.65), (0.55, 0.94)],
-                  warmGlass: Color(red: 0.78, green: 0.60, blue: 0.54), coldGlass: Color(red: 0.36, green: 0.44, blue: 0.58),
-                  shanShuiDawn: RGBColor(r: 0.76, g: 0.58, b: 0.50), shanShuiDusk: RGBColor(r: 0.42, g: 0.36, b: 0.44))
+                  warmGlass: Color(red: 0.82, green: 0.62, blue: 0.48), coldGlass: Color(red: 0.36, green: 0.44, blue: 0.58),
+                  shanShuiDawn: RGBColor(r: 0.82, g: 0.62, b: 0.46), shanShuiDusk: RGBColor(r: 0.42, g: 0.36, b: 0.42))
         ],
         ridgeLines: [
             [(0.55, 0.32), (0.56, 0.65)], // Central vertical ice arête of Jambeyang
