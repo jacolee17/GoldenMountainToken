@@ -369,37 +369,38 @@ struct SkyAndCelestialLayer: View {
                 }
 
             case .sunAndMoon:
-                // Rising Golden Sun Disc behind summit when >55%
+                // Luminous Rising Alpine Sun behind summit when >55% (warm corona + feathered limb, zero flat gray disc)
                 if fraction > 0.55 {
-                    let sunT = (fraction - 0.55) / 0.45
-                    let sunR = size.width * 0.135
-                    let sunCenter = CGPoint(x: size.width * 0.50, y: size.height * (0.47 - 0.055 * sunT))
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: sunCenter.x - sunR, y: sunCenter.y - sunR, width: sunR * 2, height: sunR * 2)),
-                        with: .linearGradient(
-                            Gradient(colors: tokens.isPinkAlpenglow
-                                ? [
-                                    Color(red: 1.0, green: 0.92, blue: 0.84).opacity(0.92 * sunT),
-                                    Color(red: 0.98, green: 0.66, blue: 0.68).opacity(0.68 * sunT)
-                                ]
-                                : [
-                                    Color(red: 1.0, green: 0.95, blue: 0.76).opacity(0.92 * sunT),
-                                    Color(red: 0.96, green: 0.78, blue: 0.44).opacity(0.65 * sunT)
-                                ]),
-                            startPoint: CGPoint(x: sunCenter.x, y: sunCenter.y - sunR),
-                            endPoint: CGPoint(x: sunCenter.x, y: sunCenter.y + sunR)
-                        )
+                    let glassSunScale: Double = tokens.isPureLiquidGlass ? (0.45 + 0.55 * tokens.glassDensity) : 1.0
+                    drawRisingAlpineSun(
+                        ctx: &ctx,
+                        size: size,
+                        fraction: fraction,
+                        isPink: tokens.isPinkAlpenglow,
+                        isThangka: tokens.isThangka,
+                        intensityScale: glassSunScale
                     )
                 }
-                // Crisp Silver Crescent Moon & Geometric Sparkle Stars at night
+                // Delicate High-Altitude Crescent Moon & Pinpoint Alpine Stars at night (zero opaque sky-color cutout!)
                 if tokens.starOpacity > 0.02 {
-                    drawStarfield(ctx: &ctx, size: size, opacity: tokens.starOpacity, phase: phase, maxYRatio: 0.52, seedOffset: 73, sparkleStars: true)
+                    let moonCenter = CGPoint(x: size.width * 0.21, y: size.height * 0.335)
+                    let moonRadius: CGFloat = 3.7
+                    drawStarfield(
+                        ctx: &ctx,
+                        size: size,
+                        opacity: tokens.starOpacity,
+                        phase: phase,
+                        maxYRatio: 0.48,
+                        seedOffset: 73,
+                        sparkleStars: true,
+                        avoidCenter: moonCenter,
+                        avoidRadius: moonRadius * 4.0
+                    )
                     drawCrescentMoon(
                         ctx: &ctx,
-                        center: CGPoint(x: size.width * 0.24, y: size.height * 0.37),
-                        radius: 6.8,
-                        opacity: tokens.starOpacity * 0.92,
-                        skyColor: tokens.skyMid
+                        center: moonCenter,
+                        radius: moonRadius,
+                        opacity: tokens.starOpacity * 0.90
                     )
                 }
 
@@ -2193,9 +2194,11 @@ private func drawStarfield(
     phase: Double,
     maxYRatio: Double,
     seedOffset: Int,
-    sparkleStars: Bool = false
+    sparkleStars: Bool = false,
+    avoidCenter: CGPoint? = nil,
+    avoidRadius: CGFloat = 0
 ) {
-    let count = sparkleStars ? 14 : 38
+    let count = sparkleStars ? 20 : 38
     for i in 0..<count {
         let h1 = sin(Double(i + seedOffset) * 12.9898) * 43758.5453
         let h2 = sin(Double(i + seedOffset) * 78.233) * 24634.6345
@@ -2204,23 +2207,46 @@ private func drawStarfield(
         let ny = (h2 - floor(h2)) * maxYRatio
         let nr = h3 - floor(h3)
 
+        let x = CGFloat(nx) * size.width
+        let y = CGFloat(ny) * size.height
+        if let avoid = avoidCenter, hypot(x - avoid.x, y - avoid.y) < avoidRadius {
+            continue
+        }
+
         let twinkle = 0.55 + 0.45 * sin(phase * (1.2 + nr * 1.8) + Double(i))
         let starAlpha = opacity * (0.35 + 0.65 * nr) * twinkle
-        let x = nx * size.width
-        let y = ny * size.height
 
-        if sparkleStars && i % 5 == 0 {
-            let arm = 3.2 + nr * 2.0
-            var cross = Path()
-            cross.move(to: CGPoint(x: x - arm, y: y))
-            cross.addLine(to: CGPoint(x: x + arm, y: y))
-            cross.move(to: CGPoint(x: x, y: y - arm))
-            cross.addLine(to: CGPoint(x: x, y: y + arm))
-            ctx.stroke(cross, with: .color(Color.white.opacity(starAlpha)), lineWidth: 0.8)
-            ctx.fill(Path(ellipseIn: CGRect(x: x - 1.2, y: y - 1.2, width: 2.4, height: 2.4)), with: .color(Color.white.opacity(starAlpha)))
+        if sparkleStars && i % 6 == 0 {
+            // Subtle astronomical airy glow + whisper-fine tapered diffraction glint (replaces cartoon + crosses)
+            let haloR = CGFloat(2.4 + nr * 1.1)
+            let haloRect = CGRect(x: x - haloR, y: y - haloR, width: haloR * 2, height: haloR * 2)
+            ctx.fill(
+                Path(ellipseIn: haloRect),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        Color(red: 0.86, green: 0.92, blue: 1.00).opacity(starAlpha * 0.30),
+                        .clear
+                    ]),
+                    center: CGPoint(x: x, y: y),
+                    startRadius: 0,
+                    endRadius: haloR
+                )
+            )
+            let arm = CGFloat(2.0 + nr * 1.0)
+            let glintGrad = Gradient(colors: [.clear, Color(red: 0.95, green: 0.97, blue: 1.00).opacity(starAlpha * 0.44), .clear])
+            var hLine = Path()
+            hLine.move(to: CGPoint(x: x - arm, y: y))
+            hLine.addLine(to: CGPoint(x: x + arm, y: y))
+            ctx.stroke(hLine, with: .linearGradient(glintGrad, startPoint: CGPoint(x: x - arm, y: y), endPoint: CGPoint(x: x + arm, y: y)), lineWidth: 0.5)
+            var vLine = Path()
+            vLine.move(to: CGPoint(x: x, y: y - arm))
+            vLine.addLine(to: CGPoint(x: x, y: y + arm))
+            ctx.stroke(vLine, with: .linearGradient(glintGrad, startPoint: CGPoint(x: x, y: y - arm), endPoint: CGPoint(x: x, y: y + arm)), lineWidth: 0.5)
+            let r = CGFloat(0.65 + nr * 0.35)
+            ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(Color(red: 0.98, green: 0.99, blue: 1.00).opacity(starAlpha * 0.92)))
         } else {
-            let r = 0.6 + nr * 1.1
-            ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(Color.white.opacity(starAlpha)))
+            let r = CGFloat(sparkleStars ? (0.45 + nr * 0.65) : (0.6 + nr * 1.1))
+            ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(Color(red: 0.93, green: 0.96, blue: 1.00).opacity(starAlpha * (sparkleStars ? 0.84 : 1.0))))
         }
     }
 }
@@ -2247,9 +2273,176 @@ private func drawSeamlessClouds(ctx: inout GraphicsContext, size: CGSize, fracti
     }
 }
 
-private func drawCrescentMoon(ctx: inout GraphicsContext, center: CGPoint, radius: CGFloat, opacity: Double, skyColor: Color) {
-    let moonRect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-    ctx.fill(Path(ellipseIn: moonRect), with: .color(Color(red: 0.86, green: 0.90, blue: 0.98).opacity(opacity)))
-    let cutoutRect = CGRect(x: center.x - radius * 0.58, y: center.y - radius * 1.15, width: radius * 1.9, height: radius * 1.9)
-    ctx.fill(Path(ellipseIn: cutoutRect), with: .color(skyColor))
+/// Realistic high-altitude alpine rising sun with smooth additive-luminance atmospheric corona
+/// and soft-feathered solar limb (replaces giant flat hard-edged disc that turned dull gray at 60–85%).
+private func drawRisingAlpineSun(
+    ctx: inout GraphicsContext,
+    size: CGSize,
+    fraction: Double,
+    isPink: Bool,
+    isThangka: Bool,
+    intensityScale: Double = 1.0
+) {
+    guard fraction > 0.55, intensityScale > 0.01 else { return }
+    let sunT = max(0.0, min(1.0, (fraction - 0.55) / 0.45))
+    let sunR = size.width * (isThangka ? 0.084 : 0.068)
+    let sunCenter = CGPoint(x: size.width * 0.50, y: size.height * CGFloat(0.445 - 0.042 * sunT))
+
+    let coronaR = sunR * 3.8
+    let coronaRect = CGRect(x: sunCenter.x - coronaR, y: sunCenter.y - coronaR, width: coronaR * 2, height: coronaR * 2)
+    let coreR = sunR * 1.15
+    let coreRect = CGRect(x: sunCenter.x - coreR, y: sunCenter.y - coreR, width: coreR * 2, height: coreR * 2)
+
+    // 1. Smooth zero-ring atmospheric golden corona (.plusLighter keeps 60–85% dawn warm & radiant!)
+    var glowCtx = ctx
+    glowCtx.blendMode = .plusLighter
+    let bloomAlpha = 0.46 * sunT * intensityScale
+    let coronaStops: [Gradient.Stop] = isPink
+        ? [
+            .init(color: Color(red: 1.00, green: 0.86, blue: 0.82).opacity(bloomAlpha), location: 0.00),
+            .init(color: Color(red: 0.98, green: 0.64, blue: 0.68).opacity(bloomAlpha * 0.42), location: 0.28),
+            .init(color: Color(red: 0.95, green: 0.50, blue: 0.60).opacity(bloomAlpha * 0.11), location: 0.60),
+            .init(color: Color(red: 0.92, green: 0.44, blue: 0.56).opacity(bloomAlpha * 0.015), location: 0.84),
+            .init(color: .clear, location: 1.00)
+        ]
+        : [
+            .init(color: Color(red: 1.00, green: 0.90, blue: 0.66).opacity(bloomAlpha), location: 0.00),
+            .init(color: Color(red: 1.00, green: 0.77, blue: 0.40).opacity(bloomAlpha * 0.42), location: 0.28),
+            .init(color: Color(red: 0.98, green: 0.62, blue: 0.26).opacity(bloomAlpha * 0.11), location: 0.60),
+            .init(color: Color(red: 0.94, green: 0.52, blue: 0.20).opacity(bloomAlpha * 0.015), location: 0.84),
+            .init(color: .clear, location: 1.00)
+        ]
+    glowCtx.fill(
+        Path(ellipseIn: coronaRect),
+        with: .radialGradient(
+            Gradient(stops: coronaStops),
+            center: sunCenter,
+            startRadius: 0,
+            endRadius: coronaR
+        )
+    )
+
+    // 2. Feathered luminous solar disc + incandescent inner core highlight
+    let coreAlpha = 0.74 * pow(sunT, 0.72) * intensityScale
+    let coreStops: [Gradient.Stop] = isPink
+        ? [
+            .init(color: Color(red: 1.00, green: 0.97, blue: 0.94).opacity(coreAlpha), location: 0.00),
+            .init(color: Color(red: 1.00, green: 0.92, blue: 0.86).opacity(coreAlpha * 0.92), location: 0.56),
+            .init(color: Color(red: 0.99, green: 0.74, blue: 0.74).opacity(coreAlpha * 0.44), location: 0.80),
+            .init(color: .clear, location: 1.00)
+        ]
+        : [
+            .init(color: Color(red: 1.00, green: 0.98, blue: 0.90).opacity(coreAlpha), location: 0.00),
+            .init(color: Color(red: 1.00, green: 0.93, blue: 0.72).opacity(coreAlpha * 0.92), location: 0.56),
+            .init(color: Color(red: 0.98, green: 0.79, blue: 0.45).opacity(coreAlpha * 0.44), location: 0.80),
+            .init(color: .clear, location: 1.00)
+        ]
+    ctx.fill(
+        Path(ellipseIn: coreRect),
+        with: .radialGradient(
+            Gradient(stops: coreStops),
+            center: sunCenter,
+            startRadius: 0,
+            endRadius: coreR
+        )
+    )
+    glowCtx.fill(
+        Path(ellipseIn: coreRect),
+        with: .radialGradient(
+            Gradient(stops: [
+                .init(color: Color(red: 1.00, green: 0.98, blue: 0.92).opacity(0.32 * sunT * intensityScale), location: 0.00),
+                .init(color: Color(red: 1.00, green: 0.92, blue: 0.74).opacity(0.14 * sunT * intensityScale), location: 0.62),
+                .init(color: .clear, location: 1.00)
+            ]),
+            center: sunCenter,
+            startRadius: 0,
+            endRadius: coreR
+        )
+    )
 }
+
+/// Photorealistic slender alpine crescent moon with whisper-soft lunar halo, subtle earthshine ("新月抱旧月"),
+/// directional 3D warm-ivory lunar shading, and feathered `.destinationOut` terminator — zero opaque sky-color cutout!
+private func drawCrescentMoon(ctx: inout GraphicsContext, center: CGPoint, radius: CGFloat, opacity: Double) {
+    guard opacity > 0.01 else { return }
+    let moonRect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+
+    // 1. Whisper-soft atmospheric lunar halo biased gently toward the sunlit lower-left limb
+    let haloCenter = CGPoint(x: center.x - radius * 0.22, y: center.y + radius * 0.16)
+    let outerHaloR = radius * 4.2
+    let outerHaloRect = CGRect(x: haloCenter.x - outerHaloR, y: haloCenter.y - outerHaloR, width: outerHaloR * 2, height: outerHaloR * 2)
+    ctx.fill(
+        Path(ellipseIn: outerHaloRect),
+        with: .radialGradient(
+            Gradient(stops: [
+                .init(color: Color(red: 0.82, green: 0.89, blue: 0.99).opacity(0.11 * opacity), location: 0.00),
+                .init(color: Color(red: 0.76, green: 0.85, blue: 0.98).opacity(0.055 * opacity), location: 0.30),
+                .init(color: Color(red: 0.68, green: 0.79, blue: 0.95).opacity(0.014 * opacity), location: 0.65),
+                .init(color: .clear, location: 1.00)
+            ]),
+            center: haloCenter,
+            startRadius: 0,
+            endRadius: outerHaloR
+        )
+    )
+
+    let innerHaloR = radius * 1.85
+    let innerHaloRect = CGRect(x: haloCenter.x - innerHaloR, y: haloCenter.y - innerHaloR, width: innerHaloR * 2, height: innerHaloR * 2)
+    ctx.fill(
+        Path(ellipseIn: innerHaloRect),
+        with: .radialGradient(
+            Gradient(stops: [
+                .init(color: Color(red: 0.98, green: 0.97, blue: 0.94).opacity(0.17 * opacity), location: 0.00),
+                .init(color: Color(red: 0.90, green: 0.93, blue: 0.99).opacity(0.055 * opacity), location: 0.52),
+                .init(color: .clear, location: 1.00)
+            ]),
+            center: haloCenter,
+            startRadius: 0,
+            endRadius: innerHaloR
+        )
+    )
+
+    // 2. Ultra-faint Earthshine ("新月抱旧月" / da Vinci glow) — completely transparent on twilight & Liquid Glass
+    ctx.fill(
+        Path(ellipseIn: moonRect),
+        with: .color(Color(red: 0.62, green: 0.70, blue: 0.84).opacity(0.048 * opacity))
+    )
+
+    // 3. True alpha-composited 3D slender crescent carved cleanly via feathered `.destinationOut`
+    ctx.drawLayer { layer in
+        // Sunlit lunar sphere: warm pearl-ivory outer limb -> soft cool silver approaching terminator
+        layer.fill(
+            Path(ellipseIn: moonRect),
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color(red: 1.00, green: 0.985, blue: 0.945).opacity(opacity),
+                    Color(red: 0.76, green: 0.83, blue: 0.93).opacity(opacity * 0.84)
+                ]),
+                startPoint: CGPoint(x: center.x - radius, y: center.y + radius * 0.75),
+                endPoint: CGPoint(x: center.x + radius, y: center.y - radius * 0.75)
+            )
+        )
+
+        // Carve dark lunar hemisphere with a soft-feathered terminator while keeping outer limb crisp
+        layer.blendMode = .destinationOut
+        let shadowCenter = CGPoint(x: center.x + radius * 0.38, y: center.y - radius * 0.30)
+        let shadowR = radius * 1.03
+        let shadowRect = CGRect(x: shadowCenter.x - shadowR, y: shadowCenter.y - shadowR, width: shadowR * 2, height: shadowR * 2)
+        layer.fill(
+            Path(ellipseIn: shadowRect),
+            with: .radialGradient(
+                Gradient(stops: [
+                    .init(color: .white, location: 0.00),
+                    .init(color: .white, location: 0.76),
+                    .init(color: Color.white.opacity(0.62), location: 0.88),
+                    .init(color: Color.white.opacity(0.16), location: 0.95),
+                    .init(color: .clear, location: 1.00)
+                ]),
+                center: shadowCenter,
+                startRadius: 0,
+                endRadius: shadowR
+            )
+        )
+    }
+}
+
