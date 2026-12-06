@@ -8,7 +8,7 @@ private typealias ViewState<Value> = SwiftUI.State<Value>
 
 // MARK: - Unified Composable Mix-and-Match Mountain Widget View
 // Supports ANY combination of:
-//   7 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga / Jambeyang / King's Peak)
+//   8 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga / Jambeyang / King's Peak / Kula Kangri)
 // × 3 Frame Shapes (Squircle / Circle / Tall Card)
 // × 5 Render Styles (Sculpted Glass / Cinematic Photo / Eastern Shan-Shui / Pure Liquid Glass / Tibetan Thangka)
 // × 3 Empty Upper Styles (Frosted Snow / Hollow Wireframe / Obsidian Void)
@@ -410,7 +410,7 @@ struct SkyAndCelestialLayer: View {
     }
 }
 
-// MARK: - Layer 2A: Photorealistic Mountain Mask Layer (Works for ALL 7 Peaks + All 3 Empty Styles!)
+// MARK: - Layer 2A: Photorealistic Mountain Mask Layer (Works for ALL 8 Peaks + All 3 Empty Styles!)
 
 struct PhotorealisticMountainLayer: View {
     let style: WidgetStyleMix
@@ -422,8 +422,10 @@ struct PhotorealisticMountainLayer: View {
         // Gently lower ultra-tall spires (e.g. Matterhorn) inside compact cards while keeping prominent Kawagarbo & Gongga tall
         let yPushRatio: Double = (style.frameShape == .tallCard) ? 0.14 : (assets.peakTopNormalized < 0.275 ? 0.08 : 0.0)
         let effectivePeakTop = min(0.65, assets.peakTopNormalized + yPushRatio)
-        let isMirrorLake = (style.peak == .yangmaiyong)
+        let isMirrorLake = (style.peak == .yangmaiyong || style.peak == .kulagangri)
         let shoreNorm = min(0.95, 0.654 + yPushRatio)
+        let snowBaseNorm: Double? = (style.peak == .kulagangri) ? min(shoreNorm, 0.525 + yPushRatio) : nil
+        let reflBottomNorm: Double? = (style.peak == .kulagangri) ? min(0.99, 0.945 + yPushRatio) : nil
 
         GeometryReader { geo in
             let w = geo.size.width
@@ -435,6 +437,8 @@ struct PhotorealisticMountainLayer: View {
                 effectivePeakTop: effectivePeakTop,
                 isMirrorLake: isMirrorLake,
                 shoreNorm: shoreNorm,
+                snowBaseNorm: snowBaseNorm,
+                reflBottomNorm: reflBottomNorm,
                 inverted: false
             )
             let unlitStops = alpenglowMaskStops(
@@ -442,6 +446,8 @@ struct PhotorealisticMountainLayer: View {
                 effectivePeakTop: effectivePeakTop,
                 isMirrorLake: isMirrorLake,
                 shoreNorm: shoreNorm,
+                snowBaseNorm: snowBaseNorm,
+                reflBottomNorm: reflBottomNorm,
                 inverted: true
             )
 
@@ -478,7 +484,7 @@ struct PhotorealisticMountainLayer: View {
                 }
 
                 // Golden Alpenglow Snow Mountain — smooth atmospheric cubic dissolve ("渐渐消隐")
-                // and symmetric Boyongcuo mirror-lake reflection for Yangmaiyong!
+                // and symmetric Boyongcuo / Pumo Yumco mirror-lake reflection for Yangmaiyong & Kula Kangri!
                 if let goldImg = assets.golden, fraction > 0.005 {
                     Image(nsImage: goldImg)
                         .resizable().aspectRatio(contentMode: .fill)
@@ -524,6 +530,8 @@ struct PhotorealisticMountainLayer: View {
                             effectivePeakTop: effectivePeakTop,
                             isMirrorLake: isMirrorLake,
                             shoreNorm: shoreNorm,
+                            snowBaseNorm: snowBaseNorm,
+                            reflBottomNorm: reflBottomNorm,
                             intensity: 0.30
                         )
                     }
@@ -537,7 +545,7 @@ struct PhotorealisticMountainLayer: View {
     }
 }
 
-// MARK: - Layer 2B: Vector Sculpted Glass / Eastern Shan-Shui Layer (All 7 Famous Peaks!)
+// MARK: - Layer 2B: Vector Sculpted Glass / Eastern Shan-Shui Layer (All 8 Famous Peaks!)
 
 struct VectorMountainLayer: View {
     let style: WidgetStyleMix
@@ -551,13 +559,17 @@ struct VectorMountainLayer: View {
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
             let mountainPath = profile.silhouettePath(in: size)
-            let isMirrorLake = (style.peak == .yangmaiyong)
-            let shoreNorm = 0.65
+            let isMirrorLake = (style.peak == .yangmaiyong || style.peak == .kulagangri)
+            let shoreNorm = 0.654
+            let snowBaseNorm: Double? = (style.peak == .kulagangri) ? 0.525 : nil
+            let reflBottomNorm: Double? = (style.peak == .kulagangri) ? 0.945 : nil
             let warmStops = alpenglowMaskStops(
                 fraction: fraction,
                 effectivePeakTop: profile.peakTopRatio,
                 isMirrorLake: isMirrorLake,
                 shoreNorm: shoreNorm,
+                snowBaseNorm: snowBaseNorm,
+                reflBottomNorm: reflBottomNorm,
                 inverted: false
             )
 
@@ -585,7 +597,7 @@ struct VectorMountainLayer: View {
                 }
             }
 
-            // 2. Filled Golden Alpenglow Region — smooth gradual dissolve ("渐渐消隐") & Boyongcuo mirror sync
+            // 2. Filled Golden Alpenglow Region — smooth gradual dissolve ("渐渐消隐") & Boyongcuo / Pumo Yumco mirror sync
             if fraction > 0.005 {
                 ctx.drawLayer { layer in
                     layer.clip(to: mountainPath)
@@ -610,6 +622,8 @@ struct VectorMountainLayer: View {
                     effectivePeakTop: profile.peakTopRatio,
                     isMirrorLake: isMirrorLake,
                     shoreNorm: shoreNorm,
+                    snowBaseNorm: snowBaseNorm,
+                    reflBottomNorm: reflBottomNorm,
                     inverted: true
                 )
                 ctx.drawLayer { layer in
@@ -665,11 +679,13 @@ struct VectorMountainLayer: View {
                     effectivePeakTop: profile.peakTopRatio,
                     isMirrorLake: isMirrorLake,
                     shoreNorm: shoreNorm,
+                    snowBaseNorm: snowBaseNorm,
+                    reflBottomNorm: reflBottomNorm,
                     intensity: 0.28
                 )
             }
 
-            // 5. Render-Style Base Mist Accent (cool twilight mist for Meili/Gongga, clean mirror lake for Yangmaiyong)
+            // 5. Render-Style Base Mist Accent (cool twilight mist for Meili/Gongga, clean mirror lake for Yangmaiyong & Kula Kangri)
             if isShanShui {
                 let mistShift = sin(phase * 0.28) * 6.0
                 let bandColor = fraction < 0.15 ? Color.white.opacity(0.14) : Color.white.opacity(0.38)
@@ -677,7 +693,7 @@ struct VectorMountainLayer: View {
                 let band2 = CGRect(x: size.width * 0.24 - mistShift, y: size.height * 0.880, width: size.width * 0.82, height: 3.2)
                 ctx.fill(Path(band1), with: .linearGradient(Gradient(colors: [bandColor, bandColor.opacity(0.55), .clear]), startPoint: CGPoint(x: band1.minX, y: band1.midY), endPoint: CGPoint(x: band1.maxX, y: band1.midY)))
                 ctx.fill(Path(band2), with: .linearGradient(Gradient(colors: [.clear, bandColor.opacity(0.55), bandColor]), startPoint: CGPoint(x: band2.minX, y: band2.midY), endPoint: CGPoint(x: band2.maxX, y: band2.midY)))
-            } else if fraction > 0.08 && style.peak != .yangmaiyong {
+            } else if fraction > 0.08 && style.peak != .yangmaiyong && style.peak != .kulagangri {
                 let mistStrength = min(1.0, (fraction - 0.08) / 0.85)
                 let drift = sin(phase * 0.35) * 9.0
                 let isCoolMistPeak = (style.peak == .meili || style.peak == .gongga)
@@ -1363,7 +1379,7 @@ struct LiquidGlassOpticalRimView: View {
     }
 }
 
-// MARK: - Layer 2C: Pure macOS Liquid Glass Crystal Mountain Vessel (Preset D — All 7 Famous Peaks!)
+// MARK: - Layer 2C: Pure macOS Liquid Glass Crystal Mountain Vessel (Preset D — All 8 Famous Peaks!)
 
 struct LiquidGlassMountainLayer: View {
     let style: WidgetStyleMix
@@ -1379,12 +1395,16 @@ struct LiquidGlassMountainLayer: View {
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
             let mountainPath = profile.silhouettePath(in: size)
-            let isMirrorLake = (style.peak == .yangmaiyong)
+            let isMirrorLake = (style.peak == .yangmaiyong || style.peak == .kulagangri)
+            let snowBaseNorm: Double? = (style.peak == .kulagangri) ? 0.525 : nil
+            let reflBottomNorm: Double? = (style.peak == .kulagangri) ? 0.945 : nil
             let warmStops = alpenglowMaskStops(
                 fraction: fraction,
                 effectivePeakTop: profile.peakTopRatio,
                 isMirrorLake: isMirrorLake,
-                shoreNorm: 0.65,
+                shoreNorm: 0.654,
+                snowBaseNorm: snowBaseNorm,
+                reflBottomNorm: reflBottomNorm,
                 inverted: false
             )
 
@@ -1409,7 +1429,7 @@ struct LiquidGlassMountainLayer: View {
             }
 
             // 2. Filled Crystal Zone: Translucent Molten Liquid Gold refracting INSIDE the glass mountain
-            //    with silky gradual fade-out ("渐渐消隐") & Boyongcuo mirror-lake sync!
+            //    with silky gradual fade-out ("渐渐消隐") & Boyongcuo / Pumo Yumco mirror-lake sync!
             if fraction > 0.005 {
                 let fillScale = 0.52 + 0.48 * g
                 ctx.drawLayer { layer in
@@ -1518,7 +1538,9 @@ struct LiquidGlassMountainLayer: View {
                     fraction: fraction,
                     effectivePeakTop: profile.peakTopRatio,
                     isMirrorLake: isMirrorLake,
-                    shoreNorm: 0.65,
+                    shoreNorm: 0.654,
+                    snowBaseNorm: snowBaseNorm,
+                    reflBottomNorm: reflBottomNorm,
                     intensity: 0.28
                 )
             }
@@ -1555,15 +1577,19 @@ struct ThangkaMountainLayer: View {
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
             let mountainPath = profile.silhouettePath(in: size)
-            let isMirrorLake = (style.peak == .yangmaiyong)
+            let isMirrorLake = (style.peak == .yangmaiyong || style.peak == .kulagangri)
+            let snowBaseNorm: Double? = (style.peak == .kulagangri) ? 0.525 : nil
+            let reflBottomNorm: Double? = (style.peak == .kulagangri) ? 0.945 : nil
             let warmStops = alpenglowMaskStops(
                 fraction: fraction,
                 effectivePeakTop: profile.peakTopRatio,
                 isMirrorLake: isMirrorLake,
-                shoreNorm: 0.65,
+                shoreNorm: 0.654,
+                snowBaseNorm: snowBaseNorm,
+                reflBottomNorm: reflBottomNorm,
                 inverted: false
             )
-            let haloXRatio: Double = (style.peak == .yangmaiyong) ? 0.55 : (isPink ? 0.49 : 0.50)
+            let haloXRatio: Double = (style.peak == .kulagangri) ? 0.78 : ((style.peak == .yangmaiyong) ? 0.55 : (isPink ? 0.49 : 0.50))
             let haloCenter = CGPoint(x: size.width * haloXRatio, y: size.height * (profile.peakTopRatio + 0.08))
 
             // 1. Sacred Solar Mandala Halo (佛光同心日轮 + 24 道金芒, fades gracefully into night)
@@ -1637,7 +1663,7 @@ struct ThangkaMountainLayer: View {
             }
 
             // 4. Filled Lower Mountain Zone: Rich Mineral Pigment + 24K Gold-Leaf Thangka Mountain
-            //    with silky gradual fade-out ("渐渐消隐") & Boyongcuo mirror-lake sync!
+            //    with silky gradual fade-out ("渐渐消隐") & Boyongcuo / Pumo Yumco mirror-lake sync!
             if fraction > 0.005 {
                 ctx.drawLayer { layer in
                     layer.clip(to: mountainPath)
@@ -1672,11 +1698,13 @@ struct ThangkaMountainLayer: View {
                     for (idx, f) in profile.facets.dropFirst().enumerated() {
                         let p = facetPath(f.pts, in: size)
                         let col: Color
-                        if style.peak == .yangmaiyong && idx == 5 {
-                            // Boyongcuo sacred turquoise-lapis alpine mirror lake
-                            col = Color(red: 0.09, green: 0.27, blue: 0.36)
-                        } else if style.peak == .yangmaiyong && idx == 6 {
-                            // Golden inverted reflection shimmer of Jambeyang on Boyongcuo
+                        if (style.peak == .yangmaiyong || style.peak == .kulagangri) && idx == 5 {
+                            // Boyongcuo / Pumo Yumco sacred turquoise-lapis alpine mirror lake
+                            col = (style.peak == .kulagangri)
+                                ? Color(red: 0.08, green: 0.22, blue: 0.42)
+                                : Color(red: 0.09, green: 0.27, blue: 0.36)
+                        } else if (style.peak == .yangmaiyong || style.peak == .kulagangri) && idx == 6 {
+                            // Golden reflection shimmer on Boyongcuo / Pumo Yumco lake
                             col = Color(red: 0.94, green: 0.76, blue: 0.44).opacity(0.78)
                         } else if isPink {
                             // King's Peak Lotus-Pink & 24K Gold Thangka mineral pigments (莲粉金唐)
@@ -1740,7 +1768,9 @@ struct ThangkaMountainLayer: View {
                     fraction: fraction,
                     effectivePeakTop: profile.peakTopRatio,
                     isMirrorLake: isMirrorLake,
-                    shoreNorm: 0.65,
+                    shoreNorm: 0.654,
+                    snowBaseNorm: snowBaseNorm,
+                    reflBottomNorm: reflBottomNorm,
                     intensity: 0.28
                 )
             }
@@ -2027,18 +2057,23 @@ private func alpenglowSmoothstep(_ u: Double) -> Double {
 }
 
 /// Multi-stop cubic Hermite opacity mask for natural gradual alpenglow fade-out ("渐渐消隐").
-/// When `isMirrorLake` is true (Yangmaiyong / 波拥措), mirrors the transition symmetrically around
-/// `shoreNorm` so both the real snow peak and its inverted alpine lake reflection fade in 1:1 lockstep.
+/// When `isMirrorLake` is true (Yangmaiyong / 波拥措 & Kula Kangri / 普莫雍措), mirrors the transition
+/// around `shoreNorm` so both the real snow peaks and their alpine lake reflection fade in optical lockstep.
+/// Optional `snowBaseNorm` / `reflBottomNorm` map quota directly across the sunlit snow-wall band when dark
+/// plateau foothills sit between the snowline and shoreline (Kula Kangri).
 private func alpenglowMaskStops(
     fraction: Double,
     effectivePeakTop: Double,
     isMirrorLake: Bool,
     shoreNorm: Double = 0.654,
+    snowBaseNorm: Double? = nil,
+    reflBottomNorm: Double? = nil,
     inverted: Bool = false
 ) -> [Gradient.Stop] {
     let steps = 36
     let clampedFrac = max(0.0, min(1.0, fraction))
     let edgeTaper = min(1.0, min(clampedFrac, 1.0 - clampedFrac) / 0.14)
+    let lowFade = (snowBaseNorm != nil) ? min(1.0, clampedFrac / 0.14) : 1.0
     var stops: [Gradient.Stop] = []
     stops.reserveCapacity(steps + 1)
 
@@ -2047,17 +2082,20 @@ private func alpenglowMaskStops(
         let warmAlpha: Double
         if clampedFrac <= 0.002 {
             warmAlpha = 0.0
-        } else if clampedFrac >= 0.998 || edgeTaper <= 0.001 {
+        } else if clampedFrac >= 0.998 || (edgeTaper <= 0.001 && lowFade >= 0.999) {
             warmAlpha = clampedFrac >= 0.5 ? 1.0 : 0.0
         } else if isMirrorLake {
-            let span = max(0.05, shoreNorm - effectivePeakTop)
-            let mtnFillY = shoreNorm - clampedFrac * span
-            let reflFillY = shoreNorm + clampedFrac * span
-            let fade = max(0.004, span * 0.24 * edgeTaper)
+            let mtnBase = snowBaseNorm ?? shoreNorm
+            let spanMtn = max(0.05, mtnBase - effectivePeakTop)
+            let spanRefl = max(0.05, (reflBottomNorm ?? (shoreNorm + spanMtn)) - shoreNorm)
+            let mtnFillY = mtnBase - clampedFrac * spanMtn
+            let reflFillY = shoreNorm + clampedFrac * spanRefl
+            let fadeMtn = max(0.004, spanMtn * (snowBaseNorm != nil ? 0.28 : 0.24) * edgeTaper)
+            let fadeRefl = max(0.004, spanRefl * (snowBaseNorm != nil ? 0.26 : 0.24) * edgeTaper)
             if y <= shoreNorm {
-                warmAlpha = alpenglowSmoothstep((y - (mtnFillY - fade)) / (2.0 * fade))
+                warmAlpha = alpenglowSmoothstep((y - (mtnFillY - fadeMtn)) / (2.0 * fadeMtn)) * lowFade
             } else {
-                warmAlpha = alpenglowSmoothstep(((reflFillY + fade) - y) / (2.0 * fade))
+                warmAlpha = alpenglowSmoothstep(((reflFillY + fadeRefl) - y) / (2.0 * fadeRefl)) * lowFade
             }
         } else {
             let fillNorm = 1.0 - clampedFrac * (1.0 - effectivePeakTop)
@@ -2086,6 +2124,8 @@ private func drawAlpenglowTerminator(
     effectivePeakTop: Double,
     isMirrorLake: Bool,
     shoreNorm: Double = 0.654,
+    snowBaseNorm: Double? = nil,
+    reflBottomNorm: Double? = nil,
     intensity: Double
 ) {
     guard fraction > 0.015 && fraction < 0.985 else { return }
@@ -2094,12 +2134,14 @@ private func drawAlpenglowTerminator(
     guard effIntensity > 0.005 else { return }
 
     if isMirrorLake {
-        let span = max(0.05, shoreNorm - effectivePeakTop)
-        let mtnFillY = size.height * (shoreNorm - fraction * span)
-        let reflFillY = size.height * (shoreNorm + fraction * span)
+        let mtnBase = snowBaseNorm ?? shoreNorm
+        let spanMtn = max(0.05, mtnBase - effectivePeakTop)
+        let spanRefl = max(0.05, (reflBottomNorm ?? (shoreNorm + spanMtn)) - shoreNorm)
+        let mtnFillY = size.height * (mtnBase - fraction * spanMtn)
+        let reflFillY = size.height * (shoreNorm + fraction * spanRefl)
         drawGoldenLightBlade(ctx: &ctx, size: size, y: mtnFillY, intensity: effIntensity)
         if reflFillY < size.height - 2.0 {
-            drawGoldenLightBlade(ctx: &ctx, size: size, y: reflFillY, intensity: effIntensity * 0.62)
+            drawGoldenLightBlade(ctx: &ctx, size: size, y: reflFillY, intensity: effIntensity * (snowBaseNorm != nil ? 0.50 : 0.62))
         }
     } else {
         let fillY = size.height * (1.0 - fraction * (1.0 - effectivePeakTop))

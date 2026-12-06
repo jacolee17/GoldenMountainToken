@@ -512,6 +512,29 @@ enum PreviewRenderer {
             .padding(28)
         }
         saveView(sheetK, to: "\(outputDir)/gallery_kingspeak_pink_alpenglow.png")
+
+        // 7. Kula Kangri (库拉岗日 · 普莫雍措 7538m) 5-Peak Snow Wall & Sacred Lake Showcase
+        let kk100 = WidgetInstanceConfig(id: "kk100", selectedGroupId: "gemini", primaryWindow: .fiveHour, style: .preset(.meiliPortholeB, peak: .kulagangri))
+        let kk50  = WidgetInstanceConfig(id: "kk50",  selectedGroupId: "gemini", primaryWindow: .oneWeek,  style: WidgetStyleMix(peak: .kulagangri, frameShape: .squircle, renderStyle: .cinematicPhoto, emptyStyle: .frostedSnow, celestialStyle: .starrySky))
+        let kk0   = WidgetInstanceConfig(id: "kk0",   selectedGroupId: "gemini", primaryWindow: .fiveHour, style: .preset(.meiliPortholeB, peak: .kulagangri))
+        let kkTh  = WidgetInstanceConfig(id: "kkTh",  selectedGroupId: "gemini", primaryWindow: .oneWeek,  style: .preset(.thangkaE, peak: .kulagangri))
+
+        let hubKK100 = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 1.00, weekly: 0.94, credits: 148, synthetic: false), widgets: [kk100])
+        let hubKK50  = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.88, weekly: 0.50, credits: 148, synthetic: false), widgets: [kk50])
+        let hubKK0   = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.00, weekly: 0.14, credits: 148, synthetic: false), widgets: [kk0])
+        let hubKKTh  = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.92, weekly: 0.96, credits: 148, synthetic: false), widgets: [kkTh])
+
+        let sheetKK = ZStack {
+            Color(red: 0.04, green: 0.05, blue: 0.08)
+            HStack(spacing: 22) {
+                ComposableMountainWidgetView(hub: hubKK100, widgetId: "kk100", staticPhase: 1.2)
+                ComposableMountainWidgetView(hub: hubKK50,  widgetId: "kk50",  staticPhase: 1.2)
+                ComposableMountainWidgetView(hub: hubKK0,   widgetId: "kk0",   staticPhase: 1.2)
+                ComposableMountainWidgetView(hub: hubKKTh,  widgetId: "kkTh",  staticPhase: 1.2)
+            }
+            .padding(28)
+        }
+        saveView(sheetKK, to: "\(outputDir)/gallery_kulagangri_pumoyumco.png")
     }
 
     private static func saveView<V: View>(_ view: V, to path: String) {

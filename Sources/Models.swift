@@ -81,7 +81,7 @@ enum PrimaryMetricWindow: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - 7 Iconic World-Famous Mountain Peaks
+// MARK: - 8 Iconic World-Famous Mountain Peaks
 
 enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
     case meili       = "meili"
@@ -91,6 +91,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
     case gongga      = "gongga"
     case yangmaiyong = "yangmaiyong"
     case kingspeak   = "kingspeak"
+    case kulagangri  = "kulagangri"
 
     var id: String { rawValue }
 
@@ -107,6 +108,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .gongga:      return "贡嘎雪山"
         case .yangmaiyong: return "央迈勇"
         case .kingspeak:   return "国王峰"
+        case .kulagangri:  return "库拉岗日"
         }
     }
 
@@ -119,6 +121,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .gongga:      return "貢嘎雪山"
         case .yangmaiyong: return "央邁勇"
         case .kingspeak:   return "國王峰"
+        case .kulagangri:  return "庫拉崗日"
         }
     }
 
@@ -131,6 +134,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .gongga:      return "Mt. Gongga"
         case .yangmaiyong: return "Jambeyang"
         case .kingspeak:   return "King's Peak"
+        case .kulagangri:  return "Kula Kangri"
         }
     }
 
@@ -147,6 +151,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .gongga:      return L10n.pick(zh: "贡嘎", zhHant: "貢嘎", en: "Gongga")
         case .yangmaiyong: return L10n.pick(zh: "央迈勇", zhHant: "央邁勇", en: "Jambeyang")
         case .kingspeak:   return L10n.pick(zh: "国王峰", zhHant: "國王峰", en: "King's Peak")
+        case .kulagangri:  return L10n.pick(zh: "库拉岗日", zhHant: "庫拉崗日", en: "Kula Kangri")
         }
     }
 
@@ -159,6 +164,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .gongga:      return L10n.pick(zh: "蜀山之王 · 7556m", zhHant: "蜀山之王 · 7556m", en: "Minya Konka · 7556m")
         case .yangmaiyong: return L10n.pick(zh: "波拥措 · 5958m", zhHant: "波擁措 · 5958m", en: "Boyongcuo · 5958m")
         case .kingspeak:   return L10n.pick(zh: "普拉喜琼 · 6530m", zhHant: "普拉喜瓊 · 6530m", en: "Phola Kyung · 6530m")
+        case .kulagangri:  return L10n.pick(zh: "普莫雍措 · 7538m", zhHant: "普莫雍措 · 7538m", en: "Pumo Yumco · 7538m")
         }
     }
 

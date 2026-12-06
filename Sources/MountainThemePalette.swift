@@ -499,7 +499,7 @@ struct MountainSkinTokens {
     }
 }
 
-// MARK: - Multi-Peak Photorealistic Texture Bundle Loader (All 7 Famous Peaks!)
+// MARK: - Multi-Peak Photorealistic Texture Bundle Loader (All 8 Famous Peaks!)
 
 struct PeakPhotoAssets {
     let golden: NSImage?

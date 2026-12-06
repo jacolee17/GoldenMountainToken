@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// MARK: - Handcrafted Architectural Vector Profiles for All 7 Famous World Peaks
+// MARK: - Handcrafted Architectural Vector Profiles for All 8 Famous World Peaks
 // Used for Sculpted Glass, Eastern Shan-Shui, Liquid Glass, Thangka, and Hollow Mountain Wireframe modes!
 
 struct PeakVectorProfile {
@@ -39,6 +39,7 @@ enum FamousPeakGeometryCatalog {
         case .gongga:      return gonggaProfile
         case .yangmaiyong: return yangmaiyongProfile
         case .kingspeak:   return kingspeakProfile
+        case .kulagangri:  return kulagangriProfile
         }
     }
 
@@ -349,6 +350,66 @@ enum FamousPeakGeometryCatalog {
             [(0.405, 0.465), (0.37, 0.57), (0.45, 0.68)],   // Iconic front-left sharp snow-tooth ridge
             [(0.496, 0.326), (0.57, 0.43), (0.70, 0.61)],   // Striated right granite-snow ridge
             [(0.06, 0.66), (0.42, 0.73), (0.74, 0.88)]      // Sweeping Qulonggamu glacier flow curve
+        ]
+    )
+
+    // 8. 库拉岗日 · 普莫雍措北岸南望 (Kula Kangri 7538m — Authentic Pumo Yumco 5-Peak Snow Wall: Karjiang II 7216m + Karjiang I 7221m + V-Gap + Kula Kangri East Prow 7381m + Central 7418m + Main Fortress 7538m + Pumo Yumco Sacred Lake!)
+    private static let kulagangriProfile = PeakVectorProfile(
+        peakTopRatio: 0.328,
+        silhouette: [
+            (-0.02, 1.02), (-0.02, 0.503), (0.04, 0.479), (0.09, 0.441), (0.14, 0.405),
+            (0.175, 0.392), // Karjiang II (7216m)
+            (0.225, 0.412),
+            (0.285, 0.369), // Karjiang I (7221m sharp needle pyramid)
+            (0.34, 0.417), (0.39, 0.462), (0.425, 0.460), // Iconic V-shaped glacial valley gap
+            (0.465, 0.394),
+            (0.505, 0.362), // Kula Kangri East / III (7381m sheer vertical-left snow prow)
+            (0.555, 0.374), (0.61, 0.386),
+            (0.685, 0.346), // Kula Kangri Central / II (7418m broad snowy saddle)
+            (0.75, 0.358),
+            (0.826, 0.329), // Kula Kangri Main / I (7538m monumental fortress crown)
+            (0.89, 0.360), (0.95, 0.402), (1.02, 0.420), (1.02, 1.02)
+        ],
+        facets: [
+            // Base deep alpine twilight shadow silhouette
+            .init(pts: [(-0.02, 1.02), (-0.02, 0.503), (0.175, 0.392), (0.285, 0.369), (0.425, 0.460), (0.505, 0.362), (0.685, 0.346), (0.826, 0.329), (1.02, 0.420), (1.02, 1.02)],
+                  warmGlass: Color(red: 0.44, green: 0.34, blue: 0.32), coldGlass: Color(red: 0.22, green: 0.29, blue: 0.42),
+                  shanShuiDawn: RGBColor(r: 0.68, g: 0.44, b: 0.28), shanShuiDusk: RGBColor(r: 0.25, g: 0.23, b: 0.30)),
+            // idx 0: Karjiang II & I east-lit golden alpine twin peaks (left)
+            .init(pts: [(0.02, 0.50), (0.14, 0.405), (0.175, 0.392), (0.225, 0.412), (0.285, 0.369), (0.37, 0.48), (0.41, 0.53), (0.04, 0.54)],
+                  warmGlass: Color(red: 1.00, green: 0.84, blue: 0.52), coldGlass: Color(red: 0.64, green: 0.72, blue: 0.84),
+                  shanShuiDawn: RGBColor(r: 0.98, g: 0.84, b: 0.56), shanShuiDusk: RGBColor(r: 0.86, g: 0.66, b: 0.40)),
+            // idx 1: Kula Kangri East Peak (7381m) iconic sheer-left snow prow (blazing champagne platinum gold!)
+            .init(pts: [(0.425, 0.460), (0.465, 0.394), (0.505, 0.362), (0.555, 0.374), (0.61, 0.386), (0.59, 0.50), (0.43, 0.52)],
+                  warmGlass: Color(red: 1.00, green: 0.88, blue: 0.58), coldGlass: Color(red: 0.70, green: 0.77, blue: 0.88),
+                  shanShuiDawn: RGBColor(r: 1.00, g: 0.92, b: 0.68), shanShuiDusk: RGBColor(r: 0.94, g: 0.74, b: 0.46)),
+            // idx 2: Kula Kangri Central (7418m) & Main Peak (7538m) monumental east-lit fortress crown
+            .init(pts: [(0.61, 0.386), (0.685, 0.346), (0.75, 0.358), (0.826, 0.329), (0.89, 0.360), (0.95, 0.402), (1.02, 0.420), (1.02, 0.51), (0.59, 0.50)],
+                  warmGlass: Color(red: 1.00, green: 0.86, blue: 0.54), coldGlass: Color(red: 0.68, green: 0.75, blue: 0.86),
+                  shanShuiDawn: RGBColor(r: 1.00, g: 0.90, b: 0.64), shanShuiDusk: RGBColor(r: 0.92, g: 0.72, b: 0.44)),
+            // idx 3: Cool slate-blue shadowed glacier facets carving Karjiang & Main Peak 3D relief
+            .init(pts: [(0.19, 0.42), (0.285, 0.369), (0.31, 0.50), (0.20, 0.52)],
+                  warmGlass: Color(red: 0.68, green: 0.56, blue: 0.52), coldGlass: Color(red: 0.42, green: 0.50, blue: 0.64),
+                  shanShuiDawn: RGBColor(r: 0.70, g: 0.58, b: 0.54), shanShuiDusk: RGBColor(r: 0.38, g: 0.42, b: 0.54)),
+            // idx 4: Dark pre-dawn Tibetan plateau foothills & far-left rocky shoreline promontory (zero orange bleed)
+            .init(pts: [(-0.02, 0.654), (-0.02, 0.52), (0.17, 0.55), (0.38, 0.54), (0.62, 0.44), (0.86, 0.49), (1.02, 0.52), (1.02, 0.654)],
+                  warmGlass: Color(red: 0.21, green: 0.22, blue: 0.30), coldGlass: Color(red: 0.16, green: 0.19, blue: 0.28),
+                  shanShuiDawn: RGBColor(r: 0.26, g: 0.25, b: 0.32), shanShuiDusk: RGBColor(r: 0.14, g: 0.16, b: 0.24)),
+            // idx 5: Pumo Yumco (普莫雍措) deep sapphire-cobalt alpine lake (bottom 35%)
+            .init(pts: [(-0.02, 0.654), (1.02, 0.654), (1.02, 1.02), (-0.02, 1.02)],
+                  warmGlass: Color(red: 0.10, green: 0.21, blue: 0.38), coldGlass: Color(red: 0.08, green: 0.16, blue: 0.30),
+                  shanShuiDawn: RGBColor(r: 0.12, g: 0.24, b: 0.42), shanShuiDusk: RGBColor(r: 0.07, g: 0.13, b: 0.24)),
+            // idx 6: Rippled warm golden five-peak reflection shimmer across Pumo Yumco lake!
+            .init(pts: [(0.08, 0.67), (0.94, 0.67), (0.84, 0.93), (0.50, 0.91), (0.24, 0.90)],
+                  warmGlass: Color(red: 0.88, green: 0.66, blue: 0.44), coldGlass: Color(red: 0.30, green: 0.42, blue: 0.62),
+                  shanShuiDawn: RGBColor(r: 0.88, g: 0.68, b: 0.44), shanShuiDusk: RGBColor(r: 0.38, g: 0.36, b: 0.48))
+        ],
+        ridgeLines: [
+            [(0.285, 0.369), (0.31, 0.46), (0.37, 0.53)],  // Karjiang I sharp pyramid spine
+            [(0.505, 0.362), (0.47, 0.44), (0.45, 0.51)],  // Kula Kangri East sheer snow prow edge
+            [(0.826, 0.329), (0.78, 0.42), (0.75, 0.49)],  // Kula Kangri Main 7538m east glacier arête
+            [(0.22, 0.56), (0.62, 0.44), (0.98, 0.51)],    // Plateau foothill ridge crest
+            [(0.02, 0.654), (0.98, 0.654)]                 // Pumo Yumco lakeshore horizon line
         ]
     )
 }
