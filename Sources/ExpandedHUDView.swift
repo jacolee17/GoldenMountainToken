@@ -263,13 +263,12 @@ struct ExpandedMountainHUDView: View {
         }
     }
 
-    // MARK: - Section 3: 8 Famous Peaks Selector (2×4 Symmetrical Grid)
+    // MARK: - Section 3: 11 Famous Peaks Selector (Clean 4-Column Grid)
 
     @ViewBuilder
     private func famousPeaksSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
         let allPeaks = Array(FamousMountainPeak.allCases)
-        let row1 = Array(allPeaks.prefix(4))
-        let row2 = Array(allPeaks.dropFirst(4))
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 4)
 
         VStack(alignment: .leading, spacing: 5) {
             Text(L10n.famousPeaksHeader)
@@ -277,18 +276,9 @@ struct ExpandedMountainHUDView: View {
                 .tracking(0.9)
                 .foregroundColor(Color.white.opacity(0.46))
 
-            VStack(spacing: 4) {
-                HStack(spacing: 4) {
-                    ForEach(row1) { pk in
-                        peakButton(pk: pk, selected: widget.style.peak == pk, tokens: tokens)
-                    }
-                }
-                if !row2.isEmpty {
-                    HStack(spacing: 4) {
-                        ForEach(row2) { pk in
-                            peakButton(pk: pk, selected: widget.style.peak == pk, tokens: tokens)
-                        }
-                    }
+            LazyVGrid(columns: columns, spacing: 4) {
+                ForEach(allPeaks) { pk in
+                    peakButton(pk: pk, selected: widget.style.peak == pk, tokens: tokens)
                 }
             }
         }

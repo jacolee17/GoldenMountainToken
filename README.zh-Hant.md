@@ -29,7 +29,7 @@
 | **多語言適配（简体 / 繁體 / English）** | 內建完整**簡體中文、繁體中文與英文**介面（[`Localization.swift`](Sources/Localization.swift)）：預設自動跟隨 macOS 系統語言，支援在展開面板底部或頂部選單列即時切換 **自動 / 简体 / 繁體 / EN**（無需重啟），同時支援 `--lang zh\|zh-Hant\|en` 啟動參數與三語安裝腳本。 |
 | **多 Agent 平台自由切換** | 內建 **`AGENT PLATFORM`** 展開面板切換列 + **macOS 頂部選單列切換子選單**，支援 **全部 / Antigravity (AGY) / Claude Code / Codex / Grok / WorkBuddy**，附即時綠點狀態指示；支援桌面多座山峰各自綁定不同 Agent 池。 |
 | **一鍵無痛接入（0-Token）** | 點擊面板或選單列中的 **「一鍵接入」**（[`connect-agents.py`](Scripts/connect-agents.py)），自動掃描本機已安裝的 `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLI，無損掛接 `statusLine` 橋接（不覆蓋使用者原有自訂 `statusLine`，自動建立 `.gmt.bak` 備份），並自動繼承 macOS 系統代理（`scutil --proxy`）。 |
-| **8 座世界名峰** | **梅里雪山**（卡瓦格博 `6740m`）、**富士山**（`3776m`）、**珠穆朗瑪**（`8849m`）、**馬特洪峰**（`4478m`）、**貢嘎雪山**（二層山東坡 `7556m`）、**央邁勇**（波擁措 `5958m`）、**國王峰**（普拉喜瓊 `6530m` · 專屬粉調日照金山）、**庫拉崗日**（普莫雍措五峰冰雪長牆 `7538m`）——每座均配備 4 層像素對齊 RGBA 寫實素材與手繪多面體向量山脊。 |
+| **11 座世界名峰** | **梅里雪山**（卡瓦格博 `6740m`）、**富士山**（`3776m`）、**珠穆朗瑪**（北坡 `8849m`）、**馬特洪峰**（`4478m`）、**貢嘎雪山**（二層山東坡 `7556m`）、**央邁勇**（波擁措 `5958m`）、**國王峰**（普拉喜瓊 `6530m` · 專屬粉調日照金山）、**庫拉崗日**（普莫雍措五峰冰雪長牆 `7538m`）、**珠穆朗卓**（措學仁瑪三峰鏡湖 `7804m`）、**措學仁瑪**（喜馬拉雅東坡 100° 全景鏡湖 `4980m`）、**珠東措**（珠峰東坡康雄壁 + 洛子峰鏡湖 `8848m`）——每座均配備 4 層像素對齊 RGBA 寫實素材與手繪多面體向量山脊。 |
 | **5 套精選預設 × 4 維混搭** | `A 雕塑玻璃` / `B 寫實實景` / `C 東方山水` / `D 純液態玻璃`（原生 `NSGlassEffectView` `.clear ↔ .regular` 連續插值，macOS 14–15 自動優雅降級）/ `E 藏式唐卡`（滿額金唐 → 0% 黑金唐卡）。支援外框、畫風、空山、天象四維自由混搭。 |
 | **macOS 14–27+ 原生相容** | 繞過 macOS 27 SDK `@State` 巨集外掛限制，無需完整版 Xcode、僅憑獨立 Command Line Tools 即可編譯；內建原生優先拖曳兜底，解決 macOS 27 `NSHostingView` 無法拖曳問題。 |
 | **零馬賽克解析級陰影** | 採用 64-bit 解析 SDF + `erfc` 雙層高斯核 + IGN 亞像素抖動快取陰影，徹底消除 SwiftUI 透明視窗降採樣陰影馬賽克與色帶，且在 0% 純液態玻璃下內部完全透明零發灰。 |
@@ -94,14 +94,14 @@ GoldenMountainToken/
 │   ├── Models.swift                  # 名峰 / 多平台 Flavor / 多格式配額解析器與每池獨立時間戳
 │   ├── QuotaEngine.swift             # 非對稱阻尼控制律與本機 JSONL 事件日誌（無埠監聽）
 │   ├── DialViewModel.swift           # 多桌面執行個體狀態中心、平台與語言切換、一鍵接入與檔案監聽
-│   ├── MountainPeakGeometry.swift    # 8 座名峰手繪多面體向量山脊、波擁措/普莫雍措湖面與國王峰冰川幾何
+│   ├── MountainPeakGeometry.swift    # 11 座名峰手繪多面體向量山脊、聖湖倒影與國王峰冰川幾何
 │   ├── MountainThemePalette.swift    # 0% 極夜 -> 50% 暮光 -> 100% 晨光（含國王峰專屬粉調日照）連續色板
 │   ├── MountainViews.swift           # 寫實/向量/液態玻璃/唐卡渲染引擎、64-bit SDF 陰影與光融大字
 │   ├── ExpandedHUDView.swift         # 主題晝夜聯動控制座艙（含平台切換、混搭工作台與語言切換）
 │   ├── FeedbackView.swift            # 原生意見回饋視窗（應用內一鍵直發 GitHub Issue，不跳轉瀏覽器）
 │   ├── DesktopWindowController.swift # 非啟用貼桌布 NSPanel、macOS 27 拖曳兜底與選單列平台/語言切換
 │   └── AppMain.swift                 # 應用進入點、單實例鎖、--lang 語言覆蓋與離屏畫廊渲染
-├── Resources/                        # 8 座名峰 4 層 RGBA 去背素材 + peaks_meta.json
+├── Resources/                        # 11 座名峰 4 層 RGBA 去背素材 + peaks_meta.json
 ├── api/
 │   └── feedback.js                   # Vercel Serverless 回饋中繼（無金鑰外洩，終端使用者免登入直發 GitHub Issue）
 ├── Scripts/

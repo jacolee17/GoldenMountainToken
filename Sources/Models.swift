@@ -81,7 +81,13 @@ enum PrimaryMetricWindow: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - 8 Iconic World-Famous Mountain Peaks
+// MARK: - 11 Iconic World-Famous Mountain Peaks
+
+struct PeakMirrorLakeMetrics {
+    let shoreNorm: Double
+    let snowBaseNorm: Double?
+    let reflBottomNorm: Double?
+}
 
 enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
     case meili       = "meili"
@@ -92,11 +98,35 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
     case yangmaiyong = "yangmaiyong"
     case kingspeak   = "kingspeak"
     case kulagangri  = "kulagangri"
+    case chomolonzo  = "chomolonzo"
+    case cuoxuerenma = "cuoxuerenma"
+    case zhudongco   = "zhudongco"
 
     var id: String { rawValue }
 
     var isPinkAlpenglow: Bool {
         self == .kingspeak
+    }
+
+    var mirrorLakeMetrics: PeakMirrorLakeMetrics? {
+        switch self {
+        case .yangmaiyong:
+            return PeakMirrorLakeMetrics(shoreNorm: 0.654, snowBaseNorm: nil, reflBottomNorm: nil)
+        case .kulagangri:
+            return PeakMirrorLakeMetrics(shoreNorm: 0.654, snowBaseNorm: 0.525, reflBottomNorm: 0.945)
+        case .chomolonzo:
+            return PeakMirrorLakeMetrics(shoreNorm: 0.598, snowBaseNorm: 0.515, reflBottomNorm: 0.802)
+        case .cuoxuerenma:
+            return PeakMirrorLakeMetrics(shoreNorm: 0.562, snowBaseNorm: 0.542, reflBottomNorm: 0.706)
+        case .zhudongco:
+            return PeakMirrorLakeMetrics(shoreNorm: 0.542, snowBaseNorm: 0.514, reflBottomNorm: 0.742)
+        default:
+            return nil
+        }
+    }
+
+    var isMirrorLake: Bool {
+        mirrorLakeMetrics != nil
     }
 
     var chineseName: String {
@@ -109,6 +139,9 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .yangmaiyong: return "央迈勇"
         case .kingspeak:   return "国王峰"
         case .kulagangri:  return "库拉岗日"
+        case .chomolonzo:  return "珠穆朗卓"
+        case .cuoxuerenma: return "措学仁玛"
+        case .zhudongco:   return "珠东措"
         }
     }
 
@@ -122,6 +155,9 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .yangmaiyong: return "央邁勇"
         case .kingspeak:   return "國王峰"
         case .kulagangri:  return "庫拉崗日"
+        case .chomolonzo:  return "珠穆朗卓"
+        case .cuoxuerenma: return "措學仁瑪"
+        case .zhudongco:   return "珠東措"
         }
     }
 
@@ -135,6 +171,9 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .yangmaiyong: return "Jambeyang"
         case .kingspeak:   return "King's Peak"
         case .kulagangri:  return "Kula Kangri"
+        case .chomolonzo:  return "Chomo Lonzo"
+        case .cuoxuerenma: return "Tsho Shurima"
+        case .zhudongco:   return "Zhudong Co"
         }
     }
 
@@ -152,6 +191,9 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .yangmaiyong: return L10n.pick(zh: "央迈勇", zhHant: "央邁勇", en: "Jambeyang")
         case .kingspeak:   return L10n.pick(zh: "国王峰", zhHant: "國王峰", en: "King's Peak")
         case .kulagangri:  return L10n.pick(zh: "库拉岗日", zhHant: "庫拉崗日", en: "Kula Kangri")
+        case .chomolonzo:  return L10n.pick(zh: "珠穆朗卓", zhHant: "珠穆朗卓", en: "Chomo Lonzo")
+        case .cuoxuerenma: return L10n.pick(zh: "措学仁玛", zhHant: "措學仁瑪", en: "Shurima")
+        case .zhudongco:   return L10n.pick(zh: "珠东措", zhHant: "珠東措", en: "Zhudong Co")
         }
     }
 
@@ -165,6 +207,9 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .yangmaiyong: return L10n.pick(zh: "波拥措 · 5958m", zhHant: "波擁措 · 5958m", en: "Boyongcuo · 5958m")
         case .kingspeak:   return L10n.pick(zh: "普拉喜琼 · 6530m", zhHant: "普拉喜瓊 · 6530m", en: "Phola Kyung · 6530m")
         case .kulagangri:  return L10n.pick(zh: "普莫雍措 · 7538m", zhHant: "普莫雍措 · 7538m", en: "Pumo Yumco · 7538m")
+        case .chomolonzo:  return L10n.pick(zh: "措学仁玛 · 7804m", zhHant: "措學仁瑪 · 7804m", en: "Tsho Shurima · 7804m")
+        case .cuoxuerenma: return L10n.pick(zh: "东坡全景 · 4980m", zhHant: "東坡全景 · 4980m", en: "East Panorama · 4980m")
+        case .zhudongco:   return L10n.pick(zh: "珠峰东坡 · 8848m", zhHant: "珠峰東坡 · 8848m", en: "Everest East · 8848m")
         }
     }
 

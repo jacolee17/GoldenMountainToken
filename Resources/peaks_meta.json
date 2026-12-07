@@ -1,4 +1,12 @@
 {
+  "chomolonzo": {
+    "peakTopNormalized": 0.3203,
+    "size": 768
+  },
+  "cuoxuerenma": {
+    "peakTopNormalized": 0.4167,
+    "size": 768
+  },
   "everest": {
     "peakTopNormalized": 0.3776,
     "size": 768
@@ -29,6 +37,10 @@
   },
   "yangmaiyong": {
     "peakTopNormalized": 0.3223,
+    "size": 768
+  },
+  "zhudongco": {
+    "peakTopNormalized": 0.3307,
     "size": 768
   }
 }

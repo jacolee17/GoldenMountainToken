@@ -535,6 +535,35 @@ enum PreviewRenderer {
             .padding(28)
         }
         saveView(sheetKK, to: "\(outputDir)/gallery_kulagangri_pumoyumco.png")
+
+        // 8–10. Himalaya East Mirror-Lake Trio: Chomo Lonzo (7804m), Tsho Shurima Panorama (4980m), Zhudong Co (8848m)
+        for (tag, peak, outFile) in [
+            ("cl", FamousMountainPeak.chomolonzo,  "gallery_chomolonzo_cuoxuerenma.png"),
+            ("cx", FamousMountainPeak.cuoxuerenma, "gallery_cuoxuerenma_panorama.png"),
+            ("zd", FamousMountainPeak.zhudongco,   "gallery_zhudongco_everest_east.png")
+        ] {
+            let w100 = WidgetInstanceConfig(id: "\(tag)100", selectedGroupId: "gemini", primaryWindow: .fiveHour, style: .preset(.meiliPortholeB, peak: peak))
+            let w50  = WidgetInstanceConfig(id: "\(tag)50",  selectedGroupId: "gemini", primaryWindow: .oneWeek,  style: WidgetStyleMix(peak: peak, frameShape: .squircle, renderStyle: .cinematicPhoto, emptyStyle: .frostedSnow, celestialStyle: .starrySky))
+            let w0   = WidgetInstanceConfig(id: "\(tag)0",   selectedGroupId: "gemini", primaryWindow: .fiveHour, style: .preset(.meiliPortholeB, peak: peak))
+            let wTh  = WidgetInstanceConfig(id: "\(tag)Th",  selectedGroupId: "gemini", primaryWindow: .oneWeek,  style: .preset(.thangkaE, peak: peak))
+
+            let h100 = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 1.00, weekly: 0.94, credits: 148, synthetic: false), widgets: [w100])
+            let h50  = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.88, weekly: 0.50, credits: 148, synthetic: false), widgets: [w50])
+            let h0   = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.00, weekly: 0.14, credits: 148, synthetic: false), widgets: [w0])
+            let hTh  = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.92, weekly: 0.96, credits: 148, synthetic: false), widgets: [wTh])
+
+            let sheet = ZStack {
+                Color(red: 0.04, green: 0.05, blue: 0.08)
+                HStack(spacing: 22) {
+                    ComposableMountainWidgetView(hub: h100, widgetId: "\(tag)100", staticPhase: 1.2)
+                    ComposableMountainWidgetView(hub: h50,  widgetId: "\(tag)50",  staticPhase: 1.2)
+                    ComposableMountainWidgetView(hub: h0,   widgetId: "\(tag)0",   staticPhase: 1.2)
+                    ComposableMountainWidgetView(hub: hTh,  widgetId: "\(tag)Th",  staticPhase: 1.2)
+                }
+                .padding(28)
+            }
+            saveView(sheet, to: "\(outputDir)/\(outFile)")
+        }
     }
 
     private static func saveView<V: View>(_ view: V, to path: String) {

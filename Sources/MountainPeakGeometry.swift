@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// MARK: - Handcrafted Architectural Vector Profiles for All 8 Famous World Peaks
+// MARK: - Handcrafted Architectural Vector Profiles for All 11 Famous World Peaks
 // Used for Sculpted Glass, Eastern Shan-Shui, Liquid Glass, Thangka, and Hollow Mountain Wireframe modes!
 
 struct PeakVectorProfile {
@@ -40,6 +40,9 @@ enum FamousPeakGeometryCatalog {
         case .yangmaiyong: return yangmaiyongProfile
         case .kingspeak:   return kingspeakProfile
         case .kulagangri:  return kulagangriProfile
+        case .chomolonzo:  return chomolonzoProfile
+        case .cuoxuerenma: return cuoxuerenmaProfile
+        case .zhudongco:   return zhudongcoProfile
         }
     }
 
@@ -410,6 +413,182 @@ enum FamousPeakGeometryCatalog {
             [(0.826, 0.329), (0.78, 0.42), (0.75, 0.49)],  // Kula Kangri Main 7538m east glacier arête
             [(0.22, 0.56), (0.62, 0.44), (0.98, 0.51)],    // Plateau foothill ridge crest
             [(0.02, 0.654), (0.98, 0.654)]                 // Pumo Yumco lakeshore horizon line
+        ]
+    )
+
+    // 9. 珠穆朗卓峰 · 措学仁玛镜湖 (Chomo Lonzo 7804m — Tsho Shurima SW Mirror Lake: South 7804m + Central 7565m + North 7200m + Obsidian Moraine Shore + Symmetric Diamond Reflection!)
+    private static let chomolonzoProfile = PeakVectorProfile(
+        peakTopRatio: 0.320,
+        silhouette: [
+            (-0.02, 1.02), (-0.02, 0.393), (0.04, 0.414), (0.086, 0.396), (0.13, 0.421),
+            (0.19, 0.440), (0.27, 0.424), (0.34, 0.378),
+            (0.410, 0.332), // Chomo Lonzo South Main Peak (7804m)
+            (0.453, 0.341),
+            (0.493, 0.323), // Chomo Lonzo Central Sharp Crown (7565m)
+            (0.545, 0.353),
+            (0.594, 0.346), // Chomo Lonzo North Fluted Snow Peak (7200m)
+            (0.66, 0.395), (0.72, 0.423), (0.77, 0.464), (0.831, 0.462),
+            (0.88, 0.483), (0.922, 0.464), (1.02, 0.454), (1.02, 1.02)
+        ],
+        facets: [
+            // Base deep pre-dawn slate silhouette
+            .init(pts: [(-0.02, 1.02), (-0.02, 0.393), (0.086, 0.396), (0.27, 0.424), (0.410, 0.332), (0.493, 0.323), (0.594, 0.346), (0.77, 0.464), (1.02, 0.454), (1.02, 1.02)],
+                  warmGlass: Color(red: 0.40, green: 0.32, blue: 0.32), coldGlass: Color(red: 0.21, green: 0.28, blue: 0.41),
+                  shanShuiDawn: RGBColor(r: 0.64, g: 0.42, b: 0.28), shanShuiDusk: RGBColor(r: 0.24, g: 0.22, b: 0.30)),
+            // idx 0: Left flanking snow-rock spur & shadowed lower apron
+            .init(pts: [(-0.02, 0.393), (0.086, 0.396), (0.19, 0.440), (0.27, 0.424), (0.31, 0.515), (-0.02, 0.525)],
+                  warmGlass: Color(red: 0.72, green: 0.60, blue: 0.54), coldGlass: Color(red: 0.46, green: 0.54, blue: 0.68),
+                  shanShuiDawn: RGBColor(r: 0.76, g: 0.64, b: 0.56), shanShuiDusk: RGBColor(r: 0.40, g: 0.46, b: 0.58)),
+            // idx 1: South Main Peak (7804m) & Central Peak (7565m) radiant 24K golden-amber sunlit crown
+            .init(pts: [(0.27, 0.424), (0.34, 0.378), (0.410, 0.332), (0.453, 0.341), (0.493, 0.323), (0.51, 0.515), (0.28, 0.515)],
+                  warmGlass: Color(red: 1.00, green: 0.85, blue: 0.50), coldGlass: Color(red: 0.68, green: 0.76, blue: 0.88),
+                  shanShuiDawn: RGBColor(r: 1.00, g: 0.90, b: 0.62), shanShuiDusk: RGBColor(r: 0.92, g: 0.70, b: 0.40)),
+            // idx 2: North Peak (7200m) fluted east wall & right golden ridge crest
+            .init(pts: [(0.493, 0.323), (0.545, 0.353), (0.594, 0.346), (0.66, 0.395), (0.77, 0.464), (1.02, 0.454), (1.02, 0.510), (0.51, 0.515)],
+                  warmGlass: Color(red: 1.00, green: 0.80, blue: 0.44), coldGlass: Color(red: 0.64, green: 0.72, blue: 0.85),
+                  shanShuiDawn: RGBColor(r: 0.98, g: 0.84, b: 0.52), shanShuiDusk: RGBColor(r: 0.86, g: 0.64, b: 0.36)),
+            // idx 3: Sculpted central granite buttress shadow carving 3D alpine relief
+            .init(pts: [(0.410, 0.332), (0.493, 0.323), (0.505, 0.44), (0.44, 0.515), (0.38, 0.515)],
+                  warmGlass: Color(red: 0.62, green: 0.48, blue: 0.44), coldGlass: Color(red: 0.38, green: 0.46, blue: 0.60),
+                  shanShuiDawn: RGBColor(r: 0.64, g: 0.52, b: 0.48), shanShuiDusk: RGBColor(r: 0.34, g: 0.38, b: 0.50)),
+            // idx 4: Dark unlit obsidian glacial moraine shoreline bar (y = 0.515 ~ 0.598)
+            .init(pts: [(-0.02, 0.598), (-0.02, 0.525), (0.35, 0.512), (0.72, 0.508), (1.02, 0.495), (1.02, 0.598)],
+                  warmGlass: Color(red: 0.16, green: 0.17, blue: 0.23), coldGlass: Color(red: 0.12, green: 0.15, blue: 0.22),
+                  shanShuiDawn: RGBColor(r: 0.20, g: 0.20, b: 0.26), shanShuiDusk: RGBColor(r: 0.11, g: 0.13, b: 0.20)),
+            // idx 5: Tsho Shurima glass-calm deep cobalt-indigo mirror tarn (y = 0.598 ~ 1.02)
+            .init(pts: [(-0.02, 0.598), (1.02, 0.598), (1.02, 1.02), (-0.02, 1.02)],
+                  warmGlass: Color(red: 0.08, green: 0.18, blue: 0.34), coldGlass: Color(red: 0.06, green: 0.14, blue: 0.28),
+                  shanShuiDawn: RGBColor(r: 0.10, g: 0.22, b: 0.40), shanShuiDusk: RGBColor(r: 0.06, g: 0.12, b: 0.24)),
+            // idx 6: Symmetric golden diamond reflection of Chomo Lonzo three peaks in mirror lake!
+            .init(pts: [(0.24, 0.625), (0.76, 0.625), (0.594, 0.778), (0.493, 0.802), (0.410, 0.790)],
+                  warmGlass: Color(red: 0.92, green: 0.68, blue: 0.38), coldGlass: Color(red: 0.28, green: 0.40, blue: 0.60),
+                  shanShuiDawn: RGBColor(r: 0.90, g: 0.68, b: 0.40), shanShuiDusk: RGBColor(r: 0.36, g: 0.34, b: 0.46))
+        ],
+        ridgeLines: [
+            [(0.410, 0.332), (0.39, 0.43), (0.36, 0.51)],   // South Main Peak 7804m west buttress
+            [(0.493, 0.323), (0.505, 0.42), (0.515, 0.51)], // Central Peak 7565m sharp rocky spine
+            [(0.594, 0.346), (0.64, 0.44), (0.69, 0.51)],   // North Peak 7200m fluted east arête
+            [(0.02, 0.598), (0.98, 0.598)]                  // Tsho Shurima mirror waterline
+        ]
+    )
+
+    // 10. 措学仁玛 · 喜马拉雅东坡 100° 全景镜湖 (Tsho Shurima 4980m — Unstretched Wide Panorama: Chomo Lonzo Left + Shartse/Lhotse/Everest Kangshung Center + Kharta & 303° North-Wall Spire Right!)
+    private static let cuoxuerenmaProfile = PeakVectorProfile(
+        peakTopRatio: 0.417,
+        silhouette: [
+            (-0.02, 1.02), (-0.02, 0.503), (0.05, 0.483), (0.10, 0.470),
+            (0.143, 0.451), // Left wing: Chomo Lonzo South (7804m)
+            (0.190, 0.454), // Chomo Lonzo Central (7565m)
+            (0.234, 0.470), // Chomo Lonzo North (7200m)
+            (0.28, 0.504), (0.315, 0.518), (0.345, 0.508), (0.37, 0.522), // Gama Valley gap & Pethangtse
+            (0.415, 0.496), // Shartse (7459m)
+            (0.460, 0.488), // Lhotse (8516m)
+            (0.521, 0.460), // Mount Everest East Kangshung Face (8848.86m)
+            (0.585, 0.488), (0.626, 0.479), (0.69, 0.484), (0.753, 0.462), // Lhakpa Ri & Khartaphu snow wall
+            (0.80, 0.478), (0.844, 0.448),
+            (0.915, 0.419), // Towering 303° North-Wall Guardian Spire
+            (0.96, 0.479), (1.02, 0.477), (1.02, 1.02)
+        ],
+        facets: [
+            // Base deep Himalayan twilight shadow silhouette
+            .init(pts: [(-0.02, 1.02), (-0.02, 0.503), (0.143, 0.451), (0.37, 0.522), (0.521, 0.460), (0.753, 0.462), (0.915, 0.419), (1.02, 0.477), (1.02, 1.02)],
+                  warmGlass: Color(red: 0.42, green: 0.34, blue: 0.32), coldGlass: Color(red: 0.21, green: 0.28, blue: 0.42),
+                  shanShuiDawn: RGBColor(r: 0.66, g: 0.44, b: 0.28), shanShuiDusk: RGBColor(r: 0.24, g: 0.23, b: 0.30)),
+            // idx 0: Left Wing — Chomo Lonzo three-peak massif (24K warm amber-gold)
+            .init(pts: [(0.01, 0.51), (0.10, 0.470), (0.143, 0.451), (0.190, 0.454), (0.234, 0.470), (0.31, 0.542), (0.01, 0.542)],
+                  warmGlass: Color(red: 1.00, green: 0.84, blue: 0.48), coldGlass: Color(red: 0.64, green: 0.73, blue: 0.86),
+                  shanShuiDawn: RGBColor(r: 0.99, g: 0.86, b: 0.54), shanShuiDusk: RGBColor(r: 0.88, g: 0.66, b: 0.38)),
+            // idx 1: Center — Shartse, Lhotse & Mount Everest Kangshung Face luminous platinum-gold crown
+            .init(pts: [(0.37, 0.522), (0.415, 0.496), (0.460, 0.488), (0.521, 0.460), (0.585, 0.488), (0.62, 0.542), (0.37, 0.542)],
+                  warmGlass: Color(red: 1.00, green: 0.90, blue: 0.60), coldGlass: Color(red: 0.70, green: 0.78, blue: 0.90),
+                  shanShuiDawn: RGBColor(r: 1.00, g: 0.93, b: 0.70), shanShuiDusk: RGBColor(r: 0.94, g: 0.74, b: 0.46)),
+            // idx 2: Right Wing — Kharta snow wall & towering 303° guardian rock-snow spire
+            .init(pts: [(0.626, 0.479), (0.753, 0.462), (0.844, 0.448), (0.915, 0.419), (0.96, 0.479), (1.02, 0.477), (1.02, 0.542), (0.62, 0.542)],
+                  warmGlass: Color(red: 0.98, green: 0.79, blue: 0.44), coldGlass: Color(red: 0.62, green: 0.71, blue: 0.84),
+                  shanShuiDawn: RGBColor(r: 0.96, g: 0.80, b: 0.48), shanShuiDusk: RGBColor(r: 0.84, g: 0.62, b: 0.36)),
+            // idx 3: Signature dark foreground rock pyramid wedged in front of South Col + cool right flank shadows
+            .init(pts: [(0.44, 0.542), (0.488, 0.492), (0.525, 0.542), (0.74, 0.542), (0.86, 0.49), (0.96, 0.542)],
+                  warmGlass: Color(red: 0.48, green: 0.44, blue: 0.46), coldGlass: Color(red: 0.32, green: 0.40, blue: 0.54),
+                  shanShuiDawn: RGBColor(r: 0.52, g: 0.46, b: 0.48), shanShuiDusk: RGBColor(r: 0.28, g: 0.34, b: 0.46)),
+            // idx 4: Low dark moraine shoreline strip (y = 0.538 ~ 0.562)
+            .init(pts: [(-0.02, 0.562), (-0.02, 0.515), (0.28, 0.542), (0.68, 0.542), (1.02, 0.520), (1.02, 0.562)],
+                  warmGlass: Color(red: 0.16, green: 0.17, blue: 0.24), coldGlass: Color(red: 0.12, green: 0.15, blue: 0.22),
+                  shanShuiDawn: RGBColor(r: 0.20, g: 0.20, b: 0.26), shanShuiDusk: RGBColor(r: 0.11, g: 0.13, b: 0.20)),
+            // idx 5: Expansive Tsho Shurima obsidian-cobalt mirror lake (y = 0.562 ~ 1.02)
+            .init(pts: [(-0.02, 0.562), (1.02, 0.562), (1.02, 1.02), (-0.02, 1.02)],
+                  warmGlass: Color(red: 0.08, green: 0.19, blue: 0.36), coldGlass: Color(red: 0.06, green: 0.14, blue: 0.28),
+                  shanShuiDawn: RGBColor(r: 0.10, g: 0.23, b: 0.42), shanShuiDusk: RGBColor(r: 0.06, g: 0.12, b: 0.24)),
+            // idx 6: Full-width panoramic golden skyline reflection across mirror lake (y = 0.57 ~ 0.706)!
+            .init(pts: [(0.02, 0.578), (0.98, 0.578), (0.915, 0.706), (0.75, 0.655), (0.521, 0.665), (0.34, 0.615), (0.143, 0.674)],
+                  warmGlass: Color(red: 0.90, green: 0.68, blue: 0.40), coldGlass: Color(red: 0.28, green: 0.40, blue: 0.62),
+                  shanShuiDawn: RGBColor(r: 0.90, g: 0.68, b: 0.42), shanShuiDusk: RGBColor(r: 0.36, g: 0.35, b: 0.48))
+        ],
+        ridgeLines: [
+            [(0.143, 0.451), (0.17, 0.50), (0.21, 0.54)],   // Chomo Lonzo main ridge
+            [(0.488, 0.492), (0.46, 0.52), (0.52, 0.54)],   // Foreground dark rock pyramid spine
+            [(0.521, 0.460), (0.55, 0.50), (0.59, 0.54)],   // Everest Kangshung Face east rib
+            [(0.915, 0.419), (0.89, 0.48), (0.86, 0.54)],   // 303° north-wall spire arête
+            [(0.02, 0.562), (0.98, 0.562)]                  // Tsho Shurima panoramic shoreline
+        ]
+    )
+
+    // 11. 珠东措 · 珠峰东坡康雄壁 + 洛子峰镜湖 (Zhudong Co 5650m — Unobstructed Close-Up: Far-Left Peak + Shartse 7459m + Lhotse 8516m + Mount Everest Kangshung East Face 8848.86m + Ice-Rim Mirror Lake!)
+    private static let zhudongcoProfile = PeakVectorProfile(
+        peakTopRatio: 0.331,
+        silhouette: [
+            (-0.02, 1.02), (-0.02, 0.440), (0.035, 0.430),
+            (0.064, 0.400), // Far-left snowy flank peak
+            (0.125, 0.461), (0.155, 0.469), (0.21, 0.426),
+            (0.270, 0.378), // Shartse (7459m) fluted snow crest
+            (0.33, 0.387), (0.39, 0.397), (0.445, 0.387), (0.505, 0.371),
+            (0.533, 0.354), // Lhotse Shar (8383m)
+            (0.579, 0.354), // Lhotse Main Peak (8516m)
+            (0.650, 0.384), // Everest South Col (7906m)
+            (0.715, 0.355),
+            (0.760, 0.332), // Mount Everest East Kangshung Summit (8848.86m)
+            (0.818, 0.339), // Everest Northeast Shoulder (8393m)
+            (0.885, 0.363), (0.95, 0.402), (1.02, 0.426), (1.02, 1.02)
+        ],
+        facets: [
+            // Base cool glacier-blue twilight silhouette
+            .init(pts: [(-0.02, 1.02), (-0.02, 0.440), (0.064, 0.400), (0.270, 0.378), (0.533, 0.354), (0.650, 0.384), (0.760, 0.332), (1.02, 0.426), (1.02, 1.02)],
+                  warmGlass: Color(red: 0.44, green: 0.36, blue: 0.36), coldGlass: Color(red: 0.22, green: 0.30, blue: 0.44),
+                  shanShuiDawn: RGBColor(r: 0.68, g: 0.46, b: 0.32), shanShuiDusk: RGBColor(r: 0.25, g: 0.24, b: 0.32)),
+            // idx 0: Far-left peak & Shartse (7459m) fluted sunlit snow wall
+            .init(pts: [(0.02, 0.45), (0.064, 0.400), (0.14, 0.47), (0.270, 0.378), (0.39, 0.397), (0.41, 0.514), (0.04, 0.514)],
+                  warmGlass: Color(red: 0.98, green: 0.84, blue: 0.58), coldGlass: Color(red: 0.66, green: 0.74, blue: 0.87),
+                  shanShuiDawn: RGBColor(r: 0.98, g: 0.86, b: 0.62), shanShuiDusk: RGBColor(r: 0.86, g: 0.68, b: 0.44)),
+            // idx 1: Lhotse Shar & Lhotse (8516m) golden upper serrated ridge
+            .init(pts: [(0.39, 0.397), (0.505, 0.371), (0.533, 0.354), (0.579, 0.354), (0.650, 0.384), (0.64, 0.514), (0.41, 0.514)],
+                  warmGlass: Color(red: 1.00, green: 0.84, blue: 0.50), coldGlass: Color(red: 0.68, green: 0.76, blue: 0.88),
+                  shanShuiDawn: RGBColor(r: 1.00, g: 0.88, b: 0.58), shanShuiDusk: RGBColor(r: 0.90, g: 0.70, b: 0.42)),
+            // idx 2: Mount Everest (8848.86m) colossal East Kangshung Face blazing 24K peach-gold summit!
+            .init(pts: [(0.650, 0.384), (0.715, 0.355), (0.760, 0.332), (0.818, 0.339), (0.885, 0.363), (0.98, 0.42), (0.98, 0.514), (0.64, 0.514)],
+                  warmGlass: Color(red: 1.00, green: 0.87, blue: 0.52), coldGlass: Color(red: 0.70, green: 0.78, blue: 0.90),
+                  shanShuiDawn: RGBColor(r: 1.00, g: 0.92, b: 0.64), shanShuiDusk: RGBColor(r: 0.94, g: 0.74, b: 0.44)),
+            // idx 3: Cool glacier-blue lower Kangshung & Lhotse snow wall shadows (3D depth below sunlit crests)
+            .init(pts: [(0.16, 0.514), (0.28, 0.44), (0.45, 0.44), (0.62, 0.43), (0.80, 0.43), (0.92, 0.514)],
+                  warmGlass: Color(red: 0.70, green: 0.64, blue: 0.68), coldGlass: Color(red: 0.48, green: 0.56, blue: 0.70),
+                  shanShuiDawn: RGBColor(r: 0.74, g: 0.66, b: 0.68), shanShuiDusk: RGBColor(r: 0.40, g: 0.46, b: 0.60)),
+            // idx 4: Dark unlit brown-charcoal moraine hills flanking Zhudong Co + thin frozen white shoreline rim
+            .init(pts: [(-0.02, 0.542), (-0.02, 0.435), (0.14, 0.518), (0.50, 0.512), (0.78, 0.462), (1.02, 0.430), (1.02, 0.542)],
+                  warmGlass: Color(red: 0.22, green: 0.19, blue: 0.22), coldGlass: Color(red: 0.14, green: 0.17, blue: 0.24),
+                  shanShuiDawn: RGBColor(r: 0.26, g: 0.22, b: 0.24), shanShuiDusk: RGBColor(r: 0.12, g: 0.14, b: 0.21)),
+            // idx 5: Zhudong Co (5650m) serene deep alpine cobalt-sapphire mirror lake (y = 0.542 ~ 1.02)
+            .init(pts: [(-0.02, 0.542), (1.02, 0.542), (1.02, 1.02), (-0.02, 1.02)],
+                  warmGlass: Color(red: 0.08, green: 0.20, blue: 0.37), coldGlass: Color(red: 0.06, green: 0.15, blue: 0.29),
+                  shanShuiDawn: RGBColor(r: 0.11, g: 0.24, b: 0.42), shanShuiDusk: RGBColor(r: 0.06, g: 0.13, b: 0.25)),
+            // idx 6: Crystal-clear golden upside-down reflection of Everest, Lhotse & Shartse in Zhudong Co!
+            .init(pts: [(0.04, 0.565), (0.95, 0.565), (0.760, 0.742), (0.555, 0.715), (0.270, 0.692), (0.064, 0.665)],
+                  warmGlass: Color(red: 0.92, green: 0.69, blue: 0.42), coldGlass: Color(red: 0.30, green: 0.42, blue: 0.64),
+                  shanShuiDawn: RGBColor(r: 0.92, g: 0.70, b: 0.44), shanShuiDusk: RGBColor(r: 0.38, g: 0.36, b: 0.48))
+        ],
+        ridgeLines: [
+            [(0.270, 0.378), (0.31, 0.45), (0.35, 0.51)],   // Shartse fluted snow spine
+            [(0.533, 0.354), (0.48, 0.44), (0.45, 0.51)],   // Lhotse rock buttress rib
+            [(0.760, 0.332), (0.72, 0.42), (0.68, 0.51)],   // Everest Kangshung Face central rib
+            [(0.760, 0.332), (0.84, 0.41), (0.90, 0.48)],   // Everest Northeast Shoulder ridge
+            [(0.02, 0.542), (0.98, 0.542)]                  // Zhudong Co icy mirror shoreline
         ]
     )
 }
