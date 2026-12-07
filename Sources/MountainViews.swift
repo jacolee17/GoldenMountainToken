@@ -8,7 +8,7 @@ private typealias ViewState<Value> = SwiftUI.State<Value>
 
 // MARK: - Unified Composable Mix-and-Match Mountain Widget View
 // Supports ANY combination of:
-//   11 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga / Jambeyang / King's Peak / Kula Kangri / Chomo Lonzo / Tsho Shurima / Zhudong Co)
+//   10 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga / Jambeyang / King's Peak / Chomo Lonzo / Tsho Shurima / Zhudong Co)
 // × 3 Frame Shapes (Squircle / Circle / Tall Card)
 // × 5 Render Styles (Sculpted Glass / Cinematic Photo / Eastern Shan-Shui / Pure Liquid Glass / Tibetan Thangka)
 // × 3 Empty Upper Styles (Frosted Snow / Hollow Wireframe / Obsidian Void)
@@ -411,7 +411,7 @@ struct SkyAndCelestialLayer: View {
     }
 }
 
-// MARK: - Layer 2A: Photorealistic Mountain Mask Layer (Works for ALL 11 Peaks + All 3 Empty Styles!)
+// MARK: - Layer 2A: Photorealistic Mountain Mask Layer (Works for ALL 10 Peaks + All 3 Empty Styles!)
 
 struct PhotorealisticMountainLayer: View {
     let style: WidgetStyleMix
@@ -486,7 +486,7 @@ struct PhotorealisticMountainLayer: View {
                 }
 
                 // Golden Alpenglow Snow Mountain — smooth atmospheric cubic dissolve ("渐渐消隐")
-                // and symmetric Boyongcuo / Pumo Yumco mirror-lake reflection for Yangmaiyong & Kula Kangri!
+                // and symmetric mirror-lake reflection for Boyongcuo / Tsho Shurima / Zhudong Co peaks!
                 if let goldImg = assets.golden, fraction > 0.005 {
                     Image(nsImage: goldImg)
                         .resizable().aspectRatio(contentMode: .fill)
@@ -547,7 +547,7 @@ struct PhotorealisticMountainLayer: View {
     }
 }
 
-// MARK: - Layer 2B: Vector Sculpted Glass / Eastern Shan-Shui Layer (All 11 Famous Peaks!)
+// MARK: - Layer 2B: Vector Sculpted Glass / Eastern Shan-Shui Layer (All 10 Famous Peaks!)
 
 struct VectorMountainLayer: View {
     let style: WidgetStyleMix
@@ -1382,7 +1382,7 @@ struct LiquidGlassOpticalRimView: View {
     }
 }
 
-// MARK: - Layer 2C: Pure macOS Liquid Glass Crystal Mountain Vessel (Preset D — All 11 Famous Peaks!)
+// MARK: - Layer 2C: Pure macOS Liquid Glass Crystal Mountain Vessel (Preset D — All 10 Famous Peaks!)
 
 struct LiquidGlassMountainLayer: View {
     let style: WidgetStyleMix
@@ -1434,7 +1434,7 @@ struct LiquidGlassMountainLayer: View {
             }
 
             // 2. Filled Crystal Zone: Translucent Molten Liquid Gold refracting INSIDE the glass mountain
-            //    with silky gradual fade-out ("渐渐消隐") & Boyongcuo / Pumo Yumco mirror-lake sync!
+            //    with silky gradual fade-out ("渐渐消隐") & sacred alpine mirror-lake sync!
             if fraction > 0.005 {
                 let fillScale = 0.52 + 0.48 * g
                 ctx.drawLayer { layer in
@@ -1598,7 +1598,6 @@ struct ThangkaMountainLayer: View {
             )
             let haloXRatio: Double
             switch style.peak {
-            case .kulagangri:  haloXRatio = 0.78
             case .zhudongco:   haloXRatio = 0.76
             case .cuoxuerenma: haloXRatio = 0.52
             case .chomolonzo:  haloXRatio = 0.50
@@ -1679,7 +1678,7 @@ struct ThangkaMountainLayer: View {
             }
 
             // 4. Filled Lower Mountain Zone: Rich Mineral Pigment + 24K Gold-Leaf Thangka Mountain
-            //    with silky gradual fade-out ("渐渐消隐") & Boyongcuo / Pumo Yumco mirror-lake sync!
+            //    with silky gradual fade-out ("渐渐消隐") & sacred alpine mirror-lake sync!
             if fraction > 0.005 {
                 ctx.drawLayer { layer in
                     layer.clip(to: mountainPath)
@@ -1715,7 +1714,7 @@ struct ThangkaMountainLayer: View {
                         let p = facetPath(f.pts, in: size)
                         let col: Color
                         if isMirrorLake && idx == 5 {
-                            // Sacred turquoise-lapis alpine mirror lake (Boyongcuo / Pumo Yumco / Tsho Shurima / Zhudong Co)
+                            // Sacred turquoise-lapis alpine mirror lake (Boyongcuo / Tsho Shurima / Zhudong Co)
                             col = (style.peak == .yangmaiyong)
                                 ? Color(red: 0.09, green: 0.27, blue: 0.36)
                                 : Color(red: 0.08, green: 0.22, blue: 0.42)
@@ -2073,10 +2072,10 @@ private func alpenglowSmoothstep(_ u: Double) -> Double {
 }
 
 /// Multi-stop cubic Hermite opacity mask for natural gradual alpenglow fade-out ("渐渐消隐").
-/// When `isMirrorLake` is true (Yangmaiyong / 波拥措 & Kula Kangri / 普莫雍措), mirrors the transition
+/// When `isMirrorLake` is true (Yangmaiyong / Chomo Lonzo / Tsho Shurima / Zhudong Co), mirrors the transition
 /// around `shoreNorm` so both the real snow peaks and their alpine lake reflection fade in optical lockstep.
 /// Optional `snowBaseNorm` / `reflBottomNorm` map quota directly across the sunlit snow-wall band when dark
-/// plateau foothills sit between the snowline and shoreline (Kula Kangri).
+/// moraine foothills sit between the snowline and shoreline (Chomo Lonzo / Tsho Shurima / Zhudong Co).
 private func alpenglowMaskStops(
     fraction: Double,
     effectivePeakTop: Double,
