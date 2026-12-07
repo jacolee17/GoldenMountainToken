@@ -541,6 +541,41 @@ enum PreviewRenderer {
             }
             saveView(sheet, to: "\(outputDir)/\(outFile)")
         }
+
+        // 10. Real Astronomical Lunar Phases & Clear Textured Moon Showcase (Crescent / 1st Quarter / Full / Waning)
+        let lunarCases: [(String, FamousMountainPeak, FrameShapeStyle, Double)] = [
+            ("lp1", .meili,     .circle,   0.11), // Waxing Crescent (娥眉月 · 西低)
+            ("lp2", .zhudongco, .squircle, 0.25), // First Quarter (上弦月 · 西高)
+            ("lp3", .fuji,      .squircle, 0.50), // Full Moon (满月 · 望悬富士)
+            ("lp4", .meili,     .squircle, 0.86)  // Waning Crescent (残月 · 东低)
+        ]
+        let lunarSheet = ZStack {
+            Color(red: 0.04, green: 0.05, blue: 0.08)
+            HStack(spacing: 22) {
+                ForEach(0..<lunarCases.count, id: \.self) { idx in
+                    let item = lunarCases[idx]
+                    let cfg = WidgetInstanceConfig(
+                        id: item.0,
+                        selectedGroupId: "gemini",
+                        primaryWindow: .fiveHour,
+                        style: WidgetStyleMix(
+                            peak: item.1,
+                            frameShape: item.2,
+                            renderStyle: .cinematicPhoto,
+                            emptyStyle: .frostedSnow,
+                            celestialStyle: .sunAndMoon
+                        )
+                    )
+                    let hubL = TelemetryHub(
+                        previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.02, weekly: 0.14, credits: 148, synthetic: false),
+                        widgets: [cfg]
+                    )
+                    ComposableMountainWidgetView(hub: hubL, widgetId: item.0, staticPhase: 1.2, lunarPhaseOverride: item.3)
+                }
+            }
+            .padding(28)
+        }
+        saveView(lunarSheet, to: "\(outputDir)/gallery_lunar_phases_real.png")
     }
 
     private static func saveView<V: View>(_ view: V, to path: String) {
