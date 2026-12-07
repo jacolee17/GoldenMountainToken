@@ -29,7 +29,7 @@ Maps your AI quota (`5H` sprint quota / `1W` weekly pool) onto sunlit snow-cappe
 | **Multi-Language UI (简体 / 繁體 / English)** | Built-in **Simplified Chinese, Traditional Chinese & English** localization (`Sources/Localization.swift`). Automatically follows macOS system language by default, and supports instant live switching (**Auto / 简体 / 繁體 / EN**) from the expanded HUD footer or the top menu bar — plus optional `--lang zh\|zh-Hant\|en` CLI launch flag. |
 | **Multi-Agent Platform Switching** | Built-in **`AGENT PLATFORM`** switcher in the expanded HUD + **macOS menu bar submenu**, supporting **All Platforms / Antigravity (AGY) / Claude Code / Codex / Grok / WorkBuddy** with live status dots. Place multiple peaks on your desktop, each bound to a different agent pool. |
 | **One-Click Auto-Connect (0-Token)** | Click **Auto-Connect** ([`connect-agents.py`](Scripts/connect-agents.py)) in the HUD or menu bar to scan installed `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLIs, safely attach `statusLine` hooks without overwriting custom hooks (creates `.gmt.bak` backup), and inherit macOS system proxy settings (`scutil --proxy`). |
-| **11 World-Famous Peaks** | **Meili Snow Mtn** (Kawagarbo `6740m`), **Mt. Fuji** (`3776m`), **Mt. Everest** (North Face `8849m`), **Matterhorn** (`4478m`), **Mt. Gongga** (East Face `7556m`), **Jambeyang** (Boyongcuo `5958m`), **King's Peak** (Phola Kyung `6530m` · signature pink-gold alpenglow), **Kula Kangri** (Pumo Yumco 5-peak snow wall `7538m`), **Chomo Lonzo** (Tsho Shurima 3-peak mirror lake `7804m`), **Tsho Shurima** (Himalaya East 100° panoramic mirror `4980m`), and **Zhudong Co** (Everest Kangshung East Face & Lhotse mirror `8848m`) — each with 4-layer pixel-aligned RGBA textures and hand-crafted faceted vector ridges. |
+| **10 World-Famous Peaks** | **Meili Snow Mtn** (Kawagarbo `6740m`), **Mt. Fuji** (`3776m`), **Mt. Everest** (North Face `8849m`), **Matterhorn** (`4478m`), **Mt. Gongga** (East Face `7556m`), **Jambeyang** (Boyongcuo `5958m`), **King's Peak** (Phola Kyung `6530m` · signature pink-gold alpenglow), **Chomo Lonzo** (Tsho Shurima 3-peak mirror lake `7804m`), **Tsho Shurima** (Himalaya East 100° panoramic mirror `4980m`), and **Zhudong Co** (Everest Kangshung East Face & Lhotse mirror `8848m`) — each with 4-layer pixel-aligned RGBA textures and hand-crafted faceted vector ridges. |
 | **5 Curated Presets × 4-Axis Mix** | `A Sculpt` / `B Photo` / `C Ink` / `D Glass` (native `NSGlassEffectView` `.clear ↔ .regular` continuous crossfade, graceful fallback on macOS 14–15) / `E Thangka` (Gold Thangka → 0% Black-Gold Nag-thang). Freely mix Frame, Style, Empty Peak, and Sky accents. |
 | **macOS 14–27+ Native Compatibility** | Bypasses macOS 27 SDK `@State` macro plugin requirements so standalone Command Line Tools compile without full Xcode; includes native-first window drag fallback for macOS 27 `NSHostingView`. |
 | **Zero-Mosaic Analytical Shadows** | 64-bit analytical SDF + dual-layer `erfc` Gaussian kernels + Interleaved Gradient Noise (IGN) sub-LSB dithering eliminate SwiftUI transparent-window shadow mosaic and banding, keeping 0% Liquid Glass crystal-clear inside. |
@@ -91,17 +91,17 @@ Unzip the generated `dist/*.zip` on another Mac and double-click **`Install.comm
 GoldenMountainToken/
 ├── Sources/
 │   ├── Localization.swift            # Trilingual (简体中文 / 繁體中文 / English) runtime localization
-│   ├── Models.swift                  # 8 Peaks / Multi-Platform Flavors / Multi-schema quota parser & config
+│   ├── Models.swift                  # 10 Peaks / Multi-Platform Flavors / Multi-schema quota parser & config
 │   ├── QuotaEngine.swift             # Asymmetric damping control law & local JSONL event logger
 │   ├── DialViewModel.swift           # Multi-widget state hub, platform & language switcher, file watcher
-│   ├── MountainPeakGeometry.swift    # 8 hand-crafted faceted vector peak silhouettes, Boyongcuo/Pumo Yumco lakes & King's Peak glacier
+│   ├── MountainPeakGeometry.swift    # 10 hand-crafted faceted vector peak silhouettes, sacred mirror lakes & King's Peak glacier
 │   ├── MountainThemePalette.swift    # Continuous 0% Polar Night -> 50% Dusk -> 100% Alpenglow (incl. pink-gold King's Peak)
 │   ├── MountainViews.swift           # Photo/Vector/Liquid Glass/Thangka renderers, 64-bit SDF shadows
 │   ├── ExpandedHUDView.swift         # Daylight-synced control cockpit (Platform, Mix Studio, Language)
 │   ├── FeedbackView.swift            # Native in-app feedback sheet (one-click GitHub Issue submission, no redirects)
 │   ├── DesktopWindowController.swift # Non-activating desktop NSPanel, macOS 27 drag fallback & menu bar
 │   └── AppMain.swift                 # App entry point, single-instance lock, --lang override & preview renderer
-├── Resources/                        # 11 Famous Peaks 4-layer RGBA textures + peaks_meta.json
+├── Resources/                        # 10 Famous Peaks 4-layer RGBA textures + peaks_meta.json
 ├── api/
 │   └── feedback.js                   # Vercel Serverless relay (creates GitHub Issues without client tokens)
 ├── Scripts/
