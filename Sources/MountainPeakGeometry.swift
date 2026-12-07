@@ -27,6 +27,37 @@ struct PeakVectorProfile {
         p.closeSubpath()
         return p
     }
+
+    /// Samples the normalized skyline y-coordinate (0 = top, 1 = bottom) of this peak at normalized `xRatio`.
+    func ridgeY(atX xRatio: Double) -> Double {
+        guard silhouette.count >= 4 else { return peakTopRatio }
+        let ridge = silhouette[1..<(silhouette.count - 1)]
+        guard let first = ridge.first, let last = ridge.last else { return peakTopRatio }
+        if xRatio <= first.0 { return first.1 }
+        if xRatio >= last.0 { return last.1 }
+        var prev = first
+        for pt in ridge.dropFirst() {
+            if xRatio <= pt.0 {
+                let span = max(1e-6, pt.0 - prev.0)
+                let t = (xRatio - prev.0) / span
+                return prev.1 + (pt.1 - prev.1) * t
+            }
+            prev = pt
+        }
+        return last.1
+    }
+
+    /// Returns the highest (smallest y) skyline point across horizontal span `[x0, x1]`.
+    func minRidgeY(fromX x0: Double, toX x1: Double) -> Double {
+        let lo = min(x0, x1)
+        let hi = max(x0, x1)
+        var best = 1.0
+        for i in 0...8 {
+            let x = lo + (hi - lo) * (Double(i) / 8.0)
+            best = min(best, ridgeY(atX: x))
+        }
+        return best
+    }
 }
 
 enum FamousPeakGeometryCatalog {
