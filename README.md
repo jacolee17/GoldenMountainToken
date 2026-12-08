@@ -16,7 +16,7 @@
 ### macOS 26/27 原生硬件液态玻璃（0% 极透 ↔ 100% 磨砂无跳变平滑渐变）
 ![Native macOS Liquid Glass](docs/previews/gallery_D_glass_opacity.png)
 
-### 八座世界名峰 × 藏式唐卡 / 雕塑玻璃 / 东方山水混搭
+### 十一座世界名峰 × 藏式唐卡 / 雕塑玻璃 / 东方山水混搭
 ![Famous Peaks Mix](docs/previews/gallery_5_famous_peaks_mix.png)
 ![Tibetan Thangka Preset](docs/previews/gallery_preset_E_thangka.png)
 
@@ -29,7 +29,7 @@
 | **多语言适配（简体 / 繁體 / English）** | 内置完整**简体中文、繁體中文 & 英文**界面（[`Localization.swift`](Sources/Localization.swift)）：默认自动跟随 macOS 系统语言，支持在展开面板底部或顶部菜单栏实时切换 **自动 / 简体 / 繁體 / EN**（无需重启），同时支持 `--lang zh\|zh-Hant\|en` 启动参数与三语安装脚本。 |
 | **多 Agent 平台自由切换** | 内置 **`AGENT PLATFORM`** 展开面板切换条 + **macOS 顶部菜单栏切换子菜单**，支持 **全部 / Antigravity (AGY) / Claude Code / Codex / Grok / WorkBuddy**，带实时绿点状态指示；支持桌面多座山峰各自绑定不同 Agent 池。 |
 | **一键无痛接入（0-Token）** | 点击面板或菜单栏中的 **「一键接入」**（[`connect-agents.py`](Scripts/connect-agents.py)），自动扫描本机已安装的 `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLI，无损挂接 `statusLine` 桥接（不覆盖用户原有自定义 `statusLine`，自动生成 `.gmt.bak` 备份），并自动继承 macOS 系统代理（`scutil --proxy`）。 |
-| **10 座世界名峰** | **梅里雪山**（卡瓦格博 `6740m`）、**富士山**（`3776m`）、**珠穆朗玛峰**（北坡 `8849m`）、**马特洪峰**（`4478m`）、**贡嘎雪山**（二层山东坡 `7556m`）、**央迈勇**（波拥措 `5958m`）、**国王峰**（普拉喜琼 `6530m` · 专属粉调日照金山）、**珠穆朗卓**（措学仁玛三峰镜湖 `7804m`）、**措学仁玛**（喜马拉雅东坡 100° 全景镜湖 `4980m`）、**珠东措**（珠峰东坡康雄壁 + 洛子峰镜湖 `8848m`）——每座均配备 4 层像素对齐 RGBA 写实素材与手绘多面体矢量山脊。 |
+| **11 座世界名峰** | **梅里雪山**（卡瓦格博 `6740m`）、**富士山**（`3776m`）、**珠穆朗玛峰**（北坡 `8849m`）、**马特洪峰**（`4478m`）、**贡嘎雪山**（二层山东坡 `7556m`）、**央迈勇**（波拥措 `5958m`）、**国王峰**（普拉喜琼 `6530m` · 专属粉调日照金山）、**珠穆朗卓**（措学仁玛三峰镜湖 `7804m`）、**措学仁玛**（喜马拉雅东坡 100° 全景镜湖 `4980m`）、**珠东措**（珠峰东坡康雄壁 + 洛子峰镜湖 `8848m`）、**格聂神山**（泽巴一棵树三穹古冰帽 `6175m`）——每座均配备 4 层像素对齐 RGBA 写实素材与手绘多面体矢量山脊。 |
 | **5 套精选预设 × 4 维混搭** | `A 雕塑玻璃` / `B 写实实景` / `C 东方山水` / `D 纯液态玻璃`（原生 `NSGlassEffectView` `.clear ↔ .regular` 连续插值，macOS 14–15 自动优雅降级）/ `E 藏式唐卡`（满额金唐 → 0% 黑金唐卡）。支持外框、画风、空山、天象四维自由混搭。 |
 | **macOS 14–27+ 原生兼容** | 绕过 macOS 27 SDK `@State` 宏插件限制，无需完整版 Xcode、仅凭独立 Command Line Tools 即可编译；内置原生优先拖拽兜底，解决 macOS 27 `NSHostingView` 无法拖拽问题。 |
 | **零马赛克解析级阴影** | 采用 64-bit 解析 SDF + `erfc` 双层高斯核 + IGN 亚像素抖动缓存阴影，彻底消除 SwiftUI 透明窗口降采样阴影马赛克与色带，且在 0% 纯液态玻璃下内部完全透明零发灰。 |
@@ -91,17 +91,17 @@ cd GoldenMountainToken
 GoldenMountainToken/
 ├── Sources/
 │   ├── Localization.swift            # 三语适配引擎（简体中文 / 繁體中文 / English + 跟随系统热切换）
-│   ├── Models.swift                  # 名峰 / 多平台 Flavor / 多格式配额解析器与每池独立时间戳
+│   ├── Models.swift                  # 11 座名峰 / 多平台 Flavor / 多格式配额解析器与每池独立时间戳
 │   ├── QuotaEngine.swift             # 非对称阻尼控制律与本地 JSONL 事件日志（无端口监听）
 │   ├── DialViewModel.swift           # 多桌面实例状态中心、平台与语言切换、一键接入与文件监听
-│   ├── MountainPeakGeometry.swift    # 10 座名峰手绘多面体矢量山脊、圣湖倒影与国王峰冰川几何
+│   ├── MountainPeakGeometry.swift    # 11 座名峰手绘多面体矢量山脊、圣湖倒影、国王峰冰川与格聂一棵树几何
 │   ├── MountainThemePalette.swift    # 0% 极夜 -> 50% 暮光 -> 100% 晨光（含国王峰专属粉调日照）连续色板
 │   ├── MountainViews.swift           # 写实/矢量/液态玻璃/唐卡渲染引擎、64-bit SDF 阴影与光融大字
 │   ├── ExpandedHUDView.swift         # 主题昼夜联动控制座舱（含平台切换、混搭工作台与语言切换）
 │   ├── FeedbackView.swift            # 原生意见反馈面板（应用内一键直发 GitHub Issue，不跳转浏览器）
 │   ├── DesktopWindowController.swift # 非激活贴壁纸 NSPanel、macOS 27 拖拽兜底与菜单栏平台/语言切换
 │   └── AppMain.swift                 # 应用入口、单实例锁、--lang 语言覆盖与画廊离屏渲染
-├── Resources/                        # 10 座名峰 4 层 RGBA 抠图素材 + peaks_meta.json
+├── Resources/                        # 11 座名峰 4 层 RGBA 抠图素材 + peaks_meta.json
 ├── api/
 │   └── feedback.js                   # Vercel Serverless 反馈中转（零密钥泄露，终端用户免登录直发 GitHub Issue）
 ├── Scripts/

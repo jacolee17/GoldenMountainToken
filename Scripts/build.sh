@@ -68,7 +68,7 @@ swiftc \
   "$ROOT/Sources/AppMain.swift" \
   -o "$MACOS_DIR/$APP_NAME"
 
-echo "[2/4] Bundling 10 Famous Peaks RGBA assets & Multi-Agent Hub scripts..."
+echo "[2/4] Bundling 11 Famous Peaks RGBA assets & Multi-Agent Hub scripts..."
 if [ -d "$ROOT/Resources" ]; then
   cp -f "$ROOT/Resources/"* "$RESOURCES_DIR/"
 fi

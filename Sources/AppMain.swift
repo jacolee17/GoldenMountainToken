@@ -513,11 +513,12 @@ enum PreviewRenderer {
         }
         saveView(sheetK, to: "\(outputDir)/gallery_kingspeak_pink_alpenglow.png")
 
-        // 7–9. Himalaya East Mirror-Lake Trio: Chomo Lonzo (7804m), Tsho Shurima Panorama (4980m), Zhudong Co (8848m)
+        // 7–10. Himalaya East Mirror-Lake Trio + Mount Genyen Lone Tree (6175m)
         for (tag, peak, outFile) in [
             ("cl", FamousMountainPeak.chomolonzo,  "gallery_chomolonzo_cuoxuerenma.png"),
             ("cx", FamousMountainPeak.cuoxuerenma, "gallery_cuoxuerenma_panorama.png"),
-            ("zd", FamousMountainPeak.zhudongco,   "gallery_zhudongco_everest_east.png")
+            ("zd", FamousMountainPeak.zhudongco,   "gallery_zhudongco_everest_east.png"),
+            ("gn", FamousMountainPeak.genyen,      "gallery_genyen_lonetree.png")
         ] {
             let w100 = WidgetInstanceConfig(id: "\(tag)100", selectedGroupId: "gemini", primaryWindow: .fiveHour, style: .preset(.meiliPortholeB, peak: peak))
             let w50  = WidgetInstanceConfig(id: "\(tag)50",  selectedGroupId: "gemini", primaryWindow: .oneWeek,  style: WidgetStyleMix(peak: peak, frameShape: .squircle, renderStyle: .cinematicPhoto, emptyStyle: .frostedSnow, celestialStyle: .starrySky))

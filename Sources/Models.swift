@@ -81,7 +81,7 @@ enum PrimaryMetricWindow: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - 10 Iconic World-Famous Mountain Peaks
+// MARK: - 11 Iconic World-Famous Mountain Peaks
 
 struct PeakMirrorLakeMetrics {
     let shoreNorm: Double
@@ -100,6 +100,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
     case chomolonzo  = "chomolonzo"
     case cuoxuerenma = "cuoxuerenma"
     case zhudongco   = "zhudongco"
+    case genyen      = "genyen"
 
     var id: String { rawValue }
 
@@ -122,6 +123,17 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// Optional snowline base for non-mirror-lake peaks with an unlit/meadow foreground (e.g. Genyen Lone Tree),
+    /// ensuring quota alpenglow fades cleanly across the snow wall while the foreground transitions smoothly.
+    var foregroundSnowBaseNorm: Double? {
+        switch self {
+        case .genyen:
+            return 0.6475
+        default:
+            return nil
+        }
+    }
+
     var isMirrorLake: Bool {
         mirrorLakeMetrics != nil
     }
@@ -138,6 +150,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .chomolonzo:  return "珠穆朗卓"
         case .cuoxuerenma: return "措学仁玛"
         case .zhudongco:   return "珠东措"
+        case .genyen:      return "格聂神山"
         }
     }
 
@@ -153,6 +166,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .chomolonzo:  return "珠穆朗卓"
         case .cuoxuerenma: return "措學仁瑪"
         case .zhudongco:   return "珠東措"
+        case .genyen:      return "格聶神山"
         }
     }
 
@@ -168,6 +182,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .chomolonzo:  return "Chomo Lonzo"
         case .cuoxuerenma: return "Tsho Shurima"
         case .zhudongco:   return "Zhudong Co"
+        case .genyen:      return "Mt. Genyen"
         }
     }
 
@@ -187,6 +202,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .chomolonzo:  return L10n.pick(zh: "珠穆朗卓", zhHant: "珠穆朗卓", en: "Chomo Lonzo")
         case .cuoxuerenma: return L10n.pick(zh: "措学仁玛", zhHant: "措學仁瑪", en: "Shurima")
         case .zhudongco:   return L10n.pick(zh: "珠东措", zhHant: "珠東措", en: "Zhudong Co")
+        case .genyen:      return L10n.pick(zh: "格聂", zhHant: "格聶", en: "Genyen")
         }
     }
 
@@ -202,6 +218,7 @@ enum FamousMountainPeak: String, Codable, CaseIterable, Identifiable {
         case .chomolonzo:  return L10n.pick(zh: "措学仁玛 · 7804m", zhHant: "措學仁瑪 · 7804m", en: "Tsho Shurima · 7804m")
         case .cuoxuerenma: return L10n.pick(zh: "东坡全景 · 4980m", zhHant: "東坡全景 · 4980m", en: "East Panorama · 4980m")
         case .zhudongco:   return L10n.pick(zh: "珠峰东坡 · 8848m", zhHant: "珠峰東坡 · 8848m", en: "Everest East · 8848m")
+        case .genyen:      return L10n.pick(zh: "一棵树 · 6175m", zhHant: "一棵樹 · 6175m", en: "Lone Tree · 6175m")
         }
     }
 

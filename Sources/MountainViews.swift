@@ -8,7 +8,7 @@ private typealias ViewState<Value> = SwiftUI.State<Value>
 
 // MARK: - Unified Composable Mix-and-Match Mountain Widget View
 // Supports ANY combination of:
-//   10 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga / Jambeyang / King's Peak / Chomo Lonzo / Tsho Shurima / Zhudong Co)
+//   11 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga / Jambeyang / King's Peak / Chomo Lonzo / Tsho Shurima / Zhudong Co / Mt. Genyen)
 // × 3 Frame Shapes (Squircle / Circle / Tall Card)
 // × 5 Render Styles (Sculpted Glass / Cinematic Photo / Eastern Shan-Shui / Pure Liquid Glass / Tibetan Thangka)
 // × 3 Empty Upper Styles (Frosted Snow / Hollow Wireframe / Obsidian Void)
@@ -436,7 +436,7 @@ struct SkyAndCelestialLayer: View {
     }
 }
 
-// MARK: - Layer 2A: Photorealistic Mountain Mask Layer (Works for ALL 10 Peaks + All 3 Empty Styles!)
+// MARK: - Layer 2A: Photorealistic Mountain Mask Layer (Works for ALL 11 Peaks + All 3 Empty Styles!)
 
 struct PhotorealisticMountainLayer: View {
     let style: WidgetStyleMix
@@ -451,7 +451,8 @@ struct PhotorealisticMountainLayer: View {
         let mirrorMetrics = style.peak.mirrorLakeMetrics
         let isMirrorLake = (mirrorMetrics != nil)
         let shoreNorm = min(0.95, (mirrorMetrics?.shoreNorm ?? 0.654) + yPushRatio)
-        let snowBaseNorm: Double? = mirrorMetrics?.snowBaseNorm.map { min(shoreNorm, $0 + yPushRatio) }
+        let rawSnowBase = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
+        let snowBaseNorm: Double? = rawSnowBase.map { min(isMirrorLake ? shoreNorm : 0.96, $0 + yPushRatio) }
         let reflBottomNorm: Double? = mirrorMetrics?.reflBottomNorm.map { min(0.99, $0 + yPushRatio) }
 
         GeometryReader { geo in
@@ -572,7 +573,7 @@ struct PhotorealisticMountainLayer: View {
     }
 }
 
-// MARK: - Layer 2B: Vector Sculpted Glass / Eastern Shan-Shui Layer (All 10 Famous Peaks!)
+// MARK: - Layer 2B: Vector Sculpted Glass / Eastern Shan-Shui Layer (All 11 Famous Peaks!)
 
 struct VectorMountainLayer: View {
     let style: WidgetStyleMix
@@ -589,7 +590,7 @@ struct VectorMountainLayer: View {
             let mirrorMetrics = style.peak.mirrorLakeMetrics
             let isMirrorLake = (mirrorMetrics != nil)
             let shoreNorm = mirrorMetrics?.shoreNorm ?? 0.654
-            let snowBaseNorm = mirrorMetrics?.snowBaseNorm
+            let snowBaseNorm = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
             let reflBottomNorm = mirrorMetrics?.reflBottomNorm
             let warmStops = alpenglowMaskStops(
                 fraction: fraction,
@@ -713,7 +714,7 @@ struct VectorMountainLayer: View {
                 )
             }
 
-            // 5. Render-Style Base Mist Accent (cool twilight mist for Meili/Gongga, clean mirror lake for sacred-lake peaks)
+            // 5. Render-Style Base Mist Accent (cool twilight mist for Meili/Gongga, clean foreground for sacred lakes & Genyen meadow)
             if isShanShui {
                 let mistShift = sin(phase * 0.28) * 6.0
                 let bandColor = fraction < 0.15 ? Color.white.opacity(0.14) : Color.white.opacity(0.38)
@@ -721,7 +722,7 @@ struct VectorMountainLayer: View {
                 let band2 = CGRect(x: size.width * 0.24 - mistShift, y: size.height * 0.880, width: size.width * 0.82, height: 3.2)
                 ctx.fill(Path(band1), with: .linearGradient(Gradient(colors: [bandColor, bandColor.opacity(0.55), .clear]), startPoint: CGPoint(x: band1.minX, y: band1.midY), endPoint: CGPoint(x: band1.maxX, y: band1.midY)))
                 ctx.fill(Path(band2), with: .linearGradient(Gradient(colors: [.clear, bandColor.opacity(0.55), bandColor]), startPoint: CGPoint(x: band2.minX, y: band2.midY), endPoint: CGPoint(x: band2.maxX, y: band2.midY)))
-            } else if fraction > 0.08 && !isMirrorLake {
+            } else if fraction > 0.08 && !isMirrorLake && style.peak != .genyen {
                 let mistStrength = min(1.0, (fraction - 0.08) / 0.85)
                 let drift = sin(phase * 0.35) * 9.0
                 let isCoolMistPeak = (style.peak == .meili || style.peak == .gongga)
@@ -1407,7 +1408,7 @@ struct LiquidGlassOpticalRimView: View {
     }
 }
 
-// MARK: - Layer 2C: Pure macOS Liquid Glass Crystal Mountain Vessel (Preset D — All 10 Famous Peaks!)
+// MARK: - Layer 2C: Pure macOS Liquid Glass Crystal Mountain Vessel (Preset D — All 11 Famous Peaks!)
 
 struct LiquidGlassMountainLayer: View {
     let style: WidgetStyleMix
@@ -1426,7 +1427,7 @@ struct LiquidGlassMountainLayer: View {
             let mirrorMetrics = style.peak.mirrorLakeMetrics
             let isMirrorLake = (mirrorMetrics != nil)
             let shoreNorm = mirrorMetrics?.shoreNorm ?? 0.654
-            let snowBaseNorm = mirrorMetrics?.snowBaseNorm
+            let snowBaseNorm = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
             let reflBottomNorm = mirrorMetrics?.reflBottomNorm
             let warmStops = alpenglowMaskStops(
                 fraction: fraction,
@@ -1502,6 +1503,10 @@ struct LiquidGlassMountainLayer: View {
                                     ? Color(red: 1.00, green: 0.84, blue: 0.74).opacity(0.34 * fillScale)
                                     : Color(red: 0.92, green: 0.56, blue: 0.62).opacity(0.28 * fillScale)
                             }
+                        } else if style.peak == .genyen && idx == 5 {
+                            col = Color(red: 0.34, green: 0.64, blue: 0.32).opacity(0.36 * fillScale)
+                        } else if style.peak == .genyen && idx == 6 {
+                            col = Color(red: 0.12, green: 0.30, blue: 0.18).opacity(0.46 * fillScale)
                         } else {
                             col = isLit
                                 ? Color(red: 1.00, green: 0.96, blue: 0.78).opacity(0.38 * fillScale)
@@ -1610,7 +1615,7 @@ struct ThangkaMountainLayer: View {
             let mirrorMetrics = style.peak.mirrorLakeMetrics
             let isMirrorLake = (mirrorMetrics != nil)
             let shoreNorm = mirrorMetrics?.shoreNorm ?? 0.654
-            let snowBaseNorm = mirrorMetrics?.snowBaseNorm
+            let snowBaseNorm = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
             let reflBottomNorm = mirrorMetrics?.reflBottomNorm
             let warmStops = alpenglowMaskStops(
                 fraction: fraction,
@@ -1628,6 +1633,7 @@ struct ThangkaMountainLayer: View {
             case .chomolonzo:  haloXRatio = 0.50
             case .yangmaiyong: haloXRatio = 0.55
             case .kingspeak:   haloXRatio = 0.49
+            case .genyen:      haloXRatio = 0.49
             default:           haloXRatio = 0.50
             }
             let haloCenter = CGPoint(x: size.width * haloXRatio, y: size.height * (profile.peakTopRatio + 0.08))
@@ -1746,6 +1752,12 @@ struct ThangkaMountainLayer: View {
                         } else if isMirrorLake && idx == 6 {
                             // Golden reflection shimmer on sacred alpine mirror lake
                             col = Color(red: 0.94, green: 0.76, blue: 0.44).opacity(0.78)
+                        } else if style.peak == .genyen && idx == 5 {
+                            // Zeba alpine green meadow in authentic Tibetan mineral malachite green (石绿)
+                            col = Color(red: 0.14, green: 0.46, blue: 0.32)
+                        } else if style.peak == .genyen && idx == 6 {
+                            // Centered ancient round cypress "Lone Tree" in deep temple pine-jade
+                            col = Color(red: 0.07, green: 0.24, blue: 0.18)
                         } else if isPink {
                             // King's Peak Lotus-Pink & 24K Gold Thangka mineral pigments (莲粉金唐)
                             switch idx {
@@ -2100,7 +2112,7 @@ private func alpenglowSmoothstep(_ u: Double) -> Double {
 /// When `isMirrorLake` is true (Yangmaiyong / Chomo Lonzo / Tsho Shurima / Zhudong Co), mirrors the transition
 /// around `shoreNorm` so both the real snow peaks and their alpine lake reflection fade in optical lockstep.
 /// Optional `snowBaseNorm` / `reflBottomNorm` map quota directly across the sunlit snow-wall band when dark
-/// moraine foothills sit between the snowline and shoreline (Chomo Lonzo / Tsho Shurima / Zhudong Co).
+/// moraine foothills or an emerald alpine meadow (Mount Genyen Lone Tree) sit below the snowline.
 private func alpenglowMaskStops(
     fraction: Double,
     effectivePeakTop: Double,
@@ -2136,6 +2148,20 @@ private func alpenglowMaskStops(
                 warmAlpha = alpenglowSmoothstep((y - (mtnFillY - fadeMtn)) / (2.0 * fadeMtn)) * lowFade
             } else {
                 warmAlpha = alpenglowSmoothstep(((reflFillY + fadeRefl) - y) / (2.0 * fadeRefl)) * lowFade
+            }
+        } else if let snowBase = snowBaseNorm {
+            let spanSnow = max(0.05, snowBase - effectivePeakTop)
+            let fillY = snowBase - clampedFrac * spanSnow
+            let fadeBand = max(0.006, spanSnow * 0.25 * edgeTaper)
+            let snowWa = alpenglowSmoothstep((y - (fillY - fadeBand)) / (2.0 * fadeBand)) * lowFade
+            let meadowWarm = min(1.0, max(0.0, pow(clampedFrac, 0.72) * lowFade))
+            if y <= snowBase - 0.015 {
+                warmAlpha = snowWa
+            } else if y >= snowBase + 0.035 {
+                warmAlpha = meadowWarm
+            } else {
+                let tb = alpenglowSmoothstep((y - (snowBase - 0.015)) / 0.050)
+                warmAlpha = snowWa * (1.0 - tb) + meadowWarm * tb
             }
         } else {
             let fillNorm = 1.0 - clampedFrac * (1.0 - effectivePeakTop)
@@ -2184,7 +2210,9 @@ private func drawAlpenglowTerminator(
             drawGoldenLightBlade(ctx: &ctx, size: size, y: reflFillY, intensity: effIntensity * (snowBaseNorm != nil ? 0.50 : 0.62))
         }
     } else {
-        let fillY = size.height * (1.0 - fraction * (1.0 - effectivePeakTop))
+        let baseNorm = snowBaseNorm ?? 1.0
+        let span = max(0.05, baseNorm - effectivePeakTop)
+        let fillY = size.height * (baseNorm - fraction * span)
         drawGoldenLightBlade(ctx: &ctx, size: size, y: fillY, intensity: effIntensity)
     }
 }

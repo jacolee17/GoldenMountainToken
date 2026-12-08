@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// MARK: - Handcrafted Architectural Vector Profiles for All 10 Famous World Peaks
+// MARK: - Handcrafted Architectural Vector Profiles for All 11 Famous World Peaks
 // Used for Sculpted Glass, Eastern Shan-Shui, Liquid Glass, Thangka, and Hollow Mountain Wireframe modes!
 
 struct PeakVectorProfile {
@@ -73,6 +73,7 @@ enum FamousPeakGeometryCatalog {
         case .chomolonzo:  return chomolonzoProfile
         case .cuoxuerenma: return cuoxuerenmaProfile
         case .zhudongco:   return zhudongcoProfile
+        case .genyen:      return genyenProfile
         }
     }
 
@@ -559,6 +560,63 @@ enum FamousPeakGeometryCatalog {
             [(0.760, 0.332), (0.72, 0.42), (0.68, 0.51)],   // Everest Kangshung Face central rib
             [(0.760, 0.332), (0.84, 0.41), (0.90, 0.48)],   // Everest Northeast Shoulder ridge
             [(0.02, 0.542), (0.98, 0.542)]                  // Zhudong Co icy mirror shoreline
+        ]
+    )
+
+    // 11. 格聂神山 · 泽巴一棵树 (Mount Genyen 6175m — South 200mm Full 3-Dome Massif: West Dome + Dark Triangular Granite Shield + 6175m Flat-Top Ancient Ice-Cap Main Peak + 1300m Hanging Glacier + East Dome + Arched Zeba Meadow & Centered Lone Cypress!)
+    private static let genyenProfile = PeakVectorProfile(
+        peakTopRatio: 0.292,
+        silhouette: [
+            (-0.02, 1.02), (-0.02, 0.464), (0.042, 0.436), (0.088, 0.392), (0.140, 0.352),
+            (0.208, 0.309), (0.250, 0.311), // West Snow Dome (西雪穹)
+            (0.292, 0.342), (0.333, 0.333), (0.375, 0.329),
+            (0.417, 0.302), (0.440, 0.292), (0.465, 0.298), (0.500, 0.310),
+            (0.555, 0.301), (0.585, 0.303), // True 6175m Flat-Top Ancient Ice-Cap Main Peak (平顶古冰帽主穹)
+            (0.625, 0.329), (0.680, 0.356), (0.745, 0.390), (0.790, 0.402), // East Col
+            (0.835, 0.363), (0.890, 0.336), (0.935, 0.341), (0.975, 0.352), // East Snow Dome (东雪穹)
+            (1.02, 0.366), (1.02, 1.02)
+        ],
+        facets: [
+            // Base deep twilight slate silhouette
+            .init(pts: [(-0.02, 1.02), (-0.02, 0.464), (0.208, 0.309), (0.292, 0.342), (0.440, 0.292), (0.585, 0.303), (0.790, 0.402), (0.890, 0.336), (1.02, 0.366), (1.02, 1.02)],
+                  warmGlass: Color(red: 0.44, green: 0.35, blue: 0.30), coldGlass: Color(red: 0.21, green: 0.28, blue: 0.40),
+                  shanShuiDawn: RGBColor(r: 0.66, g: 0.44, b: 0.28), shanShuiDusk: RGBColor(r: 0.24, g: 0.23, b: 0.30)),
+            // idx 0: West Snow Dome (西雪穹) radiant 24K golden snow crown meeting West Saddle seamlessly
+            .init(pts: [(-0.02, 0.464), (0.088, 0.392), (0.208, 0.309), (0.250, 0.311), (0.292, 0.342), (0.36, 0.50), (0.28, 0.685), (-0.02, 0.785)],
+                  warmGlass: Color(red: 1.00, green: 0.85, blue: 0.50), coldGlass: Color(red: 0.66, green: 0.74, blue: 0.86),
+                  shanShuiDawn: RGBColor(r: 0.99, g: 0.88, b: 0.58), shanShuiDusk: RGBColor(r: 0.88, g: 0.68, b: 0.40)),
+            // idx 1: Iconic Dark-Brown Triangular Granite Shield & West Rib (暗褐三角岩脊护盾)
+            .init(pts: [(-0.02, 0.785), (-0.02, 0.515), (0.115, 0.425), (0.225, 0.505), (0.265, 0.688)],
+                  warmGlass: Color(red: 0.46, green: 0.34, blue: 0.28), coldGlass: Color(red: 0.24, green: 0.30, blue: 0.42),
+                  shanShuiDawn: RGBColor(r: 0.50, g: 0.38, b: 0.30), shanShuiDusk: RGBColor(r: 0.22, g: 0.24, b: 0.32)),
+            // idx 2: True 6175m Flat-Top Ancient Ice-Cap Main Peak (平顶古冰帽主穹 — spanning full West Saddle to East Col!)
+            .init(pts: [(0.292, 0.342), (0.333, 0.333), (0.375, 0.329), (0.417, 0.302), (0.440, 0.292), (0.465, 0.298), (0.500, 0.310), (0.555, 0.301), (0.585, 0.303), (0.625, 0.329), (0.680, 0.356), (0.745, 0.390), (0.790, 0.402), (0.795, 0.52), (0.34, 0.51)],
+                  warmGlass: Color(red: 1.00, green: 0.89, blue: 0.56), coldGlass: Color(red: 0.72, green: 0.79, blue: 0.90),
+                  shanShuiDawn: RGBColor(r: 1.00, g: 0.94, b: 0.74), shanShuiDusk: RGBColor(r: 0.95, g: 0.76, b: 0.44)),
+            // idx 3: Colossal 1300m Fractured Hanging Glacier Icefall (南壁悬冰川冰瀑)
+            .init(pts: [(0.25, 0.50), (0.78, 0.49), (0.82, 0.655), (0.24, 0.692)],
+                  warmGlass: Color(red: 0.90, green: 0.74, blue: 0.52), coldGlass: Color(red: 0.54, green: 0.64, blue: 0.79),
+                  shanShuiDawn: RGBColor(r: 0.90, g: 0.76, b: 0.56), shanShuiDusk: RGBColor(r: 0.62, g: 0.54, b: 0.46)),
+            // idx 4: East Snow Dome (东雪穹 ~5920m) sunlit golden snow crown & cirque
+            .init(pts: [(0.790, 0.402), (0.835, 0.363), (0.890, 0.336), (0.935, 0.341), (1.02, 0.366), (1.02, 0.678), (0.76, 0.646)],
+                  warmGlass: Color(red: 0.98, green: 0.81, blue: 0.46), coldGlass: Color(red: 0.62, green: 0.70, blue: 0.84),
+                  shanShuiDawn: RGBColor(r: 0.96, g: 0.82, b: 0.50), shanShuiDusk: RGBColor(r: 0.82, g: 0.62, b: 0.36)),
+            // idx 5: Arched Zeba Alpine Emerald Meadow (泽巴拱形高山绿草坡 — Mood B low-angle golden-emerald!)
+            .init(pts: [(-0.02, 0.782), (0.125, 0.734), (0.250, 0.689), (0.375, 0.661), (0.500, 0.646), (0.688, 0.641), (0.875, 0.659), (1.02, 0.678), (1.02, 1.02), (-0.02, 1.02)],
+                  warmGlass: Color(red: 0.34, green: 0.54, blue: 0.22), coldGlass: Color(red: 0.10, green: 0.22, blue: 0.26),
+                  shanShuiDawn: RGBColor(r: 0.24, g: 0.48, b: 0.34), shanShuiDusk: RGBColor(r: 0.09, g: 0.19, b: 0.22)),
+            // idx 6: Centered Ancient Round Cypress — "The Lone Tree" perched right on the Zeba hill crest (泽巴一棵树 · 古圆柏)
+            .init(pts: [(0.509, 0.706), (0.509, 0.686), (0.484, 0.680), (0.478, 0.656), (0.494, 0.631), (0.517, 0.625), (0.540, 0.633), (0.552, 0.656), (0.544, 0.680), (0.521, 0.686), (0.521, 0.706)],
+                  warmGlass: Color(red: 0.10, green: 0.20, blue: 0.11), coldGlass: Color(red: 0.05, green: 0.12, blue: 0.16),
+                  shanShuiDawn: RGBColor(r: 0.08, g: 0.18, b: 0.14), shanShuiDusk: RGBColor(r: 0.04, g: 0.09, b: 0.13))
+        ],
+        ridgeLines: [
+            [(0.208, 0.309), (0.23, 0.44), (0.27, 0.68)],   // West Dome descending ice spine
+            [(0.115, 0.425), (0.06, 0.56), (0.01, 0.76)],   // Dark granite shield west arête
+            [(0.115, 0.425), (0.20, 0.52), (0.26, 0.68)],   // Dark granite shield east arête
+            [(0.440, 0.292), (0.49, 0.45), (0.52, 0.64)],   // Main Peak 6175m hanging glacier rib
+            [(0.890, 0.336), (0.84, 0.48), (0.78, 0.64)],   // East Dome glacier ridge
+            [(0.00, 0.779), (0.25, 0.689), (0.50, 0.646), (0.69, 0.641), (1.00, 0.676)] // Arched Zeba meadow crest
         ]
     )
 }

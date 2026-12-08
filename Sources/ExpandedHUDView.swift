@@ -263,7 +263,7 @@ struct ExpandedMountainHUDView: View {
         }
     }
 
-    // MARK: - Section 3: 10 Famous Peaks Selector (Clean 4-Column Grid)
+    // MARK: - Section 3: 11 Famous Peaks Selector (Clean 4-Column Grid)
 
     @ViewBuilder
     private func famousPeaksSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
