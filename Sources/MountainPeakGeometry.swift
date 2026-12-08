@@ -563,7 +563,7 @@ enum FamousPeakGeometryCatalog {
         ]
     )
 
-    // 11. 格聂神山 · 泽巴一棵树 (Mount Genyen 6175m — South 200mm Full 3-Dome Massif: West Dome + Dark Triangular Granite Shield + 6175m Flat-Top Ancient Ice-Cap Main Peak + 1300m Hanging Glacier + East Dome + Arched Zeba Meadow & Centered Lone Cypress!)
+    // 11. 格聂神山 · 泽巴一棵树 (Mount Genyen 6175m — South 200mm Full 3-Dome Massif: Heavy Mid-Winter Snow-Blanketed West Dome, Frosted West Shield, 6175m Flat-Top Ancient Ice-Cap Main Peak, 1300m Hanging Glacier & East Dome + Summer Arched Zeba Meadow & Centered Lone Cypress!)
     private static let genyenProfile = PeakVectorProfile(
         peakTopRatio: 0.292,
         silhouette: [
@@ -577,30 +577,30 @@ enum FamousPeakGeometryCatalog {
             (1.02, 0.366), (1.02, 1.02)
         ],
         facets: [
-            // Base deep twilight slate silhouette
+            // Base deep winter-alpine slate silhouette
             .init(pts: [(-0.02, 1.02), (-0.02, 0.464), (0.208, 0.309), (0.292, 0.342), (0.440, 0.292), (0.585, 0.303), (0.790, 0.402), (0.890, 0.336), (1.02, 0.366), (1.02, 1.02)],
-                  warmGlass: Color(red: 0.44, green: 0.35, blue: 0.30), coldGlass: Color(red: 0.21, green: 0.28, blue: 0.40),
-                  shanShuiDawn: RGBColor(r: 0.66, g: 0.44, b: 0.28), shanShuiDusk: RGBColor(r: 0.24, g: 0.23, b: 0.30)),
-            // idx 0: West Snow Dome (西雪穹) radiant 24K golden snow crown meeting West Saddle seamlessly
+                  warmGlass: Color(red: 0.58, green: 0.48, blue: 0.40), coldGlass: Color(red: 0.30, green: 0.38, blue: 0.54),
+                  shanShuiDawn: RGBColor(r: 0.76, g: 0.56, b: 0.38), shanShuiDusk: RGBColor(r: 0.32, g: 0.33, b: 0.42)),
+            // idx 0: West Snow Dome (西雪穹) radiant 24K golden winter snow crown meeting West Saddle seamlessly
             .init(pts: [(-0.02, 0.464), (0.088, 0.392), (0.208, 0.309), (0.250, 0.311), (0.292, 0.342), (0.36, 0.50), (0.28, 0.685), (-0.02, 0.785)],
-                  warmGlass: Color(red: 1.00, green: 0.85, blue: 0.50), coldGlass: Color(red: 0.66, green: 0.74, blue: 0.86),
-                  shanShuiDawn: RGBColor(r: 0.99, g: 0.88, b: 0.58), shanShuiDusk: RGBColor(r: 0.88, g: 0.68, b: 0.40)),
-            // idx 1: Iconic Dark-Brown Triangular Granite Shield & West Rib (暗褐三角岩脊护盾)
+                  warmGlass: Color(red: 1.00, green: 0.87, blue: 0.54), coldGlass: Color(red: 0.70, green: 0.78, blue: 0.90),
+                  shanShuiDawn: RGBColor(r: 0.99, g: 0.90, b: 0.62), shanShuiDusk: RGBColor(r: 0.90, g: 0.72, b: 0.44)),
+            // idx 1: Snow-Frosted West Granite Shield & Winter Snow Chutes (覆雪挂霜西岩脊护盾)
             .init(pts: [(-0.02, 0.785), (-0.02, 0.515), (0.115, 0.425), (0.225, 0.505), (0.265, 0.688)],
-                  warmGlass: Color(red: 0.46, green: 0.34, blue: 0.28), coldGlass: Color(red: 0.24, green: 0.30, blue: 0.42),
-                  shanShuiDawn: RGBColor(r: 0.50, g: 0.38, b: 0.30), shanShuiDusk: RGBColor(r: 0.22, g: 0.24, b: 0.32)),
+                  warmGlass: Color(red: 0.76, green: 0.64, blue: 0.50), coldGlass: Color(red: 0.46, green: 0.56, blue: 0.72),
+                  shanShuiDawn: RGBColor(r: 0.78, g: 0.68, b: 0.54), shanShuiDusk: RGBColor(r: 0.44, g: 0.48, b: 0.58)),
             // idx 2: True 6175m Flat-Top Ancient Ice-Cap Main Peak (平顶古冰帽主穹 — spanning full West Saddle to East Col!)
             .init(pts: [(0.292, 0.342), (0.333, 0.333), (0.375, 0.329), (0.417, 0.302), (0.440, 0.292), (0.465, 0.298), (0.500, 0.310), (0.555, 0.301), (0.585, 0.303), (0.625, 0.329), (0.680, 0.356), (0.745, 0.390), (0.790, 0.402), (0.795, 0.52), (0.34, 0.51)],
-                  warmGlass: Color(red: 1.00, green: 0.89, blue: 0.56), coldGlass: Color(red: 0.72, green: 0.79, blue: 0.90),
-                  shanShuiDawn: RGBColor(r: 1.00, g: 0.94, b: 0.74), shanShuiDusk: RGBColor(r: 0.95, g: 0.76, b: 0.44)),
-            // idx 3: Colossal 1300m Fractured Hanging Glacier Icefall (南壁悬冰川冰瀑)
+                  warmGlass: Color(red: 1.00, green: 0.90, blue: 0.58), coldGlass: Color(red: 0.74, green: 0.81, blue: 0.92),
+                  shanShuiDawn: RGBColor(r: 1.00, g: 0.95, b: 0.76), shanShuiDusk: RGBColor(r: 0.96, g: 0.78, b: 0.46)),
+            // idx 3: Colossal 1300m Deep-Winter Snow-Blanketed Hanging Glacier Icefall (盛冬厚雪南壁悬冰川)
             .init(pts: [(0.25, 0.50), (0.78, 0.49), (0.82, 0.655), (0.24, 0.692)],
-                  warmGlass: Color(red: 0.90, green: 0.74, blue: 0.52), coldGlass: Color(red: 0.54, green: 0.64, blue: 0.79),
-                  shanShuiDawn: RGBColor(r: 0.90, g: 0.76, b: 0.56), shanShuiDusk: RGBColor(r: 0.62, g: 0.54, b: 0.46)),
-            // idx 4: East Snow Dome (东雪穹 ~5920m) sunlit golden snow crown & cirque
+                  warmGlass: Color(red: 0.97, green: 0.84, blue: 0.56), coldGlass: Color(red: 0.66, green: 0.76, blue: 0.89),
+                  shanShuiDawn: RGBColor(r: 0.96, g: 0.86, b: 0.64), shanShuiDusk: RGBColor(r: 0.78, g: 0.68, b: 0.56)),
+            // idx 4: East Snow Dome (东雪穹 ~5920m) sunlit golden winter snow crown & deep snow apron
             .init(pts: [(0.790, 0.402), (0.835, 0.363), (0.890, 0.336), (0.935, 0.341), (1.02, 0.366), (1.02, 0.678), (0.76, 0.646)],
-                  warmGlass: Color(red: 0.98, green: 0.81, blue: 0.46), coldGlass: Color(red: 0.62, green: 0.70, blue: 0.84),
-                  shanShuiDawn: RGBColor(r: 0.96, g: 0.82, b: 0.50), shanShuiDusk: RGBColor(r: 0.82, g: 0.62, b: 0.36)),
+                  warmGlass: Color(red: 0.99, green: 0.84, blue: 0.50), coldGlass: Color(red: 0.68, green: 0.76, blue: 0.88),
+                  shanShuiDawn: RGBColor(r: 0.98, g: 0.86, b: 0.56), shanShuiDusk: RGBColor(r: 0.86, g: 0.68, b: 0.42)),
             // idx 5: Arched Zeba Alpine Emerald Meadow (泽巴拱形高山绿草坡 — Mood B low-angle golden-emerald!)
             .init(pts: [(-0.02, 0.782), (0.125, 0.734), (0.250, 0.689), (0.375, 0.661), (0.500, 0.646), (0.688, 0.641), (0.875, 0.659), (1.02, 0.678), (1.02, 1.02), (-0.02, 1.02)],
                   warmGlass: Color(red: 0.34, green: 0.54, blue: 0.22), coldGlass: Color(red: 0.10, green: 0.22, blue: 0.26),
