@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 import Combine
 
@@ -7,6 +8,29 @@ import Combine
 final class FSDDialWindow: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    // Keep native macOS 26/27 NSGlassEffectView in its live active refractive Liquid Glass
+    // appearance (matching NSPopupMenuWindow / _NSGlassEffectWindow) without taking key focus.
+    // Never overrides isKeyWindow or alters focus routing; safe no-op if AppKit stops consulting these.
+    @objc(_hasActiveAppearanceIgnoringKeyFocus)
+    private nonisolated func activeAppearanceIgnoringKeyFocus() -> Bool { true }
+
+    @objc(_hasActiveAppearance)
+    private nonisolated func activeAppearance() -> Bool { true }
+
+    @objc(hasKeyAppearance)
+    private nonisolated func keyAppearance() -> Bool { true }
+
+    @objc(_hasKeyAppearance)
+    private nonisolated func internalKeyAppearance() -> Bool { true }
+
+    /// Prompt AppKit glass views to adopt the active look immediately without waiting for focus changes.
+    func refreshActiveGlassAppearance() {
+        let sel = NSSelectorFromString("_sendForcedWindowChangedKeyState")
+        if responds(to: sel) {
+            _ = perform(sel)
+        }
+    }
 
     // Native-first background drag fallback: preserves AppKit's native
     // isMovableByWindowBackground on macOS 14-26 and seamlessly takes over
@@ -83,12 +107,32 @@ final class FSDDialWindow: NSPanel {
 }
 
 final class FloatingHUDPanel: NSPanel {
-    /// Keep non-key (matching FSDDialWindow) during normal HUD interactions so macOS 26/27
-    /// NSGlassEffectView stays locked in one consistent optical luminance with zero bright-jump on click.
-    /// Temporarily enabled only while a text input field (custom command drawer) is actively expanded.
+    /// Keep non-key (matching FSDDialWindow) during normal HUD interactions while advertising active
+    /// Liquid Glass appearance from frame 0, so macOS 26/27 NSGlassEffectView(.clear) stays in true
+    /// crystal-clear active optical mode with zero bright-jump on click.
+    /// Temporarily becomes key only while a text input field (custom command drawer) is expanded.
     var allowsKeyForTextInput: Bool = false
     override var canBecomeKey: Bool { allowsKeyForTextInput }
     override var canBecomeMain: Bool { false }
+
+    @objc(_hasActiveAppearanceIgnoringKeyFocus)
+    private nonisolated func activeAppearanceIgnoringKeyFocus() -> Bool { true }
+
+    @objc(_hasActiveAppearance)
+    private nonisolated func activeAppearance() -> Bool { true }
+
+    @objc(hasKeyAppearance)
+    private nonisolated func keyAppearance() -> Bool { true }
+
+    @objc(_hasKeyAppearance)
+    private nonisolated func internalKeyAppearance() -> Bool { true }
+
+    func refreshActiveGlassAppearance() {
+        let sel = NSSelectorFromString("_sendForcedWindowChangedKeyState")
+        if responds(to: sel) {
+            _ = perform(sel)
+        }
+    }
 }
 
 // MARK: - Fixed-Size Compact Mountain Window (NEVER Resizes -> ZERO Jump & ZERO Jitter!)
@@ -137,7 +181,10 @@ final class SingleMountainWindow: NSObject, NSWindowDelegate {
         applyLayer(cfg.windowLayer)
     }
 
-    func show() { window.orderFrontRegardless() }
+    func show() {
+        window.orderFrontRegardless()
+        window.refreshActiveGlassAppearance()
+    }
 
     func applyLayer(_ layer: DesktopWindowLayer) {
         switch layer {
@@ -149,6 +196,7 @@ final class SingleMountainWindow: NSObject, NSWindowDelegate {
             window.level = .floating
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         }
+        window.refreshActiveGlassAppearance()
     }
 
     func windowDidMove(_ notification: Notification) {
@@ -221,10 +269,14 @@ final class DetailHUDPanelController {
         let targetFrame = computeAnchoredFrame(anchor: mountainFrame, panelSize: targetSize, screen: screen)
 
         if !panel.isVisible {
-            // Silky 0.16s alpha fade-in (no competing layout animation -> zero stutter!)
+            // Commit active Liquid Glass layout while alpha == 0 so the very first visible frame
+            // already renders full active .clear optics with zero flat-to-bright jump!
             panel.setFrame(targetFrame, display: true)
             panel.alphaValue = 0.0
             panel.orderFrontRegardless()
+            panel.refreshActiveGlassAppearance()
+            panel.contentView?.layoutSubtreeIfNeeded()
+            CATransaction.flush()
             NSAnimationContext.runAnimationGroup { ctx in
                 ctx.duration = 0.16
                 ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
@@ -233,6 +285,7 @@ final class DetailHUDPanelController {
         } else {
             panel.setFrame(targetFrame, display: true, animate: false)
             panel.orderFrontRegardless()
+            panel.refreshActiveGlassAppearance()
         }
     }
 

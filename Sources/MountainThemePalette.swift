@@ -405,7 +405,7 @@ struct MountainSkinTokens {
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.04, g: 0.06, b: 0.11, a: 0.05 + 0.58 * g),
                 dusk:  RGBColor(r: 0.14, g: 0.16, b: 0.26, a: 0.02 + 0.50 * g),
-                dawn:  RGBColor(r: 0.20, g: 0.26, b: 0.36, a: 0.00 + 0.46 * g),
+                dawn:  RGBColor(r: 0.20, g: 0.26, b: 0.36, a: 0.005 + 0.46 * g),
                 level: daylight
             )
         case .thangka:
@@ -454,7 +454,7 @@ struct MountainSkinTokens {
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.02, g: 0.04, b: 0.08, a: 0.06 + 0.60 * g),
                 dusk:  RGBColor(r: 0.18, g: 0.14, b: 0.20, a: 0.02 + 0.52 * g),
-                dawn:  RGBColor(r: 0.30, g: 0.22, b: 0.16, a: 0.00 + 0.48 * g),
+                dawn:  RGBColor(r: 0.30, g: 0.22, b: 0.16, a: 0.005 + 0.48 * g),
                 level: daylight
             )
         case .thangka:

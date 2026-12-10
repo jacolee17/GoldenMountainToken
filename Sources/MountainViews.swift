@@ -997,6 +997,13 @@ struct SingleNSGlassView: NSViewRepresentable {
         view.style = style
         view.cornerRadius = cornerRadius
         view.tintColor = tintColor
+        Task { @MainActor [weak view] in
+            guard let window = view?.window else { return }
+            let sel = NSSelectorFromString("_sendForcedWindowChangedKeyState")
+            if window.responds(to: sel) {
+                _ = window.perform(sel)
+            }
+        }
         return view
     }
 
@@ -1048,29 +1055,26 @@ struct NativeMacOSLiquidGlass: View {
     var body: some View {
         let g = min(max(glassOpacity, 0.0), 1.0)
         // macOS 27 Golden Gate optical curve:
-        // Keep base `.clear` NSGlassEffectView at FULL opacity (1.0) across the entire slider so
-        // WindowServer renders 100% native hardware wallpaper refraction, darkened outer separation edge,
-        // and brighter adaptive specular highlights even at 0% ultra-clear!
-        // Smoothly crossfade `.regular` diffusion on top as glassOpacity increases (0.20 -> 1.00).
+        // Keep base `.clear` NSGlassEffectView untinted (tintColor = nil) at FULL opacity (1.0) across the
+        // entire slider so WindowServer renders 100% native crystal-clear refraction & adaptive edge highlights
+        // without macOS 27's heavy dark-tint compositing; smoothly crossfade `.regular` diffusion above 20%.
         let regT = min(max((g - 0.20) / 0.80, 0.0), 1.0)
         let regularBlend = regT * regT * (3.0 - 2.0 * regT)
 
-        let clearTint: NSColor? = (daylight < 0.08)
-            ? NSColor(srgbRed: 0.04, green: 0.06, blue: 0.14, alpha: CGFloat(0.10 * (1.0 - regularBlend)))
-            : nil
+        let clearTint: NSColor? = nil
 
         let regularTint: NSColor? = {
             guard regularBlend > 0.01 else { return nil }
             if daylight < 0.08 {
-                return NSColor(srgbRed: 0.04, green: 0.06, blue: 0.14, alpha: CGFloat(0.20 + 0.34 * g))
+                return NSColor(srgbRed: 0.04, green: 0.06, blue: 0.14, alpha: CGFloat(0.12 + 0.16 * g))
             } else if daylight < 0.55 {
                 return isPink
-                    ? NSColor(srgbRed: 0.26, green: 0.20, blue: 0.36, alpha: CGFloat(0.22 * regT))
-                    : NSColor(srgbRed: 0.20, green: 0.22, blue: 0.34, alpha: CGFloat(0.22 * regT))
+                    ? NSColor(srgbRed: 0.26, green: 0.20, blue: 0.36, alpha: CGFloat(0.16 * regT))
+                    : NSColor(srgbRed: 0.20, green: 0.22, blue: 0.34, alpha: CGFloat(0.16 * regT))
             } else {
                 return isPink
-                    ? NSColor(srgbRed: 0.94, green: 0.76, blue: 0.84, alpha: CGFloat(0.16 * regT))
-                    : NSColor(srgbRed: 0.96, green: 0.84, blue: 0.66, alpha: CGFloat(0.16 * regT))
+                    ? NSColor(srgbRed: 0.94, green: 0.76, blue: 0.84, alpha: CGFloat(0.14 * regT))
+                    : NSColor(srgbRed: 0.96, green: 0.84, blue: 0.66, alpha: CGFloat(0.14 * regT))
             }
         }()
 
