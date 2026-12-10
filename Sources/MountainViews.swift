@@ -1048,42 +1048,26 @@ struct LegacyVisualEffectGlass: NSViewRepresentable {
 
 struct NativeMacOSLiquidGlass: View {
     var cornerRadius: CGFloat
-    var glassOpacity: Double // 0.00 (100% .clear macOS 27 optical lens) ... 1.00 (100% .regular frosted)
+    var glassOpacity: Double // 0.00 (100% pure .clear) ... 1.00 (100% pure .regular)
     var daylight: Double
     var isPink: Bool = false
 
     var body: some View {
         let g = min(max(glassOpacity, 0.0), 1.0)
-        // macOS 27 Golden Gate optical curve:
-        // Keep base `.clear` NSGlassEffectView untinted (tintColor = nil) at FULL opacity (1.0) across the
-        // entire slider so WindowServer renders 100% native crystal-clear refraction & adaptive edge highlights
-        // without macOS 27's heavy dark-tint compositing; smoothly crossfade `.regular` diffusion above 20%.
-        let regT = min(max((g - 0.20) / 0.80, 0.0), 1.0)
+        // Pure unadulterated native macOS 26/27 Liquid Glass:
+        // Zero custom tintColor on both `.clear` and `.regular`, and never stack two glass views at either endpoint
+        // (<= 8%: pure single `.clear`, >= 92%: pure single `.regular`, smooth untinted crossfade in between).
+        let regT = min(max((g - 0.08) / 0.84, 0.0), 1.0)
         let regularBlend = regT * regT * (3.0 - 2.0 * regT)
-
-        let clearTint: NSColor? = nil
-
-        let regularTint: NSColor? = {
-            guard regularBlend > 0.01 else { return nil }
-            if daylight < 0.08 {
-                return NSColor(srgbRed: 0.04, green: 0.06, blue: 0.14, alpha: CGFloat(0.12 + 0.16 * g))
-            } else if daylight < 0.55 {
-                return isPink
-                    ? NSColor(srgbRed: 0.26, green: 0.20, blue: 0.36, alpha: CGFloat(0.16 * regT))
-                    : NSColor(srgbRed: 0.20, green: 0.22, blue: 0.34, alpha: CGFloat(0.16 * regT))
-            } else {
-                return isPink
-                    ? NSColor(srgbRed: 0.94, green: 0.76, blue: 0.84, alpha: CGFloat(0.14 * regT))
-                    : NSColor(srgbRed: 0.96, green: 0.84, blue: 0.66, alpha: CGFloat(0.14 * regT))
-            }
-        }()
 
         if #available(macOS 26.0, *) {
             ZStack {
-                SingleNSGlassView(style: .clear, cornerRadius: cornerRadius, tintColor: clearTint)
+                if regularBlend < 0.995 {
+                    SingleNSGlassView(style: .clear, cornerRadius: cornerRadius, tintColor: nil)
+                }
 
                 if regularBlend > 0.005 {
-                    SingleNSGlassView(style: .regular, cornerRadius: cornerRadius, tintColor: regularTint)
+                    SingleNSGlassView(style: .regular, cornerRadius: cornerRadius, tintColor: nil)
                         .opacity(regularBlend)
                 }
             }
@@ -1097,10 +1081,16 @@ struct NativeMacOSLiquidGlass: View {
 struct LiquidGlassBackdropLayer: View {
     let isOffscreenPreview: Bool
     let daylight: Double
-    let glassOpacity: Double // 0.00 (ultra-clear macOS 27 optical lens) ... 1.00 (dense frosted glass)
+    let glassOpacity: Double // 0.00 (100% pure .clear) ... 1.00 (100% pure .regular)
     var cornerRadius: CGFloat = 40
     var isCircle: Bool = false
     var isPink: Bool = false
+
+    private var usesNativeGlass: Bool {
+        if isOffscreenPreview { return false }
+        if #available(macOS 26.0, *) { return true }
+        return false
+    }
 
     var body: some View {
         let g = min(max(glassOpacity, 0.00), 1.00)
@@ -1129,9 +1119,9 @@ struct LiquidGlassBackdropLayer: View {
                 )
             }
 
-            // Delicate overhead vertical dome sheen matching macOS 27's sharper vertical light angle
-            // (vanishes cleanly near 0% clear so hardware refraction stays crystal-sharp).
-            if g > 0.04 {
+            // Overhead white dome sheen ONLY for offscreen preview / legacy macOS 14-15 fallback;
+            // live macOS 26/27 NSGlassEffectView supplies its own pure optical lighting with zero milky wash.
+            if !usesNativeGlass && g > 0.04 {
                 let sheen = LinearGradient(
                     colors: [
                         Color.white.opacity(0.09 * g),
