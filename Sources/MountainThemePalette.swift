@@ -401,13 +401,9 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .liquidGlass:
-            let g = glassDensity
-            return RGBColor.daylight3(
-                night: RGBColor(r: 0.04, g: 0.06, b: 0.11, a: 0.05 + 0.58 * g),
-                dusk:  RGBColor(r: 0.14, g: 0.16, b: 0.26, a: 0.02 + 0.50 * g),
-                dawn:  RGBColor(r: 0.20, g: 0.26, b: 0.36, a: 0.005 + 0.46 * g),
-                level: daylight
-            )
+            // Pure native macOS 26/27 Liquid Glass: zero gray/tinted paint veil over NSGlassEffectView.
+            // Keep an optically invisible 0.005 alpha hit-claim floor so pointer clicks & drags never fall through.
+            return Color.black.opacity(0.005)
         case .thangka:
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.03, g: 0.03, b: 0.05, a: 0.97),
@@ -450,13 +446,7 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .liquidGlass:
-            let g = glassDensity
-            return RGBColor.daylight3(
-                night: RGBColor(r: 0.02, g: 0.04, b: 0.08, a: 0.06 + 0.60 * g),
-                dusk:  RGBColor(r: 0.18, g: 0.14, b: 0.20, a: 0.02 + 0.52 * g),
-                dawn:  RGBColor(r: 0.30, g: 0.22, b: 0.16, a: 0.005 + 0.48 * g),
-                level: daylight
-            )
+            return Color.black.opacity(0.005)
         case .thangka:
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.02, g: 0.02, b: 0.03, a: 0.98),
@@ -472,7 +462,7 @@ struct MountainSkinTokens {
         case .sculptedGlass:   return Color.white.opacity(0.085)
         case .cinematicPhoto:  return Color.white.opacity(0.065)
         case .easternShanShui: return Color.white.opacity(0.075)
-        case .liquidGlass:     return Color.white.opacity(0.06 + 0.10 * glassDensity)
+        case .liquidGlass:     return Color.white.opacity(0.075)
         case .thangka:         return Color(red: 0.96, green: 0.80, blue: 0.38).opacity(0.07)
         }
     }
