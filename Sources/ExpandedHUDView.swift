@@ -78,6 +78,7 @@ struct ExpandedMountainHUDView: View {
         let tokens = MountainSkinTokens(style: widget.style, daylight: daylight)
         let panelShape = RoundedRectangle(cornerRadius: tokens.panelCornerRadius, style: .continuous)
 
+        let needsTextInput = showConfigDrawer && (hub.config.sourceMode == .customCommand)
         VStack(alignment: .leading, spacing: 9) {
             headerSection(widget: widget, daylight: daylight, tokens: tokens)
             metricWindowSection(widget: widget, tokens: tokens)
@@ -93,6 +94,21 @@ struct ExpandedMountainHUDView: View {
         }
         .padding(14)
         .frame(width: 356)
+        .onAppear {
+            if !isOffscreenPreview {
+                hub.setHUDTextInputActive(needsTextInput)
+            }
+        }
+        .onChange(of: needsTextInput) { _, active in
+            if !isOffscreenPreview {
+                hub.setHUDTextInputActive(active)
+            }
+        }
+        .onDisappear {
+            if !isOffscreenPreview {
+                hub.setHUDTextInputActive(false)
+            }
+        }
         .background(
             ZStack {
                 if tokens.isPureLiquidGlass {

@@ -28,7 +28,7 @@ struct ComposableMountainWidgetView: View {
         let size = CGSize(width: dims.width, height: dims.height)
 
         let shadowCornerRadius: CGFloat = (widget.style.frameShape == .circle) ? (size.width * 0.5) : (widget.style.frameShape == .squircle ? 40 : 32)
-        let shadowStrength: Double = widget.style.renderStyle == .liquidGlass ? (0.48 + 0.42 * widget.style.glassOpacity) : 1.0
+        let shadowStrength: Double = widget.style.renderStyle == .liquidGlass ? 0.72 : 1.0
 
         Group {
             if let fixed = staticPhase {
@@ -138,8 +138,8 @@ struct ComposableMountainWidgetView: View {
         if isLG {
             // Native macOS 26/27 Liquid Glass composition:
             // Keep NSGlassEffectView UNCLIPPED in `.background` so WindowServer renders its full continuous-curve
-            // edge refraction & native bezel, clip only the inner sky/mountain/text layers, and finish with
-            // the macOS 27 analytical SDF optical rim (darkened separation edge + sharper overhead/corner speculars).
+            // edge refraction & native bezel, clip only the inner glass veil/etched mountain/text layers, and finish with
+            // the identical steady macOS 27 analytical SDF optical rim used by ExpandedMountainHUDView.
             ZStack {
                 LiquidGlassBackdropLayer(
                     isOffscreenPreview: isPreview,
@@ -165,7 +165,7 @@ struct ComposableMountainWidgetView: View {
                     isPink: tokens.isPinkAlpenglow,
                     isNight: frac < 0.08,
                     isOffscreenPreview: isPreview,
-                    isHovering: isHovering
+                    isHovering: false
                 )
                 .allowsHitTesting(false)
             }
@@ -312,64 +312,77 @@ struct SkyAndCelestialLayer: View {
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
 
-            // Continuous Dawn -> Dusk -> Midnight Sky
-            ctx.fill(
-                Path(rect),
-                with: .linearGradient(
-                    Gradient(colors: [tokens.skyTop, tokens.skyMid, tokens.skyHorizon]),
-                    startPoint: CGPoint(x: size.width * 0.5, y: 0),
-                    endPoint: CGPoint(x: size.width * 0.5, y: size.height * 0.92)
-                )
-            )
-
-            // Warm alpenglow aura behind summit when balance > 35%
-            // In Liquid Glass mode, scale aura by glassDensity so 0% stays crystal-clear with zero haze!
-            let glassAuraScale: Double = tokens.isPureLiquidGlass ? (tokens.glassDensity * 0.72) : 1.0
-            if fraction > 0.35 && glassAuraScale > 0.01 {
-                let auraAlpha = min(1.0, (fraction - 0.35) / 0.65) * 0.62 * glassAuraScale
-                let center = CGPoint(x: size.width * (tokens.isPinkAlpenglow ? 0.49 : 0.50), y: size.height * 0.50)
-                let auraColors: [Color] = tokens.isPinkAlpenglow
-                    ? [
-                        Color(red: 1.0, green: 0.84, blue: 0.78).opacity(auraAlpha),
-                        Color(red: 0.98, green: 0.56, blue: 0.66).opacity(auraAlpha * 0.38),
-                        .clear
-                    ]
-                    : [
-                        Color(red: 1.0, green: 0.89, blue: 0.62).opacity(auraAlpha),
-                        Color(red: 1.0, green: 0.68, blue: 0.30).opacity(auraAlpha * 0.32),
-                        .clear
-                    ]
+            if tokens.isPureLiquidGlass {
+                // Exact Menu-matched diagonal smoky-crystal glass veil (identical to ExpandedMountainHUDView):
+                // zero milky sky fog and zero radial haze so WindowServer NSGlassEffectView refraction stays 100% consistent!
                 ctx.fill(
                     Path(rect),
-                    with: .radialGradient(
-                        Gradient(colors: auraColors),
-                        center: center,
-                        startRadius: 4,
-                        endRadius: size.width * 0.52
+                    with: .linearGradient(
+                        Gradient(colors: [tokens.panelBgTop, tokens.panelBgBottom]),
+                        startPoint: .zero,
+                        endPoint: CGPoint(x: size.width, y: size.height)
                     )
                 )
+            } else {
+                // Continuous Dawn -> Dusk -> Midnight Sky
+                ctx.fill(
+                    Path(rect),
+                    with: .linearGradient(
+                        Gradient(colors: [tokens.skyTop, tokens.skyMid, tokens.skyHorizon]),
+                        startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                        endPoint: CGPoint(x: size.width * 0.5, y: size.height * 0.92)
+                    )
+                )
+
+                // Warm alpenglow aura behind summit when balance > 35%
+                if fraction > 0.35 {
+                    let auraAlpha = min(1.0, (fraction - 0.35) / 0.65) * 0.62
+                    let center = CGPoint(x: size.width * (tokens.isPinkAlpenglow ? 0.49 : 0.50), y: size.height * 0.50)
+                    let auraColors: [Color] = tokens.isPinkAlpenglow
+                        ? [
+                            Color(red: 1.0, green: 0.84, blue: 0.78).opacity(auraAlpha),
+                            Color(red: 0.98, green: 0.56, blue: 0.66).opacity(auraAlpha * 0.38),
+                            .clear
+                        ]
+                        : [
+                            Color(red: 1.0, green: 0.89, blue: 0.62).opacity(auraAlpha),
+                            Color(red: 1.0, green: 0.68, blue: 0.30).opacity(auraAlpha * 0.32),
+                            .clear
+                        ]
+                    ctx.fill(
+                        Path(rect),
+                        with: .radialGradient(
+                            Gradient(colors: auraColors),
+                            center: center,
+                            startRadius: 4,
+                            endRadius: size.width * 0.52
+                        )
+                    )
+                }
             }
 
             switch style.celestialStyle {
             case .starrySky:
-                if fraction > 0.12 && fraction < 0.78 {
+                if !tokens.isPureLiquidGlass && fraction > 0.12 && fraction < 0.78 {
                     drawSeamlessClouds(ctx: &ctx, size: size, fraction: fraction, phase: phase)
                 }
                 if tokens.starOpacity > 0.01 {
-                    let mwCenter = CGPoint(x: size.width * 0.52, y: size.height * 0.24)
-                    ctx.fill(
-                        Path(rect),
-                        with: .radialGradient(
-                            Gradient(colors: [
-                                Color(red: 0.48, green: 0.64, blue: 0.92).opacity(0.22 * tokens.starOpacity),
-                                Color(red: 0.32, green: 0.46, blue: 0.72).opacity(0.08 * tokens.starOpacity),
-                                .clear
-                            ]),
-                            center: mwCenter,
-                            startRadius: 4,
-                            endRadius: size.width * 0.44
+                    if !tokens.isPureLiquidGlass {
+                        let mwCenter = CGPoint(x: size.width * 0.52, y: size.height * 0.24)
+                        ctx.fill(
+                            Path(rect),
+                            with: .radialGradient(
+                                Gradient(colors: [
+                                    Color(red: 0.48, green: 0.64, blue: 0.92).opacity(0.22 * tokens.starOpacity),
+                                    Color(red: 0.32, green: 0.46, blue: 0.72).opacity(0.08 * tokens.starOpacity),
+                                    .clear
+                                ]),
+                                center: mwCenter,
+                                startRadius: 4,
+                                endRadius: size.width * 0.44
+                            )
                         )
-                    )
+                    }
                     drawStarfield(ctx: &ctx, size: size, opacity: tokens.starOpacity, phase: phase, maxYRatio: 0.56, seedOffset: 29)
                 }
 
@@ -1408,7 +1421,7 @@ struct LiquidGlassOpticalRimView: View {
     }
 }
 
-// MARK: - Layer 2C: Pure macOS Liquid Glass Crystal Mountain Vessel (Preset D — All 11 Famous Peaks!)
+// MARK: - Layer 2C: Pure macOS Liquid Glass Etched Crystal Mountain ("玻璃痕" — All 11 Famous Peaks!)
 
 struct LiquidGlassMountainLayer: View {
     let style: WidgetStyleMix
@@ -1418,12 +1431,13 @@ struct LiquidGlassMountainLayer: View {
 
     var body: some View {
         let profile = FamousPeakGeometryCatalog.profile(for: style.peak)
-        let g = min(max(glassOpacity, 0.10), 1.00)
+        let g = min(max(glassOpacity, 0.00), 1.00)
         let isPink = style.peak.isPinkAlpenglow
 
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
             let mountainPath = profile.silhouettePath(in: size)
+            let skylinePath = profile.skylinePath(in: size)
             let mirrorMetrics = style.peak.mirrorLakeMetrics
             let isMirrorLake = (mirrorMetrics != nil)
             let shoreNorm = mirrorMetrics?.shoreNorm ?? 0.654
@@ -1438,94 +1452,129 @@ struct LiquidGlassMountainLayer: View {
                 reflBottomNorm: reflBottomNorm,
                 inverted: false
             )
+            let coolStops = alpenglowMaskStops(
+                fraction: fraction,
+                effectivePeakTop: profile.peakTopRatio,
+                isMirrorLake: isMirrorLake,
+                shoreNorm: shoreNorm,
+                snowBaseNorm: snowBaseNorm,
+                reflBottomNorm: reflBottomNorm,
+                inverted: true
+            )
 
-            // 1. Empty / Unfilled Crystal Mountain Cavity
+            // 1. Gossamer Etched Crystal Body (NEVER opaque paint — real NSGlassEffectView refraction breathes cleanly through!)
             ctx.drawLayer { layer in
                 layer.clip(to: mountainPath)
                 switch style.emptyStyle {
                 case .frostedSnow:
+                    let frostScale = 0.62 + 0.38 * g
                     let frostTint = isPink
-                        ? Color(red: 0.94, green: 0.88, blue: 0.98)
-                        : Color(red: 0.86, green: 0.93, blue: 1.0)
+                        ? Color(red: 0.96, green: 0.92, blue: 0.99)
+                        : Color(red: 0.92, green: 0.96, blue: 1.00)
                     for (idx, f) in profile.facets.enumerated() {
                         let p = facetPath(f.pts, in: size)
-                        let base = (fraction < 0.05) ? (0.03 + 0.025 * Double(idx % 3)) : (0.05 + 0.05 * Double(idx % 3))
-                        layer.fill(p, with: .color(frostTint.opacity(base * (0.45 + 0.95 * g))))
+                        let facetAlpha: Double
+                        if idx == 0 {
+                            facetAlpha = 0.035 * frostScale
+                        } else if style.peak == .genyen && idx == 7 {
+                            // Subtle frosted silhouette for Genyen's iconic Lone Tree
+                            facetAlpha = 0.085 * frostScale
+                        } else {
+                            let isLitPlane = (idx % 2 == 0)
+                            facetAlpha = (isLitPlane ? 0.072 : 0.024) * frostScale
+                        }
+                        layer.fill(p, with: .color(frostTint.opacity(facetAlpha)))
                     }
-                case .obsidianVoid:
-                    layer.fill(Path(rect), with: .color(Color(red: 0.03, green: 0.05, blue: 0.09).opacity(0.22 + 0.42 * g)))
-                case .hollowWire:
-                    layer.fill(Path(rect), with: .color(Color.white.opacity(0.02)))
-                }
-            }
-
-            // 2. Filled Crystal Zone: Translucent Molten Liquid Gold refracting INSIDE the glass mountain
-            //    with silky gradual fade-out ("渐渐消隐") & sacred alpine mirror-lake sync!
-            if fraction > 0.005 {
-                let fillScale = 0.52 + 0.48 * g
-                ctx.drawLayer { layer in
-                    layer.clip(to: mountainPath)
-
-                    let moltenColors: [Color] = isPink
-                        ? [
-                            Color(red: 1.00, green: 0.90, blue: 0.58).opacity(0.78 * fillScale),
-                            Color(red: 1.00, green: 0.66, blue: 0.74).opacity(0.68 * fillScale),
-                            Color(red: 0.72, green: 0.44, blue: 0.66).opacity(0.56 * fillScale)
-                        ]
-                        : [
-                            Color(red: 1.00, green: 0.90, blue: 0.56).opacity(0.76 * fillScale),
-                            Color(red: 0.98, green: 0.72, blue: 0.28).opacity(0.64 * fillScale),
-                            Color(red: 0.88, green: 0.48, blue: 0.18).opacity(0.54 * fillScale)
-                        ]
-
+                    // Feather lower facets gently into the base glass so no harsh internal horizontal seams show
+                    layer.blendMode = .destinationIn
                     layer.fill(
                         Path(rect),
                         with: .linearGradient(
-                            Gradient(colors: moltenColors),
-                            startPoint: CGPoint(x: size.width * 0.5, y: size.height * profile.peakTopRatio),
+                            Gradient(stops: [
+                                .init(color: .white, location: 0.00),
+                                .init(color: .white, location: 0.56),
+                                .init(color: Color.white.opacity(0.42), location: 1.00)
+                            ]),
+                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
                             endPoint: CGPoint(x: size.width * 0.5, y: size.height)
                         )
                     )
+                case .obsidianVoid:
+                    layer.fill(Path(rect), with: .color(Color(red: 0.02, green: 0.04, blue: 0.09).opacity(0.14 + 0.18 * g)))
+                case .hollowWire:
+                    // Pure laser-etched crystal glass: virtually zero cavity tint
+                    layer.fill(Path(rect), with: .color(Color.white.opacity(0.010)))
+                }
+            }
 
-                    for (idx, f) in profile.facets.dropFirst().enumerated() {
+            // 2. Edge-Lit Internal Golden/Lotus-Pink Caustic Refraction in Sunlit Quota Zone ("日照晶辉")
+            //    Translucent crystal light catching inside the carved facets & hugging beneath the etched crest!
+            if fraction > 0.005 {
+                let isHollow = (style.emptyStyle == .hollowWire)
+                let causticScale = isHollow ? (0.28 + 0.14 * g) : (0.56 + 0.44 * g)
+                ctx.drawLayer { layer in
+                    layer.clip(to: mountainPath)
+
+                    // Sheer illuminated crystal planes (background stays crisp and legible right through!)
+                    let facetCount = profile.facets.count
+                    for (idx, f) in profile.facets.enumerated() {
                         let p = facetPath(f.pts, in: size)
-                        let isLit = (idx % 2 == 0)
                         let col: Color
-                        if isPink {
-                            if idx == 0 {
-                                col = Color(red: 1.00, green: 0.92, blue: 0.60).opacity(0.42 * fillScale)
-                            } else if idx == 2 || idx == 4 {
-                                col = Color(red: 1.00, green: 0.78, blue: 0.84).opacity(0.40 * fillScale)
-                            } else if idx == 5 {
-                                col = Color(red: 0.60, green: 0.64, blue: 0.88).opacity(0.30 * fillScale)
-                            } else {
-                                col = isLit
-                                    ? Color(red: 1.00, green: 0.84, blue: 0.74).opacity(0.34 * fillScale)
-                                    : Color(red: 0.92, green: 0.56, blue: 0.62).opacity(0.28 * fillScale)
-                            }
-                        } else if style.peak == .genyen && idx == 5 {
-                            col = Color(red: 0.34, green: 0.64, blue: 0.32).opacity(0.36 * fillScale)
+                        if idx == 0 {
+                            col = isPink
+                                ? Color(red: 1.00, green: 0.80, blue: 0.88).opacity(0.055 * causticScale)
+                                : Color(red: 1.00, green: 0.84, blue: 0.48).opacity(0.052 * causticScale)
                         } else if style.peak == .genyen && idx == 6 {
-                            col = Color(red: 0.12, green: 0.30, blue: 0.18).opacity(0.46 * fillScale)
+                            // Subtle emerald-crystal sheen on Zeba meadow
+                            col = Color(red: 0.36, green: 0.72, blue: 0.44).opacity(0.085 * causticScale)
+                        } else if style.peak == .genyen && idx == 7 {
+                            col = Color(red: 0.16, green: 0.38, blue: 0.24).opacity(0.14 * causticScale)
+                        } else if isMirrorLake && idx == facetCount - 2 {
+                            // Serene cool-crystal mirror tarn surface (keeps glass crisp, never muddy yellow)
+                            col = Color(red: 0.24, green: 0.46, blue: 0.74).opacity(0.045 * causticScale)
+                        } else if isMirrorLake && idx == facetCount - 1 {
+                            // Delicate golden mirror-lake caustic reflection
+                            col = Color(red: 1.00, green: 0.86, blue: 0.52).opacity(0.125 * causticScale)
+                        } else if isPink {
+                            let isLitPlane = (idx % 2 == 1)
+                            col = isLitPlane
+                                ? Color(red: 1.00, green: 0.86, blue: 0.76).opacity(0.135 * causticScale)
+                                : Color(red: 0.96, green: 0.66, blue: 0.78).opacity(0.050 * causticScale)
                         } else {
-                            col = isLit
-                                ? Color(red: 1.00, green: 0.96, blue: 0.78).opacity(0.38 * fillScale)
-                                : Color(red: 0.94, green: 0.58, blue: 0.20).opacity(0.30 * fillScale)
+                            let isLitPlane = (idx % 2 == 0)
+                            col = isLitPlane
+                                ? Color(red: 1.00, green: 0.88, blue: 0.54).opacity(0.130 * causticScale)
+                                : Color(red: 0.96, green: 0.68, blue: 0.28).opacity(0.042 * causticScale)
                         }
                         layer.fill(p, with: .color(col))
                     }
 
-                    let drift = sin(phase * 0.35) * 10.0
-                    let baseGlow = isPink
-                        ? Color(red: 1.00, green: 0.78, blue: 0.86).opacity(0.36 * fillScale)
-                        : Color(red: 1.0, green: 0.95, blue: 0.78).opacity(0.34 * fillScale)
+                    // Edge-lit internal crystal caustic glow clinging just beneath the carved mountain skyline
+                    layer.drawLayer { glowLayer in
+                        glowLayer.addFilter(.blur(radius: 5.5))
+                        glowLayer.translateBy(x: 0, y: 2.2)
+                        let edgeGlowCol = isPink
+                            ? Color(red: 1.00, green: 0.82, blue: 0.88).opacity(0.32 * (0.65 + 0.35 * g))
+                            : Color(red: 1.00, green: 0.86, blue: 0.48).opacity(0.30 * (0.65 + 0.35 * g))
+                        glowLayer.stroke(
+                            skylinePath,
+                            with: .color(edgeGlowCol),
+                            style: StrokeStyle(lineWidth: 6.5, lineCap: .round, lineJoin: .round)
+                        )
+                    }
+
+                    // Gentle drifting internal crystal specular shimmer
+                    let drift = sin(phase * 0.35) * 9.0
+                    let causticCenterGlow = isPink
+                        ? Color(red: 1.00, green: 0.84, blue: 0.90).opacity(0.11 * causticScale)
+                        : Color(red: 1.00, green: 0.93, blue: 0.72).opacity(0.10 * causticScale)
                     layer.fill(
                         Path(rect),
                         with: .radialGradient(
-                            Gradient(colors: [baseGlow, .clear]),
-                            center: CGPoint(x: size.width * 0.52 + drift, y: size.height * 0.88),
+                            Gradient(colors: [causticCenterGlow, .clear]),
+                            center: CGPoint(x: size.width * 0.50 + drift, y: size.height * max(0.55, profile.peakTopRatio + 0.28)),
                             startRadius: 4,
-                            endRadius: size.width * 0.48
+                            endRadius: size.width * 0.44
                         )
                     )
 
@@ -1541,29 +1590,56 @@ struct LiquidGlassMountainLayer: View {
                 }
             }
 
-            // 3. Refractive Specular Crystal Ridge Edges & Silhouette Contour
-            let rimCol = RGBColor.daylight3(
-                night: RGBColor(r: 0.76, g: 0.86, b: 1.00),
-                dusk:  isPink ? RGBColor(r: 0.98, g: 0.82, b: 0.88) : RGBColor(r: 0.96, g: 0.92, b: 0.86),
-                dawn:  isPink ? RGBColor(r: 1.00, g: 0.90, b: 0.88) : RGBColor(r: 1.00, g: 0.97, b: 0.90),
-                level: fraction
-            )
-            ctx.stroke(
-                mountainPath,
-                with: .linearGradient(
-                    Gradient(colors: [Color.white.opacity(0.72), rimCol.opacity(0.34), Color.white.opacity(0.10)]),
-                    startPoint: CGPoint(x: size.width * 0.45, y: size.height * profile.peakTopRatio),
-                    endPoint: CGPoint(x: size.width * 0.55, y: size.height * 0.96)
-                ),
-                style: StrokeStyle(lineWidth: 1.15, lineJoin: .round)
-            )
-            for rib in profile.ridgeLines {
-                var rp = Path()
-                rp.move(to: CGPoint(x: rib[0].0 * size.width, y: rib[0].1 * size.height))
-                for pt in rib.dropFirst() {
-                    rp.addLine(to: CGPoint(x: pt.0 * size.width, y: pt.1 * size.height))
+            // 3. Precision 4-Pass Micro-Bevel Engraved Glass Traces ("双刃光学玻璃刻痕"):
+            //    Cool Ice-Crystal Silver Etch above quota <-> Luminous Edge-Lit Golden/Pink Crystal Etch below quota!
+            if fraction < 0.995 {
+                ctx.drawLayer { layer in
+                    drawEtchedCrystalTraces(
+                        ctx: &layer,
+                        profile: profile,
+                        skylinePath: skylinePath,
+                        size: size,
+                        isWarm: false,
+                        isPink: isPink,
+                        isMirrorLake: isMirrorLake,
+                        shoreNorm: shoreNorm
+                    )
+                    if fraction > 0.005 {
+                        layer.blendMode = .destinationIn
+                        layer.fill(
+                            Path(rect),
+                            with: .linearGradient(
+                                Gradient(stops: coolStops),
+                                startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                                endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+                            )
+                        )
+                    }
                 }
-                ctx.stroke(rp, with: .color(Color.white.opacity(0.30)), style: StrokeStyle(lineWidth: 0.75, lineCap: .round, lineJoin: .round))
+            }
+
+            if fraction > 0.005 {
+                ctx.drawLayer { layer in
+                    drawEtchedCrystalTraces(
+                        ctx: &layer,
+                        profile: profile,
+                        skylinePath: skylinePath,
+                        size: size,
+                        isWarm: true,
+                        isPink: isPink,
+                        isMirrorLake: isMirrorLake,
+                        shoreNorm: shoreNorm
+                    )
+                    layer.blendMode = .destinationIn
+                    layer.fill(
+                        Path(rect),
+                        with: .linearGradient(
+                            Gradient(stops: warmStops),
+                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                            endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+                        )
+                    )
+                }
             }
 
             if style.showLightBlade {
@@ -1576,7 +1652,196 @@ struct LiquidGlassMountainLayer: View {
                     shoreNorm: shoreNorm,
                     snowBaseNorm: snowBaseNorm,
                     reflBottomNorm: reflBottomNorm,
-                    intensity: 0.28
+                    intensity: 0.22
+                )
+            }
+        }
+    }
+
+    /// Renders a 4-pass optical glass-engraving groove along the open mountain skyline and sculpted ridge ribs:
+    ///   Pass A — Soft GPU caustic scatter halo along the carved groove
+    ///   Pass B — Tight recessed refractive dark groove shadow (+0.48pt, +0.64pt) for physical depth on light & dark bgs
+    ///   Pass C — Micro-Fresnel chromatic dispersion whisper (+0.20pt, +0.28pt) matching macOS 27 bezel rim optics
+    ///   Pass D — Razor-crisp overhead specular glass catch-light (-0.24pt, -0.34pt) with summit-crown focus & tapered ribs
+    private func drawEtchedCrystalTraces(
+        ctx: inout GraphicsContext,
+        profile: PeakVectorProfile,
+        skylinePath: Path,
+        size: CGSize,
+        isWarm: Bool,
+        isPink: Bool,
+        isMirrorLake: Bool,
+        shoreNorm: Double
+    ) {
+        let haloBase: Color = isWarm
+            ? (isPink ? Color(red: 1.00, green: 0.78, blue: 0.88) : Color(red: 1.00, green: 0.84, blue: 0.44))
+            : Color(red: 0.76, green: 0.89, blue: 1.00)
+        let haloAlpha: Double = isWarm ? 0.36 : 0.24
+
+        let fresnelBase: Color = isWarm
+            ? (isPink ? Color(red: 1.00, green: 0.74, blue: 0.84) : Color(red: 1.00, green: 0.80, blue: 0.36))
+            : Color(red: 0.60, green: 0.89, blue: 1.00)
+        let fresnelAlpha: Double = isWarm ? (isPink ? 0.40 : 0.42) : 0.28
+
+        let specSkyCol: Color = isWarm
+            ? (isPink ? Color(red: 1.00, green: 0.94, blue: 0.96) : Color(red: 1.00, green: 0.97, blue: 0.86))
+            : Color(red: 0.96, green: 0.985, blue: 1.00)
+
+        let specRibCol: Color = isWarm
+            ? (isPink ? Color(red: 1.00, green: 0.90, blue: 0.94) : Color(red: 1.00, green: 0.95, blue: 0.80))
+            : Color(red: 0.94, green: 0.975, blue: 1.00)
+
+        let grooveShadow = Color(red: 0.01, green: 0.03, blue: 0.09)
+
+        // Crown-focused horizontal skyline gradient: brightest across upper summit crown, graceful taper near side edges
+        func skylineShading(_ col: Color, edgeAlpha: Double, crownAlpha: Double) -> GraphicsContext.Shading {
+            .linearGradient(
+                Gradient(stops: [
+                    .init(color: col.opacity(edgeAlpha), location: 0.00),
+                    .init(color: col.opacity(crownAlpha), location: 0.28),
+                    .init(color: col.opacity(crownAlpha), location: 0.72),
+                    .init(color: col.opacity(edgeAlpha), location: 1.00)
+                ]),
+                startPoint: CGPoint(x: 0, y: size.height * profile.peakTopRatio),
+                endPoint: CGPoint(x: size.width, y: size.height * profile.peakTopRatio)
+            )
+        }
+
+        // Tapered gradient along each internal ridge rib (dissolves cleanly into crystal glass; centered taper for horizontal crests)
+        func ribShading(_ col: Color, pts: [CGPoint], peakAlpha: Double) -> GraphicsContext.Shading {
+            guard let first = pts.first, let last = pts.last else { return .color(col.opacity(peakAlpha)) }
+            let isHorizontal = abs(first.y - last.y) < size.height * 0.045 && abs(first.x - last.x) > size.width * 0.35
+            if isHorizontal {
+                return .linearGradient(
+                    Gradient(stops: [
+                        .init(color: col.opacity(0.0), location: 0.00),
+                        .init(color: col.opacity(peakAlpha * 0.82), location: 0.20),
+                        .init(color: col.opacity(peakAlpha * 0.82), location: 0.80),
+                        .init(color: col.opacity(0.0), location: 1.00)
+                    ]),
+                    startPoint: first,
+                    endPoint: last
+                )
+            }
+            return .linearGradient(
+                Gradient(stops: [
+                    .init(color: col.opacity(peakAlpha), location: 0.00),
+                    .init(color: col.opacity(peakAlpha * 0.58), location: 0.55),
+                    .init(color: col.opacity(0.0), location: 1.00)
+                ]),
+                startPoint: first,
+                endPoint: last
+            )
+        }
+
+        // Prebuild internal ridge paths
+        let ribEntries: [(Path, [CGPoint])] = profile.ridgeLines.compactMap { rib in
+            guard rib.count >= 2 else { return nil }
+            let pts = rib.map { CGPoint(x: $0.0 * size.width, y: $0.1 * size.height) }
+            var rp = Path()
+            rp.move(to: pts[0])
+            for pt in pts.dropFirst() { rp.addLine(to: pt) }
+            return (rp, pts)
+        }
+
+        // Optional etched Lone Tree contour on Mount Genyen (facets[7])
+        let loneTreePath: Path? = (style.peak == .genyen && profile.facets.count >= 8)
+            ? facetPath(profile.facets[7].pts, in: size)
+            : nil
+
+        // Pass A: Soft GPU optical caustic halo around carved grooves
+        ctx.drawLayer { haloCtx in
+            haloCtx.addFilter(.blur(radius: 2.2))
+            haloCtx.stroke(
+                skylinePath,
+                with: skylineShading(haloBase, edgeAlpha: haloAlpha * 0.38, crownAlpha: haloAlpha),
+                style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round)
+            )
+            for (rp, pts) in ribEntries {
+                haloCtx.stroke(
+                    rp,
+                    with: ribShading(haloBase, pts: pts, peakAlpha: haloAlpha * 0.65),
+                    style: StrokeStyle(lineWidth: 2.0, lineCap: .round, lineJoin: .round)
+                )
+            }
+        }
+
+        // Pass B: Tight recessed dark glass-carving groove (+0.48pt, +0.64pt)
+        ctx.drawLayer { shadowCtx in
+            shadowCtx.translateBy(x: 0.48, y: 0.64)
+            shadowCtx.stroke(
+                skylinePath,
+                with: skylineShading(grooveShadow, edgeAlpha: 0.16, crownAlpha: 0.38),
+                style: StrokeStyle(lineWidth: 1.05, lineCap: .round, lineJoin: .round)
+            )
+            for (rp, pts) in ribEntries {
+                shadowCtx.stroke(
+                    rp,
+                    with: ribShading(grooveShadow, pts: pts, peakAlpha: 0.28),
+                    style: StrokeStyle(lineWidth: 0.72, lineCap: .round, lineJoin: .round)
+                )
+            }
+            if let tree = loneTreePath {
+                shadowCtx.stroke(tree, with: .color(grooveShadow.opacity(0.28)), style: StrokeStyle(lineWidth: 0.72, lineJoin: .round))
+            }
+        }
+
+        // Pass C: Micro-Fresnel chromatic refraction whisper (+0.20pt, +0.28pt)
+        ctx.drawLayer { fresnelCtx in
+            fresnelCtx.translateBy(x: 0.20, y: 0.28)
+            fresnelCtx.stroke(
+                skylinePath,
+                with: skylineShading(fresnelBase, edgeAlpha: fresnelAlpha * 0.35, crownAlpha: fresnelAlpha),
+                style: StrokeStyle(lineWidth: 0.90, lineCap: .round, lineJoin: .round)
+            )
+        }
+
+        // Pass D: Razor-crisp overhead specular glass catch-light (-0.24pt, -0.34pt)
+        ctx.drawLayer { specCtx in
+            specCtx.translateBy(x: -0.24, y: -0.34)
+            let skyPeakAlpha = isWarm ? 0.94 : 0.84
+            let skyEdgeAlpha = isWarm ? 0.44 : 0.34
+            specCtx.stroke(
+                skylinePath,
+                with: skylineShading(specSkyCol, edgeAlpha: skyEdgeAlpha, crownAlpha: skyPeakAlpha),
+                style: StrokeStyle(lineWidth: 0.92, lineCap: .round, lineJoin: .round)
+            )
+            let ribPeakAlpha = isWarm ? 0.72 : 0.58
+            for (rp, pts) in ribEntries {
+                specCtx.stroke(
+                    rp,
+                    with: ribShading(specRibCol, pts: pts, peakAlpha: ribPeakAlpha),
+                    style: StrokeStyle(lineWidth: 0.68, lineCap: .round, lineJoin: .round)
+                )
+            }
+            if let tree = loneTreePath {
+                specCtx.stroke(tree, with: .color(specRibCol.opacity(isWarm ? 0.52 : 0.42)), style: StrokeStyle(lineWidth: 0.62, lineJoin: .round))
+            }
+        }
+
+        // Subtle etched horizontal water-ripple traces on mirror-lake peaks below shoreNorm
+        if isMirrorLake {
+            let rippleYs = [shoreNorm + 0.055, shoreNorm + 0.125, shoreNorm + 0.205]
+            for (i, ry) in rippleYs.enumerated() where ry < 0.95 {
+                let halfSpan = (0.34 - Double(i) * 0.06) * size.width
+                let cx = size.width * 0.5
+                let y = size.height * ry
+                var rp = Path()
+                rp.move(to: CGPoint(x: cx - halfSpan, y: y))
+                rp.addLine(to: CGPoint(x: cx + halfSpan, y: y))
+                let ripA = (isWarm ? 0.30 : 0.20) * (1.0 - Double(i) * 0.25)
+                ctx.stroke(
+                    rp,
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: .clear, location: 0.0),
+                            .init(color: specRibCol.opacity(ripA), location: 0.5),
+                            .init(color: .clear, location: 1.0)
+                        ]),
+                        startPoint: CGPoint(x: cx - halfSpan, y: y),
+                        endPoint: CGPoint(x: cx + halfSpan, y: y)
+                    ),
+                    style: StrokeStyle(lineWidth: 0.65, lineCap: .round)
                 )
             }
         }

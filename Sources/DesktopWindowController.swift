@@ -83,7 +83,11 @@ final class FSDDialWindow: NSPanel {
 }
 
 final class FloatingHUDPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
+    /// Keep non-key (matching FSDDialWindow) during normal HUD interactions so macOS 26/27
+    /// NSGlassEffectView stays locked in one consistent optical luminance with zero bright-jump on click.
+    /// Temporarily enabled only while a text input field (custom command drawer) is actively expanded.
+    var allowsKeyForTextInput: Bool = false
+    override var canBecomeKey: Bool { allowsKeyForTextInput }
     override var canBecomeMain: Bool { false }
 }
 
@@ -190,6 +194,14 @@ final class DetailHUDPanelController {
         panel.canHide = false
         panel.hidesOnDeactivate = false
         panel.isExcludedFromWindowsMenu = true
+        panel.becomesKeyOnlyIfNeeded = true
+    }
+
+    func setTextInputEnabled(_ enabled: Bool) {
+        panel.allowsKeyForTextInput = enabled
+        if !enabled && panel.isKeyWindow {
+            panel.resignKey()
+        }
     }
 
     func show(for widgetId: String, anchoredTo mountainFrame: NSRect, screen: NSScreen?) {
@@ -197,6 +209,7 @@ final class DetailHUDPanelController {
         currentWidgetId = widgetId
 
         if !alreadyShowingSame {
+            panel.allowsKeyForTextInput = false
             let hosting = NSHostingView(rootView: FloatingDetailHUDContainerView(hub: hub, widgetId: widgetId))
             hosting.wantsLayer = true
             hosting.layer?.backgroundColor = NSColor.clear.cgColor
@@ -231,6 +244,10 @@ final class DetailHUDPanelController {
 
     func hide() {
         currentWidgetId = nil
+        panel.allowsKeyForTextInput = false
+        if panel.isKeyWindow {
+            panel.resignKey()
+        }
         guard panel.isVisible else { return }
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.12
@@ -305,6 +322,9 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
         }
         hub.onLanguageChanged = { [weak self] in
             self?.refreshMenuBar()
+        }
+        hub.onHUDTextInputActiveChanged = { [weak self] active in
+            self?.detailPanel.setTextInputEnabled(active)
         }
 
         syncWindows()
