@@ -216,6 +216,8 @@ final class TelemetryHub: ObservableObject {
             emptyStyle: source.style.emptyStyle,
             celestialStyle: source.style.celestialStyle,
             glassOpacity: source.style.glassOpacity,
+            glassRefraction: source.style.glassRefraction,
+            glassDarkness: source.style.glassDarkness,
             showLightBlade: source.style.showLightBlade
         )
 
@@ -289,6 +291,8 @@ final class TelemetryHub: ObservableObject {
                 preset,
                 peak: w.style.peak,
                 glassOpacity: w.style.glassOpacity,
+                glassRefraction: w.style.glassRefraction,
+                glassDarkness: w.style.glassDarkness,
                 showLightBlade: w.style.showLightBlade
             )
         }

@@ -47,6 +47,14 @@ struct MountainSkinTokens {
         min(max(style.glassOpacity, 0.00), 1.00)
     }
 
+    var glassRefraction: Double {
+        min(max(style.glassRefraction, 0.00), 1.00)
+    }
+
+    var glassDarkness: Double {
+        min(max(style.glassDarkness, 0.00), 1.00)
+    }
+
     var isPinkAlpenglow: Bool {
         style.peak.isPinkAlpenglow
     }
@@ -429,9 +437,10 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .liquidGlass:
-            // Pure native macOS 26/27 Liquid Glass: zero gray/tinted paint veil over NSGlassEffectView.
-            // Keep an optically invisible 0.005 alpha hit-claim floor so pointer clicks & drags never fall through.
-            return Color.black.opacity(0.005)
+            // Control Center dark translucent obsidian glass depth veil (0% = 0.005 hit-claim floor only;
+            // 42% default = subtle sleek dark crystal sheen; 100% = deep smoked obsidian glass).
+            let d = glassDarkness
+            return Color(.sRGB, red: 0.024, green: 0.034, blue: 0.058, opacity: 0.005 + 0.22 * d)
         case .thangka:
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.03, g: 0.03, b: 0.05, a: 0.97),
@@ -474,7 +483,8 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .liquidGlass:
-            return Color.black.opacity(0.005)
+            let d = glassDarkness
+            return Color(.sRGB, red: 0.014, green: 0.022, blue: 0.042, opacity: 0.005 + 0.32 * d)
         case .thangka:
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.02, g: 0.02, b: 0.03, a: 0.98),

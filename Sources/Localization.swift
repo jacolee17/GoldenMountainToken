@@ -338,11 +338,39 @@ enum L10n {
     static var lightBladeOnTitle: String { pick(zh: "开启 · 分割微光", zhHant: "開啟 · 分割微光", en: "On · Shimmer") }
     static var lightBladeOffTitle: String { pick(zh: "关闭 · 纯净消隐", zhHant: "關閉 · 純淨消隱", en: "Off · Pure Fade") }
 
+    static var liquidGlassSectionTitle: String {
+        pick(
+            zh: "控制中心深色玻璃 · 自定义光学",
+            zhHant: "控制中心深色玻璃 · 自訂光學",
+            en: "Control Center Dark Glass · Optics"
+        )
+    }
+
+    static var liquidGlassResetButton: String {
+        pick(zh: "重置", zhHant: "重設", en: "Reset")
+    }
+
     static var liquidGlassSliderTitle: String {
         pick(
-            zh: "液态玻璃 · Clear ↔ Regular",
-            zhHant: "液態玻璃 · Clear ↔ Regular",
-            en: "Liquid Glass · Clear ↔ Regular"
+            zh: "通透磨砂 · 晶透 ↔ 雾面",
+            zhHant: "通透磨砂 · 晶透 ↔ 霧面",
+            en: "Frost · Clear ↔ Velvet"
+        )
+    }
+
+    static var liquidGlassRefractionTitle: String {
+        pick(
+            zh: "边缘折射 · 平直 ↔ 强折射",
+            zhHant: "邊緣折射 · 平直 ↔ 強折射",
+            en: "Refraction · Flat ↔ Prism"
+        )
+    }
+
+    static var liquidGlassDarknessTitle: String {
+        pick(
+            zh: "深色基底 · 极透 ↔ 曜黑",
+            zhHant: "深色基底 · 極透 ↔ 曜黑",
+            en: "Dark Tint · Sheer ↔ Obsidian"
         )
     }
 

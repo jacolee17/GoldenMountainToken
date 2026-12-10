@@ -353,11 +353,13 @@ struct WidgetStyleMix: Codable, Equatable {
     var renderStyle: MountainRenderStyle = .cinematicPhoto
     var emptyStyle: EmptyPeakStyle = .frostedSnow
     var celestialStyle: CelestialAccentStyle = .starrySky
-    var glassOpacity: Double = 0.52 // 0.10 (ultra-clear macOS glass) ... 1.00 (dense frosted)
-    var showLightBlade: Bool = true // Optional whisper-subtle horizontal alpenglow dividing shimmer
+    var glassOpacity: Double = 0.32      // 0.00 (crystal clear) ... 1.00 (velvety frost)
+    var glassRefraction: Double = 0.65   // 0.00 (flat glass) ... 0.50 (Control Center) ... 1.00 (strong liquid lensing)
+    var glassDarkness: Double = 0.42     // 0.00 (sheer crystal) ... 0.42 (Control Center dark) ... 1.00 (deep obsidian)
+    var showLightBlade: Bool = true      // Optional whisper-subtle horizontal alpenglow dividing shimmer
 
     enum CodingKeys: String, CodingKey {
-        case peak, frameShape, renderStyle, emptyStyle, celestialStyle, glassOpacity, showLightBlade
+        case peak, frameShape, renderStyle, emptyStyle, celestialStyle, glassOpacity, glassRefraction, glassDarkness, showLightBlade
     }
 
     init(
@@ -366,7 +368,9 @@ struct WidgetStyleMix: Codable, Equatable {
         renderStyle: MountainRenderStyle = .cinematicPhoto,
         emptyStyle: EmptyPeakStyle = .frostedSnow,
         celestialStyle: CelestialAccentStyle = .starrySky,
-        glassOpacity: Double = 0.52,
+        glassOpacity: Double = 0.32,
+        glassRefraction: Double = 0.65,
+        glassDarkness: Double = 0.42,
         showLightBlade: Bool = true
     ) {
         self.peak = peak
@@ -375,6 +379,8 @@ struct WidgetStyleMix: Codable, Equatable {
         self.emptyStyle = emptyStyle
         self.celestialStyle = celestialStyle
         self.glassOpacity = glassOpacity
+        self.glassRefraction = glassRefraction
+        self.glassDarkness = glassDarkness
         self.showLightBlade = showLightBlade
     }
 
@@ -386,14 +392,18 @@ struct WidgetStyleMix: Codable, Equatable {
         renderStyle = try c.decodeIfPresent(MountainRenderStyle.self, forKey: .renderStyle) ?? .cinematicPhoto
         emptyStyle = try c.decodeIfPresent(EmptyPeakStyle.self, forKey: .emptyStyle) ?? .frostedSnow
         celestialStyle = try c.decodeIfPresent(CelestialAccentStyle.self, forKey: .celestialStyle) ?? .starrySky
-        glassOpacity = try c.decodeIfPresent(Double.self, forKey: .glassOpacity) ?? 0.52
+        glassOpacity = try c.decodeIfPresent(Double.self, forKey: .glassOpacity) ?? 0.32
+        glassRefraction = try c.decodeIfPresent(Double.self, forKey: .glassRefraction) ?? 0.65
+        glassDarkness = try c.decodeIfPresent(Double.self, forKey: .glassDarkness) ?? 0.42
         showLightBlade = try c.decodeIfPresent(Bool.self, forKey: .showLightBlade) ?? true
     }
 
     static func preset(
         _ theme: DialVisualTheme,
         peak: FamousMountainPeak? = nil,
-        glassOpacity: Double = 0.52,
+        glassOpacity: Double = 0.32,
+        glassRefraction: Double = 0.65,
+        glassDarkness: Double = 0.42,
         showLightBlade: Bool = true
     ) -> WidgetStyleMix {
         switch theme {
@@ -405,6 +415,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 emptyStyle: .frostedSnow,
                 celestialStyle: .starrySky,
                 glassOpacity: glassOpacity,
+                glassRefraction: glassRefraction,
+                glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade
             )
         case .meiliPortholeB:
@@ -415,6 +427,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 emptyStyle: .frostedSnow,
                 celestialStyle: .starrySky,
                 glassOpacity: glassOpacity,
+                glassRefraction: glassRefraction,
+                glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade
             )
         case .shanShuiC:
@@ -425,6 +439,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 emptyStyle: .hollowWire,
                 celestialStyle: .sunAndMoon,
                 glassOpacity: glassOpacity,
+                glassRefraction: glassRefraction,
+                glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade
             )
         case .liquidGlassD:
@@ -435,6 +451,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 emptyStyle: .frostedSnow,
                 celestialStyle: .starrySky,
                 glassOpacity: glassOpacity,
+                glassRefraction: glassRefraction,
+                glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade
             )
         case .thangkaE:
@@ -445,6 +463,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 emptyStyle: .hollowWire,
                 celestialStyle: .sunAndMoon,
                 glassOpacity: glassOpacity,
+                glassRefraction: glassRefraction,
+                glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade
             )
         }
