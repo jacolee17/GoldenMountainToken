@@ -387,58 +387,71 @@ struct SkyAndCelestialLayer: View {
                 }
 
             case .sunAndMoon:
-                // Luminous Rising Alpine Sun behind summit when >55% (warm corona + feathered limb, zero flat gray disc)
-                if fraction > 0.55 {
-                    let glassSunScale: Double = tokens.isPureLiquidGlass ? (0.45 + 0.55 * tokens.glassDensity) : 1.0
-                    drawRisingAlpineSun(
+                let lunarState: LunarPhaseState = {
+                    if let overrideCycle = lunarPhaseOverride {
+                        return LunarPhaseState(cycleFraction: overrideCycle)
+                    }
+                    return LunarEphemeris.state(for: date)
+                }()
+
+                if tokens.isPureLiquidGlass {
+                    // Pure Liquid Glass Sun & Moon mode: no literal sun/moon discs — instead pour warm golden/pink
+                    // sunlight or real-lunar-phase silvery moonlight downward from the top glass bezel onto the crystal.
+                    drawLiquidGlassCelestialLightPour(
                         ctx: &ctx,
                         size: size,
                         fraction: fraction,
-                        isPink: tokens.isPinkAlpenglow,
-                        isThangka: tokens.isThangka,
-                        intensityScale: glassSunScale
-                    )
-                }
-                // Real Astronomical Phase Moon (crisp nearside maria texture + phase-driven sky arc) & Alpine Stars
-                let twilightMoon = (fraction < 0.52) ? pow((0.52 - fraction) / 0.52, 1.35) * 0.72 : 0.0
-                let moonOpacity = max(tokens.starOpacity, twilightMoon) * 0.96
-                if moonOpacity > 0.015 || tokens.starOpacity > 0.02 {
-                    let lunarState: LunarPhaseState
-                    if let overrideCycle = lunarPhaseOverride {
-                        lunarState = LunarPhaseState(cycleFraction: overrideCycle)
-                    } else {
-                        lunarState = LunarEphemeris.state(for: date)
-                    }
-                    let moonRadius = min(size.width, size.height) * 0.039
-                    let moonCenter = lunarSkyPosition(
                         lunar: lunarState,
-                        style: style,
-                        size: size,
-                        moonRadius: moonRadius
+                        frameShape: style.frameShape,
+                        isPink: tokens.isPinkAlpenglow,
+                        phase: phase
                     )
-                    if tokens.starOpacity > 0.02 {
-                        drawStarfield(
+                } else {
+                    // Luminous Rising Alpine Sun behind summit when >55% (warm corona + feathered limb, zero flat gray disc)
+                    if fraction > 0.55 {
+                        drawRisingAlpineSun(
                             ctx: &ctx,
                             size: size,
-                            opacity: tokens.starOpacity,
-                            phase: phase,
-                            maxYRatio: 0.48,
-                            seedOffset: 73,
-                            sparkleStars: true,
-                            avoidCenter: moonCenter,
-                            avoidRadius: moonRadius * 2.5
+                            fraction: fraction,
+                            isPink: tokens.isPinkAlpenglow,
+                            isThangka: tokens.isThangka,
+                            intensityScale: 1.0
                         )
                     }
-                    if moonOpacity > 0.015 {
-                        let glassHaloScale: Double = tokens.isPureLiquidGlass ? (0.45 + 0.55 * tokens.glassDensity) : 1.0
-                        drawRealPhaseMoon(
-                            ctx: &ctx,
+                    // Real Astronomical Phase Moon (crisp nearside maria texture + phase-driven sky arc) & Alpine Stars
+                    let twilightMoon = (fraction < 0.52) ? pow((0.52 - fraction) / 0.52, 1.35) * 0.72 : 0.0
+                    let moonOpacity = max(tokens.starOpacity, twilightMoon) * 0.96
+                    if moonOpacity > 0.015 || tokens.starOpacity > 0.02 {
+                        let moonRadius = min(size.width, size.height) * 0.039
+                        let moonCenter = lunarSkyPosition(
                             lunar: lunarState,
-                            center: moonCenter,
-                            radius: moonRadius,
-                            opacity: moonOpacity,
-                            haloScale: glassHaloScale
+                            style: style,
+                            size: size,
+                            moonRadius: moonRadius
                         )
+                        if tokens.starOpacity > 0.02 {
+                            drawStarfield(
+                                ctx: &ctx,
+                                size: size,
+                                opacity: tokens.starOpacity,
+                                phase: phase,
+                                maxYRatio: 0.48,
+                                seedOffset: 73,
+                                sparkleStars: true,
+                                avoidCenter: moonCenter,
+                                avoidRadius: moonRadius * 2.5
+                            )
+                        }
+                        if moonOpacity > 0.015 {
+                            drawRealPhaseMoon(
+                                ctx: &ctx,
+                                lunar: lunarState,
+                                center: moonCenter,
+                                radius: moonRadius,
+                                opacity: moonOpacity,
+                                haloScale: 1.0
+                            )
+                        }
                     }
                 }
 
@@ -2685,6 +2698,233 @@ private func drawRisingAlpineSun(
             endRadius: coreR
         )
     )
+}
+
+/// Renders overhead sunlight (warm golden / lotus-pink) and real-lunar-phase moonlight (silvery-cerulean)
+/// pouring downward from the top bezel across Pure Liquid Glass — zero floating sun/moon discs.
+/// Uses balanced normal chroma tint + `.screen` radiance so rays stay vivid on dark wallpapers and
+/// never clip to harsh white on bright light wallpapers.
+private func drawLiquidGlassCelestialLightPour(
+    ctx: inout GraphicsContext,
+    size: CGSize,
+    fraction: Double,
+    lunar: LunarPhaseState,
+    frameShape: FrameShapeStyle,
+    isPink: Bool,
+    phase: Double
+) {
+    @inline(__always)
+    func smoothstep(_ e0: Double, _ e1: Double, _ x: Double) -> Double {
+        let t = min(max((x - e0) / (e1 - e0), 0.0), 1.0)
+        return t * t * (3.0 - 2.0 * t)
+    }
+
+    let sunWeight = smoothstep(0.26, 0.86, fraction)
+    let moonWeight = smoothstep(0.64, 0.08, fraction)
+    let rect = CGRect(origin: .zero, size: size)
+    let w = size.width
+    let h = size.height
+
+    struct RaySpec {
+        let topOff: Double
+        let botOff: Double
+        let topHalfW: Double
+        let botHalfW: Double
+        let depth: Double
+        let alpha: Double
+    }
+
+    func renderPour(
+        srcXNorm: Double,
+        weight: Double,
+        core: Color,
+        mid: Color,
+        outer: Color,
+        isMoon: Bool
+    ) {
+        guard weight > 0.005 else { return }
+        let srcX = w * CGFloat(srcXNorm)
+        let crownCenter = CGPoint(x: srcX, y: -h * 0.04)
+        let crownRadius = max(w, h) * 0.66
+
+        // 1. Wide top-down atmospheric crown wash (gentle normal tint keeps color on bright wallpapers)
+        let normCrownA = (isMoon ? 0.14 : 0.16) * weight
+        ctx.fill(
+            Path(rect),
+            with: .radialGradient(
+                Gradient(stops: [
+                    .init(color: mid.opacity(normCrownA), location: 0.00),
+                    .init(color: outer.opacity(normCrownA * 0.45), location: 0.42),
+                    .init(color: .clear, location: 1.00)
+                ]),
+                center: crownCenter,
+                startRadius: 0,
+                endRadius: crownRadius
+            )
+        )
+
+        // 2. Screen-blended luminous crown + crisp top-bevel specular catch-light
+        var scrCtx = ctx
+        scrCtx.blendMode = .screen
+        let scrCrownA = (isMoon ? 0.24 : 0.28) * weight
+        scrCtx.fill(
+            Path(rect),
+            with: .radialGradient(
+                Gradient(stops: [
+                    .init(color: core.opacity(scrCrownA), location: 0.00),
+                    .init(color: mid.opacity(scrCrownA * 0.48), location: 0.36),
+                    .init(color: outer.opacity(scrCrownA * 0.12), location: 0.72),
+                    .init(color: .clear, location: 1.00)
+                ]),
+                center: crownCenter,
+                startRadius: 0,
+                endRadius: crownRadius * 0.92
+            )
+        )
+
+        // Crisp curved top-edge glass bezel catch-light directly under the overhead light entry
+        let lipRect = CGRect(
+            x: srcX - w * 0.42,
+            y: -h * 0.045,
+            width: w * 0.84,
+            height: h * 0.115
+        )
+        let lipA = (isMoon ? 0.48 : 0.56) * weight
+        scrCtx.fill(
+            Path(ellipseIn: lipRect),
+            with: .radialGradient(
+                Gradient(stops: [
+                    .init(color: core.opacity(lipA), location: 0.00),
+                    .init(color: core.opacity(lipA * 0.42), location: 0.45),
+                    .init(color: .clear, location: 1.00)
+                ]),
+                center: CGPoint(x: srcX, y: h * 0.005),
+                startRadius: 0,
+                endRadius: w * 0.40
+            )
+        )
+
+        // 3. Volumetric pouring light curtains (wide ambient shafts + slender crystalline caustics)
+        let slant: Double = isMoon ? (srcXNorm >= 0.50 ? -0.16 : 0.16) : 0.0
+        let wideRays: [RaySpec] = isMoon
+            ? [
+                RaySpec(topOff: -0.14, botOff: -0.22 + slant, topHalfW: 0.040, botHalfW: 0.120, depth: 0.68, alpha: 0.22),
+                RaySpec(topOff:  0.00, botOff:  0.00 + slant, topHalfW: 0.052, botHalfW: 0.145, depth: 0.80, alpha: 0.28),
+                RaySpec(topOff:  0.14, botOff:  0.22 + slant, topHalfW: 0.042, botHalfW: 0.125, depth: 0.70, alpha: 0.24)
+            ]
+            : [
+                RaySpec(topOff: -0.18, botOff: -0.34, topHalfW: 0.045, botHalfW: 0.135, depth: 0.72, alpha: 0.24),
+                RaySpec(topOff: -0.04, botOff: -0.08, topHalfW: 0.055, botHalfW: 0.155, depth: 0.82, alpha: 0.30),
+                RaySpec(topOff:  0.08, botOff:  0.14, topHalfW: 0.050, botHalfW: 0.145, depth: 0.78, alpha: 0.28),
+                RaySpec(topOff:  0.20, botOff:  0.36, topHalfW: 0.042, botHalfW: 0.125, depth: 0.68, alpha: 0.22)
+            ]
+
+        let crispRays: [RaySpec] = isMoon
+            ? [
+                RaySpec(topOff: -0.11, botOff: -0.17 + slant, topHalfW: 0.015, botHalfW: 0.046, depth: 0.64, alpha: 0.28),
+                RaySpec(topOff:  0.02, botOff:  0.03 + slant, topHalfW: 0.019, botHalfW: 0.058, depth: 0.74, alpha: 0.34),
+                RaySpec(topOff:  0.13, botOff:  0.19 + slant, topHalfW: 0.015, botHalfW: 0.048, depth: 0.62, alpha: 0.26)
+            ]
+            : [
+                RaySpec(topOff: -0.14, botOff: -0.26, topHalfW: 0.017, botHalfW: 0.054, depth: 0.66, alpha: 0.30),
+                RaySpec(topOff: -0.02, botOff: -0.03, topHalfW: 0.021, botHalfW: 0.066, depth: 0.76, alpha: 0.36),
+                RaySpec(topOff:  0.09, botOff:  0.17, topHalfW: 0.018, botHalfW: 0.058, depth: 0.72, alpha: 0.32),
+                RaySpec(topOff:  0.18, botOff:  0.31, topHalfW: 0.015, botHalfW: 0.048, depth: 0.60, alpha: 0.24)
+            ]
+
+        func drawRayTier(
+            into target: inout GraphicsContext,
+            specs: [RaySpec],
+            color: Color,
+            blurRadius: CGFloat,
+            intensityScale: Double,
+            fadeEndY: CGFloat
+        ) {
+            target.drawLayer { layer in
+                layer.drawLayer { blurLayer in
+                    blurLayer.addFilter(.blur(radius: blurRadius))
+                    for (idx, r) in specs.enumerated() {
+                        let shimmer = 0.88 + 0.12 * sin(phase * 0.28 + Double(idx) * 1.45 + (isMoon ? 1.1 : 0.0))
+                        let sway = sin(phase * 0.17 + Double(idx) * 1.2) * 0.008
+                        let tx = w * CGFloat(srcXNorm + r.topOff + sway * 0.4)
+                        let bx = w * CGFloat(srcXNorm + r.botOff + sway)
+                        let tw = w * CGFloat(r.topHalfW)
+                        let bw = w * CGFloat(r.botHalfW)
+                        let y0: CGFloat = -6
+                        let y1 = h * CGFloat(r.depth)
+
+                        var p = Path()
+                        p.move(to: CGPoint(x: tx - tw, y: y0))
+                        p.addLine(to: CGPoint(x: tx + tw, y: y0))
+                        p.addLine(to: CGPoint(x: bx + bw, y: y1))
+                        p.addLine(to: CGPoint(x: bx - bw, y: y1))
+                        p.closeSubpath()
+
+                        blurLayer.fill(p, with: .color(color.opacity(r.alpha * weight * shimmer * intensityScale)))
+                    }
+                }
+                layer.blendMode = .destinationIn
+                layer.fill(
+                    Path(rect),
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: .white, location: 0.00),
+                            .init(color: Color.white.opacity(0.62), location: 0.35),
+                            .init(color: Color.white.opacity(0.18), location: 0.70),
+                            .init(color: .clear, location: 1.00)
+                        ]),
+                        startPoint: CGPoint(x: w * 0.5, y: 0),
+                        endPoint: CGPoint(x: w * 0.5, y: h * fadeEndY)
+                    )
+                )
+            }
+        }
+
+        // Broad atmospheric ray chroma (normal blend so rays show tinted warmth/coolness on light BG too)
+        drawRayTier(into: &ctx, specs: wideRays, color: mid, blurRadius: 11.5, intensityScale: 0.36, fadeEndY: 0.82)
+        // Broad luminous radiance + slender crystalline glass shafts (.screen blend)
+        drawRayTier(into: &scrCtx, specs: wideRays, color: mid, blurRadius: 11.5, intensityScale: 0.56, fadeEndY: 0.82)
+        drawRayTier(into: &scrCtx, specs: crispRays, color: core, blurRadius: 6.2, intensityScale: 0.68, fadeEndY: 0.78)
+    }
+
+    if sunWeight > 0.005 {
+        let sunX = 0.50 - 0.05 * (1.0 - sunWeight) + sin(phase * 0.16) * 0.010
+        if isPink {
+            renderPour(
+                srcXNorm: sunX,
+                weight: sunWeight,
+                core: Color(red: 1.00, green: 0.94, blue: 0.92),
+                mid: Color(red: 0.99, green: 0.72, blue: 0.78),
+                outer: Color(red: 0.96, green: 0.54, blue: 0.66),
+                isMoon: false
+            )
+        } else {
+            renderPour(
+                srcXNorm: sunX,
+                weight: sunWeight,
+                core: Color(red: 1.00, green: 0.96, blue: 0.82),
+                mid: Color(red: 0.99, green: 0.80, blue: 0.36),
+                outer: Color(red: 0.97, green: 0.64, blue: 0.22),
+                isMoon: false
+            )
+        }
+    }
+
+    if moonWeight > 0.005 {
+        // Real astronomical lunar azimuth & illumination gently steer the overhead moonlight pour
+        let u = 1.0 - 2.0 * lunar.cycleFraction
+        let spread = (frameShape == .circle) ? 0.15 : 0.20
+        let moonX = 0.50 + spread * sin(u * Double.pi * 0.5) + sin(phase * 0.14) * 0.008
+        let phaseLum = 0.56 + 0.44 * pow(lunar.illumination, 0.72)
+        renderPour(
+            srcXNorm: moonX,
+            weight: moonWeight * phaseLum,
+            core: Color(red: 0.92, green: 0.96, blue: 1.00),
+            mid: Color(red: 0.58, green: 0.78, blue: 1.00),
+            outer: Color(red: 0.40, green: 0.62, blue: 0.95),
+            isMoon: true
+        )
+    }
 }
 
 // MARK: - Real Astronomical Lunar Phase Ephemeris, Nearside Textured Disc Cache & Sky Arc
