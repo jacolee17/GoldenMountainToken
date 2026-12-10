@@ -2154,7 +2154,7 @@ struct ThangkaMountainLayer: View {
 }
 
 // MARK: - Layer 3: Light-Fused Liquid Glass + Vibrancy Hero Typography
-// Window tag ("5h" / "1w") carries noticeably richer daylight/moonlight color tint than the airy crystal numeral!
+// Window tag ("5h" / "1w") shines as bright crystal on Liquid Glass and adapts harmonically to the upper sky hue in rendered modes!
 
 struct LiquidGlassSplitHeroText: View {
     let windowTag: String
@@ -2162,24 +2162,46 @@ struct LiquidGlassSplitHeroText: View {
     let fontSize: CGFloat
     let weight: Font.Weight
     let tracking: CGFloat
-    let prefixTint: Color     // high-chroma, lower-luminance tint for 5h / 1w
+    let prefixTint: Color     // background-adaptive sky-harmonic tint (or luminous crystal tint on Liquid Glass)
     let skyTint: Color
     let warmLight: Color
     let isDimmed: Bool
+    var isPureLiquidGlass: Bool = false
 
     var body: some View {
         let numAlpha: Double = isDimmed ? 0.44 : 0.68
-        let tagAlpha: Double = isDimmed ? 0.52 : 0.64
+        let tagAlpha: Double = isPureLiquidGlass
+            ? (isDimmed ? 0.66 : 0.90)
+            : (isDimmed ? 0.64 : 0.86)
+        let tagBottomFactor: Double = isPureLiquidGlass ? 0.88 : 0.86
+        let tagHaloAlpha: Double = isPureLiquidGlass
+            ? (isDimmed ? 0.14 : 0.24)
+            : (isDimmed ? 0.10 : 0.18)
+        let tagSpecularAlpha: Double = isPureLiquidGlass
+            ? (isDimmed ? 0.16 : 0.28)
+            : (isDimmed ? 0.08 : 0.16)
+        let tagShadowAlpha: Double = isPureLiquidGlass ? 0.14 : 0.10
+        let dotAlpha: Double = isPureLiquidGlass
+            ? (isDimmed ? 0.52 : 0.72)
+            : (isDimmed ? 0.42 : 0.58)
 
         HStack(spacing: 0) {
-            // 1. Subdued-Luminance, High-Tint Window Tag ("5h" / "1w")
-            // Intentionally darker/quieter than the hero numeral, with richer saturated tint
+            // 1. Adaptive / Luminous Crystal Window Tag ("5h" / "1w")
+            // Bright frosted-crystal readability on Liquid Glass; sky-harmonized tint on rendered backgrounds
             ZStack {
                 Text(windowTag)
                     .font(.system(size: fontSize, weight: weight, design: .rounded))
                     .tracking(tracking)
-                    .foregroundColor(prefixTint.opacity(isDimmed ? 0.14 : 0.20))
-                    .blur(radius: 3.5)
+                    .foregroundColor(prefixTint.opacity(tagHaloAlpha))
+                    .blur(radius: isPureLiquidGlass ? 4.2 : 3.6)
+                    .blendMode(.plusLighter)
+
+                Text(windowTag)
+                    .font(.system(size: fontSize, weight: weight, design: .rounded))
+                    .tracking(tracking)
+                    .foregroundColor(Color.black.opacity(tagShadowAlpha))
+                    .blur(radius: 2.6)
+                    .offset(y: 0.7)
 
                 Text(windowTag)
                     .font(.system(size: fontSize, weight: weight, design: .rounded))
@@ -2188,19 +2210,34 @@ struct LiquidGlassSplitHeroText: View {
                         LinearGradient(
                             colors: [
                                 prefixTint.opacity(tagAlpha),
-                                prefixTint.opacity(tagAlpha * 0.78)
+                                prefixTint.opacity(tagAlpha * tagBottomFactor)
                             ],
                             startPoint: .top,
                             endPoint: .bottom
                         )
                     )
+
+                Text(windowTag)
+                    .font(.system(size: fontSize, weight: weight, design: .rounded))
+                    .tracking(tracking)
+                    .foregroundColor(prefixTint.opacity(tagSpecularAlpha))
+                    .blendMode(.plusLighter)
             }
 
-            // 2. Whisper-soft middle dot separator
-            Text("·")
-                .font(.system(size: fontSize, weight: weight, design: .rounded))
-                .tracking(tracking)
-                .foregroundColor(prefixTint.opacity(isDimmed ? 0.26 : 0.36))
+            // 2. Balanced middle dot separator
+            ZStack {
+                Text("·")
+                    .font(.system(size: fontSize, weight: weight, design: .rounded))
+                    .tracking(tracking)
+                    .foregroundColor(Color.black.opacity(tagShadowAlpha * 0.8))
+                    .blur(radius: 2.2)
+                    .offset(y: 0.6)
+
+                Text("·")
+                    .font(.system(size: fontSize, weight: weight, design: .rounded))
+                    .tracking(tracking)
+                    .foregroundColor(prefixTint.opacity(dotAlpha))
+            }
 
             // 3. Luminous Liquid Glass Hero Numeral (brighter luminance, lighter tint — clear visual priority)
             ZStack {
@@ -2307,7 +2344,8 @@ struct HeroTypographyOverlay: View {
                         prefixTint: tokens.deepPrefixTint,
                         skyTint: tokens.skyHorizon,
                         warmLight: tokens.brightHighlight,
-                        isDimmed: fraction < 0.05
+                        isDimmed: fraction < 0.05,
+                        isPureLiquidGlass: tokens.isPureLiquidGlass
                     )
                     .contentShape(Rectangle())
                 }
