@@ -28,6 +28,26 @@ struct PeakVectorProfile {
         return p
     }
 
+    /// Open mountain skyline points excluding bottom-left/bottom-right polygon closure vertices.
+    func skylinePoints(in size: CGSize) -> [CGPoint] {
+        guard silhouette.count >= 4 else { return [] }
+        return silhouette[1..<(silhouette.count - 1)].map {
+            CGPoint(x: $0.0 * size.width, y: $0.1 * size.height)
+        }
+    }
+
+    /// Open skyline ridge path (left-to-right contour only, zero bottom/side polygon edges).
+    func skylinePath(in size: CGSize) -> Path {
+        let pts = skylinePoints(in: size)
+        var p = Path()
+        guard let first = pts.first else { return p }
+        p.move(to: first)
+        for pt in pts.dropFirst() {
+            p.addLine(to: pt)
+        }
+        return p
+    }
+
     /// Samples the normalized skyline y-coordinate (0 = top, 1 = bottom) of this peak at normalized `xRatio`.
     func ridgeY(atX xRatio: Double) -> Double {
         guard silhouette.count >= 4 else { return peakTopRatio }

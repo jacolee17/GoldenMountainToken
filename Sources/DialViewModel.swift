@@ -21,6 +21,11 @@ final class TelemetryHub: ObservableObject {
     var onWidgetLayerChanged: ((String, DesktopWindowLayer) -> Void)?
     var onMenuBarVisibilityChanged: ((Bool) -> Void)?
     var onLanguageChanged: (() -> Void)?
+    var onHUDTextInputActiveChanged: ((Bool) -> Void)?
+
+    func setHUDTextInputActive(_ active: Bool) {
+        onHUDTextInputActiveChanged?(active)
+    }
 
     private let logger: EventLogger
     private var controllersByGroup: [String: CyberneticQuotaController] = [:]
