@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import QuartzCore
 
 // macOS 27 SDK defines @State as a macro whose SwiftUIMacros plugin only ships with full Xcode.
 // Aliasing the underlying property wrapper keeps builds working with standalone Command Line Tools
@@ -101,6 +102,7 @@ struct ComposableMountainWidgetView: View {
                     style: widget.style,
                     fraction: frac,
                     glassOpacity: tokens.glassDensity,
+                    glassRefraction: tokens.glassRefraction,
                     phase: phase
                 )
             } else if widget.style.renderStyle == .thangka {
@@ -136,15 +138,17 @@ struct ComposableMountainWidgetView: View {
         }
 
         if isLG {
-            // Native macOS 26/27 Liquid Glass composition:
+            // Native macOS 26/27 Control Center Dark Translucent Liquid Glass composition:
             // Keep NSGlassEffectView UNCLIPPED in `.background` so WindowServer renders its full continuous-curve
-            // edge refraction & native bezel, clip only the inner glass veil/etched mountain/text layers, and finish with
-            // the identical steady macOS 27 analytical SDF optical rim used by ExpandedMountainHUDView.
+            // edge refraction & native bezel, clip only the inner dark obsidian veil/etched mountain/text layers, and finish with
+            // the refraction-responsive analytical SDF optical rim shared by ExpandedMountainHUDView.
             ZStack {
                 LiquidGlassBackdropLayer(
                     isOffscreenPreview: isPreview,
                     daylight: frac,
                     glassOpacity: tokens.glassDensity,
+                    glassRefraction: tokens.glassRefraction,
+                    glassDarkness: tokens.glassDarkness,
                     cornerRadius: shapeCornerRadius,
                     isCircle: shape == .circle,
                     isPink: tokens.isPinkAlpenglow
@@ -165,7 +169,8 @@ struct ComposableMountainWidgetView: View {
                     isPink: tokens.isPinkAlpenglow,
                     isNight: frac < 0.08,
                     isOffscreenPreview: isPreview,
-                    isHovering: false
+                    isHovering: false,
+                    refraction: tokens.glassRefraction
                 )
                 .allowsHitTesting(false)
             }
@@ -997,35 +1002,73 @@ struct RetinaSmoothShadowView: View {
     }
 }
 
-// MARK: - Authentic macOS 26/27 Native NSGlassEffectView (Full-Strength .clear Optical Lensing -> .regular Crossfade, macOS 14-15 Fallback)
+// MARK: - Authentic macOS 26/27 Control Center Dark Translucent Liquid Glass + Live GPU Optical Refraction Tuner
+
+struct ControlCenterGlassTuning: Equatable {
+    var frost: Double       // 0.0 (crystal clear) ... 1.0 (velvety frost)
+    var refraction: Double  // 0.0 (flat pane) ... 0.5 (Control Center native) ... 1.0 (strong liquid lensing & dispersion)
+    var darkness: Double    // 0.0 (sheer dark crystal) ... 0.42 (Control Center dark) ... 1.0 (deep obsidian)
+
+    static let controlCenterDefault = ControlCenterGlassTuning(
+        frost: 0.32,
+        refraction: 0.65,
+        darkness: 0.42
+    )
+}
 
 @available(macOS 26.0, *)
 struct SingleNSGlassView: NSViewRepresentable {
-    let style: NSGlassEffectView.Style
     var cornerRadius: CGFloat
     var tintColor: NSColor?
+    var tuning: ControlCenterGlassTuning
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
 
     func makeNSView(context: Context) -> NSGlassEffectView {
         let view = NSGlassEffectView()
-        view.style = style
+        // Lock Control Center dark translucent appearance regardless of system Light/Dark mode
+        view.appearance = NSAppearance(named: .darkAqua)
+        // Apply native Control Center glass variant (8) BEFORE cornerRadius/tintColor so radius survives sublayer rebuilds
+        let variantSel = NSSelectorFromString("set_variant:")
+        if view.responds(to: variantSel) {
+            let setVariant = unsafeBitCast(
+                view.method(for: variantSel),
+                to: (@convention(c) (AnyObject, Selector, Int) -> Void).self
+            )
+            setVariant(view, variantSel, 8) // NSGlassEffectViewStyle.ControlCenter
+        } else {
+            view.style = .clear
+        }
         view.cornerRadius = cornerRadius
         view.tintColor = tintColor
-        Task { @MainActor [weak view] in
-            guard let window = view?.window else { return }
-            let sel = NSSelectorFromString("_sendForcedWindowChangedKeyState")
-            if window.responds(to: sel) {
-                _ = window.perform(sel)
+        context.coordinator.attach(to: view, tuning: tuning)
+        Task { @MainActor [weak view, weak coordinator = context.coordinator] in
+            if let window = view?.window {
+                let sel = NSSelectorFromString("_sendForcedWindowChangedKeyState")
+                if window.responds(to: sel) {
+                    _ = window.perform(sel)
+                }
             }
+            coordinator?.applyTuningNow()
         }
         return view
     }
 
     func updateNSView(_ nsView: NSGlassEffectView, context: Context) {
-        if nsView.style != style { nsView.style = style }
+        if nsView.appearance?.name != .darkAqua {
+            nsView.appearance = NSAppearance(named: .darkAqua)
+        }
         if abs(nsView.cornerRadius - cornerRadius) > 0.25 { nsView.cornerRadius = cornerRadius }
         if !Self.colorsMatch(nsView.tintColor, tintColor) {
             nsView.tintColor = tintColor
         }
+        context.coordinator.update(tuning: tuning)
+    }
+
+    static func dismantleNSView(_ nsView: NSGlassEffectView, coordinator: Coordinator) {
+        coordinator.detach()
     }
 
     private static func colorsMatch(_ lhs: NSColor?, _ rhs: NSColor?) -> Bool {
@@ -1038,6 +1081,220 @@ struct SingleNSGlassView: NSViewRepresentable {
             && abs(a.blueComponent - b.blueComponent) < 0.008
             && abs(a.alphaComponent - b.alphaComponent) < 0.008
     }
+
+    /// Runtime-guarded Core Animation optical tuner for macOS 26/27 `CABackdropLayer` glass filters.
+    /// Captures Apple's untouched native Control Center defaults per filter instance, then scales
+    /// refraction, progressive blur bands, edge dispersion, and face opacity relative to that baseline
+    /// so sign/units stay 100% compatible across macOS 26 & 27. Re-applies silently only when AppKit resets a filter.
+    @MainActor
+    final class Coordinator: NSObject {
+        private weak var glassView: NSGlassEffectView?
+        private var displayLink: CADisplayLink?
+        private var tuning: ControlCenterGlassTuning = .controlCenterDefault
+        private var baselines: [ObjectIdentifier: [String: Double]] = [:]
+
+        private static let bgScalarKeys: [String] = [
+            "inputBlurRadius",
+            "inputBlurOpacity0", "inputBlurOpacity1", "inputBlurOpacity2", "inputBlurOpacity3", "inputBlurOpacity4",
+            "inputInnerRefractionAmount", "inputInnerRefractionHeight",
+            "inputOuterRefractionAmount", "inputOuterRefractionHeight",
+            "inputRefractionOpacity",
+            "inputBleedAmount", "inputBleedHeight", "inputBleedOpacity",
+            "inputFaceOpacity", "inputFaceColorMatrixSaturation"
+        ]
+
+        private static let fgScalarKeys: [String] = [
+            "inputRefractionAmount", "inputRefractionHeight",
+            "inputAberrationAmount", "inputAberrationHeight",
+            "inputEdgeOpacityStart", "inputEdgeOpacityEnd"
+        ]
+
+        func attach(to view: NSGlassEffectView, tuning: ControlCenterGlassTuning) {
+            detach()
+            self.glassView = view
+            self.tuning = tuning
+            let link = view.displayLink(target: self, selector: #selector(handleDisplayLink))
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 20, preferred: 15)
+            link.add(to: .main, forMode: .common)
+            self.displayLink = link
+            applyTuningNow()
+        }
+
+        func update(tuning: ControlCenterGlassTuning) {
+            self.tuning = tuning
+            applyTuningNow()
+        }
+
+        func detach() {
+            displayLink?.invalidate()
+            displayLink = nil
+            glassView = nil
+            baselines.removeAll()
+        }
+
+        @objc private func handleDisplayLink() {
+            guard let view = glassView else {
+                detach()
+                return
+            }
+            guard view.window != nil, !view.isHiddenOrHasHiddenAncestor else { return }
+            applyTuningNow()
+        }
+
+        func applyTuningNow() {
+            guard let rootLayer = glassView?.layer else { return }
+            var seen = Set<ObjectIdentifier>()
+            walkAndTune(rootLayer, depth: 0, seen: &seen)
+            if baselines.count > 24 && !seen.isEmpty {
+                baselines = baselines.filter { seen.contains($0.key) }
+            }
+        }
+
+        private func walkAndTune(_ layer: CALayer, depth: Int, seen: inout Set<ObjectIdentifier>) {
+            guard depth < 12 else { return }
+            if let filters = layer.filters, !filters.isEmpty {
+                let inputKeysSel = NSSelectorFromString("inputKeys")
+                let nameSel = NSSelectorFromString("name")
+                var layerMutated = false
+
+                let f = min(max(tuning.frost, 0.0), 1.0)
+                let r = min(max(tuning.refraction, 0.0), 1.0)
+                let d = min(max(tuning.darkness, 0.0), 1.0)
+
+                // Crisp Control Center translucency curve:
+                // 0% -> 1.2pt razor-clear; 32% default -> 4.8pt Control Center; 100% -> 18.0pt velvety dark frost
+                let targetBlurRadius = 1.2 + pow(f, 1.35) * 16.8
+                // Flatten macOS 26/27's 5 milky progressive blur bands at low frost; re-introduce smoothly above 15%
+                let blurBandScale = pow(max(0.0, (f - 0.15) / 0.85), 1.4)
+                // Baseline-relative refraction multiplier: 0% -> 0.0x flat; ~45% -> 1.0x native; 65% -> 1.47x; 100% -> 2.35x prism
+                let refractMult = (r < 0.01) ? 0.0 : (0.18 + 1.65 * r + 0.52 * r * r)
+                let heightMult = (r < 0.01) ? 0.15 : (0.35 + 1.35 * r)
+
+                for filter in filters {
+                    let obj = filter as AnyObject
+                    guard obj.responds(to: inputKeysSel),
+                          let keys = obj.value(forKey: "inputKeys") as? [String],
+                          !keys.isEmpty else { continue }
+                    let keySet = Set(keys)
+                    let isGlassBg = keySet.contains("inputBlurOpacity0")
+                        || keySet.contains("inputInnerRefractionAmount")
+                        || keySet.contains("inputOuterRefractionAmount")
+                    let isGlassFg = !isGlassBg && (
+                        keySet.contains("inputAberrationAmount")
+                        || (keySet.contains("inputRefractionAmount") && keySet.contains("inputEdgeStart"))
+                    )
+                    guard isGlassBg || isGlassFg else { continue }
+
+                    let oid = ObjectIdentifier(obj)
+                    seen.insert(oid)
+
+                    let allowlist = isGlassBg ? Self.bgScalarKeys : Self.fgScalarKeys
+                    if baselines[oid] == nil {
+                        var captured: [String: Double] = [:]
+                        for key in allowlist where keySet.contains(key) {
+                            if let num = obj.value(forKey: key) as? NSNumber {
+                                captured[key] = num.doubleValue
+                            }
+                        }
+                        baselines[oid] = captured
+                    }
+                    guard let base = baselines[oid], !base.isEmpty else { continue }
+
+                    var targets: [(String, Double)] = []
+                    if isGlassBg {
+                        if base["inputBlurRadius"] != nil {
+                            targets.append(("inputBlurRadius", targetBlurRadius))
+                        }
+                        for band in 0...4 {
+                            let k = "inputBlurOpacity\(band)"
+                            if let b = base[k] {
+                                targets.append((k, b * blurBandScale))
+                            }
+                        }
+                        if let b = base["inputInnerRefractionAmount"] {
+                            targets.append(("inputInnerRefractionAmount", b * refractMult))
+                        }
+                        if let b = base["inputOuterRefractionAmount"] {
+                            targets.append(("inputOuterRefractionAmount", b * refractMult))
+                        }
+                        if let b = base["inputInnerRefractionHeight"] {
+                            targets.append(("inputInnerRefractionHeight", b * heightMult))
+                        }
+                        if let b = base["inputOuterRefractionHeight"] {
+                            targets.append(("inputOuterRefractionHeight", b * heightMult))
+                        }
+                        if let b = base["inputRefractionOpacity"] {
+                            let v = (r < 0.01) ? 0.0 : min(1.0, b * (0.55 + 0.75 * r))
+                            targets.append(("inputRefractionOpacity", v))
+                        }
+                        if let b = base["inputBleedAmount"] {
+                            let v = (r < 0.01) ? 0.0 : b * (0.35 + 1.30 * r)
+                            targets.append(("inputBleedAmount", v))
+                        }
+                        if let b = base["inputBleedHeight"] {
+                            targets.append(("inputBleedHeight", b * heightMult))
+                        }
+                        if let b = base["inputBleedOpacity"] {
+                            let v = (r < 0.01) ? 0.0 : min(1.0, b * (0.30 + 1.15 * r))
+                            targets.append(("inputBleedOpacity", v))
+                        }
+                        if let b = base["inputFaceOpacity"] {
+                            let v = min(1.0, max(0.08, b * (0.48 + 0.82 * d)))
+                            targets.append(("inputFaceOpacity", v))
+                        }
+                        if let b = base["inputFaceColorMatrixSaturation"] {
+                            let v = max(0.65, b * (0.96 + 0.24 * r))
+                            targets.append(("inputFaceColorMatrixSaturation", v))
+                        }
+                    } else {
+                        if let b = base["inputRefractionAmount"] {
+                            targets.append(("inputRefractionAmount", b * refractMult))
+                        }
+                        if let b = base["inputRefractionHeight"] {
+                            targets.append(("inputRefractionHeight", b * heightMult))
+                        }
+                        if let b = base["inputAberrationAmount"] {
+                            let v = (r < 0.02) ? 0.0 : b * (0.40 + 1.80 * r)
+                            targets.append(("inputAberrationAmount", v))
+                        }
+                        if let b = base["inputAberrationHeight"] {
+                            let v = (r < 0.02) ? 0.0 : b * heightMult
+                            targets.append(("inputAberrationHeight", v))
+                        }
+                        if let b = base["inputEdgeOpacityStart"] {
+                            targets.append(("inputEdgeOpacityStart", min(1.0, b * (0.45 + 0.80 * r))))
+                        }
+                        if let b = base["inputEdgeOpacityEnd"] {
+                            targets.append(("inputEdgeOpacityEnd", min(1.0, b * (0.45 + 0.80 * r))))
+                        }
+                    }
+
+                    let filterName = obj.responds(to: nameSel) ? ((obj.value(forKey: "name") as? String) ?? "") : ""
+                    for (key, target) in targets {
+                        let current = (obj.value(forKey: key) as? NSNumber)?.doubleValue
+                        if current == nil || abs(current! - target) > 0.015 {
+                            let num = NSNumber(value: target)
+                            obj.setValue(num, forKey: key)
+                            if !filterName.isEmpty {
+                                layer.setValue(num, forKeyPath: "filters.\(filterName).\(key)")
+                            }
+                            layerMutated = true
+                        }
+                    }
+                }
+
+                if layerMutated {
+                    layer.filters = filters
+                }
+            }
+
+            if let subs = layer.sublayers {
+                for sub in subs {
+                    walkAndTune(sub, depth: depth + 1, seen: &seen)
+                }
+            }
+        }
+    }
 }
 
 struct LegacyVisualEffectGlass: NSViewRepresentable {
@@ -1045,6 +1302,7 @@ struct LegacyVisualEffectGlass: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
+        view.appearance = NSAppearance(named: .darkAqua)
         view.material = .hudWindow
         view.blendingMode = .behindWindow
         view.state = .active
@@ -1055,38 +1313,41 @@ struct LegacyVisualEffectGlass: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        if nsView.appearance?.name != .darkAqua {
+            nsView.appearance = NSAppearance(named: .darkAqua)
+        }
         nsView.layer?.cornerRadius = cornerRadius
     }
 }
 
 struct NativeMacOSLiquidGlass: View {
     var cornerRadius: CGFloat
-    var glassOpacity: Double // 0.00 (100% pure .clear) ... 1.00 (100% pure .regular)
+    var glassOpacity: Double
+    var glassRefraction: Double = 0.65
+    var glassDarkness: Double = 0.42
     var daylight: Double
     var isPink: Bool = false
 
     var body: some View {
-        let g = min(max(glassOpacity, 0.0), 1.0)
-        // Pure unadulterated native macOS 26/27 Liquid Glass:
-        // Zero custom tintColor on both `.clear` and `.regular`, and never stack two glass views at either endpoint
-        // (<= 8%: pure single `.clear`, >= 92%: pure single `.regular`, smooth untinted crossfade in between).
-        let regT = min(max((g - 0.08) / 0.84, 0.0), 1.0)
-        let regularBlend = regT * regT * (3.0 - 2.0 * regT)
+        let f = min(max(glassOpacity, 0.0), 1.0)
+        let r = min(max(glassRefraction, 0.0), 1.0)
+        let d = min(max(glassDarkness, 0.0), 1.0)
+        let tuning = ControlCenterGlassTuning(frost: f, refraction: r, darkness: d)
+        // Subtle Control Center obsidian-slate glass tint (0% darkness -> nil; 42% default -> 0.18 alpha; 100% -> 0.38 alpha)
+        let darkTint: NSColor? = (d <= 0.03)
+            ? nil
+            : NSColor(srgbRed: 0.028, green: 0.038, blue: 0.068, alpha: CGFloat(0.04 + 0.34 * d))
 
         if #available(macOS 26.0, *) {
-            ZStack {
-                if regularBlend < 0.995 {
-                    SingleNSGlassView(style: .clear, cornerRadius: cornerRadius, tintColor: nil)
-                }
-
-                if regularBlend > 0.005 {
-                    SingleNSGlassView(style: .regular, cornerRadius: cornerRadius, tintColor: nil)
-                        .opacity(regularBlend)
-                }
-            }
+            // Single native Control Center dark translucent glass view with real-time GPU optical filter tuning
+            SingleNSGlassView(
+                cornerRadius: cornerRadius,
+                tintColor: darkTint,
+                tuning: tuning
+            )
         } else {
             LegacyVisualEffectGlass(cornerRadius: cornerRadius)
-                .opacity(0.25 + 0.70 * g)
+                .opacity(min(1.0, 0.28 + 0.50 * f + 0.22 * d))
         }
     }
 }
@@ -1094,7 +1355,9 @@ struct NativeMacOSLiquidGlass: View {
 struct LiquidGlassBackdropLayer: View {
     let isOffscreenPreview: Bool
     let daylight: Double
-    let glassOpacity: Double // 0.00 (100% pure .clear) ... 1.00 (100% pure .regular)
+    let glassOpacity: Double
+    var glassRefraction: Double = 0.65
+    var glassDarkness: Double = 0.42
     var cornerRadius: CGFloat = 40
     var isCircle: Bool = false
     var isPink: Bool = false
@@ -1106,14 +1369,16 @@ struct LiquidGlassBackdropLayer: View {
     }
 
     var body: some View {
-        let g = min(max(glassOpacity, 0.00), 1.00)
+        let f = min(max(glassOpacity, 0.00), 1.00)
+        let r = min(max(glassRefraction, 0.00), 1.00)
+        let d = min(max(glassDarkness, 0.00), 1.00)
         ZStack {
             if isOffscreenPreview {
                 let previewFill = LinearGradient(
                     colors: [
-                        Color.white.opacity(0.06 + 0.20 * g),
-                        Color.white.opacity(0.02 + 0.09 * g),
-                        Color.white.opacity(0.05 + 0.16 * g)
+                        Color(.sRGB, red: 0.05, green: 0.07, blue: 0.12, opacity: 0.24 + 0.34 * d + 0.16 * f),
+                        Color(.sRGB, red: 0.03, green: 0.045, blue: 0.085, opacity: 0.28 + 0.38 * d + 0.14 * f),
+                        Color(.sRGB, red: 0.04, green: 0.06, blue: 0.11, opacity: 0.32 + 0.36 * d + 0.16 * f)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -1126,20 +1391,22 @@ struct LiquidGlassBackdropLayer: View {
             } else {
                 NativeMacOSLiquidGlass(
                     cornerRadius: cornerRadius,
-                    glassOpacity: g,
+                    glassOpacity: f,
+                    glassRefraction: r,
+                    glassDarkness: d,
                     daylight: daylight,
                     isPink: isPink
                 )
             }
 
-            // Overhead white dome sheen ONLY for offscreen preview / legacy macOS 14-15 fallback;
-            // live macOS 26/27 NSGlassEffectView supplies its own pure optical lighting with zero milky wash.
-            if !usesNativeGlass && g > 0.04 {
+            // Delicate overhead sheen ONLY for offscreen preview / legacy macOS 14-15 fallback;
+            // live macOS 26/27 NSGlassEffectView supplies its own pure hardware optical lighting.
+            if !usesNativeGlass && (f > 0.04 || r > 0.10) {
                 let sheen = LinearGradient(
                     colors: [
-                        Color.white.opacity(0.09 * g),
+                        Color.white.opacity(0.05 + 0.08 * r),
                         .clear,
-                        Color.white.opacity(0.03 * g)
+                        Color.white.opacity(0.02 + 0.04 * f)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -1172,6 +1439,7 @@ final class LiquidGlassOpticalRimCache {
         let isPink: Bool
         let isNight: Bool
         let nativeGlass: Bool
+        let refractionBucket: Int
     }
 
     private var cache: [Key: NSImage] = [:]
@@ -1182,8 +1450,11 @@ final class LiquidGlassOpticalRimCache {
         isCircle: Bool,
         isPink: Bool,
         isNight: Bool,
-        nativeGlass: Bool
+        nativeGlass: Bool,
+        refraction: Double = 0.65
     ) -> NSImage {
+        let rClamped = min(max(refraction, 0.0), 1.0)
+        let bucket = Int((rClamped * 20.0).rounded())
         let key = Key(
             w: max(16, Int(cardSize.width.rounded())),
             h: max(16, Int(cardSize.height.rounded())),
@@ -1191,7 +1462,8 @@ final class LiquidGlassOpticalRimCache {
             isCircle: isCircle,
             isPink: isPink,
             isNight: isNight,
-            nativeGlass: nativeGlass
+            nativeGlass: nativeGlass,
+            refractionBucket: bucket
         )
         if let existing = cache[key] { return existing }
 
@@ -1202,9 +1474,10 @@ final class LiquidGlassOpticalRimCache {
             isCircle: isCircle,
             isPink: isPink,
             isNight: isNight,
-            nativeGlass: nativeGlass
+            nativeGlass: nativeGlass,
+            refraction: Double(bucket) / 20.0
         )
-        if cache.count > 64 { cache.removeAll() }
+        if cache.count > 96 { cache.removeAll() }
         cache[key] = img
         return img
     }
@@ -1231,7 +1504,8 @@ final class LiquidGlassOpticalRimCache {
         isCircle: Bool,
         isPink: Bool,
         isNight: Bool,
-        nativeGlass: Bool
+        nativeGlass: Bool,
+        refraction: Double
     ) -> NSImage {
         let scale = 2.0
         let totalW = Double(cardW)
@@ -1321,10 +1595,11 @@ final class LiquidGlassOpticalRimCache {
                     blendOver(mr, mg, mb, menA)
                 }
 
-                // 2) Micro-Fresnel tint whisper tightly hugging the hairline (0.55 .. 1.65pt inward)
-                if inward >= 0.55 && inward <= 1.75 {
+                // 2) Micro-Fresnel dispersion whisper tightly hugging the hairline (0.55 .. 1.75pt inward), scaled by refraction
+                let rOpt = min(max(refraction, 0.0), 1.0)
+                if rOpt > 0.01 && inward >= 0.55 && inward <= 1.75 {
                     let dispProf = Self.smoothstep(0.55, 0.95, inward) * (1.0 - Self.smoothstep(1.05, 1.75, inward))
-                    let dispScale = nativeGlass ? 0.18 : 0.26
+                    let dispScale = (nativeGlass ? 0.34 : 0.44) * rOpt
                     if upperEnergy > 0.14 {
                         blendOver(0.62, 0.90, 1.00, dispProf * upperEnergy * dispScale)
                     }
@@ -1337,18 +1612,19 @@ final class LiquidGlassOpticalRimCache {
                     }
                 }
 
-                // 3) Razor-thin macOS 27 Specular Hairline (0.20 .. 1.05pt inward — crisp ~0.75pt peak at corners!)
+                // 3) Razor-thin macOS 27 Specular Hairline (0.18 .. 1.20pt inward — scales cleanly with refraction)
                 if inward >= 0.18 && inward <= 1.20 {
                     let peakW = 0.56 + 0.28 * max(upperEnergy, lowerEnergy)
                     let rimProf = Self.smoothstep(0.18, 0.42, inward) * (1.0 - Self.smoothstep(peakW * 0.70, peakW + 0.22, inward))
-                    let rimA = rimProf * specEnv * (nativeGlass ? 0.78 : 0.94) * specularBoost
+                    let rimStrength = nativeGlass ? (0.42 + 0.56 * rOpt) : (0.58 + 0.42 * rOpt)
+                    let rimA = rimProf * specEnv * rimStrength * specularBoost
                     blendOver(1.0, 1.0, 1.0, rimA)
                 }
 
-                // 4) Ultra-fine macOS 27 Darkened Outer Separation Hairline (-0.25 .. +0.35pt at exact boundary)
+                // 4) Ultra-fine macOS 27 Darkened Outer Separation Hairline (-0.28 .. +0.36pt at exact boundary)
                 if inward >= -0.28 && inward <= 0.36 {
                     let outProf = Self.smoothstep(-0.28, 0.02, inward) * (1.0 - Self.smoothstep(0.12, 0.36, inward))
-                    let edgeDarkA = outProf * (nativeGlass ? (isNight ? 0.28 : 0.22) : (isNight ? 0.38 : 0.30))
+                    let edgeDarkA = outProf * (nativeGlass ? (isNight ? 0.30 : 0.24) : (isNight ? 0.40 : 0.32))
                     blendOver(0.02, 0.035, 0.08, edgeDarkA)
                 }
 
@@ -1403,6 +1679,7 @@ struct LiquidGlassOpticalRimView: View {
     let isNight: Bool
     let isOffscreenPreview: Bool
     var isHovering: Bool = false
+    var refraction: Double = 0.65
 
     private var hasNativeGlass: Bool {
         if isOffscreenPreview { return false }
@@ -1411,15 +1688,18 @@ struct LiquidGlassOpticalRimView: View {
     }
 
     var body: some View {
+        let r = min(max(refraction, 0.0), 1.0)
         let img = LiquidGlassOpticalRimCache.shared.rimImage(
             cardSize: cardSize,
             cornerRadius: cornerRadius,
             isCircle: isCircle,
             isPink: isPink,
             isNight: isNight,
-            nativeGlass: hasNativeGlass
+            nativeGlass: hasNativeGlass,
+            refraction: r
         )
-        let hoverOpacity: Double = hasNativeGlass ? (isHovering ? 0.80 : 0.56) : 1.00
+        let baseOpacity: Double = hasNativeGlass ? (0.34 + 0.42 * r) : (0.72 + 0.28 * r)
+        let hoverOpacity: Double = isHovering ? min(1.0, baseOpacity + 0.22) : baseOpacity
         Image(nsImage: img)
             .interpolation(.high)
             .frame(width: cardSize.width, height: cardSize.height)
@@ -1434,11 +1714,13 @@ struct LiquidGlassMountainLayer: View {
     let style: WidgetStyleMix
     let fraction: Double
     let glassOpacity: Double
+    var glassRefraction: Double = 0.65
     let phase: Double
 
     var body: some View {
         let profile = FamousPeakGeometryCatalog.profile(for: style.peak)
         let g = min(max(glassOpacity, 0.00), 1.00)
+        let rBoost = 0.74 + 0.42 * min(max(glassRefraction, 0.00), 1.00)
         let isPink = style.peak.isPinkAlpenglow
 
         Canvas { ctx, size in
@@ -1518,7 +1800,7 @@ struct LiquidGlassMountainLayer: View {
             //    Translucent crystal light catching inside the carved facets & hugging beneath the etched crest!
             if fraction > 0.005 {
                 let isHollow = (style.emptyStyle == .hollowWire)
-                let causticScale = isHollow ? (0.28 + 0.14 * g) : (0.56 + 0.44 * g)
+                let causticScale = (isHollow ? (0.28 + 0.14 * g) : (0.56 + 0.44 * g)) * rBoost
                 ctx.drawLayer { layer in
                     layer.clip(to: mountainPath)
 

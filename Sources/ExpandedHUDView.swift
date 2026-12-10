@@ -116,6 +116,8 @@ struct ExpandedMountainHUDView: View {
                         isOffscreenPreview: isOffscreenPreview,
                         daylight: daylight,
                         glassOpacity: tokens.glassDensity,
+                        glassRefraction: tokens.glassRefraction,
+                        glassDarkness: tokens.glassDarkness,
                         cornerRadius: tokens.panelCornerRadius,
                         isCircle: false,
                         isPink: tokens.isPinkAlpenglow
@@ -132,7 +134,8 @@ struct ExpandedMountainHUDView: View {
                             isCircle: false,
                             isPink: tokens.isPinkAlpenglow,
                             isNight: daylight < 0.08,
-                            isOffscreenPreview: isOffscreenPreview
+                            isOffscreenPreview: isOffscreenPreview,
+                            refraction: tokens.glassRefraction
                         )
                         .position(x: geo.size.width * 0.5, y: geo.size.height * 0.5)
                         .allowsHitTesting(false)
@@ -410,28 +413,89 @@ struct ExpandedMountainHUDView: View {
                         }
                     }
 
-                    // Custom macOS 26 Liquid Glass Style & Transparency Control (Clear 0% <-> Regular Frosted 100%)
+                    // Control Center Dark Translucent Liquid Glass Custom Optics (Frost / Refraction / Dark Tint)
                     if widget.style.renderStyle == .liquidGlass {
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack {
-                                Text(L10n.liquidGlassSliderTitle)
-                                    .font(.system(size: 8.8, weight: .semibold))
-                                    .foregroundColor(Color.white.opacity(0.66))
+                        let isCustomGlass = abs(widget.style.glassOpacity - 0.32) > 0.015
+                            || abs(widget.style.glassRefraction - 0.65) > 0.015
+                            || abs(widget.style.glassDarkness - 0.42) > 0.015
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(spacing: 6) {
+                                Text(L10n.liquidGlassSectionTitle)
+                                    .font(.system(size: 8.4, weight: .bold))
+                                    .foregroundColor(Color.white.opacity(0.56))
                                 Spacer()
-                                Text("\(Int(round(widget.style.glassOpacity * 100)))%")
-                                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                                    .foregroundColor(tokens.brightHighlight)
+                                if isCustomGlass {
+                                    Button(action: {
+                                        withAnimation(.easeOut(duration: 0.18)) {
+                                            hub.updateWidget(widgetId) {
+                                                $0.style.glassOpacity = 0.32
+                                                $0.style.glassRefraction = 0.65
+                                                $0.style.glassDarkness = 0.42
+                                            }
+                                        }
+                                    }) {
+                                        Text(L10n.liquidGlassResetButton)
+                                            .font(.system(size: 8.0, weight: .semibold))
+                                            .foregroundColor(tokens.brightHighlight.opacity(0.90))
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 1.5)
+                                            .background(Capsule().fill(Color.white.opacity(0.10)))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
-                            GlassOpacityScrubBar(value: widget.style.glassOpacity) { newVal in
+
+                            glassTuningSliderRow(
+                                title: L10n.liquidGlassSliderTitle,
+                                value: widget.style.glassOpacity,
+                                tokens: tokens
+                            ) { newVal in
                                 hub.updateWidget(widgetId) { $0.style.glassOpacity = newVal }
                             }
+
+                            glassTuningSliderRow(
+                                title: L10n.liquidGlassRefractionTitle,
+                                value: widget.style.glassRefraction,
+                                tokens: tokens
+                            ) { newVal in
+                                hub.updateWidget(widgetId) { $0.style.glassRefraction = newVal }
+                            }
+
+                            glassTuningSliderRow(
+                                title: L10n.liquidGlassDarknessTitle,
+                                value: widget.style.glassDarkness,
+                                tokens: tokens
+                            ) { newVal in
+                                hub.updateWidget(widgetId) { $0.style.glassDarkness = newVal }
+                            }
                         }
-                        .padding(.top, 3)
+                        .padding(.top, 4)
                     }
                 }
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.20)))
             }
+        }
+    }
+
+    @ViewBuilder
+    private func glassTuningSliderRow(
+        title: String,
+        value: Double,
+        tokens: MountainSkinTokens,
+        onScrub: @escaping (Double) -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 8.5, weight: .semibold))
+                    .foregroundColor(Color.white.opacity(0.68))
+                Spacer()
+                Text("\(Int(round(min(max(value, 0.0), 1.0) * 100)))%")
+                    .font(.system(size: 8.6, weight: .bold, design: .monospaced))
+                    .foregroundColor(tokens.brightHighlight)
+            }
+            GlassOpacityScrubBar(value: value, onScrub: onScrub)
         }
     }
 
