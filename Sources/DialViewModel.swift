@@ -221,21 +221,41 @@ final class TelemetryHub: ObservableObject {
             showLightBlade: source.style.showLightBlade
         )
 
-        var newWidget = WidgetInstanceConfig(
+        let baseX = source.originX ?? max(40, 1080 - Double(config.widgets.count - 1) * 280)
+        let baseY = source.originY ?? 560
+        let existingOrigins: [(Double, Double)] = config.widgets.compactMap { w in
+            guard let x = w.originX, let y = w.originY else { return nil }
+            return (x, y)
+        }
+        let candidateOffsets: [(Double, Double)] = [
+            (-280, 0), (280, 0), (0, -280), (-280, -280), (280, -280), (0, 280), (-560, 0), (-280, 280)
+        ]
+        var chosenX = max(24, baseX - 280)
+        var chosenY = baseY
+        for (dx, dy) in candidateOffsets {
+            let cx = baseX + dx
+            let cy = baseY + dy
+            guard cx >= 24 && cy >= 40 else { continue }
+            let overlaps = existingOrigins.contains { abs($0.0 - cx) < 210 && abs($0.1 - cy) < 210 }
+            if !overlaps {
+                chosenX = cx
+                chosenY = cy
+                break
+            }
+        }
+
+        let newWidget = WidgetInstanceConfig(
             id: UUID().uuidString,
             selectedGroupId: source.selectedGroupId,
             primaryWindow: nextWindow,
             windowLayer: source.windowLayer,
             style: nextStyle,
-            originX: source.originX.map { max(24, $0 - 270) },
-            originY: source.originY
+            originX: chosenX,
+            originY: chosenY
         )
-        if newWidget.originX == nil {
-            let offsetIndex = Double(config.widgets.count)
-            newWidget.originX = max(40, 1080 - offsetIndex * 270)
-            newWidget.originY = 560
-        }
 
+        // Dismiss the previous mountain's floating HUD so it never overlaps or intercepts clicks on the newly created peak.
+        expandedWidgetId = nil
         config.widgets.append(newWidget)
         saveConfig()
         onWidgetsLayoutChanged?()
@@ -256,11 +276,7 @@ final class TelemetryHub: ObservableObject {
         if expandedWidgetId == widgetId {
             expandedWidgetId = nil
         } else {
-            let previous = expandedWidgetId
             expandedWidgetId = widgetId
-            if let prev = previous {
-                onWidgetUpdated?(prev)
-            }
         }
         onWidgetUpdated?(widgetId)
     }

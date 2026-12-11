@@ -122,6 +122,7 @@ struct ExpandedMountainHUDView: View {
                         isCircle: false,
                         isPink: tokens.isPinkAlpenglow
                     )
+                    .allowsHitTesting(false)
                 }
                 panelShape
                     .fill(LinearGradient(colors: [tokens.panelBgTop, tokens.panelBgBottom], startPoint: .topLeading, endPoint: .bottomTrailing))

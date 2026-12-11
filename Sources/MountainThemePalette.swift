@@ -350,14 +350,14 @@ struct MountainSkinTokens {
         // Sample exact upper-sky backdrop behind the hero typography row (y ≈ 0.18 on the 0...0.92 sky gradient).
         let bg = RGBColor.lerp(skyTopRGB, skyMidRGB, t: 0.38)
         let bgL = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b
-        let targetL = min(0.94, max(0.76, bgL + 0.44))
+        let targetL = min(0.88, max(0.70, bgL + 0.38))
         let chromaGain = 1.55
         let lifted = RGBColor(
             r: min(max(targetL + (bg.r - bgL) * chromaGain, 0.0), 1.0),
             g: min(max(targetL + (bg.g - bgL) * chromaGain, 0.0), 1.0),
             b: min(max(targetL + (bg.b - bgL) * chromaGain, 0.0), 1.0)
         )
-        let hiMix = 0.12 + 0.08 * min(max(daylight, 0.0), 1.0)
+        let hiMix = 0.10 + 0.07 * min(max(daylight, 0.0), 1.0)
         return RGBColor.lerp(lifted, brightHighlightRGB, t: hiMix).color
     }
 
