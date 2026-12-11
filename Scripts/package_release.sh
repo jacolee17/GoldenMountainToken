@@ -84,7 +84,7 @@ else:
         "filterMode": "fsd_cybernetic",
         "selectedGroupId": default_group,
         "pollIntervalSeconds": 10,
-        "staleThresholdSeconds": 21600,
+        "staleThresholdSeconds": 604800,
         "showMenuBarIcon": True,
     }
 
