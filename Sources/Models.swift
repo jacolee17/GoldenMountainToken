@@ -739,7 +739,7 @@ struct DialConfig: Codable, Equatable {
     var snapshotFilePath: String = DialPaths.defaultSnapshotPath
     var customCommand: String = ""
     var pollIntervalSeconds: Double = 10.0
-    var staleThresholdSeconds: Double = 21600.0 // 6h session validity for real agy statusline / synced snapshots
+    var staleThresholdSeconds: Double = 604800.0 // 7d weekly-bucket validity so overnight/passive agent snapshots stay visible
     var emaAlpha: Double = 0.35
     var hysteresisBand: Double = 0.03
     var warnThreshold: Double = 0.25
@@ -773,7 +773,7 @@ struct DialConfig: Codable, Equatable {
         }
         customCommand = try c.decodeIfPresent(String.self, forKey: .customCommand) ?? ""
         pollIntervalSeconds = try c.decodeIfPresent(Double.self, forKey: .pollIntervalSeconds) ?? 10.0
-        staleThresholdSeconds = try c.decodeIfPresent(Double.self, forKey: .staleThresholdSeconds) ?? 21600.0
+        staleThresholdSeconds = try c.decodeIfPresent(Double.self, forKey: .staleThresholdSeconds) ?? 604800.0
         emaAlpha = try c.decodeIfPresent(Double.self, forKey: .emaAlpha) ?? 0.35
         hysteresisBand = try c.decodeIfPresent(Double.self, forKey: .hysteresisBand) ?? 0.03
         warnThreshold = try c.decodeIfPresent(Double.self, forKey: .warnThreshold) ?? 0.25

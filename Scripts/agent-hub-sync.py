@@ -476,62 +476,123 @@ def _post_loopback_json(scheme: str, port: int, path: str, csrf: str, body: dict
         return None
 
 
+def _parse_user_status_groups(us: dict, ts: str) -> list:
+    """Fallback parser for GetUserStatus -> cascadeModelConfigData.clientModelConfigs."""
+    if not isinstance(us, dict):
+        return []
+    user_status = us.get("userStatus") if isinstance(us.get("userStatus"), dict) else us
+    cascade = user_status.get("cascadeModelConfigData") if isinstance(user_status, dict) else None
+    configs = cascade.get("clientModelConfigs") if isinstance(cascade, dict) else None
+    if not isinstance(configs, list) or not configs:
+        return []
+
+    grouped = {}
+    for cfg in configs:
+        if not isinstance(cfg, dict):
+            continue
+        qi = cfg.get("quotaInfo")
+        if not isinstance(qi, dict):
+            continue
+        frac = to_float(qi.get("remainingFraction"))
+        if frac is None:
+            continue
+        label = str(cfg.get("label") or "Gemini")
+        low = label.lower()
+        if "flash" in low:
+            gid, gname = "gemini_flash", "Gemini Flash"
+        elif "claude" in low or "gpt" in low or "3p" in low or "sonnet" in low or "opus" in low:
+            gid, gname = "3p", "Antigravity 3P"
+        else:
+            gid, gname = "gemini", "Antigravity Gemini"
+        frac_clamped = clamp01(frac)
+        rt = to_iso_time(qi.get("resetTime") or qi.get("reset_time"))
+        prev = grouped.get(gid)
+        if prev is None or frac_clamped < prev["frac"]:
+            grouped[gid] = {"id": gid, "name": gname, "frac": frac_clamped, "resetTime": rt}
+
+    groups = []
+    for gid, info in grouped.items():
+        b = {"bucketId": f"{gid}-5h", "window": "5h", "remainingFraction": info["frac"]}
+        if info["resetTime"]:
+            b["resetTime"] = info["resetTime"]
+        groups.append({"id": gid, "provider": "antigravity", "displayName": info["name"], "updatedAt": ts, "buckets": [b]})
+    return groups
+
+
 def _probe_legacy_antigravity_desktop(debug: bool = False) -> bool:
-    """Only succeeds on Antigravity < 2.34 or IDE builds that still expose --csrf_token."""
+    """Probes running Antigravity language_server processes exposing --csrf_token over loopback https/http."""
     try:
         out = subprocess.check_output(["/bin/ps", "-ax", "-o", "pid=,command="], text=True, stderr=subprocess.DEVNULL, timeout=3.0)
-    except Exception:
+    except Exception as exc:
+        if debug:
+            sys.stderr.write(f"[antigravity] ps failed: {exc}\n")
         return False
 
     lsof_bin = "/usr/sbin/lsof" if os.path.exists("/usr/sbin/lsof") else (shutil.which("lsof") or "lsof")
+    matched_ls = 0
+    matched_csrf = 0
     for line in out.splitlines():
         low = line.lower()
         if "antigravity" not in low or ("language_server" not in low and "language-server" not in low):
             continue
-        m_csrf = re.search(r"--csrf_token(?:=|\s+)([^\s]+)", line)
+        matched_ls += 1
+        m_csrf = re.search(r"--(?:csrf_token|extension_server_csrf_token)(?:=|\s+)([^\s]+)", line)
         if not m_csrf:
             continue
+        matched_csrf += 1
         csrf = m_csrf.group(1).strip("\"'")
         pid = line.strip().split(None, 1)[0]
         try:
             lsof_out = subprocess.check_output([lsof_bin, "-nP", "-iTCP", "-sTCP:LISTEN", "-a", "-p", pid], text=True, stderr=subprocess.DEVNULL, timeout=2.5)
-        except Exception:
+        except Exception as exc:
+            if debug:
+                sys.stderr.write(f"[antigravity] lsof pid={pid} failed: {exc}\n")
             continue
         ports = sorted({int(m.group(1)) for m in re.finditer(r":(\d+)\s+\(LISTEN\)", lsof_out)})
+        if debug:
+            sys.stderr.write(f"[antigravity] probing pid={pid} ports={ports}\n")
         for port in ports:
-            resp = _post_loopback_json("https", port, QUOTA_SUMMARY_PATH, csrf, {"forceRefresh": True}, timeout=2.5)
-            root = (resp.get("response") or resp.get("summary") or resp) if isinstance(resp, dict) else None
-            raw_groups = root.get("groups") if isinstance(root, dict) else None
-            if isinstance(raw_groups, list) and raw_groups:
+            for scheme in ("https", "http"):
+                resp = _post_loopback_json(scheme, port, QUOTA_SUMMARY_PATH, csrf, {"forceRefresh": True}, timeout=2.5)
+                root = (resp.get("response") or resp.get("summary") or resp) if isinstance(resp, dict) else None
+                raw_groups = root.get("groups") if isinstance(root, dict) else None
                 ts = now_iso()
                 groups = []
-                for g in raw_groups:
-                    if not isinstance(g, dict) or not isinstance(g.get("buckets"), list):
-                        continue
-                    name = str(g.get("displayName") or g.get("name") or "Gemini")
-                    gl = name.lower()
-                    gid = "gemini_flash" if "flash" in gl else ("3p" if ("claude" in gl or "gpt" in gl or "3p" in gl) else "gemini")
-                    buckets = []
-                    for b in g["buckets"]:
-                        if not isinstance(b, dict) or b.get("disabled"):
+                if isinstance(raw_groups, list) and raw_groups:
+                    for g in raw_groups:
+                        if not isinstance(g, dict) or not isinstance(g.get("buckets"), list):
                             continue
-                        rem = b.get("remaining") if isinstance(b.get("remaining"), dict) else {}
-                        frac = to_float(b.get("remainingFraction") if b.get("remainingFraction") is not None else rem.get("remainingFraction"))
-                        if frac is None and rem.get("case") == "remainingFraction":
-                            frac = to_float(rem.get("value"))
-                        if frac is None:
-                            continue
-                        bid = str(b.get("bucketId") or b.get("id") or f"{gid}-5h")
-                        win = "7d" if ("week" in f"{b.get('window', '')} {bid} {b.get('displayName', '')}".lower() or "7d" in bid.lower()) else "5h"
-                        bo = {"bucketId": bid, "window": win, "remainingFraction": clamp01(frac)}
-                        rt = to_iso_time(b.get("resetTime") or b.get("reset_time"))
-                        if rt:
-                            bo["resetTime"] = rt
-                        buckets.append(bo)
-                    if buckets:
-                        groups.append({"id": gid, "provider": "antigravity", "displayName": name, "updatedAt": ts, "buckets": buckets})
+                        name = str(g.get("displayName") or g.get("name") or "Gemini")
+                        gl = name.lower()
+                        gid = "gemini_flash" if "flash" in gl else ("3p" if ("claude" in gl or "gpt" in gl or "3p" in gl) else "gemini")
+                        buckets = []
+                        for b in g["buckets"]:
+                            if not isinstance(b, dict) or b.get("disabled"):
+                                continue
+                            rem = b.get("remaining") if isinstance(b.get("remaining"), dict) else {}
+                            frac = to_float(b.get("remainingFraction") if b.get("remainingFraction") is not None else rem.get("remainingFraction"))
+                            if frac is None and rem.get("case") == "remainingFraction":
+                                frac = to_float(rem.get("value"))
+                            if frac is None:
+                                continue
+                            bid = str(b.get("bucketId") or b.get("id") or f"{gid}-5h")
+                            win = "7d" if ("week" in f"{b.get('window', '')} {bid} {b.get('displayName', '')}".lower() or "7d" in bid.lower()) else "5h"
+                            bo = {"bucketId": bid, "window": win, "remainingFraction": clamp01(frac)}
+                            rt = to_iso_time(b.get("resetTime") or b.get("reset_time"))
+                            if rt:
+                                bo["resetTime"] = rt
+                            buckets.append(bo)
+                        if buckets:
+                            groups.append({"id": gid, "provider": "antigravity", "displayName": name, "updatedAt": ts, "buckets": buckets})
+
+                us = None
                 if groups:
-                    us = _post_loopback_json("https", port, USER_STATUS_PATH, csrf, METADATA_BODY, timeout=1.5)
+                    us = _post_loopback_json(scheme, port, USER_STATUS_PATH, csrf, METADATA_BODY, timeout=1.5)
+                else:
+                    us = _post_loopback_json(scheme, port, USER_STATUS_PATH, csrf, METADATA_BODY, timeout=2.0)
+                    groups = _parse_user_status_groups(us, ts)
+
+                if groups:
                     email = (us.get("userStatus") or {}).get("email") if isinstance(us, dict) else None
                     doc = {
                         "provider": "antigravity",
@@ -544,9 +605,45 @@ def _probe_legacy_antigravity_desktop(debug: bool = False) -> bool:
                     }
                     write_json_atomic(os.path.join(PROVIDERS_DIR, "antigravity.json"), doc)
                     if debug:
-                        sys.stderr.write(f"[antigravity] synced via legacy local server :{port}\n")
+                        sys.stderr.write(f"[antigravity] synced via local server {scheme}://127.0.0.1:{port}\n")
                     return True
+    if debug:
+        sys.stderr.write(f"[antigravity] desktop probe found {matched_ls} language_server(s), {matched_csrf} with csrf_token, 0 quota responses\n")
     return False
+
+
+def _is_ide_launcher_cli(path: str) -> bool:
+    """Avoid spawning Antigravity.app's Electron GUI launcher inside a background PTY."""
+    try:
+        real = os.path.realpath(path)
+        if ".app/Contents/Resources/app/bin/" in real:
+            return True
+        with open(real, "rb") as f:
+            head = f.read(1024)
+        if head.startswith(b"#!") and (b"Electron" in head or b"VSCODE" in head or b"ELECTRON_RUN_AS_NODE" in head):
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def _find_agy_tui_cli() -> str:
+    candidates = [
+        "~/.local/bin/agy",
+        "/opt/homebrew/bin/agy",
+        "/usr/local/bin/agy",
+        "~/.npm-global/bin/agy",
+        "~/.volta/bin/agy",
+        "~/.bun/bin/agy",
+    ]
+    for path in candidates:
+        expanded = os.path.expanduser(path)
+        if expanded and os.path.isfile(expanded) and os.access(expanded, os.X_OK) and not _is_ide_launcher_cli(expanded):
+            return expanded
+    found = shutil.which("agy")
+    if found and not _is_ide_launcher_cli(found):
+        return found
+    return ""
 
 
 def sync_antigravity(force: bool, debug: bool = False) -> tuple:
@@ -554,27 +651,20 @@ def sync_antigravity(force: bool, debug: bool = False) -> tuple:
     if _probe_legacy_antigravity_desktop(debug=debug):
         return True, None
 
-    agy_bin = find_executable(
-        ["agy"],
-        extra_paths=(
-            "~/.local/bin/agy",
-            "/opt/homebrew/bin/agy",
-            "/usr/local/bin/agy",
-            "/Applications/Antigravity.app/Contents/Resources/app/bin/agy",
-        ),
-    )
+    agy_bin = _find_agy_tui_cli()
     if not agy_bin:
+        if debug:
+            sys.stderr.write("[antigravity] standalone agy CLI not found (skipping GUI IDE launcher)\n")
         return False, "AGY_NOT_FOUND"
 
     sys_proxies = detect_macos_system_proxies()
-    if debug and sys_proxies:
-        sys.stderr.write(f"[antigravity] inherited macOS system proxy: {sys_proxies.get('HTTPS_PROXY') or sys_proxies.get('ALL_PROXY')}\n")
+    if debug:
+        proxy_desc = sys_proxies.get("HTTPS_PROXY") or sys_proxies.get("ALL_PROXY") or "none"
+        sys.stderr.write(f"[antigravity] spawning PTY cli={agy_bin} proxy={proxy_desc}\n")
 
     prov_file = os.path.join(PROVIDERS_DIR, "antigravity.json")
-    prev_mtime = max(
-        os.path.getmtime(prov_file) if os.path.exists(prov_file) else 0.0,
-        os.path.getmtime(DEST_SNAPSHOT) if os.path.exists(DEST_SNAPSHOT) else 0.0,
-    )
+    prev_prov_mtime = os.path.getmtime(prov_file) if os.path.exists(prov_file) else 0.0
+    prev_dest_mtime = os.path.getmtime(DEST_SNAPSHOT) if os.path.exists(DEST_SNAPSHOT) else 0.0
 
     pid, fd = pty.fork()
     if pid == 0:
@@ -597,7 +687,7 @@ def sync_antigravity(force: bool, debug: bool = False) -> tuple:
     start = time.time()
     got_quota = False
     needs_login = False
-    timeout_sec = 10.5 if force else 8.5
+    timeout_sec = 16.0 if force else 12.0
     tail_buf = bytearray()
 
     try:
@@ -616,11 +706,9 @@ def sync_antigravity(force: bool, debug: bool = False) -> tuple:
                         break
                 except OSError:
                     break
-            cur_mtime = max(
-                os.path.getmtime(prov_file) if os.path.exists(prov_file) else 0.0,
-                os.path.getmtime(DEST_SNAPSHOT) if os.path.exists(DEST_SNAPSHOT) else 0.0,
-            )
-            if cur_mtime > prev_mtime + 0.01:
+            cur_prov_mtime = os.path.getmtime(prov_file) if os.path.exists(prov_file) else 0.0
+            cur_dest_mtime = os.path.getmtime(DEST_SNAPSHOT) if os.path.exists(DEST_SNAPSHOT) else 0.0
+            if cur_prov_mtime > prev_prov_mtime + 0.01 or cur_dest_mtime > prev_dest_mtime + 0.01:
                 got_quota = True
                 break
     finally:
@@ -635,9 +723,17 @@ def sync_antigravity(force: bool, debug: bool = False) -> tuple:
                 pass
 
     if got_quota:
+        if debug:
+            sys.stderr.write(f"[antigravity] PTY statusLine synced in {time.time() - start:.1f}s\n")
         return True, None
     if needs_login:
+        if debug:
+            sys.stderr.write("[antigravity] PTY detected login prompt -> AGY_LOGIN_REQUIRED\n")
         return False, "AGY_LOGIN_REQUIRED"
+    if debug:
+        clean_tail = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", tail_buf.decode("utf-8", "ignore"))
+        clean_tail = " ".join(clean_tail.split())[-240:]
+        sys.stderr.write(f"[antigravity] PTY timed out after {time.time() - start:.1f}s tail={clean_tail!r}\n")
     return False, "AGY_TIMEOUT"
 
 
@@ -697,13 +793,15 @@ def main() -> int:
         if synced_sources:
             print("SOURCES=" + ",".join(dict.fromkeys(synced_sources)))
             return 0
-        if merged:
-            print("SOURCES=cached_providers")
-            return 0
-
         if agy_err == "AGY_LOGIN_REQUIRED":
             sys.stderr.write("AGY_LOGIN_REQUIRED\n")
             return 3
+        if merged:
+            if args.debug:
+                sys.stderr.write(f"[hub] no active sources refreshed (agy_err={agy_err}); keeping cached providers\n")
+            print("SOURCES=cached_providers")
+            return 0
+
         if agy_err == "AGY_NOT_FOUND":
             sys.stderr.write("AGY_NOT_FOUND\n")
             return 1

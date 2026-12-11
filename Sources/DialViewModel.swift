@@ -785,8 +785,8 @@ final class TelemetryHub: ObservableObject {
         self.telemetryByGroup = updated
 
         let fmt = DateFormatter()
-        fmt.dateFormat = "HH:mm:ss"
         let displayTime = snapshot.valid ? snapshot.timestamp : now
+        fmt.dateFormat = Calendar.current.isDateInToday(displayTime) ? "HH:mm:ss" : "MM-dd HH:mm"
         self.lastUpdatedText = fmt.string(from: displayTime)
     }
 
@@ -804,9 +804,10 @@ final class TelemetryHub: ObservableObject {
               var cfg = try? JSONDecoder().decode(DialConfig.self, from: data) else {
             return DialConfig()
         }
-        // Upgrade legacy 120s staleness timeout to 6h session validity so real synced snapshots stay live
-        if cfg.staleThresholdSeconds < 600 {
-            cfg.staleThresholdSeconds = 21600
+        // Upgrade legacy 120s / 6h staleness thresholds to 7d weekly-bucket validity so overnight/passive
+        // snapshots remain visible instead of blanking widgets to "--" while waiting for the next agent turn.
+        if cfg.staleThresholdSeconds <= 21600 {
+            cfg.staleThresholdSeconds = 604800
         }
         return cfg
     }
