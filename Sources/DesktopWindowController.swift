@@ -573,10 +573,14 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
 
+        let multiPlatform = Set(hub.config.widgets.map { hub.platform(for: $0.id) }).count > 1
         for (idx, w) in hub.config.widgets.enumerated() {
             let pctText = hub.formattedHeroPercent(for: w.id)
+            let windowLabel = multiPlatform
+                ? "\(hub.platform(for: w.id).shortLabel) · \(w.primaryWindow.shortTag)"
+                : w.primaryWindow.shortTag
             let item = NSMenuItem(
-                title: L10n.menuPeakRow(index: idx + 1, peakName: w.style.peak.localizedName, windowTag: w.primaryWindow.shortTag, percentText: pctText),
+                title: L10n.menuPeakRow(index: idx + 1, peakName: w.style.peak.localizedName, windowTag: windowLabel, percentText: pctText),
                 action: #selector(menuFocusWidget(_:)),
                 keyEquivalent: idx < 9 ? "\(idx + 1)" : ""
             )
@@ -621,7 +625,8 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
     @objc private func menuSelectPlatform(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String,
               let platform = AppEditionFlavor(rawValue: raw) else { return }
-        hub.selectPlatform(platform)
+        let targetWidgetId = hub.expandedWidgetId ?? hub.config.widgets.first?.id
+        hub.selectPlatform(platform, for: targetWidgetId)
         refreshMenuBar()
     }
     @objc private func menuSelectLanguage(_ sender: NSMenuItem) {

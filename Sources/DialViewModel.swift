@@ -97,23 +97,32 @@ final class TelemetryHub: ObservableObject {
         config.widgets.first(where: { $0.id == widgetId }) ?? config.widgets.first ?? WidgetInstanceConfig()
     }
 
-    var effectivePlatform: AppEditionFlavor { config.activePlatform }
+    func platform(for widgetId: String) -> AppEditionFlavor {
+        widgetConfig(for: widgetId).platform ?? config.activePlatform
+    }
+
+    var effectivePlatform: AppEditionFlavor {
+        let distinct = Set(config.widgets.map { $0.platform ?? config.activePlatform })
+        if distinct.count == 1, let only = distinct.first { return only }
+        return distinct.isEmpty ? config.activePlatform : .universal
+    }
 
     func hasLiveData(for platform: AppEditionFlavor) -> Bool {
         guard snapshot.valid else { return false }
         return snapshot.groups.contains(where: { platform.matches($0) })
     }
 
-    func visibleGroups() -> [ModelQuotaGroup] {
-        let p = config.activePlatform
+    func visibleGroups(for widgetId: String? = nil) -> [ModelQuotaGroup] {
+        let p = widgetId.map { platform(for: $0) } ?? effectivePlatform
         if p == .universal { return snapshot.groups }
         return snapshot.groups.filter { p.matches($0) }
     }
 
     func activeGroup(for widgetId: String) -> ModelQuotaGroup? {
         let w = widgetConfig(for: widgetId)
-        let pool = visibleGroups()
-        if config.activePlatform == .universal {
+        let p = platform(for: widgetId)
+        let pool = visibleGroups(for: widgetId)
+        if p == .universal {
             return snapshot.groups.first(where: { $0.id == w.selectedGroupId }) ?? snapshot.groups.first
         }
         return pool.first(where: { $0.id == w.selectedGroupId }) ?? pool.first
@@ -123,7 +132,7 @@ final class TelemetryHub: ObservableObject {
         if let active = activeGroup(for: widgetId), let t = telemetryByGroup[active.id] {
             return t
         }
-        if config.activePlatform == .universal {
+        if platform(for: widgetId) == .universal {
             let fallbackId = widgetConfig(for: widgetId).selectedGroupId
             if let t = telemetryByGroup[fallbackId] { return t }
             if let first = telemetryByGroup.values.first { return first }
@@ -251,7 +260,8 @@ final class TelemetryHub: ObservableObject {
             windowLayer: source.windowLayer,
             style: nextStyle,
             originX: chosenX,
-            originY: chosenY
+            originY: chosenY,
+            platform: source.platform ?? config.activePlatform
         )
 
         // Dismiss the previous mountain's floating HUD so it never overlaps or intercepts clicks on the newly created peak.
@@ -403,7 +413,7 @@ final class TelemetryHub: ObservableObject {
         if config.sourceMode == .demoSimulation { refreshNow() }
     }
 
-    func refreshNow() {
+    func refreshNow(for widgetId: String? = nil) {
         switch config.sourceMode {
         case .demoSimulation:
             if demoScrubLocked {
@@ -413,18 +423,22 @@ final class TelemetryHub: ObservableObject {
             }
         case .liveFile:
             readSnapshotFile(forceReload: true)
-            triggerLiveAgySyncAsync(force: true)
+            triggerLiveAgySyncAsync(force: true, flavorOverride: widgetId.map { platform(for: $0) })
         case .customCommand:
             runCustomCommand()
         }
     }
 
-    /// Switches the active agent platform from the HUD or Menu Bar.
+    /// Switches the agent platform for a single mountain widget without affecting any other mountain.
     /// Immediately binds the mountain if live data is already cached, or triggers auto-connect + sync.
     func selectPlatform(_ platform: AppEditionFlavor, for widgetId: String? = nil) {
-        config.activePlatform = platform
+        // Materialize legacy per-widget platform values before updating so sibling mountains stay untouched.
+        for i in config.widgets.indices where config.widgets[i].platform == nil {
+            config.widgets[i].platform = config.activePlatform
+        }
         let targetWidgetId = widgetId ?? expandedWidgetId ?? config.widgets.first?.id
         if let wid = targetWidgetId, let idx = config.widgets.firstIndex(where: { $0.id == wid }) {
+            config.widgets[idx].platform = platform
             if platform == .universal {
                 if !snapshot.groups.contains(where: { $0.id == config.widgets[idx].selectedGroupId }),
                    let first = snapshot.groups.first {
@@ -435,6 +449,9 @@ final class TelemetryHub: ObservableObject {
             } else {
                 config.widgets[idx].selectedGroupId = platform.defaultGroupId
             }
+        }
+        if config.widgets.count <= 1 {
+            config.activePlatform = platform
         }
         saveConfig()
         if let wid = targetWidgetId {
@@ -461,7 +478,7 @@ final class TelemetryHub: ObservableObject {
     /// then reloads quota_snapshot.json onto the UI with live status feedback.
     func triggerLiveAgySyncAsync(force: Bool = false, flavorOverride: AppEditionFlavor? = nil) {
         if isSyncing { return }
-        let targetPlatform = flavorOverride ?? config.activePlatform
+        let targetPlatform = flavorOverride ?? effectivePlatform
         let flavor = targetPlatform.rawValue
         let candidates: [String] = [
             (Bundle.main.resourcePath ?? "") + "/agent-hub-sync.py",
@@ -531,7 +548,7 @@ final class TelemetryHub: ObservableObject {
     /// register statusLine hooks, and pull an immediate snapshot.
     func connectInstalledAgents(flavorOverride: AppEditionFlavor? = nil) {
         if isSyncing { return }
-        let targetPlatform = flavorOverride ?? config.activePlatform
+        let targetPlatform = flavorOverride ?? effectivePlatform
         let flavor = targetPlatform.rawValue
         let candidates: [String] = [
             (Bundle.main.resourcePath ?? "") + "/connect-agents.py",
@@ -824,6 +841,10 @@ final class TelemetryHub: ObservableObject {
         // snapshots remain visible instead of blanking widgets to "--" while waiting for the next agent turn.
         if cfg.staleThresholdSeconds <= 21600 {
             cfg.staleThresholdSeconds = 604800
+        }
+        // Migrate legacy configs so each mountain carries its own independent agent platform.
+        for i in cfg.widgets.indices where cfg.widgets[i].platform == nil {
+            cfg.widgets[i].platform = cfg.activePlatform
         }
         return cfg
     }

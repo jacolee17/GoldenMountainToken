@@ -199,14 +199,14 @@ struct ExpandedMountainHUDView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(spacing: 6) {
-                Button(action: { hub.refreshNow() }) {
+                Button(action: { hub.refreshNow(for: widgetId) }) {
                     SpinningRefreshIcon(
                         isSyncing: hub.isSyncing,
                         color: hub.isSyncing ? tokens.brightHighlight : Color.white.opacity(0.78)
                     )
                 }
                 .buttonStyle(.plain)
-                .help(L10n.helpSyncPlatform(hub.effectivePlatform.displayTitle))
+                .help(L10n.helpSyncPlatform(hub.platform(for: widgetId).displayTitle))
 
                 Button(action: { _ = hub.addWidget(near: widgetId) }) {
                     HStack(spacing: 2.5) {
@@ -589,8 +589,9 @@ struct ExpandedMountainHUDView: View {
     // MARK: - Section 5 & 6: KPI & Daylight Scrub
 
     private func isAntigravityActive() -> Bool {
-        if hub.effectivePlatform == .antigravity { return true }
-        if hub.effectivePlatform != .universal { return false }
+        let p = hub.platform(for: widgetId)
+        if p == .antigravity { return true }
+        if p != .universal { return false }
         guard let grp = hub.activeGroup(for: widgetId) else { return true }
         return AppEditionFlavor.antigravity.matches(grp)
     }
@@ -644,7 +645,7 @@ struct ExpandedMountainHUDView: View {
 
     @ViewBuilder
     private func agentPlatformSection(tokens: MountainSkinTokens) -> some View {
-        let active = hub.effectivePlatform
+        let active = hub.platform(for: widgetId)
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("AGENT PLATFORM")
@@ -652,7 +653,7 @@ struct ExpandedMountainHUDView: View {
                     .tracking(0.9)
                     .foregroundColor(Color.white.opacity(0.46))
                 Spacer()
-                Button(action: { hub.connectInstalledAgents() }) {
+                Button(action: { hub.connectInstalledAgents(flavorOverride: active) }) {
                     HStack(spacing: 3) {
                         Image(systemName: "bolt.horizontal.circle").font(.system(size: 8.5))
                         Text(L10n.autoConnectButton).font(.system(size: 8.8, weight: .medium))
@@ -707,7 +708,8 @@ struct ExpandedMountainHUDView: View {
 
     @ViewBuilder
     private func modelPoolsSection(widget: WidgetInstanceConfig, tokens: MountainSkinTokens) -> some View {
-        let groups = hub.visibleGroups()
+        let widgetPlatform = hub.platform(for: widgetId)
+        let groups = hub.visibleGroups(for: widgetId)
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("MODEL QUOTA POOLS")
@@ -715,22 +717,22 @@ struct ExpandedMountainHUDView: View {
                     .tracking(0.9)
                     .foregroundColor(Color.white.opacity(0.46))
                 Spacer()
-                Text(groups.isEmpty ? L10n.waitingPlatformData(hub.effectivePlatform.displayTitle) : L10n.clickToBindPeak)
+                Text(groups.isEmpty ? L10n.waitingPlatformData(widgetPlatform.displayTitle) : L10n.clickToBindPeak)
                     .font(.system(size: 8.8))
                     .foregroundColor(Color.white.opacity(0.42))
                     .lineLimit(1)
             }
             if groups.isEmpty && hub.config.sourceMode == .liveFile && hub.snapshot.valid {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(L10n.noLiveQuotaFromPlatform(hub.effectivePlatform.displayTitle))
+                    Text(L10n.noLiveQuotaFromPlatform(widgetPlatform.displayTitle))
                         .font(.system(size: 9.2, weight: .semibold))
                         .foregroundColor(tokens.brightHighlight)
-                    Text(hub.effectivePlatform.connectHint)
+                    Text(widgetPlatform.connectHint)
                         .font(.system(size: 8.6))
                         .foregroundColor(Color.white.opacity(0.68))
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        actionChip(L10n.connectPlatformChip(hub.effectivePlatform.shortLabel)) { hub.connectInstalledAgents() }
+                        actionChip(L10n.connectPlatformChip(widgetPlatform.shortLabel)) { hub.connectInstalledAgents(flavorOverride: widgetPlatform) }
                         actionChip(L10n.viewAllPlatformsChip) { hub.selectPlatform(.universal, for: widgetId) }
                     }
                 }
@@ -752,8 +754,9 @@ struct ExpandedMountainHUDView: View {
 
     @ViewBuilder
     private func cleanFooterSection(tokens: MountainSkinTokens) -> some View {
+        let widgetPlatform = hub.platform(for: widgetId)
         VStack(alignment: .leading, spacing: 6) {
-            if let email = hub.snapshot.accountEmail, !email.isEmpty {
+            if isAntigravityActive(), let email = hub.snapshot.accountEmail, !email.isEmpty {
                 HStack(spacing: 5) {
                     Circle().fill(Color(red: 0.35, green: 0.88, blue: 0.56)).frame(width: 5, height: 5)
                     Text(L10n.connectedAccountStatus(email: email, updated: hub.lastUpdatedText))
@@ -772,16 +775,16 @@ struct ExpandedMountainHUDView: View {
 
             if !hub.snapshot.valid {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(L10n.waitingForData(hub.effectivePlatform.displayTitle))
+                    Text(L10n.waitingForData(widgetPlatform.displayTitle))
                         .font(.system(size: 9.2, weight: .semibold))
                         .foregroundColor(tokens.brightHighlight)
-                    Text(hub.effectivePlatform.connectHint)
+                    Text(widgetPlatform.connectHint)
                         .font(.system(size: 8.8))
                         .foregroundColor(Color.white.opacity(0.68))
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        actionChip(L10n.autoConnectLocalAgentsChip) { hub.connectInstalledAgents() }
-                        actionChip(L10n.refreshNowChip) { hub.refreshNow() }
+                        actionChip(L10n.autoConnectLocalAgentsChip) { hub.connectInstalledAgents(flavorOverride: widgetPlatform) }
+                        actionChip(L10n.refreshNowChip) { hub.refreshNow(for: widgetId) }
                     }
                 }
                 .padding(8)
@@ -889,7 +892,7 @@ struct ExpandedMountainHUDView: View {
                 }
             }
 
-            if let email = hub.snapshot.accountEmail, !email.isEmpty, hub.config.sourceMode == .liveFile {
+            if isAntigravityActive(), let email = hub.snapshot.accountEmail, !email.isEmpty, hub.config.sourceMode == .liveFile {
                 HStack(spacing: 5) {
                     Circle().fill(Color(red: 0.35, green: 0.88, blue: 0.56)).frame(width: 5, height: 5)
                     Text(L10n.connectedAccountStatus(email: email, updated: hub.lastUpdatedText))
@@ -907,16 +910,17 @@ struct ExpandedMountainHUDView: View {
             }
 
             if hub.config.sourceMode == .liveFile && !hub.snapshot.valid {
+                let widgetPlatform = hub.platform(for: widgetId)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(L10n.liveWaitingData(hub.effectivePlatform.displayTitle))
+                    Text(L10n.liveWaitingData(widgetPlatform.displayTitle))
                         .font(.system(size: 9.2, weight: .semibold))
                         .foregroundColor(tokens.brightHighlight)
-                    Text(hub.effectivePlatform.connectHint)
+                    Text(widgetPlatform.connectHint)
                         .font(.system(size: 8.8))
                         .foregroundColor(Color.white.opacity(0.68))
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        actionChip(L10n.autoConnectLocalAgentsChip) { hub.connectInstalledAgents() }
+                        actionChip(L10n.autoConnectLocalAgentsChip) { hub.connectInstalledAgents(flavorOverride: widgetPlatform) }
                         actionChip(L10n.manualCalibrateChip) {
                             showConfigDrawer = true
                             showCalibrate = true
@@ -1009,7 +1013,7 @@ struct ExpandedMountainHUDView: View {
             }
 
             HStack(spacing: 6) {
-                actionChip(L10n.autoConnectShortChip) { hub.connectInstalledAgents() }
+                actionChip(L10n.autoConnectShortChip) { hub.connectInstalledAgents(flavorOverride: hub.platform(for: widgetId)) }
                 actionChip(L10n.snapshotDirChip) {
                     DialPaths.ensureDirectories()
                     NSWorkspace.shared.open(URL(fileURLWithPath: DialPaths.configDir))
