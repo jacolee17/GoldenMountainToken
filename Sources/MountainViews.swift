@@ -82,7 +82,7 @@ struct ComposableMountainWidgetView: View {
         let secFrac = isLost ? 0.0 : hub.secondaryFraction(for: widgetId)
         let tokens = MountainSkinTokens(style: widget.style, daylight: frac)
         let pct = TelemetryHub.formatDisplayPercent(frac)
-        let groupCode = hub.activeGroup(for: widgetId)?.shortCode ?? "GEMINI"
+        let groupCode = hub.activeGroup(for: widgetId)?.shortCode ?? hub.platform(for: widgetId).defaultGroupCode
         let resetStr = hub.activeResetCountdown(for: widgetId)
         let shape = widget.style.frameShape
         let isPreview = (staticPhase != nil)

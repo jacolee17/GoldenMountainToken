@@ -501,6 +501,7 @@ struct WidgetInstanceConfig: Codable, Identifiable, Equatable {
     var originX: Double? = nil
     var originY: Double? = nil
     var demoOverridePercent: Double? = nil
+    var platform: AppEditionFlavor? = nil
 }
 
 // MARK: - Drive State & Quota Domain Models
@@ -608,6 +609,16 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
         case .codex:                   return "codex"
         case .grok:                    return "grok"
         case .workbuddy:               return "workbuddy"
+        }
+    }
+
+    var defaultGroupCode: String {
+        switch self {
+        case .universal, .antigravity: return "GEMINI"
+        case .claude:                  return "CLAUDE"
+        case .codex:                   return "CODEX"
+        case .grok:                    return "GROK"
+        case .workbuddy:               return "WORKBUDDY"
         }
     }
 
