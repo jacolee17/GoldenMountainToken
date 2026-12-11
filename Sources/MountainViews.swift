@@ -16,6 +16,18 @@ private typealias ViewState<Value> = SwiftUI.State<Value>
 // × 3 Celestial Accents (Starry Sky / Sun & Moon / Minimal)
 // × 2 Hero Metrics (5H Sprint / 1W Weekly)
 
+private struct CardHitShape: Shape {
+    let isCircle: Bool
+    let cornerRadius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        if isCircle {
+            return Circle().path(in: rect)
+        }
+        return RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).path(in: rect)
+    }
+}
+
 struct ComposableMountainWidgetView: View {
     @ObservedObject var hub: TelemetryHub
     let widgetId: String
@@ -30,6 +42,7 @@ struct ComposableMountainWidgetView: View {
 
         let shadowCornerRadius: CGFloat = (widget.style.frameShape == .circle) ? (size.width * 0.5) : (widget.style.frameShape == .squircle ? 40 : 32)
         let shadowStrength: Double = widget.style.renderStyle == .liquidGlass ? 0.72 : 1.0
+        let hitShape = CardHitShape(isCircle: widget.style.frameShape == .circle, cornerRadius: shadowCornerRadius)
 
         Group {
             if let fixed = staticPhase {
@@ -41,12 +54,13 @@ struct ComposableMountainWidgetView: View {
             }
         }
         .frame(width: size.width, height: size.height)
+        .contentShape(hitShape)
+        .onTapGesture {
+            hub.toggleExpanded(for: widgetId)
+        }
         .overlay(hoverControlsOverlay(widget: widget))
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.18)) { isHovering = hovering }
-        }
-        .onTapGesture {
-            hub.toggleExpanded(for: widgetId)
         }
         .background(
             RetinaSmoothShadowView(
@@ -153,6 +167,7 @@ struct ComposableMountainWidgetView: View {
                     isCircle: shape == .circle,
                     isPink: tokens.isPinkAlpenglow
                 )
+                .allowsHitTesting(false)
 
                 Group {
                     if shape == .circle {
@@ -400,14 +415,15 @@ struct SkyAndCelestialLayer: View {
                 }()
 
                 if tokens.isPureLiquidGlass {
-                    // Pure Liquid Glass Sun & Moon mode: no literal sun/moon discs — instead pour warm golden/pink
-                    // sunlight or real-lunar-phase silvery moonlight downward from the top glass bezel onto the crystal.
+                    // Pure Liquid Glass Sun & Moon mode: diffuse sunlight or real-lunar-phase moonlight
+                    // penetrating and scattering softly through the translucent glass volume (no disc, no arc).
                     drawLiquidGlassCelestialLightPour(
                         ctx: &ctx,
                         size: size,
                         fraction: fraction,
                         lunar: lunarState,
                         frameShape: style.frameShape,
+                        glassOpacity: tokens.glassDensity,
                         isPink: tokens.isPinkAlpenglow,
                         phase: phase
                     )
@@ -2441,19 +2457,19 @@ struct LiquidGlassSplitHeroText: View {
     var body: some View {
         let numAlpha: Double = isDimmed ? 0.44 : 0.68
         let tagAlpha: Double = isPureLiquidGlass
-            ? (isDimmed ? 0.66 : 0.90)
-            : (isDimmed ? 0.64 : 0.86)
-        let tagBottomFactor: Double = isPureLiquidGlass ? 0.88 : 0.86
+            ? (isDimmed ? 0.44 : 0.60)
+            : (isDimmed ? 0.44 : 0.62)
+        let tagBottomFactor: Double = 0.80
         let tagHaloAlpha: Double = isPureLiquidGlass
-            ? (isDimmed ? 0.14 : 0.24)
-            : (isDimmed ? 0.10 : 0.18)
+            ? (isDimmed ? 0.06 : 0.11)
+            : (isDimmed ? 0.05 : 0.09)
         let tagSpecularAlpha: Double = isPureLiquidGlass
-            ? (isDimmed ? 0.16 : 0.28)
-            : (isDimmed ? 0.08 : 0.16)
-        let tagShadowAlpha: Double = isPureLiquidGlass ? 0.14 : 0.10
+            ? (isDimmed ? 0.06 : 0.12)
+            : (isDimmed ? 0.04 : 0.08)
+        let tagShadowAlpha: Double = isPureLiquidGlass ? 0.10 : 0.07
         let dotAlpha: Double = isPureLiquidGlass
-            ? (isDimmed ? 0.52 : 0.72)
-            : (isDimmed ? 0.42 : 0.58)
+            ? (isDimmed ? 0.34 : 0.48)
+            : (isDimmed ? 0.30 : 0.44)
 
         HStack(spacing: 0) {
             // 1. Adaptive / Luminous Crystal Window Tag ("5h" / "1w")
@@ -3009,15 +3025,15 @@ private func drawRisingAlpineSun(
 }
 
 /// Renders overhead sunlight (warm golden / lotus-pink) and real-lunar-phase moonlight (silvery-cerulean)
-/// shining downward onto Pure Liquid Glass — zero floating sun/moon discs and zero curved top light arc.
-/// Uses balanced normal chroma tint + `.screen` radiance so directional illumination stays vivid on dark
-/// glass/wallpapers and never clips to harsh white on bright light wallpapers.
+/// diffusely scattering and penetrating INTO Pure Liquid Glass — zero floating sun/moon discs, zero curved
+/// top light arc, and zero harsh striped rays. Couples scattering intensity naturally to `glassOpacity` (frost).
 private func drawLiquidGlassCelestialLightPour(
     ctx: inout GraphicsContext,
     size: CGSize,
     fraction: Double,
     lunar: LunarPhaseState,
     frameShape: FrameShapeStyle,
+    glassOpacity: Double,
     isPink: Bool,
     phase: Double
 ) {
@@ -3027,97 +3043,85 @@ private func drawLiquidGlassCelestialLightPour(
         return t * t * (3.0 - 2.0 * t)
     }
 
-    let sunWeight = smoothstep(0.26, 0.86, fraction)
-    let moonWeight = smoothstep(0.64, 0.08, fraction)
+    let sunWeight = smoothstep(0.24, 0.86, fraction)
+    let moonWeight = smoothstep(0.66, 0.08, fraction)
     let rect = CGRect(origin: .zero, size: size)
     let w = size.width
     let h = size.height
+    let frostScatter = 0.78 + 0.42 * min(max(glassOpacity, 0.0), 1.0)
 
-    struct RaySpec {
-        let topOff: Double
-        let botOff: Double
+    struct PlumeSpec {
+        let cxTop: Double
+        let cxBot: Double
         let topHalfW: Double
         let botHalfW: Double
         let depth: Double
         let alpha: Double
     }
 
-    func renderPour(
+    func renderDiffuseScatter(
         srcXNorm: Double,
         weight: Double,
         core: Color,
         mid: Color,
-        outer: Color,
+        deep: Color,
         isMoon: Bool
     ) {
         guard weight > 0.005 else { return }
-        let startPt = CGPoint(x: w * CGFloat(srcXNorm), y: 0)
-        let endX = w * CGFloat(0.5 + (0.5 - srcXNorm) * 0.45)
+        let srcX = w * CGFloat(srcXNorm)
+        let endX = w * CGFloat(0.5 + (0.5 - srcXNorm) * 0.40)
+        let scatterGain = weight * frostScatter
 
-        // 1. Borderless top-down directional glass-surface illumination wash (zero curved arc or radial dome)
-        let normWashA = (isMoon ? 0.10 : 0.12) * weight
-        ctx.fill(
-            Path(rect),
-            with: .linearGradient(
-                Gradient(stops: [
-                    .init(color: mid.opacity(normWashA), location: 0.00),
-                    .init(color: outer.opacity(normWashA * 0.46), location: 0.36),
-                    .init(color: .clear, location: 1.00)
-                ]),
-                startPoint: startPt,
-                endPoint: CGPoint(x: endX, y: h * 0.72)
+        // 1. Deep Subsurface Chromatic Body (Normal blend)
+        // Virtual source sits high above the glass (y = -0.34*h) with wide horizontal stretch (1.42x)
+        // so light penetrates smoothly through the upper/mid glass volume with ZERO top curved arc.
+        let originY = -h * 0.34
+        let scatterR = max(w, h) * 1.12
+        ctx.drawLayer { layer in
+            layer.translateBy(x: srcX, y: originY)
+            layer.scaleBy(x: 1.42, y: 1.0)
+            let fieldRect = CGRect(x: -w * 1.25, y: 0, width: w * 2.50, height: h * 1.50)
+            let bodyA = (isMoon ? 0.125 : 0.145) * scatterGain
+            layer.fill(
+                Path(fieldRect),
+                with: .radialGradient(
+                    Gradient(stops: [
+                        .init(color: core.opacity(bodyA * 0.72), location: 0.00),
+                        .init(color: mid.opacity(bodyA), location: 0.36),
+                        .init(color: deep.opacity(bodyA * 0.48), location: 0.64),
+                        .init(color: deep.opacity(bodyA * 0.11), location: 0.86),
+                        .init(color: .clear, location: 1.00)
+                    ]),
+                    center: .zero,
+                    startRadius: 0,
+                    endRadius: scatterR
+                )
             )
-        )
+        }
 
-        // 2. Screen-blended luminous surface bathe pouring evenly across the glass pane
-        var scrCtx = ctx
-        scrCtx.blendMode = .screen
-        let scrWashA = (isMoon ? 0.14 : 0.17) * weight
-        scrCtx.fill(
-            Path(rect),
-            with: .linearGradient(
-                Gradient(stops: [
-                    .init(color: core.opacity(scrWashA), location: 0.00),
-                    .init(color: mid.opacity(scrWashA * 0.52), location: 0.30),
-                    .init(color: outer.opacity(scrWashA * 0.14), location: 0.66),
-                    .init(color: .clear, location: 1.00)
-                ]),
-                startPoint: startPt,
-                endPoint: CGPoint(x: endX, y: h * 0.78)
-            )
-        )
-
-        // 3. Soft volumetric light shafts pouring downward across the glass surface
-        let slant: Double = isMoon ? (srcXNorm >= 0.50 ? -0.16 : 0.16) : 0.0
-        let wideRays: [RaySpec] = isMoon
+        // 2. Internal Volumetric Diffuse Plumes (26pt & 18pt heavy Gaussian subsurface scattering)
+        // Wide overlapping light clouds drifting softly through the glass thickness (no sharp god-ray lines).
+        let slant: Double = isMoon ? (srcXNorm >= 0.50 ? -0.18 : 0.18) : (0.50 - srcXNorm) * 0.55
+        let broadPlumes: [PlumeSpec] = isMoon
             ? [
-                RaySpec(topOff: -0.14, botOff: -0.22 + slant, topHalfW: 0.044, botHalfW: 0.130, depth: 0.70, alpha: 0.22),
-                RaySpec(topOff:  0.00, botOff:  0.00 + slant, topHalfW: 0.056, botHalfW: 0.155, depth: 0.82, alpha: 0.28),
-                RaySpec(topOff:  0.14, botOff:  0.22 + slant, topHalfW: 0.046, botHalfW: 0.135, depth: 0.72, alpha: 0.24)
+                PlumeSpec(cxTop: -0.16, cxBot: -0.24 + slant, topHalfW: 0.12, botHalfW: 0.28, depth: 0.76, alpha: 0.22),
+                PlumeSpec(cxTop:  0.00, cxBot:  0.00 + slant, topHalfW: 0.16, botHalfW: 0.34, depth: 0.86, alpha: 0.28),
+                PlumeSpec(cxTop:  0.16, cxBot:  0.24 + slant, topHalfW: 0.12, botHalfW: 0.28, depth: 0.74, alpha: 0.21)
             ]
             : [
-                RaySpec(topOff: -0.18, botOff: -0.34, topHalfW: 0.048, botHalfW: 0.142, depth: 0.74, alpha: 0.24),
-                RaySpec(topOff: -0.04, botOff: -0.08, topHalfW: 0.058, botHalfW: 0.162, depth: 0.84, alpha: 0.30),
-                RaySpec(topOff:  0.08, botOff:  0.14, topHalfW: 0.054, botHalfW: 0.152, depth: 0.80, alpha: 0.28),
-                RaySpec(topOff:  0.20, botOff:  0.36, topHalfW: 0.046, botHalfW: 0.132, depth: 0.70, alpha: 0.22)
+                PlumeSpec(cxTop: -0.18, cxBot: -0.28 + slant, topHalfW: 0.13, botHalfW: 0.30, depth: 0.78, alpha: 0.24),
+                PlumeSpec(cxTop:  0.00, cxBot:  0.00 + slant, topHalfW: 0.18, botHalfW: 0.36, depth: 0.88, alpha: 0.30),
+                PlumeSpec(cxTop:  0.18, cxBot:  0.28 + slant, topHalfW: 0.13, botHalfW: 0.30, depth: 0.76, alpha: 0.23)
             ]
 
-        let crispRays: [RaySpec] = isMoon
-            ? [
-                RaySpec(topOff: -0.11, botOff: -0.17 + slant, topHalfW: 0.017, botHalfW: 0.050, depth: 0.66, alpha: 0.26),
-                RaySpec(topOff:  0.02, botOff:  0.03 + slant, topHalfW: 0.021, botHalfW: 0.062, depth: 0.76, alpha: 0.32),
-                RaySpec(topOff:  0.13, botOff:  0.19 + slant, topHalfW: 0.017, botHalfW: 0.052, depth: 0.64, alpha: 0.24)
-            ]
-            : [
-                RaySpec(topOff: -0.14, botOff: -0.26, topHalfW: 0.019, botHalfW: 0.058, depth: 0.68, alpha: 0.28),
-                RaySpec(topOff: -0.02, botOff: -0.03, topHalfW: 0.023, botHalfW: 0.070, depth: 0.78, alpha: 0.34),
-                RaySpec(topOff:  0.09, botOff:  0.17, topHalfW: 0.020, botHalfW: 0.062, depth: 0.74, alpha: 0.30),
-                RaySpec(topOff:  0.18, botOff:  0.31, topHalfW: 0.017, botHalfW: 0.052, depth: 0.62, alpha: 0.22)
-            ]
+        let innerPlumes: [PlumeSpec] = [
+            PlumeSpec(cxTop: -0.07, cxBot: -0.11 + slant, topHalfW: 0.08, botHalfW: 0.20, depth: 0.64, alpha: 0.20),
+            PlumeSpec(cxTop:  0.06, cxBot:  0.10 + slant, topHalfW: 0.09, botHalfW: 0.22, depth: 0.68, alpha: 0.22)
+        ]
 
-        func drawRayTier(
+        func drawDiffusePlumes(
             into target: inout GraphicsContext,
-            specs: [RaySpec],
+            specs: [PlumeSpec],
             color: Color,
             blurRadius: CGFloat,
             intensityScale: Double,
@@ -3126,24 +3130,31 @@ private func drawLiquidGlassCelestialLightPour(
             target.drawLayer { layer in
                 layer.drawLayer { blurLayer in
                     blurLayer.addFilter(.blur(radius: blurRadius))
-                    for (idx, r) in specs.enumerated() {
-                        let shimmer = 0.88 + 0.12 * sin(phase * 0.28 + Double(idx) * 1.45 + (isMoon ? 1.1 : 0.0))
-                        let sway = sin(phase * 0.17 + Double(idx) * 1.2) * 0.008
-                        let tx = w * CGFloat(srcXNorm + r.topOff + sway * 0.4)
-                        let bx = w * CGFloat(srcXNorm + r.botOff + sway)
-                        let tw = w * CGFloat(r.topHalfW)
-                        let bw = w * CGFloat(r.botHalfW)
-                        let y0: CGFloat = -20
-                        let y1 = h * CGFloat(r.depth)
+                    for (idx, pSpec) in specs.enumerated() {
+                        let breathe = 0.92 + 0.08 * sin(phase * 0.24 + Double(idx) * 1.5 + (isMoon ? 1.0 : 0.0))
+                        let drift = sin(phase * 0.14 + Double(idx) * 1.3) * 0.012
+                        let tx = w * CGFloat(srcXNorm + pSpec.cxTop + drift * 0.5)
+                        let bx = w * CGFloat(srcXNorm + pSpec.cxBot + drift)
+                        let tw = w * CGFloat(pSpec.topHalfW)
+                        let bw = w * CGFloat(pSpec.botHalfW)
+                        let y0: CGFloat = -h * 0.16
+                        let y1 = h * CGFloat(pSpec.depth)
 
-                        var p = Path()
-                        p.move(to: CGPoint(x: tx - tw, y: y0))
-                        p.addLine(to: CGPoint(x: tx + tw, y: y0))
-                        p.addLine(to: CGPoint(x: bx + bw, y: y1))
-                        p.addLine(to: CGPoint(x: bx - bw, y: y1))
-                        p.closeSubpath()
+                        var path = Path()
+                        path.move(to: CGPoint(x: tx - tw, y: y0))
+                        path.addLine(to: CGPoint(x: tx + tw, y: y0))
+                        path.addQuadCurve(
+                            to: CGPoint(x: bx + bw, y: y1),
+                            control: CGPoint(x: (tx + bx) * 0.5 + (tw + bw) * 0.56, y: (y0 + y1) * 0.52)
+                        )
+                        path.addLine(to: CGPoint(x: bx - bw, y: y1))
+                        path.addQuadCurve(
+                            to: CGPoint(x: tx - tw, y: y0),
+                            control: CGPoint(x: (tx + bx) * 0.5 - (tw + bw) * 0.56, y: (y0 + y1) * 0.52)
+                        )
+                        path.closeSubpath()
 
-                        blurLayer.fill(p, with: .color(color.opacity(r.alpha * weight * shimmer * intensityScale)))
+                        blurLayer.fill(path, with: .color(color.opacity(pSpec.alpha * scatterGain * breathe * intensityScale)))
                     }
                 }
                 layer.blendMode = .destinationIn
@@ -3151,9 +3162,10 @@ private func drawLiquidGlassCelestialLightPour(
                     Path(rect),
                     with: .linearGradient(
                         Gradient(stops: [
-                            .init(color: .white, location: 0.00),
-                            .init(color: Color.white.opacity(0.62), location: 0.36),
-                            .init(color: Color.white.opacity(0.18), location: 0.72),
+                            .init(color: Color.white.opacity(0.94), location: 0.00),
+                            .init(color: Color.white.opacity(0.76), location: 0.28),
+                            .init(color: Color.white.opacity(0.32), location: 0.62),
+                            .init(color: Color.white.opacity(0.06), location: 0.86),
                             .init(color: .clear, location: 1.00)
                         ]),
                         startPoint: CGPoint(x: w * 0.5, y: 0),
@@ -3163,48 +3175,71 @@ private func drawLiquidGlassCelestialLightPour(
             }
         }
 
-        // Broad atmospheric ray chroma (normal blend so rays show tinted warmth/coolness on light BG too)
-        drawRayTier(into: &ctx, specs: wideRays, color: mid, blurRadius: 14.5, intensityScale: 0.34, fadeEndY: 0.84)
-        // Broad luminous radiance + slender crystalline glass shafts (.screen blend)
-        drawRayTier(into: &scrCtx, specs: wideRays, color: mid, blurRadius: 14.5, intensityScale: 0.54, fadeEndY: 0.84)
-        drawRayTier(into: &scrCtx, specs: crispRays, color: core, blurRadius: 7.8, intensityScale: 0.64, fadeEndY: 0.80)
+        // Screen-blended luminous volumetric scatter inside the glass body
+        var scrCtx = ctx
+        scrCtx.blendMode = .screen
+        drawDiffusePlumes(into: &scrCtx, specs: broadPlumes, color: mid, blurRadius: 26.0, intensityScale: 0.54, fadeEndY: 0.88)
+        drawDiffusePlumes(into: &scrCtx, specs: innerPlumes, color: core, blurRadius: 19.0, intensityScale: 0.42, fadeEndY: 0.74)
+
+        // Whisper-soft additive subsurface penetration glow right inside the upper-mid glass thickness
+        var addCtx = ctx
+        addCtx.blendMode = .plusLighter
+        drawDiffusePlumes(into: &addCtx, specs: innerPlumes, color: mid, blurRadius: 24.0, intensityScale: 0.22, fadeEndY: 0.70)
+
+        // 3. Soft-light glass material coupling so dark obsidian glass & etched peak catch warm/cool ambient light
+        var softCtx = ctx
+        softCtx.blendMode = .softLight
+        let softA = (isMoon ? 0.14 : 0.17) * scatterGain
+        softCtx.fill(
+            Path(rect),
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: core.opacity(softA), location: 0.00),
+                    .init(color: mid.opacity(softA * 0.58), location: 0.34),
+                    .init(color: deep.opacity(softA * 0.18), location: 0.68),
+                    .init(color: .clear, location: 1.00)
+                ]),
+                startPoint: CGPoint(x: srcX, y: 0),
+                endPoint: CGPoint(x: endX, y: h * 0.80)
+            )
+        )
     }
 
     if sunWeight > 0.005 {
-        let sunX = 0.50 - 0.05 * (1.0 - sunWeight) + sin(phase * 0.16) * 0.010
+        let sunX = 0.50 - 0.04 * (1.0 - sunWeight) + sin(phase * 0.15) * 0.010
         if isPink {
-            renderPour(
+            renderDiffuseScatter(
                 srcXNorm: sunX,
                 weight: sunWeight,
-                core: Color(red: 1.00, green: 0.94, blue: 0.92),
-                mid: Color(red: 0.99, green: 0.72, blue: 0.78),
-                outer: Color(red: 0.96, green: 0.54, blue: 0.66),
+                core: Color(red: 1.00, green: 0.93, blue: 0.92),
+                mid: Color(red: 0.99, green: 0.69, blue: 0.77),
+                deep: Color(red: 0.92, green: 0.46, blue: 0.62),
                 isMoon: false
             )
         } else {
-            renderPour(
+            renderDiffuseScatter(
                 srcXNorm: sunX,
                 weight: sunWeight,
-                core: Color(red: 1.00, green: 0.96, blue: 0.82),
-                mid: Color(red: 0.99, green: 0.80, blue: 0.36),
-                outer: Color(red: 0.97, green: 0.64, blue: 0.22),
+                core: Color(red: 1.00, green: 0.95, blue: 0.80),
+                mid: Color(red: 0.99, green: 0.77, blue: 0.34),
+                deep: Color(red: 0.94, green: 0.56, blue: 0.18),
                 isMoon: false
             )
         }
     }
 
     if moonWeight > 0.005 {
-        // Real astronomical lunar azimuth & illumination gently steer the overhead moonlight pour
+        // Real astronomical lunar azimuth & illumination gently steer the subsurface moonlight diffusion
         let u = 1.0 - 2.0 * lunar.cycleFraction
-        let spread = (frameShape == .circle) ? 0.15 : 0.20
-        let moonX = 0.50 + spread * sin(u * Double.pi * 0.5) + sin(phase * 0.14) * 0.008
+        let spread = (frameShape == .circle) ? 0.14 : 0.19
+        let moonX = 0.50 + spread * sin(u * Double.pi * 0.5) + sin(phase * 0.13) * 0.008
         let phaseLum = 0.56 + 0.44 * pow(lunar.illumination, 0.72)
-        renderPour(
+        renderDiffuseScatter(
             srcXNorm: moonX,
             weight: moonWeight * phaseLum,
-            core: Color(red: 0.92, green: 0.96, blue: 1.00),
-            mid: Color(red: 0.58, green: 0.78, blue: 1.00),
-            outer: Color(red: 0.40, green: 0.62, blue: 0.95),
+            core: Color(red: 0.90, green: 0.95, blue: 1.00),
+            mid: Color(red: 0.54, green: 0.76, blue: 1.00),
+            deep: Color(red: 0.32, green: 0.52, blue: 0.90),
             isMoon: true
         )
     }

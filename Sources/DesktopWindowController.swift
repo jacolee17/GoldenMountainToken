@@ -5,6 +5,14 @@ import Combine
 
 // MARK: - True Desktop-Widget Non-Activating Panel (Never Steals Focus, Never Hides on ⌥⌘H / Show Desktop!)
 
+/// Hosting view subclass ensuring the very first click on any non-activating desktop widget or HUD
+/// is delivered immediately to SwiftUI (even when another app is active or right after adding a peak)
+/// without AppKit's background window-drag stealing short clicks.
+final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
+}
+
 final class FSDDialWindow: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
@@ -32,14 +40,13 @@ final class FSDDialWindow: NSPanel {
         }
     }
 
-    // Native-first background drag fallback: preserves AppKit's native
-    // isMovableByWindowBackground on macOS 14-26 and seamlessly takes over
-    // on macOS 27+ where AppKit no longer starts background drags on NSHostingView.
+    // Deterministic click-vs-drag handling across macOS 14-27+:
+    // Short clicks (<5pt movement) always reach SwiftUI cleanly on the first click;
+    // drags (>=5pt) cleanly disarm SwiftUI via an off-bounds mouseUp and move the window at 60fps.
     private enum DragMode {
         case idle
-        case tracking(startScreen: NSPoint, grabOffset: NSPoint, initialOrigin: NSPoint)
+        case tracking(startScreen: NSPoint, grabOffset: NSPoint)
         case manual(grabOffset: NSPoint)
-        case native
     }
 
     private var dragMode: DragMode = .idle
@@ -51,13 +58,12 @@ final class FSDDialWindow: NSPanel {
             let origin = frame.origin
             dragMode = .tracking(
                 startScreen: screenPt,
-                grabOffset: NSPoint(x: screenPt.x - origin.x, y: screenPt.y - origin.y),
-                initialOrigin: origin
+                grabOffset: NSPoint(x: screenPt.x - origin.x, y: screenPt.y - origin.y)
             )
             super.sendEvent(event)
 
         case .leftMouseDragged:
-            if handleManualDrag() { return }
+            if handleManualDrag(triggeringEvent: event) { return }
             super.sendEvent(event)
 
         case .leftMouseUp:
@@ -77,26 +83,35 @@ final class FSDDialWindow: NSPanel {
         super.resignKey()
     }
 
-    private func handleManualDrag() -> Bool {
+    private func handleManualDrag(triggeringEvent: NSEvent) -> Bool {
         guard NSEvent.pressedMouseButtons & 0x1 != 0 else {
             dragMode = .idle
             return false
         }
         let screenPt = NSEvent.mouseLocation
-        let curOrigin = frame.origin
 
         switch dragMode {
-        case .idle, .native:
+        case .idle:
             return false
-        case let .tracking(startScreen, grabOffset, initialOrigin):
-            if abs(curOrigin.x - initialOrigin.x) > 2 || abs(curOrigin.y - initialOrigin.y) > 2 {
-                dragMode = .native
-                return false
-            }
+        case let .tracking(startScreen, grabOffset):
             let dx = screenPt.x - startScreen.x
             let dy = screenPt.y - startScreen.y
-            guard dx * dx + dy * dy >= 16 else { return false }
+            guard dx * dx + dy * dy >= 25 else { return false }
             dragMode = .manual(grabOffset: grabOffset)
+            // Disarm any SwiftUI tap/button gesture cleanly with an off-bounds mouseUp so future clicks never stick.
+            if let cancelUp = NSEvent.mouseEvent(
+                with: .leftMouseUp,
+                location: NSPoint(x: -9999, y: -9999),
+                modifierFlags: triggeringEvent.modifierFlags,
+                timestamp: triggeringEvent.timestamp,
+                windowNumber: windowNumber,
+                context: nil,
+                eventNumber: triggeringEvent.eventNumber,
+                clickCount: 1,
+                pressure: 0
+            ) {
+                super.sendEvent(cancelUp)
+            }
             setFrameOrigin(NSPoint(x: screenPt.x - grabOffset.x, y: screenPt.y - grabOffset.y))
             return true
         case let .manual(grabOffset):
@@ -146,16 +161,17 @@ final class SingleMountainWindow: NSObject, NSWindowDelegate {
     var onDidMove: ((String, NSRect) -> Void)?
 
     private unowned let hub: TelemetryHub
-    private let hostingView: NSHostingView<CompactMountainWindowView>
+    private let hostingView: FirstMouseHostingView<CompactMountainWindowView>
 
     init(hub: TelemetryHub, widgetId: String) {
         self.hub = hub
         self.widgetId = widgetId
-        self.hostingView = NSHostingView(rootView: CompactMountainWindowView(hub: hub, widgetId: widgetId))
+        self.hostingView = FirstMouseHostingView(rootView: CompactMountainWindowView(hub: hub, widgetId: widgetId))
         self.hostingView.wantsLayer = true
         self.hostingView.layer?.backgroundColor = NSColor.clear.cgColor
 
         let cfg = hub.widgetConfig(for: widgetId)
+        let hadSavedOrigin = (cfg.originX != nil && cfg.originY != nil)
         let origin = Self.initialOrigin(widget: cfg, size: Self.fixedCanvasSize)
 
         self.window = FSDDialWindow(
@@ -171,7 +187,7 @@ final class SingleMountainWindow: NSObject, NSWindowDelegate {
         window.backgroundColor = .clear
         window.colorSpace = .sRGB
         window.hasShadow = false
-        window.isMovableByWindowBackground = true
+        window.isMovableByWindowBackground = false
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.canHide = false
@@ -179,6 +195,13 @@ final class SingleMountainWindow: NSObject, NSWindowDelegate {
         window.isExcludedFromWindowsMenu = true
         window.contentView = hostingView
         applyLayer(cfg.windowLayer)
+
+        if !hadSavedOrigin {
+            let wid = widgetId
+            Task { @MainActor [weak hub] in
+                hub?.saveWindowOrigin(x: Double(origin.x), y: Double(origin.y), for: wid)
+            }
+        }
     }
 
     func show() {
@@ -222,6 +245,7 @@ final class DetailHUDPanelController {
     private let panel: FloatingHUDPanel
     private unowned let hub: TelemetryHub
     private var currentWidgetId: String?
+    private var visibilityToken: Int = 0
     private let panelSize = NSSize(width: 436, height: 868)
 
     init(hub: TelemetryHub) {
@@ -253,12 +277,14 @@ final class DetailHUDPanelController {
     }
 
     func show(for widgetId: String, anchoredTo mountainFrame: NSRect, screen: NSScreen?) {
+        visibilityToken += 1
         let alreadyShowingSame = (currentWidgetId == widgetId && panel.isVisible)
+        let needsReveal = !panel.isVisible || panel.alphaValue < 0.98
         currentWidgetId = widgetId
 
         if !alreadyShowingSame {
             panel.allowsKeyForTextInput = false
-            let hosting = NSHostingView(rootView: FloatingDetailHUDContainerView(hub: hub, widgetId: widgetId))
+            let hosting = FirstMouseHostingView(rootView: FloatingDetailHUDContainerView(hub: hub, widgetId: widgetId))
             hosting.wantsLayer = true
             hosting.layer?.backgroundColor = NSColor.clear.cgColor
             panel.contentView = hosting
@@ -282,12 +308,20 @@ final class DetailHUDPanelController {
                 ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 panel.animator().alphaValue = 1.0
             }
-        } else if !alreadyShowingSame {
+        } else if !alreadyShowingSame || needsReveal {
+            // Switching widgets or interrupting an in-flight hide() fade-out: always restore alphaValue = 1.0!
             panel.setFrame(targetFrame, display: true, animate: false)
             panel.orderFrontRegardless()
-            panel.refreshActiveGlassAppearance()
+            if !alreadyShowingSame {
+                panel.refreshActiveGlassAppearance()
+            }
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = 0.14
+                ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().alphaValue = 1.0
+            }
         } else {
-            // Same widget HUD is already visible (e.g. scrubbing a glass optics slider):
+            // Same widget HUD is already fully visible (e.g. scrubbing a glass optics slider):
             // never fire _sendForcedWindowChangedKeyState or orderFrontRegardless, which resets
             // NSGlassEffectView filters mid-drag and produces strobe flickering.
             let f = panel.frame
@@ -307,6 +341,8 @@ final class DetailHUDPanelController {
     }
 
     func hide() {
+        visibilityToken += 1
+        let token = visibilityToken
         currentWidgetId = nil
         panel.allowsKeyForTextInput = false
         if panel.isKeyWindow {
@@ -319,7 +355,7 @@ final class DetailHUDPanelController {
             panel.animator().alphaValue = 0.0
         }, completionHandler: { [weak self] in
             Task { @MainActor in
-                if self?.currentWidgetId == nil {
+                if self?.visibilityToken == token && self?.currentWidgetId == nil {
                     self?.panel.orderOut(nil)
                 }
             }
