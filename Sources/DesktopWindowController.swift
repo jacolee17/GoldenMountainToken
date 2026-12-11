@@ -282,10 +282,21 @@ final class DetailHUDPanelController {
                 ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 panel.animator().alphaValue = 1.0
             }
-        } else {
+        } else if !alreadyShowingSame {
             panel.setFrame(targetFrame, display: true, animate: false)
             panel.orderFrontRegardless()
             panel.refreshActiveGlassAppearance()
+        } else {
+            // Same widget HUD is already visible (e.g. scrubbing a glass optics slider):
+            // never fire _sendForcedWindowChangedKeyState or orderFrontRegardless, which resets
+            // NSGlassEffectView filters mid-drag and produces strobe flickering.
+            let f = panel.frame
+            if abs(f.origin.x - targetFrame.origin.x) > 0.5
+                || abs(f.origin.y - targetFrame.origin.y) > 0.5
+                || abs(f.size.width - targetFrame.size.width) > 0.5
+                || abs(f.size.height - targetFrame.size.height) > 0.5 {
+                panel.setFrame(targetFrame, display: false, animate: false)
+            }
         }
     }
 

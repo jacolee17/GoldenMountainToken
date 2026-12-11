@@ -1007,19 +1007,16 @@ struct RetinaSmoothShadowView: View {
 struct ControlCenterGlassTuning: Equatable {
     var frost: Double       // 0.0 (crystal clear) ... 1.0 (velvety frost)
     var refraction: Double  // 0.0 (flat pane) ... 0.5 (Control Center native) ... 1.0 (strong liquid lensing & dispersion)
-    var darkness: Double    // 0.0 (sheer dark crystal) ... 0.42 (Control Center dark) ... 1.0 (deep obsidian)
 
     static let controlCenterDefault = ControlCenterGlassTuning(
         frost: 0.32,
-        refraction: 0.65,
-        darkness: 0.42
+        refraction: 0.65
     )
 }
 
 @available(macOS 26.0, *)
 struct SingleNSGlassView: NSViewRepresentable {
     var cornerRadius: CGFloat
-    var tintColor: NSColor?
     var tuning: ControlCenterGlassTuning
 
     func makeCoordinator() -> Coordinator {
@@ -1030,7 +1027,7 @@ struct SingleNSGlassView: NSViewRepresentable {
         let view = NSGlassEffectView()
         // Lock Control Center dark translucent appearance regardless of system Light/Dark mode
         view.appearance = NSAppearance(named: .darkAqua)
-        // Apply native Control Center glass variant (8) BEFORE cornerRadius/tintColor so radius survives sublayer rebuilds
+        // Apply native Control Center glass variant (8) BEFORE cornerRadius so radius survives sublayer rebuilds
         let variantSel = NSSelectorFromString("set_variant:")
         if view.responds(to: variantSel) {
             let setVariant = unsafeBitCast(
@@ -1042,7 +1039,10 @@ struct SingleNSGlassView: NSViewRepresentable {
             view.style = .clear
         }
         view.cornerRadius = cornerRadius
-        view.tintColor = tintColor
+        // Keep tintColor permanently nil — mutating NSGlassEffectView.tintColor during slider drags
+        // triggers asynchronous AppKit backdrop/filter sublayer rebuilds that strobe/flicker!
+        // Dark obsidian base depth is rendered smoothly at 60fps by the GPU-composited panelBgTop/Bottom veil.
+        view.tintColor = nil
         context.coordinator.attach(to: view, tuning: tuning)
         Task { @MainActor [weak view, weak coordinator = context.coordinator] in
             if let window = view?.window {
@@ -1061,9 +1061,6 @@ struct SingleNSGlassView: NSViewRepresentable {
             nsView.appearance = NSAppearance(named: .darkAqua)
         }
         if abs(nsView.cornerRadius - cornerRadius) > 0.25 { nsView.cornerRadius = cornerRadius }
-        if !Self.colorsMatch(nsView.tintColor, tintColor) {
-            nsView.tintColor = tintColor
-        }
         context.coordinator.update(tuning: tuning)
     }
 
@@ -1071,21 +1068,10 @@ struct SingleNSGlassView: NSViewRepresentable {
         coordinator.detach()
     }
 
-    private static func colorsMatch(_ lhs: NSColor?, _ rhs: NSColor?) -> Bool {
-        if lhs == nil && rhs == nil { return true }
-        guard let a = lhs?.usingColorSpace(.sRGB), let b = rhs?.usingColorSpace(.sRGB) else {
-            return lhs == rhs
-        }
-        return abs(a.redComponent - b.redComponent) < 0.008
-            && abs(a.greenComponent - b.greenComponent) < 0.008
-            && abs(a.blueComponent - b.blueComponent) < 0.008
-            && abs(a.alphaComponent - b.alphaComponent) < 0.008
-    }
-
     /// Runtime-guarded Core Animation optical tuner for macOS 26/27 `CABackdropLayer` glass filters.
     /// Captures Apple's untouched native Control Center defaults per filter instance, then scales
-    /// refraction, progressive blur bands, edge dispersion, and face opacity relative to that baseline
-    /// so sign/units stay 100% compatible across macOS 26 & 27. Re-applies silently only when AppKit resets a filter.
+    /// refraction, progressive blur bands, and edge dispersion relative to that baseline inside
+    /// a disabled-action CATransaction so sign/units stay compatible across macOS 26 & 27 with zero flash.
     @MainActor
     final class Coordinator: NSObject {
         private weak var glassView: NSGlassEffectView?
@@ -1100,7 +1086,7 @@ struct SingleNSGlassView: NSViewRepresentable {
             "inputOuterRefractionAmount", "inputOuterRefractionHeight",
             "inputRefractionOpacity",
             "inputBleedAmount", "inputBleedHeight", "inputBleedOpacity",
-            "inputFaceOpacity", "inputFaceColorMatrixSaturation"
+            "inputFaceColorMatrixSaturation"
         ]
 
         private static let fgScalarKeys: [String] = [
@@ -1121,6 +1107,7 @@ struct SingleNSGlassView: NSViewRepresentable {
         }
 
         func update(tuning: ControlCenterGlassTuning) {
+            guard self.tuning != tuning else { return }
             self.tuning = tuning
             applyTuningNow()
         }
@@ -1144,7 +1131,10 @@ struct SingleNSGlassView: NSViewRepresentable {
         func applyTuningNow() {
             guard let rootLayer = glassView?.layer else { return }
             var seen = Set<ObjectIdentifier>()
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
             walkAndTune(rootLayer, depth: 0, seen: &seen)
+            CATransaction.commit()
             if baselines.count > 24 && !seen.isEmpty {
                 baselines = baselines.filter { seen.contains($0.key) }
             }
@@ -1155,11 +1145,10 @@ struct SingleNSGlassView: NSViewRepresentable {
             if let filters = layer.filters, !filters.isEmpty {
                 let inputKeysSel = NSSelectorFromString("inputKeys")
                 let nameSel = NSSelectorFromString("name")
-                var layerMutated = false
+                var unnamedFilterMutated = false
 
                 let f = min(max(tuning.frost, 0.0), 1.0)
                 let r = min(max(tuning.refraction, 0.0), 1.0)
-                let d = min(max(tuning.darkness, 0.0), 1.0)
 
                 // Crisp Control Center translucency curve:
                 // 0% -> 1.2pt razor-clear; 32% default -> 4.8pt Control Center; 100% -> 18.0pt velvety dark frost
@@ -1238,10 +1227,6 @@ struct SingleNSGlassView: NSViewRepresentable {
                             let v = (r < 0.01) ? 0.0 : min(1.0, b * (0.30 + 1.15 * r))
                             targets.append(("inputBleedOpacity", v))
                         }
-                        if let b = base["inputFaceOpacity"] {
-                            let v = min(1.0, max(0.08, b * (0.48 + 0.82 * d)))
-                            targets.append(("inputFaceOpacity", v))
-                        }
                         if let b = base["inputFaceColorMatrixSaturation"] {
                             let v = max(0.65, b * (0.96 + 0.24 * r))
                             targets.append(("inputFaceColorMatrixSaturation", v))
@@ -1270,20 +1255,28 @@ struct SingleNSGlassView: NSViewRepresentable {
                     }
 
                     let filterName = obj.responds(to: nameSel) ? ((obj.value(forKey: "name") as? String) ?? "") : ""
+                    let canUseKeyPath = !filterName.isEmpty && !filterName.contains(".")
                     for (key, target) in targets {
                         let current = (obj.value(forKey: key) as? NSNumber)?.doubleValue
                         if current == nil || abs(current! - target) > 0.015 {
                             let num = NSNumber(value: target)
-                            obj.setValue(num, forKey: key)
-                            if !filterName.isEmpty {
+                            if canUseKeyPath {
+                                // Live keyPath update mutates GPU filter uniform in-place without rebuilding layer.filters
                                 layer.setValue(num, forKeyPath: "filters.\(filterName).\(key)")
+                                let after = (obj.value(forKey: key) as? NSNumber)?.doubleValue
+                                if after == nil || abs(after! - target) > 0.02 {
+                                    obj.setValue(num, forKey: key)
+                                    unnamedFilterMutated = true
+                                }
+                            } else {
+                                obj.setValue(num, forKey: key)
+                                unnamedFilterMutated = true
                             }
-                            layerMutated = true
                         }
                     }
                 }
 
-                if layerMutated {
+                if unnamedFilterMutated {
                     layer.filters = filters
                 }
             }
@@ -1332,17 +1325,12 @@ struct NativeMacOSLiquidGlass: View {
         let f = min(max(glassOpacity, 0.0), 1.0)
         let r = min(max(glassRefraction, 0.0), 1.0)
         let d = min(max(glassDarkness, 0.0), 1.0)
-        let tuning = ControlCenterGlassTuning(frost: f, refraction: r, darkness: d)
-        // Subtle Control Center obsidian-slate glass tint (0% darkness -> nil; 42% default -> 0.18 alpha; 100% -> 0.38 alpha)
-        let darkTint: NSColor? = (d <= 0.03)
-            ? nil
-            : NSColor(srgbRed: 0.028, green: 0.038, blue: 0.068, alpha: CGFloat(0.04 + 0.34 * d))
+        let tuning = ControlCenterGlassTuning(frost: f, refraction: r)
 
         if #available(macOS 26.0, *) {
             // Single native Control Center dark translucent glass view with real-time GPU optical filter tuning
             SingleNSGlassView(
                 cornerRadius: cornerRadius,
-                tintColor: darkTint,
                 tuning: tuning
             )
         } else {
@@ -3021,9 +3009,9 @@ private func drawRisingAlpineSun(
 }
 
 /// Renders overhead sunlight (warm golden / lotus-pink) and real-lunar-phase moonlight (silvery-cerulean)
-/// pouring downward from the top bezel across Pure Liquid Glass — zero floating sun/moon discs.
-/// Uses balanced normal chroma tint + `.screen` radiance so rays stay vivid on dark wallpapers and
-/// never clip to harsh white on bright light wallpapers.
+/// shining downward onto Pure Liquid Glass — zero floating sun/moon discs and zero curved top light arc.
+/// Uses balanced normal chroma tint + `.screen` radiance so directional illumination stays vivid on dark
+/// glass/wallpapers and never clips to harsh white on bright light wallpapers.
 private func drawLiquidGlassCelestialLightPour(
     ctx: inout GraphicsContext,
     size: CGSize,
@@ -3063,93 +3051,68 @@ private func drawLiquidGlassCelestialLightPour(
         isMoon: Bool
     ) {
         guard weight > 0.005 else { return }
-        let srcX = w * CGFloat(srcXNorm)
-        let crownCenter = CGPoint(x: srcX, y: -h * 0.04)
-        let crownRadius = max(w, h) * 0.66
+        let startPt = CGPoint(x: w * CGFloat(srcXNorm), y: 0)
+        let endX = w * CGFloat(0.5 + (0.5 - srcXNorm) * 0.45)
 
-        // 1. Wide top-down atmospheric crown wash (gentle normal tint keeps color on bright wallpapers)
-        let normCrownA = (isMoon ? 0.14 : 0.16) * weight
+        // 1. Borderless top-down directional glass-surface illumination wash (zero curved arc or radial dome)
+        let normWashA = (isMoon ? 0.10 : 0.12) * weight
         ctx.fill(
             Path(rect),
-            with: .radialGradient(
+            with: .linearGradient(
                 Gradient(stops: [
-                    .init(color: mid.opacity(normCrownA), location: 0.00),
-                    .init(color: outer.opacity(normCrownA * 0.45), location: 0.42),
+                    .init(color: mid.opacity(normWashA), location: 0.00),
+                    .init(color: outer.opacity(normWashA * 0.46), location: 0.36),
                     .init(color: .clear, location: 1.00)
                 ]),
-                center: crownCenter,
-                startRadius: 0,
-                endRadius: crownRadius
+                startPoint: startPt,
+                endPoint: CGPoint(x: endX, y: h * 0.72)
             )
         )
 
-        // 2. Screen-blended luminous crown + crisp top-bevel specular catch-light
+        // 2. Screen-blended luminous surface bathe pouring evenly across the glass pane
         var scrCtx = ctx
         scrCtx.blendMode = .screen
-        let scrCrownA = (isMoon ? 0.24 : 0.28) * weight
+        let scrWashA = (isMoon ? 0.14 : 0.17) * weight
         scrCtx.fill(
             Path(rect),
-            with: .radialGradient(
+            with: .linearGradient(
                 Gradient(stops: [
-                    .init(color: core.opacity(scrCrownA), location: 0.00),
-                    .init(color: mid.opacity(scrCrownA * 0.48), location: 0.36),
-                    .init(color: outer.opacity(scrCrownA * 0.12), location: 0.72),
+                    .init(color: core.opacity(scrWashA), location: 0.00),
+                    .init(color: mid.opacity(scrWashA * 0.52), location: 0.30),
+                    .init(color: outer.opacity(scrWashA * 0.14), location: 0.66),
                     .init(color: .clear, location: 1.00)
                 ]),
-                center: crownCenter,
-                startRadius: 0,
-                endRadius: crownRadius * 0.92
+                startPoint: startPt,
+                endPoint: CGPoint(x: endX, y: h * 0.78)
             )
         )
 
-        // Crisp curved top-edge glass bezel catch-light directly under the overhead light entry
-        let lipRect = CGRect(
-            x: srcX - w * 0.42,
-            y: -h * 0.045,
-            width: w * 0.84,
-            height: h * 0.115
-        )
-        let lipA = (isMoon ? 0.48 : 0.56) * weight
-        scrCtx.fill(
-            Path(ellipseIn: lipRect),
-            with: .radialGradient(
-                Gradient(stops: [
-                    .init(color: core.opacity(lipA), location: 0.00),
-                    .init(color: core.opacity(lipA * 0.42), location: 0.45),
-                    .init(color: .clear, location: 1.00)
-                ]),
-                center: CGPoint(x: srcX, y: h * 0.005),
-                startRadius: 0,
-                endRadius: w * 0.40
-            )
-        )
-
-        // 3. Volumetric pouring light curtains (wide ambient shafts + slender crystalline caustics)
+        // 3. Soft volumetric light shafts pouring downward across the glass surface
         let slant: Double = isMoon ? (srcXNorm >= 0.50 ? -0.16 : 0.16) : 0.0
         let wideRays: [RaySpec] = isMoon
             ? [
-                RaySpec(topOff: -0.14, botOff: -0.22 + slant, topHalfW: 0.040, botHalfW: 0.120, depth: 0.68, alpha: 0.22),
-                RaySpec(topOff:  0.00, botOff:  0.00 + slant, topHalfW: 0.052, botHalfW: 0.145, depth: 0.80, alpha: 0.28),
-                RaySpec(topOff:  0.14, botOff:  0.22 + slant, topHalfW: 0.042, botHalfW: 0.125, depth: 0.70, alpha: 0.24)
+                RaySpec(topOff: -0.14, botOff: -0.22 + slant, topHalfW: 0.044, botHalfW: 0.130, depth: 0.70, alpha: 0.22),
+                RaySpec(topOff:  0.00, botOff:  0.00 + slant, topHalfW: 0.056, botHalfW: 0.155, depth: 0.82, alpha: 0.28),
+                RaySpec(topOff:  0.14, botOff:  0.22 + slant, topHalfW: 0.046, botHalfW: 0.135, depth: 0.72, alpha: 0.24)
             ]
             : [
-                RaySpec(topOff: -0.18, botOff: -0.34, topHalfW: 0.045, botHalfW: 0.135, depth: 0.72, alpha: 0.24),
-                RaySpec(topOff: -0.04, botOff: -0.08, topHalfW: 0.055, botHalfW: 0.155, depth: 0.82, alpha: 0.30),
-                RaySpec(topOff:  0.08, botOff:  0.14, topHalfW: 0.050, botHalfW: 0.145, depth: 0.78, alpha: 0.28),
-                RaySpec(topOff:  0.20, botOff:  0.36, topHalfW: 0.042, botHalfW: 0.125, depth: 0.68, alpha: 0.22)
+                RaySpec(topOff: -0.18, botOff: -0.34, topHalfW: 0.048, botHalfW: 0.142, depth: 0.74, alpha: 0.24),
+                RaySpec(topOff: -0.04, botOff: -0.08, topHalfW: 0.058, botHalfW: 0.162, depth: 0.84, alpha: 0.30),
+                RaySpec(topOff:  0.08, botOff:  0.14, topHalfW: 0.054, botHalfW: 0.152, depth: 0.80, alpha: 0.28),
+                RaySpec(topOff:  0.20, botOff:  0.36, topHalfW: 0.046, botHalfW: 0.132, depth: 0.70, alpha: 0.22)
             ]
 
         let crispRays: [RaySpec] = isMoon
             ? [
-                RaySpec(topOff: -0.11, botOff: -0.17 + slant, topHalfW: 0.015, botHalfW: 0.046, depth: 0.64, alpha: 0.28),
-                RaySpec(topOff:  0.02, botOff:  0.03 + slant, topHalfW: 0.019, botHalfW: 0.058, depth: 0.74, alpha: 0.34),
-                RaySpec(topOff:  0.13, botOff:  0.19 + slant, topHalfW: 0.015, botHalfW: 0.048, depth: 0.62, alpha: 0.26)
+                RaySpec(topOff: -0.11, botOff: -0.17 + slant, topHalfW: 0.017, botHalfW: 0.050, depth: 0.66, alpha: 0.26),
+                RaySpec(topOff:  0.02, botOff:  0.03 + slant, topHalfW: 0.021, botHalfW: 0.062, depth: 0.76, alpha: 0.32),
+                RaySpec(topOff:  0.13, botOff:  0.19 + slant, topHalfW: 0.017, botHalfW: 0.052, depth: 0.64, alpha: 0.24)
             ]
             : [
-                RaySpec(topOff: -0.14, botOff: -0.26, topHalfW: 0.017, botHalfW: 0.054, depth: 0.66, alpha: 0.30),
-                RaySpec(topOff: -0.02, botOff: -0.03, topHalfW: 0.021, botHalfW: 0.066, depth: 0.76, alpha: 0.36),
-                RaySpec(topOff:  0.09, botOff:  0.17, topHalfW: 0.018, botHalfW: 0.058, depth: 0.72, alpha: 0.32),
-                RaySpec(topOff:  0.18, botOff:  0.31, topHalfW: 0.015, botHalfW: 0.048, depth: 0.60, alpha: 0.24)
+                RaySpec(topOff: -0.14, botOff: -0.26, topHalfW: 0.019, botHalfW: 0.058, depth: 0.68, alpha: 0.28),
+                RaySpec(topOff: -0.02, botOff: -0.03, topHalfW: 0.023, botHalfW: 0.070, depth: 0.78, alpha: 0.34),
+                RaySpec(topOff:  0.09, botOff:  0.17, topHalfW: 0.020, botHalfW: 0.062, depth: 0.74, alpha: 0.30),
+                RaySpec(topOff:  0.18, botOff:  0.31, topHalfW: 0.017, botHalfW: 0.052, depth: 0.62, alpha: 0.22)
             ]
 
         func drawRayTier(
@@ -3170,7 +3133,7 @@ private func drawLiquidGlassCelestialLightPour(
                         let bx = w * CGFloat(srcXNorm + r.botOff + sway)
                         let tw = w * CGFloat(r.topHalfW)
                         let bw = w * CGFloat(r.botHalfW)
-                        let y0: CGFloat = -6
+                        let y0: CGFloat = -20
                         let y1 = h * CGFloat(r.depth)
 
                         var p = Path()
@@ -3189,8 +3152,8 @@ private func drawLiquidGlassCelestialLightPour(
                     with: .linearGradient(
                         Gradient(stops: [
                             .init(color: .white, location: 0.00),
-                            .init(color: Color.white.opacity(0.62), location: 0.35),
-                            .init(color: Color.white.opacity(0.18), location: 0.70),
+                            .init(color: Color.white.opacity(0.62), location: 0.36),
+                            .init(color: Color.white.opacity(0.18), location: 0.72),
                             .init(color: .clear, location: 1.00)
                         ]),
                         startPoint: CGPoint(x: w * 0.5, y: 0),
@@ -3201,10 +3164,10 @@ private func drawLiquidGlassCelestialLightPour(
         }
 
         // Broad atmospheric ray chroma (normal blend so rays show tinted warmth/coolness on light BG too)
-        drawRayTier(into: &ctx, specs: wideRays, color: mid, blurRadius: 11.5, intensityScale: 0.36, fadeEndY: 0.82)
+        drawRayTier(into: &ctx, specs: wideRays, color: mid, blurRadius: 14.5, intensityScale: 0.34, fadeEndY: 0.84)
         // Broad luminous radiance + slender crystalline glass shafts (.screen blend)
-        drawRayTier(into: &scrCtx, specs: wideRays, color: mid, blurRadius: 11.5, intensityScale: 0.56, fadeEndY: 0.82)
-        drawRayTier(into: &scrCtx, specs: crispRays, color: core, blurRadius: 6.2, intensityScale: 0.68, fadeEndY: 0.78)
+        drawRayTier(into: &scrCtx, specs: wideRays, color: mid, blurRadius: 14.5, intensityScale: 0.54, fadeEndY: 0.84)
+        drawRayTier(into: &scrCtx, specs: crispRays, color: core, blurRadius: 7.8, intensityScale: 0.64, fadeEndY: 0.80)
     }
 
     if sunWeight > 0.005 {
