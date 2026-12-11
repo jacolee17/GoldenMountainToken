@@ -200,7 +200,8 @@ struct ComposableMountainWidgetView: View {
                     isNight: frac < 0.08,
                     isOffscreenPreview: isPreview,
                     isHovering: false,
-                    refraction: tokens.glassRefraction
+                    refraction: tokens.glassRefraction,
+                    intensityScale: (widget.style.celestialStyle == .sunAndMoon) ? 0.45 : 1.0
                 )
                 .allowsHitTesting(false)
             }
@@ -1186,9 +1187,10 @@ struct SingleNSGlassView: NSViewRepresentable {
                 let targetBlurRadius = 1.2 + pow(f, 1.35) * 16.8
                 // Flatten macOS 26/27's 5 milky progressive blur bands at low frost; re-introduce smoothly above 15%
                 let blurBandScale = pow(max(0.0, (f - 0.15) / 0.85), 1.4)
-                // Baseline-relative refraction multiplier: 0% -> 0.0x flat; ~45% -> 1.0x native; 65% -> 1.47x; 100% -> 2.35x prism
-                let refractMult = (r < 0.01) ? 0.0 : (0.18 + 1.65 * r + 0.52 * r * r)
-                let heightMult = (r < 0.01) ? 0.15 : (0.35 + 1.35 * r)
+                // Baseline-relative optical thick-glass refraction curves:
+                // 0% -> 0.0x flat; 65% default -> ~2.06x lens distortion & 1.67x bevel height; 100% -> 3.40x deep crystal prism
+                let refractMult = (r < 0.01) ? 0.0 : (0.22 + 2.20 * r + 0.98 * r * r)
+                let heightMult = (r < 0.01) ? 0.15 : (0.45 + 1.65 * r + 0.35 * r * r)
 
                 for filter in filters {
                     let obj = filter as AnyObject
@@ -1244,22 +1246,22 @@ struct SingleNSGlassView: NSViewRepresentable {
                             targets.append(("inputOuterRefractionHeight", b * heightMult))
                         }
                         if let b = base["inputRefractionOpacity"] {
-                            let v = (r < 0.01) ? 0.0 : min(1.0, b * (0.55 + 0.75 * r))
+                            let v = (r < 0.01) ? 0.0 : min(1.0, b * (0.78 + 0.72 * r))
                             targets.append(("inputRefractionOpacity", v))
                         }
                         if let b = base["inputBleedAmount"] {
-                            let v = (r < 0.01) ? 0.0 : b * (0.35 + 1.30 * r)
+                            let v = (r < 0.01) ? 0.0 : b * (0.45 + 1.75 * r)
                             targets.append(("inputBleedAmount", v))
                         }
                         if let b = base["inputBleedHeight"] {
                             targets.append(("inputBleedHeight", b * heightMult))
                         }
                         if let b = base["inputBleedOpacity"] {
-                            let v = (r < 0.01) ? 0.0 : min(1.0, b * (0.30 + 1.15 * r))
+                            let v = (r < 0.01) ? 0.0 : min(1.0, b * (0.48 + 1.15 * r))
                             targets.append(("inputBleedOpacity", v))
                         }
                         if let b = base["inputFaceColorMatrixSaturation"] {
-                            let v = max(0.65, b * (0.96 + 0.24 * r))
+                            let v = max(0.65, b * (0.98 + 0.28 * r))
                             targets.append(("inputFaceColorMatrixSaturation", v))
                         }
                     } else {
@@ -1270,7 +1272,7 @@ struct SingleNSGlassView: NSViewRepresentable {
                             targets.append(("inputRefractionHeight", b * heightMult))
                         }
                         if let b = base["inputAberrationAmount"] {
-                            let v = (r < 0.02) ? 0.0 : b * (0.40 + 1.80 * r)
+                            let v = (r < 0.02) ? 0.0 : b * (0.55 + 2.55 * r)
                             targets.append(("inputAberrationAmount", v))
                         }
                         if let b = base["inputAberrationHeight"] {
@@ -1278,10 +1280,10 @@ struct SingleNSGlassView: NSViewRepresentable {
                             targets.append(("inputAberrationHeight", v))
                         }
                         if let b = base["inputEdgeOpacityStart"] {
-                            targets.append(("inputEdgeOpacityStart", min(1.0, b * (0.45 + 0.80 * r))))
+                            targets.append(("inputEdgeOpacityStart", min(1.0, b * (0.62 + 0.95 * r))))
                         }
                         if let b = base["inputEdgeOpacityEnd"] {
-                            targets.append(("inputEdgeOpacityEnd", min(1.0, b * (0.45 + 0.80 * r))))
+                            targets.append(("inputEdgeOpacityEnd", min(1.0, b * (0.62 + 0.95 * r))))
                         }
                     }
 
@@ -1699,6 +1701,7 @@ struct LiquidGlassOpticalRimView: View {
     let isOffscreenPreview: Bool
     var isHovering: Bool = false
     var refraction: Double = 0.65
+    var intensityScale: Double = 1.0
 
     private var hasNativeGlass: Bool {
         if isOffscreenPreview { return false }
@@ -1717,7 +1720,7 @@ struct LiquidGlassOpticalRimView: View {
             nativeGlass: hasNativeGlass,
             refraction: r
         )
-        let baseOpacity: Double = hasNativeGlass ? (0.34 + 0.42 * r) : (0.72 + 0.28 * r)
+        let baseOpacity: Double = (hasNativeGlass ? (0.34 + 0.42 * r) : (0.72 + 0.28 * r)) * intensityScale
         let hoverOpacity: Double = isHovering ? min(1.0, baseOpacity + 0.22) : baseOpacity
         Image(nsImage: img)
             .interpolation(.high)
@@ -1727,16 +1730,28 @@ struct LiquidGlassOpticalRimView: View {
     }
 }
 
-// MARK: - Analytical SDF Thick-Glass Celestial Edge Reflection & Subsurface Edge Diffusion
-// Models real overhead Sunlight & real-lunar-phase Moonlight illuminating a thick (~8-12mm) beveled crystal slab:
-//   1. Outer top-entry chamfer specular reflection hugging the exact card perimeter SDF (zero floating oval arc)
-//   2. Recessed inner-wall thickness reflection step (~2.5-3.6pt inward, scaling with glassRefraction)
-//   3. Exponential subsurface edge diffuse bleed (7.5-16.5pt inward, scaling with glassOpacity frost)
-//   4. Curved side-wall grazing light-guide reflection & lateral edge diffusion
-//   5. Opposite bottom-bevel Total Internal Reflection (TIR) caustic gleam + upward internal bounce diffusion
+// MARK: - Analytical SDF Thick-Glass Optical Edge Refraction, Dark Bevel Trough & Prismatic Caustics
+// Dual-buffer Retina @2x physical optical model for distant overhead Sun & real-lunar-phase Moon light
+// refracting through a thick (~8-12mm) beveled crystal slab:
+//   Buffer 1 (`depth`, normal blend):
+//     - Outer glass-cut edge + deep dark refractive glass-thickness bevel trough (1.0 .. wallCenter - 1.15pt)
+//       giving unmistakable 3D physical glass slab depth & contrast against the refracted caustics.
+//   Buffer 2 (`light`, restrained screen + chroma anchor):
+//     1. Distant directional sunlight / real-lunar-phase azimuth light vectors (parallel rays -> strong curved-corner refraction)
+//     2. Knife-sharp Fresnel outer chamfer glint (0.16 .. 1.30pt) focused around curved corners
+//     3. Prominent 3-channel Cauchy prismatic dispersive inner caustic wall (~3.6 .. 6.0pt inward, scaling with glassRefraction):
+//        warm amber-gold outer fringe | razor crystal caustic focal ridge | cool cyan-aqua inner dispersion fringe
+//     4. Side-wall grazing light-pipe & continuous inner thickness conduit
+//     5. Bottom-bevel Total Internal Reflection (TIR) caustic arc with INVERTED spectral dispersion on opposite lower corners
+//     6. Restrained frost-coupled subsurface edge diffuse bleed (cleanly behind the inner caustic wall — never over-bright)
 
 final class LiquidGlassCelestialEdgeCache {
     static let shared = LiquidGlassCelestialEdgeCache()
+
+    struct EdgePair {
+        let depth: NSImage
+        let light: NSImage
+    }
 
     private struct Key: Hashable {
         let w: Int
@@ -1751,7 +1766,7 @@ final class LiquidGlassCelestialEdgeCache {
         let refractBucket: Int
     }
 
-    private var cache: [Key: NSImage] = [:]
+    private var cache: [Key: EdgePair] = [:]
 
     @inline(__always)
     private static func smoothstep(_ e0: Double, _ e1: Double, _ x: Double) -> Double {
@@ -1768,7 +1783,29 @@ final class LiquidGlassCelestialEdgeCache {
         return hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - r
     }
 
-    func edgeImage(
+    private static func makeImage(from bytes: [UInt8], pxW: Int, pxH: Int, totalW: Double, totalH: Double) -> NSImage {
+        let cs = CGColorSpaceCreateDeviceRGB()
+        let data = Data(bytes)
+        guard let provider = CGDataProvider(data: data as CFData),
+              let cgImg = CGImage(
+                width: pxW,
+                height: pxH,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: pxW * 4,
+                space: cs,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+              ) else {
+            return NSImage(size: NSSize(width: totalW, height: totalH))
+        }
+        return NSImage(cgImage: cgImg, size: NSSize(width: totalW, height: totalH))
+    }
+
+    func edgePair(
         cardSize: CGSize,
         cornerRadius: CGFloat,
         isCircle: Bool,
@@ -1777,7 +1814,7 @@ final class LiquidGlassCelestialEdgeCache {
         lunar: LunarPhaseState,
         glassOpacity: Double,
         glassRefraction: Double
-    ) -> NSImage {
+    ) -> EdgePair {
         let sunW = Self.smoothstep(0.24, 0.86, fraction)
         let phaseLum = 0.56 + 0.44 * pow(lunar.illumination, 0.72)
         let moonW = min(max(Self.smoothstep(0.66, 0.08, fraction) * phaseLum, 0.0), 1.0)
@@ -1807,7 +1844,7 @@ final class LiquidGlassCelestialEdgeCache {
         )
         if let existing = cache[key] { return existing }
 
-        let img = renderCelestialEdge(
+        let pair = renderCelestialEdge(
             cardW: CGFloat(key.w),
             cardH: CGFloat(key.h),
             radius: CGFloat(key.r),
@@ -1819,9 +1856,9 @@ final class LiquidGlassCelestialEdgeCache {
             frost: Double(frostB) / 10.0,
             refraction: Double(refractB) / 10.0
         )
-        if cache.count > 48 { cache.removeAll() }
-        cache[key] = img
-        return img
+        if cache.count > 40 { cache.removeAll() }
+        cache[key] = pair
+        return pair
     }
 
     private func renderCelestialEdge(
@@ -1835,7 +1872,7 @@ final class LiquidGlassCelestialEdgeCache {
         moonAzimuth: Double,
         frost: Double,
         refraction: Double
-    ) -> NSImage {
+    ) -> EdgePair {
         let scale = 2.0
         let totalW = Double(cardW)
         let totalH = Double(cardH)
@@ -1843,7 +1880,8 @@ final class LiquidGlassCelestialEdgeCache {
         let pxH = max(1, Int((totalH * scale).rounded()))
 
         if sunWeight <= 0.005 && moonWeight <= 0.005 {
-            return NSImage(size: NSSize(width: totalW, height: totalH))
+            let empty = NSImage(size: NSSize(width: totalW, height: totalH))
+            return EdgePair(depth: empty, light: empty)
         }
 
         let cx = totalW * 0.5
@@ -1854,26 +1892,45 @@ final class LiquidGlassCelestialEdgeCache {
 
         let fOpt = min(max(frost, 0.0), 1.0)
         let rOpt = min(max(refraction, 0.0), 1.0)
-        let maxDepth = min(25.0, min(halfW, halfH) * 0.45)
-        let wallCenter = 2.85 + 1.35 * rOpt
-        let scatterDepth = 7.8 + 9.4 * fOpt
-        let sideScatterDepth = 4.4 + 3.8 * fOpt
-        let botScatterDepth = 4.8 + 4.0 * fOpt
+        let maxDepth = min(20.0, min(halfW, halfH) * 0.45)
 
-        let sunSrcX = 0.50 - 0.04 * (1.0 - sunWeight)
-        let moonSpread = isCircle ? 0.14 : 0.19
-        let moonSrcX = 0.50 + moonSpread * moonAzimuth
+        // Thick-glass bevel geometry driven directly by glassRefraction slider:
+        // wallCenter: ~3.6pt (flat) -> ~5.16pt (default 65%) -> ~6.0pt (100% deep crystal prism)
+        let wallCenter = 3.60 + 2.40 * rOpt
+        let disp = 0.65 + 0.90 * rOpt
+        let prismScale = (rOpt < 0.01) ? 0.0 : (0.14 + 0.86 * rOpt)
+        let troughEnd = wallCenter - 1.15
+        let scatterDepth = 5.6 + 6.6 * fOpt
+        let sideScatterDepth = 3.2 + 2.8 * fOpt
+        let botScatterDepth = 3.4 + 3.0 * fOpt
 
-        // Palette triplets (core, mid, deep)
-        let sunCore: (Double, Double, Double) = isPink ? (1.00, 0.94, 0.93) : (1.00, 0.96, 0.84)
-        let sunMid:  (Double, Double, Double) = isPink ? (0.99, 0.70, 0.78) : (0.99, 0.79, 0.36)
-        let sunDeep: (Double, Double, Double) = isPink ? (0.92, 0.46, 0.62) : (0.94, 0.56, 0.18)
+        // Distant directional light vectors (parallel rays from overhead Sun / real-lunar-phase Moon)
+        let sunTiltX = -0.18 + 0.10 * sunWeight
+        let sunLen = hypot(sunTiltX, -1.0)
+        let sunLx = sunTiltX / sunLen
+        let sunLy = -1.0 / sunLen
 
-        let moonCore: (Double, Double, Double) = (0.92, 0.96, 1.00)
-        let moonMid:  (Double, Double, Double) = (0.56, 0.78, 1.00)
-        let moonDeep: (Double, Double, Double) = (0.34, 0.54, 0.92)
+        let moonTiltX = 0.44 * moonAzimuth
+        let moonLen = hypot(moonTiltX, -1.0)
+        let moonLx = moonTiltX / moonLen
+        let moonLy = -1.0 / moonLen
 
-        var outBytes = [UInt8](repeating: 0, count: pxW * pxH * 4)
+        // Optical dispersion palettes
+        let sunSpec: (Double, Double, Double) = isPink ? (1.00, 0.96, 0.96) : (1.00, 0.98, 0.91)
+        let sunCore: (Double, Double, Double) = isPink ? (1.00, 0.94, 0.93) : (1.00, 0.96, 0.86)
+        let sunWarm: (Double, Double, Double) = isPink ? (1.00, 0.56, 0.72) : (1.00, 0.66, 0.22)
+        let sunCool: (Double, Double, Double) = isPink ? (0.48, 0.84, 1.00) : (0.38, 0.86, 1.00)
+        let sunDiff: (Double, Double, Double) = isPink ? (0.98, 0.68, 0.76) : (0.99, 0.77, 0.34)
+
+        let moonSpec: (Double, Double, Double) = (0.95, 0.98, 1.00)
+        let moonCore: (Double, Double, Double) = (0.92, 0.97, 1.00)
+        let moonWarm: (Double, Double, Double) = (0.76, 0.92, 1.00)
+        let moonCool: (Double, Double, Double) = (0.38, 0.62, 1.00)
+        let moonDiff: (Double, Double, Double) = (0.54, 0.76, 1.00)
+
+        var depthBytes = [UInt8](repeating: 0, count: pxW * pxH * 4)
+        var lightBytes = [UInt8](repeating: 0, count: pxW * pxH * 4)
+        let totalLightW = min(1.0, sunWeight + moonWeight)
 
         for y in 0..<pxH {
             let py = (Double(y) + 0.5) / scale
@@ -1883,7 +1940,7 @@ final class LiquidGlassCelestialEdgeCache {
             for x in 0..<pxW {
                 let px = (Double(x) + 0.5) / scale
                 let d = Self.roundedRectSDF(px: px, py: py, cx: cx, cy: cy, halfW: halfW, halfH: halfH, r: effectiveR)
-                if d > 0.35 || d < -maxDepth { continue }
+                if d > 0.38 || d < -maxDepth { continue }
 
                 let insideMask = 1.0 - Self.smoothstep(-0.15, 0.35, d)
                 if insideMask <= 0.001 { continue }
@@ -1898,14 +1955,30 @@ final class LiquidGlassCelestialEdgeCache {
                 let gl = hypot(gx, gy) + 1e-6
                 let nx = gx / gl
                 let ny = gy / gl
-                let pxNorm = px / totalW
 
+                // Corner curvature lens concentration (peaks at 45°/135° curved corners on rounded rects)
+                let cornerCurv = isCircle ? 0.0 : pow(min(1.0, 2.0 * abs(nx) * abs(ny)), 1.20)
+
+                // --- BUFFER 1: Physical Thick-Glass Refractive Depth Trough & Outer Glass Cut ---
+                var darkA = 0.0
+                if inward <= 0.44 {
+                    let cutProf = Self.smoothstep(-0.18, 0.08, inward) * (1.0 - Self.smoothstep(0.18, 0.44, inward))
+                    darkA = max(darkA, cutProf * 0.28 * insideMask)
+                }
+                if prismScale > 0.01 && inward >= 0.95 && inward <= troughEnd + 1.05 {
+                    let tProf = Self.smoothstep(0.95, 1.70, inward) * (1.0 - Self.smoothstep(troughEnd - 0.35, troughEnd + 1.00, inward))
+                    let tGeom = isCircle ? (0.48 + 0.52 * abs(ny)) : (0.36 + 0.64 * max(abs(ny), cornerCurv))
+                    let troughA = tProf * tGeom * (0.20 + 0.24 * rOpt) * prismScale * (0.55 + 0.45 * totalLightW) * insideMask
+                    darkA = max(darkA, troughA)
+                }
+
+                // --- BUFFER 2: High-Contrast Fresnel Specular, Prismatic Caustics & Restrained Edge Diffusion ---
                 var rAcc = 0.0
                 var gAcc = 0.0
                 var bAcc = 0.0
                 var aAcc = 0.0
 
-                func blendOver(_ cr: Double, _ cg: Double, _ cb: Double, _ alphaIn: Double) {
+                func blendLight(_ cr: Double, _ cg: Double, _ cb: Double, _ alphaIn: Double) {
                     let a = min(max(alphaIn * insideMask, 0.0), 1.0)
                     if a <= 0.0005 { return }
                     let outA = a + aAcc * (1.0 - a)
@@ -1917,187 +1990,193 @@ final class LiquidGlassCelestialEdgeCache {
                     }
                 }
 
-                func mixRGB(_ c0: (Double, Double, Double), _ c1: (Double, Double, Double), _ t: Double) -> (Double, Double, Double) {
-                    let u = min(max(t, 0.0), 1.0)
-                    return (c0.0 + (c1.0 - c0.0) * u, c0.1 + (c1.1 - c0.1) * u, c0.2 + (c1.2 - c0.2) * u)
-                }
-
-                func accumulateSource(
-                    srcXNorm: Double,
+                func accumulateRefraction(
+                    lx: Double,
+                    ly: Double,
                     weight: Double,
+                    spec: (Double, Double, Double),
                     core: (Double, Double, Double),
-                    mid: (Double, Double, Double),
-                    deep: (Double, Double, Double)
+                    warm: (Double, Double, Double),
+                    cool: (Double, Double, Double),
+                    diff: (Double, Double, Double)
                 ) {
-                    // Direction pointing upward from this glass edge pixel toward the overhead sun/moon
-                    let vx = srcXNorm * totalW - px
-                    let vy = -0.65 * totalH - py
-                    let vl = hypot(vx, vy) + 1e-5
-                    let lx = vx / vl
-                    let ly = vy / vl
+                    let ndotl = nx * lx + ny * ly
+                    let facingEntry = max(0.0, ndotl)
+                    let facingTIR = max(0.0, -ndotl)
+                    let oblique = isCircle ? pow(min(1.0, abs(nx * ly - ny * lx) * 1.15), 1.35) : cornerCurv
+                    let lensFocus = 0.38 + 0.62 * oblique
 
-                    let dxTop = pxNorm - srcXNorm
-                    let topAz = exp(-(dxTop * dxTop) / 0.34)
-                    let botFocusX = 0.50 + (0.50 - srcXNorm) * 0.42
-                    let dxBot = pxNorm - botFocusX
-                    let botAz = exp(-(dxBot * dxBot) / 0.38)
-
-                    let facingLight = max(0.0, nx * lx + ny * ly)
-                    let topMask = Self.smoothstep(0.46, 0.02, pyNorm)
-
-                    // 1) Top & Upper-Shoulder Subsurface Edge Diffuse Bleed (1.10 .. 25pt inward)
-                    // Ramps in behind the refractive thickness channel so the outer chamfer & recessed inner wall
-                    // retain clean 3D depth separation while frosted light bleeds softly inward.
-                    if inward >= 1.10 && pyNorm < 0.64 {
-                        let enterProf = Self.smoothstep(1.10, 3.60, inward)
-                            * exp(-max(0.0, inward - 3.00) / scatterDepth)
-                            * (1.0 - Self.smoothstep(19.0, 25.0, inward))
-                        let diffFacing = pow(min(1.0, max(0.0, -ny * 0.72 + facingLight * 0.38)), 1.25)
-                        let edgeDiffA = enterProf * diffFacing * (0.42 + 0.58 * topAz) * Self.smoothstep(0.62, 0.04, pyNorm) * weight * (0.26 + 0.18 * fOpt)
-                        if edgeDiffA > 0.001 {
-                            let c = inward < 7.5
-                                ? mixRGB(core, mid, (inward - 1.1) / 6.4)
-                                : mixRGB(mid, deep, (inward - 7.5) / 14.5)
-                            blendOver(c.0, c.1, c.2, edgeDiffA)
-                        }
-                    }
-
-                    // 2) Recessed Inner-Wall Thick-Glass Reflection Step (~2.85 .. 4.20pt inward)
-                    if inward >= 1.60 && inward <= 6.40 && topMask > 0.005 {
-                        let dw = (inward - wallCenter) / 0.82
-                        let wallProf = exp(-(dw * dw))
-                        let innerWallA = wallProf * pow(facingLight, 1.55) * (0.46 + 0.54 * topAz) * topMask * weight * (0.26 + 0.24 * rOpt)
-                        if innerWallA > 0.001 {
-                            let c = mixRGB(mid, core, 0.38)
-                            blendOver(c.0, c.1, c.2, innerWallA)
-                        }
-                    }
-
-                    // 3) Outer Top-Entry Chamfer Specular Reflection (0.15 .. 1.95pt inward)
-                    if inward >= 0.15 && inward <= 1.95 && topMask > 0.005 {
-                        let bevelProf = Self.smoothstep(0.15, 0.48, inward) * (1.0 - Self.smoothstep(0.82, 1.92, inward))
-                        let specA = bevelProf * pow(facingLight, 2.2) * (0.52 + 0.48 * topAz) * topMask * weight * (0.56 + 0.34 * rOpt)
+                    // 1) Knife-sharp Fresnel Outer Entry Chamfer Specular (0.16 .. 1.30pt)
+                    if facingEntry > 0.08 && inward >= 0.16 && inward <= 1.32 {
+                        let bevelProf = Self.smoothstep(0.16, 0.42, inward) * (1.0 - Self.smoothstep(0.70, 1.30, inward))
+                        let specA = bevelProf * pow(facingEntry, 1.55) * (0.58 + 0.42 * lensFocus) * weight * (0.34 + 0.24 * rOpt)
                         if specA > 0.001 {
-                            let c = mixRGB(core, mid, Self.smoothstep(0.55, 1.65, inward) * 0.42)
-                            blendOver(c.0, c.1, c.2, specA)
+                            blendLight(spec.0, spec.1, spec.2, specA)
                         }
                     }
 
-                    // 4) Side-Wall Grazing Light-Guide Reflection, Inner Thickness Pipe & Side Diffuse (|nx| > 0.22)
+                    // 2) Prominent 3-Channel Cauchy Prismatic Inner Caustic Wall (~3.6 .. 6.0pt inward)
+                    if prismScale > 0.01 && facingEntry > 0.08 && inward >= wallCenter - 2.60 && inward <= wallCenter + 2.80 {
+                        let cGain = pow(facingEntry, 1.25) * (0.45 + 0.55 * lensFocus) * weight * prismScale
+                        // Long-wavelength warm dispersion band (bends less -> outer side of inner bevel)
+                        let dwR = (inward - (wallCenter - 0.76 * disp)) / 0.68
+                        let aR = exp(-(dwR * dwR)) * cGain * (0.18 + 0.26 * rOpt)
+                        if aR > 0.001 {
+                            blendLight(warm.0, warm.1, warm.2, aR)
+                        }
+                        // Short-wavelength cool optical dispersion band (bends more -> inner side of inner bevel)
+                        let dwB = (inward - (wallCenter + 0.82 * disp)) / 0.76
+                        let aB = exp(-(dwB * dwB)) * cGain * (0.16 + 0.24 * rOpt)
+                        if aB > 0.001 {
+                            blendLight(cool.0, cool.1, cool.2, aB)
+                        }
+                        // Focused crystal caustic focal line
+                        let dwC = (inward - wallCenter) / 0.52
+                        let aC = exp(-(dwC * dwC)) * cGain * (0.30 + 0.34 * rOpt)
+                        if aC > 0.001 {
+                            blendLight(core.0, core.1, core.2, aC)
+                        }
+                    }
+
+                    // 3) Side-Wall Grazing Light-Pipe & Continuous Inner Thickness Conduit (|nx| > 0.25)
                     let absNx = abs(nx)
-                    if absNx > 0.22 && inward >= 0.25 && inward <= 12.5 {
-                        let sideProx = exp(-(dxTop * dxTop) / 0.95)
-                        let sideFacing = pow(absNx, 1.75) * Self.smoothstep(0.95, 0.06, pyNorm) * (0.72 + 0.28 * sideProx)
+                    if absNx > 0.25 && inward >= 0.18 && inward <= 10.5 {
+                        // Light-facing vertical wall catches slightly stronger grazing pipe reflection
+                        let sideBias = 0.68 + 0.32 * max(0.0, nx * lx + 0.5)
+                        let sideFacing = pow(absNx, 1.85) * Self.smoothstep(0.95, 0.08, pyNorm) * sideBias
                         if sideFacing > 0.005 {
-                            if inward <= 2.40 {
-                                let sideReflProf = Self.smoothstep(0.25, 0.72, inward) * (1.0 - Self.smoothstep(1.10, 2.35, inward))
-                                let sideReflA = sideReflProf * sideFacing * weight * (0.17 + 0.18 * rOpt)
-                                if sideReflA > 0.001 {
-                                    let c = mixRGB(mid, core, 0.38)
-                                    blendOver(c.0, c.1, c.2, sideReflA)
+                            if inward <= 1.35 {
+                                let sideRim = Self.smoothstep(0.18, 0.46, inward) * (1.0 - Self.smoothstep(0.75, 1.32, inward))
+                                let aS = sideRim * sideFacing * weight * (0.14 + 0.14 * rOpt)
+                                if aS > 0.001 {
+                                    blendLight(spec.0, spec.1, spec.2, aS)
                                 }
                             }
-                            if inward >= 1.80 && inward <= 5.80 {
-                                let dwSide = (inward - wallCenter * 0.92) / 0.90
-                                let sideInnerA = exp(-(dwSide * dwSide)) * sideFacing * weight * (0.10 + 0.12 * rOpt)
-                                if sideInnerA > 0.001 {
-                                    let c = mixRGB(mid, core, 0.28)
-                                    blendOver(c.0, c.1, c.2, sideInnerA)
+                            let sideWall = wallCenter * 0.90
+                            if prismScale > 0.01 && inward >= sideWall - 1.80 && inward <= sideWall + 2.00 {
+                                let dwSW = (inward - sideWall) / 0.65
+                                let aSW = exp(-(dwSW * dwSW)) * sideFacing * weight * prismScale * (0.10 + 0.16 * rOpt)
+                                if aSW > 0.001 {
+                                    blendLight(core.0, core.1, core.2, aSW)
+                                }
+                                let dwSB = (inward - (sideWall + 0.72 * disp)) / 0.75
+                                let aSB = exp(-(dwSB * dwSB)) * sideFacing * weight * prismScale * (0.06 + 0.10 * rOpt)
+                                if aSB > 0.001 {
+                                    blendLight(cool.0, cool.1, cool.2, aSB)
                                 }
                             }
-                            if inward >= 1.10 {
-                                let sideDiffProf = Self.smoothstep(1.10, 2.80, inward)
-                                    * exp(-max(0.0, inward - 2.30) / sideScatterDepth)
-                                    * (1.0 - Self.smoothstep(9.0, 12.5, inward))
-                                let sideDiffA = sideDiffProf * sideFacing * weight * (0.10 + 0.10 * fOpt)
-                                if sideDiffA > 0.001 {
-                                    let c = mixRGB(mid, deep, Self.smoothstep(2.2, 9.8, inward))
-                                    blendOver(c.0, c.1, c.2, sideDiffA)
+                            if inward >= 2.60 {
+                                let sideDiff = Self.smoothstep(2.60, 4.80, inward)
+                                    * exp(-max(0.0, inward - 4.20) / sideScatterDepth)
+                                    * (1.0 - Self.smoothstep(7.8, 10.5, inward))
+                                let aSD = sideDiff * sideFacing * weight * (0.04 + 0.04 * fOpt)
+                                if aSD > 0.001 {
+                                    blendLight(diff.0, diff.1, diff.2, aSD)
                                 }
                             }
                         }
                     }
 
-                    // 5) Bottom-Bevel Total Internal Reflection (TIR) Caustic Bounce, Inner Bevel & Upward Diffusion
-                    if ny > 0.15 && pyNorm > 0.48 && inward >= 0.30 && inward <= 14.0 {
-                        let botFacing = pow(ny, 1.65) * Self.smoothstep(0.48, 0.95, pyNorm)
-                        let azGain = 0.36 + 0.64 * botAz
-                        if inward >= 1.40 {
-                            let tirDiffProf = Self.smoothstep(1.40, 3.20, inward)
-                                * exp(-max(0.0, inward - 2.60) / botScatterDepth)
-                                * (1.0 - Self.smoothstep(10.5, 14.0, inward))
-                            let tirDiffA = tirDiffProf * botFacing * azGain * weight * (0.13 + 0.12 * fOpt)
-                            if tirDiffA > 0.001 {
-                                let c = mixRGB(mid, deep, Self.smoothstep(2.6, 11.2, inward))
-                                blendOver(c.0, c.1, c.2, tirDiffA)
+                    // 4) Bottom-Bevel Total Internal Reflection (TIR) Caustic Arc & INVERTED Prismatic Dispersion
+                    if facingTIR > 0.12 && pyNorm > 0.42 && inward >= 0.18 && inward <= 12.0 {
+                        let tirMask = pow(facingTIR, 1.45) * Self.smoothstep(0.42, 0.85, pyNorm) * (0.46 + 0.54 * lensFocus) * weight
+                        if inward <= 1.38 {
+                            let tirRim = Self.smoothstep(0.18, 0.46, inward) * (1.0 - Self.smoothstep(0.74, 1.34, inward))
+                            let aTR = tirRim * tirMask * (0.24 + 0.22 * rOpt)
+                            if aTR > 0.001 {
+                                blendLight(spec.0, spec.1, spec.2, aTR)
                             }
                         }
-                        if inward >= 1.80 && inward <= 5.60 {
-                            let dwBot = (inward - wallCenter * 0.86) / 0.85
-                            let tirInnerA = exp(-(dwBot * dwBot)) * botFacing * azGain * weight * (0.08 + 0.09 * rOpt)
-                            if tirInnerA > 0.001 {
-                                let c = mixRGB(mid, core, 0.30)
-                                blendOver(c.0, c.1, c.2, tirInnerA)
+                        let botWall = wallCenter * 0.90
+                        if prismScale > 0.01 && inward >= botWall - 2.40 && inward <= botWall + 2.60 {
+                            // Inverted spectral dispersion at TIR exit: cool cyan outer -> crystal core -> warm amber inner
+                            let dwTB = (inward - (botWall - 0.72 * disp)) / 0.68
+                            let aTB = exp(-(dwTB * dwTB)) * tirMask * prismScale * (0.14 + 0.20 * rOpt)
+                            if aTB > 0.001 {
+                                blendLight(cool.0, cool.1, cool.2, aTB)
+                            }
+                            let dwTR = (inward - (botWall + 0.76 * disp)) / 0.72
+                            let aTR = exp(-(dwTR * dwTR)) * tirMask * prismScale * (0.16 + 0.22 * rOpt)
+                            if aTR > 0.001 {
+                                blendLight(warm.0, warm.1, warm.2, aTR)
+                            }
+                            let dwTC = (inward - botWall) / 0.54
+                            let aTC = exp(-(dwTC * dwTC)) * tirMask * prismScale * (0.24 + 0.28 * rOpt)
+                            if aTC > 0.001 {
+                                blendLight(core.0, core.1, core.2, aTC)
                             }
                         }
-                        if inward <= 2.35 {
-                            let tirEdgeProf = Self.smoothstep(0.30, 0.78, inward) * (1.0 - Self.smoothstep(1.15, 2.30, inward))
-                            let tirEdgeA = tirEdgeProf * botFacing * azGain * weight * (0.24 + 0.22 * rOpt)
-                            if tirEdgeA > 0.001 {
-                                let c = mixRGB(mid, core, 0.44)
-                                blendOver(c.0, c.1, c.2, tirEdgeA)
+                        if inward >= 3.00 {
+                            let tirDiff = Self.smoothstep(3.00, 5.40, inward)
+                                * exp(-max(0.0, inward - 4.60) / botScatterDepth)
+                                * (1.0 - Self.smoothstep(9.0, 12.0, inward))
+                            let aTD = tirDiff * tirMask * (0.05 + 0.05 * fOpt)
+                            if aTD > 0.001 {
+                                blendLight(diff.0, diff.1, diff.2, aTD)
                             }
+                        }
+                    }
+
+                    // 5) Restrained Top & Upper-Shoulder Subsurface Edge Diffuse Bleed (cleanly behind inner caustic wall)
+                    if facingEntry > 0.08 && inward >= 3.00 && pyNorm < 0.56 {
+                        let enterProf = Self.smoothstep(3.00, 5.80, inward)
+                            * exp(-max(0.0, inward - 5.00) / scatterDepth)
+                            * (1.0 - Self.smoothstep(14.0, 18.5, inward))
+                        let edgeDiffA = enterProf * pow(facingEntry, 1.2) * Self.smoothstep(0.56, 0.04, pyNorm) * weight * (0.075 + 0.085 * fOpt)
+                        if edgeDiffA > 0.001 {
+                            blendLight(diff.0, diff.1, diff.2, edgeDiffA)
                         }
                     }
                 }
 
                 if sunWeight > 0.005 {
-                    accumulateSource(srcXNorm: sunSrcX, weight: sunWeight, core: sunCore, mid: sunMid, deep: sunDeep)
+                    accumulateRefraction(
+                        lx: sunLx, ly: sunLy, weight: sunWeight,
+                        spec: sunSpec, core: sunCore, warm: sunWarm, cool: sunCool, diff: sunDiff
+                    )
                 }
                 if moonWeight > 0.005 {
-                    accumulateSource(srcXNorm: moonSrcX, weight: moonWeight, core: moonCore, mid: moonMid, deep: moonDeep)
+                    accumulateRefraction(
+                        lx: moonLx, ly: moonLy, weight: moonWeight,
+                        spec: moonSpec, core: moonCore, warm: moonWarm, cool: moonCool, diff: moonDiff
+                    )
                 }
 
-                if aAcc <= 0.001 { continue }
-
-                // Interleaved Gradient Noise sub-LSB dither + premultiplied RGBA write (zero 8-bit banding)
+                // Shared Interleaved Gradient Noise sub-LSB dither (zero 8-bit banding)
                 let n1 = 0.06711056 * Double(x) + 0.00583715 * fy
                 let f1 = n1 - floor(n1)
                 let n2 = 52.9829189 * f1
                 let ign = (n2 - floor(n2)) - 0.5
 
-                let qa = min(max(Int((aAcc * 255.0 + ign * 0.75).rounded()), 0), 255)
-                if qa == 0 { continue }
-                let premulR = min(max(Int((rAcc * aAcc * 255.0 + ign * 0.5).rounded()), 0), qa)
-                let premulG = min(max(Int((gAcc * aAcc * 255.0 + ign * 0.5).rounded()), 0), qa)
-                let premulB = min(max(Int((bAcc * aAcc * 255.0 + ign * 0.5).rounded()), 0), qa)
+                if darkA > 0.001 {
+                    let da = min(max(Int((darkA * 255.0 + ign * 0.65).rounded()), 0), 255)
+                    if da > 0 {
+                        depthBytes[rowBase + x * 4 + 0] = UInt8(min(da, Int((0.015 * Double(da)).rounded())))
+                        depthBytes[rowBase + x * 4 + 1] = UInt8(min(da, Int((0.024 * Double(da)).rounded())))
+                        depthBytes[rowBase + x * 4 + 2] = UInt8(min(da, Int((0.052 * Double(da)).rounded())))
+                        depthBytes[rowBase + x * 4 + 3] = UInt8(da)
+                    }
+                }
 
-                outBytes[rowBase + x * 4 + 0] = UInt8(premulR)
-                outBytes[rowBase + x * 4 + 1] = UInt8(premulG)
-                outBytes[rowBase + x * 4 + 2] = UInt8(premulB)
-                outBytes[rowBase + x * 4 + 3] = UInt8(qa)
+                if aAcc > 0.001 {
+                    let qa = min(max(Int((aAcc * 255.0 + ign * 0.75).rounded()), 0), 255)
+                    if qa > 0 {
+                        let premulR = min(max(Int((rAcc * aAcc * 255.0 + ign * 0.5).rounded()), 0), qa)
+                        let premulG = min(max(Int((gAcc * aAcc * 255.0 + ign * 0.5).rounded()), 0), qa)
+                        let premulB = min(max(Int((bAcc * aAcc * 255.0 + ign * 0.5).rounded()), 0), qa)
+                        lightBytes[rowBase + x * 4 + 0] = UInt8(premulR)
+                        lightBytes[rowBase + x * 4 + 1] = UInt8(premulG)
+                        lightBytes[rowBase + x * 4 + 2] = UInt8(premulB)
+                        lightBytes[rowBase + x * 4 + 3] = UInt8(qa)
+                    }
+                }
             }
         }
 
-        let cs = CGColorSpaceCreateDeviceRGB()
-        let data = Data(outBytes)
-        guard let provider = CGDataProvider(data: data as CFData),
-              let cgImg = CGImage(
-                width: pxW,
-                height: pxH,
-                bitsPerComponent: 8,
-                bitsPerPixel: 32,
-                bytesPerRow: pxW * 4,
-                space: cs,
-                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                provider: provider,
-                decode: nil,
-                shouldInterpolate: true,
-                intent: .defaultIntent
-              ) else {
-            return NSImage(size: NSSize(width: totalW, height: totalH))
-        }
-        return NSImage(cgImage: cgImg, size: NSSize(width: totalW, height: totalH))
+        return EdgePair(
+            depth: Self.makeImage(from: depthBytes, pxW: pxW, pxH: pxH, totalW: totalW, totalH: totalH),
+            light: Self.makeImage(from: lightBytes, pxW: pxW, pxH: pxH, totalW: totalW, totalH: totalH)
+        )
     }
 }
 
@@ -2112,7 +2191,7 @@ struct LiquidGlassCelestialEdgeView: View {
     let glassRefraction: Double
 
     var body: some View {
-        let img = LiquidGlassCelestialEdgeCache.shared.edgeImage(
+        let pair = LiquidGlassCelestialEdgeCache.shared.edgePair(
             cardSize: cardSize,
             cornerRadius: cornerRadius,
             isCircle: isCircle,
@@ -2123,17 +2202,21 @@ struct LiquidGlassCelestialEdgeView: View {
             glassRefraction: glassRefraction
         )
         ZStack {
-            // Subtle normal chroma layer keeps warm gold/rose & silver-blue hues visible on light wallpapers
-            Image(nsImage: img)
+            // 1. Physical thick-glass dark refractive bevel trough & outer glass cut
+            Image(nsImage: pair.depth)
                 .interpolation(.high)
                 .frame(width: cardSize.width, height: cardSize.height)
-                .opacity(0.42)
-            // Screen-blended luminous edge reflection, internal thickness step & TIR bottom bounce
-            Image(nsImage: img)
+            // 2. Whisper normal chroma anchor so warm amber / cyan dispersion holds on bright wallpapers
+            Image(nsImage: pair.light)
+                .interpolation(.high)
+                .frame(width: cardSize.width, height: cardSize.height)
+                .opacity(0.18)
+            // 3. Crisp screen-blended Fresnel bevel glint, 3-band Cauchy prismatic caustics & TIR bounce
+            Image(nsImage: pair.light)
                 .interpolation(.high)
                 .frame(width: cardSize.width, height: cardSize.height)
                 .blendMode(.screen)
-                .opacity(0.92)
+                .opacity(0.76)
         }
     }
 }
@@ -3507,15 +3590,15 @@ private func drawLiquidGlassCelestialLightPour(
             layer.translateBy(x: srcX, y: originY)
             layer.scaleBy(x: 1.42, y: 1.0)
             let fieldRect = CGRect(x: -w * 1.25, y: 0, width: w * 2.50, height: h * 1.50)
-            let bodyA = (isMoon ? 0.11 : 0.13) * scatterGain
+            let bodyA = (isMoon ? 0.042 : 0.052) * scatterGain
             layer.fill(
                 Path(fieldRect),
                 with: .radialGradient(
                     Gradient(stops: [
-                        .init(color: core.opacity(bodyA * 0.65), location: 0.00),
+                        .init(color: core.opacity(bodyA * 0.55), location: 0.00),
                         .init(color: mid.opacity(bodyA), location: 0.36),
                         .init(color: deep.opacity(bodyA * 0.48), location: 0.64),
-                        .init(color: deep.opacity(bodyA * 0.11), location: 0.86),
+                        .init(color: deep.opacity(bodyA * 0.10), location: 0.86),
                         .init(color: .clear, location: 1.00)
                     ]),
                     center: .zero,
@@ -3583,17 +3666,16 @@ private func drawLiquidGlassCelestialLightPour(
                         blurLayer.fill(path, with: .color(color.opacity(pSpec.alpha * scatterGain * breathe * intensityScale)))
                     }
                 }
-                // Peak smoothly inside the upper-mid glass thickness (0.16) so the analytical SDF outer chamfer
-                // & recessed thickness wall at the top bevel stay crisp instead of blowing out at y = 0.
+                // Keep y = 0 restrained so the dark refractive bevel trough & prismatic caustic rim stay crisp
                 layer.blendMode = .destinationIn
                 layer.fill(
                     Path(rect),
                     with: .linearGradient(
                         Gradient(stops: [
-                            .init(color: Color.white.opacity(0.72), location: 0.00),
-                            .init(color: Color.white.opacity(0.98), location: 0.16),
-                            .init(color: Color.white.opacity(0.62), location: 0.44),
-                            .init(color: Color.white.opacity(0.22), location: 0.72),
+                            .init(color: Color.white.opacity(0.48), location: 0.00),
+                            .init(color: Color.white.opacity(0.95), location: 0.20),
+                            .init(color: Color.white.opacity(0.55), location: 0.48),
+                            .init(color: Color.white.opacity(0.18), location: 0.74),
                             .init(color: .clear, location: 1.00)
                         ]),
                         startPoint: CGPoint(x: w * 0.5, y: 0),
@@ -3603,39 +3685,34 @@ private func drawLiquidGlassCelestialLightPour(
             }
         }
 
-        // Screen-blended luminous volumetric scatter inside the glass body
+        // Restrained screen-blended volumetric scatter inside the smoky glass body (no .plusLighter blowout)
         var scrCtx = ctx
         scrCtx.blendMode = .screen
-        drawDiffusePlumes(into: &scrCtx, specs: broadPlumes, color: mid, blurRadius: 26.0, intensityScale: 0.48, fadeEndY: 0.88)
-        drawDiffusePlumes(into: &scrCtx, specs: innerPlumes, color: core, blurRadius: 19.0, intensityScale: 0.36, fadeEndY: 0.74)
+        drawDiffusePlumes(into: &scrCtx, specs: broadPlumes, color: mid, blurRadius: 28.0, intensityScale: isMoon ? 0.19 : 0.21, fadeEndY: 0.86)
+        drawDiffusePlumes(into: &scrCtx, specs: innerPlumes, color: core, blurRadius: 22.0, intensityScale: isMoon ? 0.12 : 0.14, fadeEndY: 0.72)
 
-        // Whisper-soft additive subsurface penetration glow right inside the upper-mid glass thickness
-        var addCtx = ctx
-        addCtx.blendMode = .plusLighter
-        drawDiffusePlumes(into: &addCtx, specs: innerPlumes, color: mid, blurRadius: 24.0, intensityScale: 0.20, fadeEndY: 0.70)
-
-        // 3. Soft-light glass material coupling so dark obsidian glass & etched peak catch warm/cool ambient light
+        // 3. Subtle soft-light glass material coupling so dark obsidian glass & etched peak catch restrained ambient light
         var softCtx = ctx
         softCtx.blendMode = .softLight
-        let softA = (isMoon ? 0.13 : 0.16) * scatterGain
+        let softA = (isMoon ? 0.055 : 0.070) * scatterGain
         softCtx.fill(
             Path(rect),
             with: .linearGradient(
                 Gradient(stops: [
-                    .init(color: core.opacity(softA * 0.78), location: 0.00),
-                    .init(color: mid.opacity(softA * 0.92), location: 0.18),
-                    .init(color: mid.opacity(softA * 0.46), location: 0.48),
-                    .init(color: deep.opacity(softA * 0.14), location: 0.76),
+                    .init(color: core.opacity(softA * 0.65), location: 0.00),
+                    .init(color: mid.opacity(softA * 0.90), location: 0.20),
+                    .init(color: mid.opacity(softA * 0.44), location: 0.50),
+                    .init(color: deep.opacity(softA * 0.12), location: 0.78),
                     .init(color: .clear, location: 1.00)
                 ]),
                 startPoint: CGPoint(x: srcX, y: 0),
-                endPoint: CGPoint(x: endX, y: h * 0.82)
+                endPoint: CGPoint(x: endX, y: h * 0.80)
             )
         )
     }
 
     if sunWeight > 0.005 {
-        let sunX = 0.50 - 0.04 * (1.0 - sunWeight) + sin(phase * 0.15) * 0.010
+        let sunX = 0.43 + 0.03 * sunWeight + sin(phase * 0.15) * 0.008
         if isPink {
             renderDiffuseScatter(
                 srcXNorm: sunX,
