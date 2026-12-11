@@ -446,7 +446,8 @@ struct ExpandedMountainHUDView: View {
                             }
 
                             glassTuningSliderRow(
-                                title: L10n.liquidGlassSliderTitle,
+                                title: L10n.liquidGlassFrostShortTitle,
+                                tooltip: L10n.liquidGlassSliderTitle,
                                 value: widget.style.glassOpacity,
                                 tokens: tokens
                             ) { newVal in
@@ -454,7 +455,8 @@ struct ExpandedMountainHUDView: View {
                             }
 
                             glassTuningSliderRow(
-                                title: L10n.liquidGlassRefractionTitle,
+                                title: L10n.liquidGlassRefractionShortTitle,
+                                tooltip: L10n.liquidGlassRefractionTitle,
                                 value: widget.style.glassRefraction,
                                 tokens: tokens
                             ) { newVal in
@@ -462,14 +464,15 @@ struct ExpandedMountainHUDView: View {
                             }
 
                             glassTuningSliderRow(
-                                title: L10n.liquidGlassDarknessTitle,
+                                title: L10n.liquidGlassDarknessShortTitle,
+                                tooltip: L10n.liquidGlassDarknessTitle,
                                 value: widget.style.glassDarkness,
                                 tokens: tokens
                             ) { newVal in
                                 hub.updateWidget(widgetId) { $0.style.glassDarkness = newVal }
                             }
                         }
-                        .padding(.top, 4)
+                        .padding(.top, 3)
                     }
                 }
                 .padding(8)
@@ -481,22 +484,25 @@ struct ExpandedMountainHUDView: View {
     @ViewBuilder
     private func glassTuningSliderRow(
         title: String,
+        tooltip: String,
         value: Double,
         tokens: MountainSkinTokens,
         onScrub: @escaping (Double) -> Void
     ) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(title)
-                    .font(.system(size: 8.5, weight: .semibold))
-                    .foregroundColor(Color.white.opacity(0.68))
-                Spacer()
-                Text("\(Int(round(min(max(value, 0.0), 1.0) * 100)))%")
-                    .font(.system(size: 8.6, weight: .bold, design: .monospaced))
-                    .foregroundColor(tokens.brightHighlight)
-            }
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 8.4, weight: .semibold))
+                .foregroundColor(Color.white.opacity(0.68))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(width: L10n.isEnglish ? 54 : 38, alignment: .leading)
             GlassOpacityScrubBar(value: value, onScrub: onScrub)
+            Text("\(Int(round(min(max(value, 0.0), 1.0) * 100)))%")
+                .font(.system(size: 8.4, weight: .bold, design: .monospaced))
+                .foregroundColor(tokens.brightHighlight)
+                .frame(width: 28, alignment: .trailing)
         }
+        .help(tooltip)
     }
 
     @ViewBuilder

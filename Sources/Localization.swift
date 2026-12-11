@@ -350,6 +350,18 @@ enum L10n {
         pick(zh: "重置", zhHant: "重設", en: "Reset")
     }
 
+    static var liquidGlassFrostShortTitle: String {
+        pick(zh: "通透磨砂", zhHant: "通透磨砂", en: "Frost")
+    }
+
+    static var liquidGlassRefractionShortTitle: String {
+        pick(zh: "边缘折射", zhHant: "邊緣折射", en: "Refract")
+    }
+
+    static var liquidGlassDarknessShortTitle: String {
+        pick(zh: "深色基底", zhHant: "深色基底", en: "Darkness")
+    }
+
     static var liquidGlassSliderTitle: String {
         pick(
             zh: "通透磨砂 · 晶透 ↔ 雾面",

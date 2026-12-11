@@ -437,10 +437,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .liquidGlass:
-            // Control Center dark translucent obsidian glass depth veil (0% = 0.005 hit-claim floor only;
-            // 42% default = subtle sleek dark crystal sheen; 100% = deep smoked obsidian glass).
-            let d = glassDarkness
-            return Color(.sRGB, red: 0.024, green: 0.034, blue: 0.058, opacity: 0.005 + 0.22 * d)
+            // Smooth 60fps GPU-composited Control Center obsidian veil (0% = 0.005 hit-claim floor only;
+            // 42% default = sleek translucent Control Center dark; 100% = deep smoked obsidian).
+            // Driven strictly via SwiftUI/CoreGraphics alpha so NSGlassEffectView never rebuilds or flickers!
+            let veil = pow(glassDarkness, 0.92)
+            return Color(.sRGB, red: 0.022, green: 0.032, blue: 0.056, opacity: 0.005 + 0.50 * veil)
         case .thangka:
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.03, g: 0.03, b: 0.05, a: 0.97),
@@ -483,8 +484,8 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .liquidGlass:
-            let d = glassDarkness
-            return Color(.sRGB, red: 0.014, green: 0.022, blue: 0.042, opacity: 0.005 + 0.32 * d)
+            let veil = pow(glassDarkness, 0.92)
+            return Color(.sRGB, red: 0.014, green: 0.022, blue: 0.042, opacity: 0.005 + 0.60 * veil)
         case .thangka:
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.02, g: 0.02, b: 0.03, a: 0.98),
