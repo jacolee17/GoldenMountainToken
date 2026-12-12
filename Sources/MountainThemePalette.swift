@@ -684,6 +684,7 @@ struct PeakPhotoAssets {
     let cold: NSImage?
     let voidSilhouette: NSImage?
     let ridgeOutline: NSImage?
+    let thangkaBase: NSImage?
     let peakTopNormalized: Double
 }
 
@@ -698,15 +699,13 @@ private struct ThangkaCacheKey: Hashable {
     let subStyle: ThangkaSubStyle
 }
 
-private struct PreparedThangkaSource {
+private struct PreparedThangkaBase {
     let w: Int
     let h: Int
-    let rgb: [Float]       // 3 floats per pixel (un-premultiplied, edge-preserved painterly gouache)
-    let alpha: [UInt8]     // 1 byte per pixel
-    let lumMap: [Float]
-    let wideL: [Float]
-    let sobelL: [Float]
-    let skyY: [Int]
+    let rgb: [Float]      // 3 floats per pixel (un-premultiplied crisp Nano Banana base)
+    let alpha: [UInt8]    // 1 byte per pixel
+    let lum: [Float]      // 1 float per pixel (Rec.601 luminance)
+    let skyY: [Int]       // 1 int per column (exact alpha mountain skyline)
 }
 
 final class MountainAssetRegistry {
@@ -716,13 +715,12 @@ final class MountainAssetRegistry {
     private var cache: [FamousMountainPeak: PeakPhotoAssets] = [:]
     private var metaMap: [String: Double] = [:]
 
-    // Cached painterly Karma Gadri real-mountain renders (LRU-capped for low memory footprint)
+    // Cached Karma Gadri & Nag-thang re-lit renders derived from dedicated Nano Banana base art (LRU-capped)
     private var thangkaCache: [ThangkaCacheKey: ThangkaArtworkSet] = [:]
     private var thangkaLRU: [ThangkaCacheKey] = []
     private let maxThangkaCacheEntries = 6
     private var lastPreparedPeak: FamousMountainPeak?
-    private var lastPreparedGolden: PreparedThangkaSource?
-    private var lastPreparedCold: PreparedThangkaSource?
+    private var lastPreparedBase: PreparedThangkaBase?
 
     private init() {
         let candidates: [String] = [
@@ -756,14 +754,15 @@ final class MountainAssetRegistry {
             cold: NSImage(contentsOfFile: "\(baseDir)/\(id)_cold.png"),
             voidSilhouette: NSImage(contentsOfFile: "\(baseDir)/\(id)_void.png"),
             ridgeOutline: NSImage(contentsOfFile: "\(baseDir)/\(id)_ridge.png"),
+            thangkaBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_thangka.png"),
             peakTopNormalized: metaMap[id] ?? 0.35
         )
         cache[peak] = loaded
         return loaded
     }
 
-    /// Returns cached Karma Gadri mineral-pigment painterly renders (lit daylight, cool twilight,
-    /// and deep Nag-thang night) generated directly from each peak's real high-resolution alpine asset.
+    /// Returns cached Karma Gadri daylight, cool azurite twilight, and deep Nag-thang Black-Gold
+    /// renders derived cleanly with zero blur from each peak's dedicated hand-painted `<peak>_thangka.png` base.
     func thangkaArtwork(for peak: FamousMountainPeak, subStyle: ThangkaSubStyle) -> ThangkaArtworkSet {
         let key = ThangkaCacheKey(peak: peak, subStyle: subStyle)
         if let hit = thangkaCache[key] {
@@ -775,55 +774,58 @@ final class MountainAssetRegistry {
         }
 
         let photo = assets(for: peak)
-        if lastPreparedPeak != peak {
-            lastPreparedPeak = peak
-            lastPreparedGolden = photo.golden.flatMap { Self.prepareSource($0, targetDim: 448) }
-            lastPreparedCold = photo.cold.flatMap { Self.prepareSource($0, targetDim: 448) }
+        guard let baseImage = photo.thangkaBase ?? photo.golden else {
+            return ThangkaArtworkSet(lit: photo.golden, twilight: photo.cold, night: photo.cold)
         }
 
-        let peakTop = Float(photo.peakTopNormalized)
+        if lastPreparedPeak != peak {
+            lastPreparedPeak = peak
+            lastPreparedBase = Self.prepareBase(baseImage, targetDim: 576)
+        }
+
         let isPink = peak.isPinkAlpenglow
         let mirrorMetrics = peak.mirrorLakeMetrics
         let isMirrorLake = (mirrorMetrics != nil)
         let shoreNorm = Float(mirrorMetrics?.shoreNorm ?? 0.654)
-        let isGenyen = (peak == .genyen)
 
-        let litImg = lastPreparedGolden.flatMap {
-            Self.shadeThangkaMountain(
-                source: $0,
-                peakTop: peakTop,
-                isPink: isPink,
-                isMirrorLake: isMirrorLake,
-                shoreNorm: shoreNorm,
-                isGenyen: isGenyen,
-                subStyle: subStyle,
-                mode: 0
-            )
+        // For pure Karma Gadri on standard gold peaks, preserve native full-resolution Nano Banana base untouched!
+        let litImg: NSImage?
+        if subStyle == .karmaGadri && !isPink && photo.thangkaBase != nil {
+            litImg = photo.thangkaBase
+        } else {
+            litImg = lastPreparedBase.flatMap {
+                Self.relightThangkaBase(
+                    source: $0,
+                    isPink: isPink,
+                    isMirrorLake: isMirrorLake,
+                    shoreNorm: shoreNorm,
+                    subStyle: subStyle,
+                    mode: 0
+                )
+            } ?? baseImage
         }
-        let twilightImg = lastPreparedCold.flatMap {
-            Self.shadeThangkaMountain(
+
+        let twilightImg = lastPreparedBase.flatMap {
+            Self.relightThangkaBase(
                 source: $0,
-                peakTop: peakTop,
                 isPink: isPink,
                 isMirrorLake: isMirrorLake,
                 shoreNorm: shoreNorm,
-                isGenyen: isGenyen,
                 subStyle: subStyle,
                 mode: 1
             )
-        }
-        let nightImg = lastPreparedCold.flatMap {
-            Self.shadeThangkaMountain(
+        } ?? photo.cold
+
+        let nightImg = lastPreparedBase.flatMap {
+            Self.relightThangkaBase(
                 source: $0,
-                peakTop: peakTop,
                 isPink: isPink,
                 isMirrorLake: isMirrorLake,
                 shoreNorm: shoreNorm,
-                isGenyen: isGenyen,
                 subStyle: subStyle,
                 mode: 2
             )
-        }
+        } ?? photo.cold
 
         let built = ThangkaArtworkSet(lit: litImg, twilight: twilightImg, night: nightImg)
         thangkaCache[key] = built
@@ -835,7 +837,7 @@ final class MountainAssetRegistry {
         return built
     }
 
-    // MARK: - Painterly Karma Gadri Mineral-Pigment Real-Mountain Shader
+    // MARK: - Zero-Blur Nano Banana Thangka Re-Lighting Engine
 
     @inline(__always)
     private static func clampf(_ x: Float, _ lo: Float, _ hi: Float) -> Float {
@@ -853,123 +855,7 @@ final class MountainAssetRegistry {
         return t * t * (3.0 - 2.0 * t)
     }
 
-    @inline(__always)
-    private static func fastExpNeg(_ x: Float) -> Float {
-        let d: Float = 1.0 + x + 0.48 * x * x + 0.16 * x * x * x
-        return 1.0 / d
-    }
-
-    private static func bilateral1D(
-        src: [Float],
-        dst: inout [Float],
-        alpha: [UInt8],
-        w: Int,
-        h: Int,
-        radius: Int,
-        sigmaS: Float,
-        sigmaR: Float,
-        vertical: Bool
-    ) {
-        let inv2s: Float = 0.5 / (sigmaS * sigmaS)
-        let inv2r: Float = 0.5 / (sigmaR * sigmaR)
-        var spW = [Float](repeating: 1.0, count: radius + 1)
-        for k in 0...radius {
-            spW[k] = exp(-Float(k * k) * inv2s)
-        }
-
-        src.withUnsafeBufferPointer { sPtr in
-            dst.withUnsafeMutableBufferPointer { dPtr in
-                alpha.withUnsafeBufferPointer { aPtr in
-                    for y in 0..<h {
-                        let rowBase = y * w
-                        for x in 0..<w {
-                            let idx = rowBase + x
-                            let p3 = idx * 3
-                            if aPtr[idx] < 6 {
-                                dPtr[p3 + 0] = sPtr[p3 + 0]
-                                dPtr[p3 + 1] = sPtr[p3 + 1]
-                                dPtr[p3 + 2] = sPtr[p3 + 2]
-                                continue
-                            }
-                            let cr = sPtr[p3 + 0]
-                            let cg = sPtr[p3 + 1]
-                            let cb = sPtr[p3 + 2]
-                            var sr = cr
-                            var sg = cg
-                            var sb = cb
-                            var sw: Float = 1.0
-
-                            for d in -radius...radius where d != 0 {
-                                let nx = vertical ? x : (x + d)
-                                let ny = vertical ? (y + d) : y
-                                if nx < 0 || nx >= w || ny < 0 || ny >= h { continue }
-                                let nidx = ny * w + nx
-                                if aPtr[nidx] < 24 { continue }
-                                let np3 = nidx * 3
-                                let nr = sPtr[np3 + 0]
-                                let ng = sPtr[np3 + 1]
-                                let nb = sPtr[np3 + 2]
-                                let dr = nr - cr
-                                let dg = ng - cg
-                                let db = nb - cb
-                                let col2 = (dr * dr + dg * dg + db * db) * inv2r
-                                let wt = spW[d < 0 ? -d : d] * fastExpNeg(col2)
-                                sr += nr * wt
-                                sg += ng * wt
-                                sb += nb * wt
-                                sw += wt
-                            }
-                            let invW: Float = 1.0 / sw
-                            dPtr[p3 + 0] = sr * invW
-                            dPtr[p3 + 1] = sg * invW
-                            dPtr[p3 + 2] = sb * invW
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private static func boxBlur1D(
-        src: [Float],
-        dst: inout [Float],
-        alpha: [UInt8],
-        w: Int,
-        h: Int,
-        radius: Int,
-        vertical: Bool
-    ) {
-        src.withUnsafeBufferPointer { sPtr in
-            dst.withUnsafeMutableBufferPointer { dPtr in
-                alpha.withUnsafeBufferPointer { aPtr in
-                    for y in 0..<h {
-                        let rowBase = y * w
-                        for x in 0..<w {
-                            let idx = rowBase + x
-                            if aPtr[idx] < 6 {
-                                dPtr[idx] = sPtr[idx]
-                                continue
-                            }
-                            var sum: Float = 0.0
-                            var cnt: Int = 0
-                            for d in -radius...radius {
-                                let nx = vertical ? x : (x + d)
-                                let ny = vertical ? (y + d) : y
-                                if nx < 0 || nx >= w || ny < 0 || ny >= h { continue }
-                                let nidx = ny * w + nx
-                                if aPtr[nidx] < 24 { continue }
-                                sum += sPtr[nidx]
-                                cnt += 1
-                            }
-                            dPtr[idx] = cnt > 0 ? (sum / Float(cnt)) : sPtr[idx]
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private static func prepareSource(_ image: NSImage, targetDim: Int) -> PreparedThangkaSource? {
+    private static func prepareBase(_ image: NSImage, targetDim: Int) -> PreparedThangkaBase? {
         guard let cgImg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         let w = targetDim
         let h = targetDim
@@ -994,55 +880,36 @@ final class MountainAssetRegistry {
         }
         guard drawn else { return nil }
 
-        var bufA = [Float](repeating: 0, count: n * 3)
-        var bufB = [Float](repeating: 0, count: n * 3)
+        var rgb = [Float](repeating: 0, count: n * 3)
         var alpha = [UInt8](repeating: 0, count: n)
+        var lum = [Float](repeating: 0, count: n)
 
         raw.withUnsafeBufferPointer { rPtr in
-            bufA.withUnsafeMutableBufferPointer { aBuf in
+            rgb.withUnsafeMutableBufferPointer { rgbPtr in
                 alpha.withUnsafeMutableBufferPointer { alPtr in
-                    for i in 0..<n {
-                        let o = i * 4
-                        let aByte = rPtr[o + 3]
-                        alPtr[i] = aByte
-                        if aByte >= 4 {
-                            let invA: Float = 255.0 / Float(aByte)
-                            let p3 = i * 3
-                            aBuf[p3 + 0] = min(1.0, (Float(rPtr[o + 0]) / 255.0) * invA)
-                            aBuf[p3 + 1] = min(1.0, (Float(rPtr[o + 1]) / 255.0) * invA)
-                            aBuf[p3 + 2] = min(1.0, (Float(rPtr[o + 2]) / 255.0) * invA)
+                    lum.withUnsafeMutableBufferPointer { lPtr in
+                        for i in 0..<n {
+                            let o = i * 4
+                            let aByte = rPtr[o + 3]
+                            alPtr[i] = aByte
+                            if aByte >= 4 {
+                                let invA: Float = 255.0 / Float(aByte)
+                                let p3 = i * 3
+                                let r = min(1.0, (Float(rPtr[o + 0]) / 255.0) * invA)
+                                let g = min(1.0, (Float(rPtr[o + 1]) / 255.0) * invA)
+                                let b = min(1.0, (Float(rPtr[o + 2]) / 255.0) * invA)
+                                rgbPtr[p3 + 0] = r
+                                rgbPtr[p3 + 1] = g
+                                rgbPtr[p3 + 2] = b
+                                lPtr[i] = 0.299 * r + 0.587 * g + 0.114 * b
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Two separable passes of edge-preserving mineral-gouache smoothing (melts camera noise, keeps ridges razor-crisp)
-        bilateral1D(src: bufA, dst: &bufB, alpha: alpha, w: w, h: h, radius: 3, sigmaS: 2.2, sigmaR: 0.11, vertical: false)
-        bilateral1D(src: bufB, dst: &bufA, alpha: alpha, w: w, h: h, radius: 3, sigmaS: 2.2, sigmaR: 0.11, vertical: true)
-        bilateral1D(src: bufA, dst: &bufB, alpha: alpha, w: w, h: h, radius: 2, sigmaS: 1.6, sigmaR: 0.08, vertical: false)
-        bilateral1D(src: bufB, dst: &bufA, alpha: alpha, w: w, h: h, radius: 2, sigmaS: 1.6, sigmaR: 0.08, vertical: true)
-
-        var lumMap = [Float](repeating: 0, count: n)
-        var tmpL = [Float](repeating: 0, count: n)
-        var sobelL = [Float](repeating: 0, count: n)
-        var wideL = [Float](repeating: 0, count: n)
-
-        bufA.withUnsafeBufferPointer { aBuf in
-            lumMap.withUnsafeMutableBufferPointer { lPtr in
-                for i in 0..<n {
-                    let p3 = i * 3
-                    lPtr[i] = 0.299 * aBuf[p3 + 0] + 0.587 * aBuf[p3 + 1] + 0.114 * aBuf[p3 + 2]
-                }
-            }
-        }
-
-        boxBlur1D(src: lumMap, dst: &tmpL, alpha: alpha, w: w, h: h, radius: 1, vertical: false)
-        boxBlur1D(src: tmpL, dst: &sobelL, alpha: alpha, w: w, h: h, radius: 1, vertical: true)
-        boxBlur1D(src: sobelL, dst: &tmpL, alpha: alpha, w: w, h: h, radius: 9, vertical: false)
-        boxBlur1D(src: tmpL, dst: &wideL, alpha: alpha, w: w, h: h, radius: 9, vertical: true)
-
-        // Exact alpha-derived mountain skyline per column (free of noisy lower-edge ridge artifacts)
+        // Exact alpha-derived mountain skyline per column
         var skyY = [Int](repeating: h, count: w)
         alpha.withUnsafeBufferPointer { alPtr in
             for x in 0..<w {
@@ -1055,27 +922,16 @@ final class MountainAssetRegistry {
             }
         }
 
-        return PreparedThangkaSource(
-            w: w,
-            h: h,
-            rgb: bufA,
-            alpha: alpha,
-            lumMap: lumMap,
-            wideL: wideL,
-            sobelL: sobelL,
-            skyY: skyY
-        )
+        return PreparedThangkaBase(w: w, h: h, rgb: rgb, alpha: alpha, lum: lum, skyY: skyY)
     }
 
-    /// Maps a prepared real alpine mountain into Karma Gadri mineral pigments:
-    /// mode 0 = Lit Daylight Karma Gadri, mode 1 = Twilight Cool Azurite Snow, mode 2 = Deep Night Nag-thang Black-Gold.
-    private static func shadeThangkaMountain(
-        source: PreparedThangkaSource,
-        peakTop: Float,
+    /// Re-lights a crisp Nano Banana Karma Gadri base painting with ZERO blur:
+    /// mode 0 = School-graded Lit Daylight, mode 1 = Cool Azurite-Gesso Twilight, mode 2 = Nag-thang Black-Gold Night.
+    private static func relightThangkaBase(
+        source: PreparedThangkaBase,
         isPink: Bool,
         isMirrorLake: Bool,
         shoreNorm: Float,
-        isGenyen: Bool,
         subStyle: ThangkaSubStyle,
         mode: Int
     ) -> NSImage? {
@@ -1083,38 +939,28 @@ final class MountainAssetRegistry {
         let h = source.h
         let n = w * h
         let styleIdx: Int = (subStyle == .royalLapis) ? 1 : ((subStyle == .brocadeWave) ? 2 : 0)
-        let royalFlag: Float = (styleIdx == 1) ? 1.0 : 0.0
 
         var outBytes = [UInt8](repeating: 0, count: n * 4)
 
         source.rgb.withUnsafeBufferPointer { rgbPtr in
             source.alpha.withUnsafeBufferPointer { aPtr in
-                source.lumMap.withUnsafeBufferPointer { lumPtr in
-                    source.wideL.withUnsafeBufferPointer { widePtr in
-                        source.sobelL.withUnsafeBufferPointer { sobelPtr in
-                            source.skyY.withUnsafeBufferPointer { skyPtr in
-                                outBytes.withUnsafeMutableBufferPointer { outPtr in
-                                    Self.runThangkaShadeLoop(
-                                        rgbPtr: rgbPtr,
-                                        aPtr: aPtr,
-                                        lumPtr: lumPtr,
-                                        widePtr: widePtr,
-                                        sobelPtr: sobelPtr,
-                                        skyPtr: skyPtr,
-                                        outPtr: outPtr,
-                                        w: w,
-                                        h: h,
-                                        peakTop: peakTop,
-                                        isPink: isPink,
-                                        isMirrorLake: isMirrorLake,
-                                        shoreNorm: shoreNorm,
-                                        isGenyen: isGenyen,
-                                        styleIdx: styleIdx,
-                                        royalFlag: royalFlag,
-                                        mode: mode
-                                    )
-                                }
-                            }
+                source.lum.withUnsafeBufferPointer { lumPtr in
+                    source.skyY.withUnsafeBufferPointer { skyPtr in
+                        outBytes.withUnsafeMutableBufferPointer { outPtr in
+                            Self.runRelightLoop(
+                                rgbPtr: rgbPtr,
+                                aPtr: aPtr,
+                                lumPtr: lumPtr,
+                                skyPtr: skyPtr,
+                                outPtr: outPtr,
+                                w: w,
+                                h: h,
+                                isPink: isPink,
+                                isMirrorLake: isMirrorLake,
+                                shoreNorm: shoreNorm,
+                                styleIdx: styleIdx,
+                                mode: mode
+                            )
                         }
                     }
                 }
@@ -1140,34 +986,27 @@ final class MountainAssetRegistry {
         return NSImage(cgImage: outCG, size: NSSize(width: w, height: h))
     }
 
-    private static func runThangkaShadeLoop(
+    private static func runRelightLoop(
         rgbPtr: UnsafeBufferPointer<Float>,
         aPtr: UnsafeBufferPointer<UInt8>,
         lumPtr: UnsafeBufferPointer<Float>,
-        widePtr: UnsafeBufferPointer<Float>,
-        sobelPtr: UnsafeBufferPointer<Float>,
         skyPtr: UnsafeBufferPointer<Int>,
         outPtr: UnsafeMutableBufferPointer<UInt8>,
         w: Int,
         h: Int,
-        peakTop: Float,
         isPink: Bool,
         isMirrorLake: Bool,
         shoreNorm: Float,
-        isGenyen: Bool,
         styleIdx: Int,
-        royalFlag: Float,
         mode: Int
     ) {
-        let invH: Float = 1.0 / Float(h)
         let invW: Float = 1.0 / Float(w)
-        let denomY: Float = max(0.15, 1.0 - peakTop)
+        let invH: Float = 1.0 / Float(h)
 
         for y in 0..<h {
             let ny = Float(y) * invH
-            let relY = clampf((ny - peakTop) / denomY, 0.0, 1.0)
-            let rowBase = y * w
             let heightFade: Float = 1.0 - smoothstepf(0.76, 0.90, ny)
+            let rowBase = y * w
 
             for x in 0..<w {
                 let i = rowBase + x
@@ -1180,304 +1019,165 @@ final class MountainAssetRegistry {
                 let b = rgbPtr[p3 + 2]
                 let lum = lumPtr[i]
                 let warmth = r - b
-                let redness = r - g
+                let greenness = g - max(r, b)
 
-                // Local 3D relief micro-sculpting (keeps fluted snow/ice walls vivid even on bright Gongga)
-                let localRelief = clampf((lum - widePtr[i]) * 2.15, -0.32, 0.24)
-                let brightPull = smoothstepf(0.70, 0.96, lum) * 0.12
-                let sculptedLum = clampf(lum - brightPull + localRelief * 0.85, 0.0, 1.0)
-                let lifted = pow(sculptedLum, Float(0.88))
-                let tLum = clampf(lifted * lifted * (3.0 - 2.0 * lifted) * 0.34 + lifted * 0.66, 0.0, 1.0)
-
-                // Clean major-ridge Sobel magnitude on pre-smoothed luminance
-                var ridgeStr: Float = 0.0
-                if x > 2 && x < w - 3 && y > 2 && y < h - 3
-                    && aPtr[(y - 2) * w + x] > 200 && aPtr[(y + 2) * w + x] > 200
-                    && aPtr[rowBase + x - 2] > 200 && aPtr[rowBase + x + 2] > 200 {
-                    let rUp = (y - 1) * w
-                    let rDn = (y + 1) * w
-                    let tl = sobelPtr[rUp + x - 1], tc = sobelPtr[rUp + x], tr = sobelPtr[rUp + x + 1]
-                    let ml = sobelPtr[rowBase + x - 1], mr = sobelPtr[rowBase + x + 1]
-                    let bl = sobelPtr[rDn + x - 1], bc = sobelPtr[rDn + x], br = sobelPtr[rDn + x + 1]
-                    let gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br
-                    let gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br
-                    let grad = sqrt(gx * gx + gy * gy)
-                    ridgeStr = smoothstepf(0.28, 0.84, grad)
+                // Zero-speckle 4-axis 1D ridge-crest detector isolating Nano Banana's continuous hand-painted 24K gold contours
+                var paintedGoldStroke: Float = 0.0
+                if mode != 0 && x >= 2 && x < w - 2 && y >= 2 && y < h - 2 {
+                    let isGoldHue = smoothstepf(0.14, 0.34, warmth)
+                        * smoothstepf(0.04, 0.18, g - b)
+                        * smoothstepf(0.30, 0.58, lum)
+                    if isGoldHue > 0.02 {
+                        let lL = lumPtr[rowBase + x - 2]
+                        let lR = lumPtr[rowBase + x + 2]
+                        let lU = lumPtr[(y - 2) * w + x]
+                        let lD = lumPtr[(y + 2) * w + x]
+                        let lUL = lumPtr[(y - 2) * w + x - 2]
+                        let lDR = lumPtr[(y + 2) * w + x + 2]
+                        let lUR = lumPtr[(y - 2) * w + x + 2]
+                        let lDL = lumPtr[(y + 2) * w + x - 2]
+                        let rH = min(lum - lL, lum - lR)
+                        let rV = min(lum - lU, lum - lD)
+                        let rD1 = min(lum - lUL, lum - lDR)
+                        let rD2 = min(lum - lUR, lum - lDL)
+                        let ridge = max(max(rH, rV), max(rD1, rD2))
+                        let avgNb = (lL + lR + lU + lD) * 0.25
+                        let edgeStep = max(abs(lR - lL), abs(lD - lU)) * (1.0 - smoothstepf(0.66, 0.88, avgNb))
+                        let lineStr = max(smoothstepf(0.072, 0.22, ridge), smoothstepf(0.20, 0.44, edgeStep) * 0.58)
+                        paintedGoldStroke = isGoldHue * lineStr
+                    }
                 }
 
-                var outR: Float = 0.0
-                var outG: Float = 0.0
-                var outB: Float = 0.0
+                var outR = r
+                var outG = g
+                var outB = b
 
                 if mode == 0 {
-                    // === LIT DAYLIGHT KARMA GADRI MINERAL PAINTING ===
-                    if isMirrorLake && ny > shoreNorm {
-                        let warmRefl = smoothstepf(0.05, 0.28, warmth) * smoothstepf(0.20, 0.68, lum)
-                        let wR = lerpf(0.05, 0.20, tLum)
-                        let wG = lerpf(0.21, 0.56, tLum)
-                        let wB = lerpf(0.32, 0.62, tLum)
-                        let gR = isPink ? lerpf(0.86, 1.00, tLum) : lerpf(0.84, 1.00, tLum)
-                        let gG = isPink ? lerpf(0.56, 0.88, tLum) : lerpf(0.62, 0.90, tLum)
-                        let gB = isPink ? lerpf(0.58, 0.76, tLum) : lerpf(0.26, 0.58, tLum)
-                        outR = lerpf(wR, gR, warmRefl)
-                        outG = lerpf(wG, gG, warmRefl)
-                        outB = lerpf(wB, gB, warmRefl)
-                    } else {
-                        // 1. Sunlit 24K Mineral Gold (or Coral-Lotus Rose for Chomolonzo)
-                        var goldR: Float = 0.0
-                        var goldG: Float = 0.0
-                        var goldB: Float = 0.0
-                        if isPink {
-                            if tLum > 0.64 {
-                                let u = (tLum - 0.64) / 0.36
-                                goldR = lerpf(0.95, 1.00, u)
-                                goldG = lerpf(0.60, 0.92, u)
-                                goldB = lerpf(0.60, 0.74, u)
-                            } else if tLum > 0.28 {
-                                let u = (tLum - 0.28) / 0.36
-                                goldR = lerpf(0.46, 0.95, u)
-                                goldG = lerpf(0.26, 0.60, u)
-                                goldB = lerpf(0.38, 0.60, u)
-                            } else {
-                                let u = tLum / 0.28
-                                goldR = lerpf(0.14, 0.46, u)
-                                goldG = lerpf(0.14, 0.26, u)
-                                goldB = lerpf(0.26, 0.38, u)
-                            }
-                        } else {
-                            let midG = lerpf(0.78, 0.72, royalFlag)
-                            let topG = lerpf(0.95, 0.92, royalFlag)
-                            let midB = lerpf(0.36, 0.24, royalFlag)
-                            let topB = lerpf(0.74, 0.58, royalFlag)
-                            let lowG = lerpf(0.45, 0.40, royalFlag)
-                            let lowB = lerpf(0.19, 0.13, royalFlag)
-                            if tLum > 0.80 {
-                                let u = (tLum - 0.80) / 0.20
-                                goldR = lerpf(0.97, 1.00, u)
-                                goldG = lerpf(midG, topG, u)
-                                goldB = lerpf(midB, topB, u)
-                            } else if tLum > 0.44 {
-                                let u = (tLum - 0.44) / 0.36
-                                goldR = lerpf(0.70, 0.97, u)
-                                goldG = lerpf(lowG, midG, u)
-                                goldB = lerpf(lowB, midB, u)
-                            } else if tLum > 0.20 {
-                                let u = (tLum - 0.20) / 0.24
-                                goldR = lerpf(0.26, 0.70, u)
-                                goldG = lerpf(0.21, lowG, u)
-                                goldB = lerpf(0.24, lowB, u)
-                            } else {
-                                let u = tLum / 0.20
-                                goldR = lerpf(0.08, 0.26, u)
-                                goldG = lerpf(0.15, 0.21, u)
-                                goldB = lerpf(0.24, 0.24, u)
-                            }
-                            // Sculpt warm ochre-umber crevices inside bright sunlit walls
-                            if localRelief < -0.015 && lum > 0.50 {
-                                let crev = clampf((-localRelief - 0.015) * 3.0, 0.0, 0.55)
-                                goldR = lerpf(goldR, 0.56, crev)
-                                goldG = lerpf(goldG, 0.36, crev)
-                                goldB = lerpf(goldB, 0.20, crev)
-                            }
-                        }
+                    // === MODE 0: LIT DAYLIGHT (Preserves 100% of Nano Banana painterly crispness) ===
+                    if isPink {
+                        // Delicate signature lotus-coral rose alpenglow kiss strictly on sunlit highlights (Chomolonzo)
+                        let sunMask = smoothstepf(0.14, 0.42, warmth) * smoothstepf(0.45, 0.85, lum)
+                        outR = lerpf(outR, clampf(r * 1.03, 0.0, 1.0), sunMask * 0.42)
+                        outG = lerpf(outG, clampf(g * 0.90, 0.0, 1.0), sunMask * 0.42)
+                        outB = lerpf(outB, clampf(b * 1.18 + 0.12, 0.0, 1.0), sunMask * 0.42)
+                    }
 
-                        // 2. Cool alpine snow & glaciers: Karma Gadri Mineral Azurite Blue & Gesso-White
-                        let azMidR = lerpf(0.42, 0.30, royalFlag)
-                        let azMidG = lerpf(0.69, 0.57, royalFlag)
-                        let azMidB = lerpf(0.83, 0.80, royalFlag)
-                        let azLowR = lerpf(0.15, 0.10, royalFlag)
-                        let azLowG = lerpf(0.34, 0.25, royalFlag)
-                        let azLowB = lerpf(0.52, 0.50, royalFlag)
-                        var azR: Float = 0.0
-                        var azG: Float = 0.0
-                        var azB: Float = 0.0
-                        if tLum > 0.64 {
-                            let u = (tLum - 0.64) / 0.36
-                            azR = lerpf(azMidR, 0.92, u)
-                            azG = lerpf(azMidG, 0.96, u)
-                            azB = lerpf(azMidB, 0.97, u)
-                        } else if tLum > 0.24 {
-                            let u = (tLum - 0.24) / 0.40
-                            azR = lerpf(azLowR, azMidR, u)
-                            azG = lerpf(azLowG, azMidG, u)
-                            azB = lerpf(azLowB, azMidB, u)
-                        } else {
-                            let u = tLum / 0.24
-                            azR = lerpf(0.06, azLowR, u)
-                            azG = lerpf(0.17, azLowG, u)
-                            azB = lerpf(0.28, azLowB, u)
-                        }
-
-                        // 3. Lower foothills: Iconic Karma Gadri Peacock Malachite Green
-                        var malR: Float = 0.0
-                        var malG: Float = 0.0
-                        var malB: Float = 0.0
-                        if tLum > 0.52 {
-                            let u = (tLum - 0.52) / 0.48
-                            malR = lerpf(0.24, 0.62, u)
-                            malG = lerpf(0.63, 0.84, u)
-                            malB = lerpf(0.50, 0.72, u)
-                        } else if tLum > 0.20 {
-                            let u = (tLum - 0.20) / 0.32
-                            malR = lerpf(0.08, 0.24, u)
-                            malG = lerpf(0.36, 0.63, u)
-                            malB = lerpf(0.31, 0.50, u)
-                        } else {
-                            let u = tLum / 0.20
-                            malR = lerpf(0.04, 0.08, u)
-                            malG = lerpf(0.17, 0.36, u)
-                            malB = lerpf(0.20, 0.31, u)
-                        }
-
-                        let malStart: Float = isMirrorLake ? 0.22 : 0.46
-                        let malEnd: Float = isMirrorLake ? 0.50 : 0.76
-                        var malZone = smoothstepf(malStart, malEnd, relY)
-                        if isMirrorLake { malZone *= 0.68 }
-
-                        let valleyFogSuppress: Float = (!isMirrorLake && !isGenyen)
-                            ? (1.0 - smoothstepf(0.76, 0.88, relY) * 0.78)
-                            : 1.0
-                        let warmWeight = smoothstepf(0.06, 0.28, warmth) * smoothstepf(0.16, 0.46, lum) * valleyFogSuppress
-                        let coolR = lerpf(azR, malR, malZone)
-                        let coolG = lerpf(azG, malG, malZone)
-                        let coolB = lerpf(azB, malB, malZone)
-
-                        outR = lerpf(coolR, goldR, warmWeight)
-                        outG = lerpf(coolG, goldG, warmWeight)
-                        outB = lerpf(coolB, goldB, warmWeight)
-
-                        // 4. Restrained ~8% Tibetan Mineral Crimson kiss strictly on warm reddish granite crags
-                        let elevBand = smoothstepf(0.34, 0.48, relY) * (1.0 - smoothstepf(0.68, 0.80, relY))
-                        let rockRed = smoothstepf(0.045, 0.16, redness) * smoothstepf(0.08, 0.24, warmth)
-                        let rockLum = smoothstepf(0.14, 0.28, lum) * (1.0 - smoothstepf(0.42, 0.58, lum))
-                        let crimsonMask = elevBand * rockRed * rockLum * 0.58
-                        if crimsonMask > 0.01 {
-                            let cU = clampf(sculptedLum * 1.75, 0.0, 1.0)
-                            outR = lerpf(outR, lerpf(0.50, 0.82, cU), crimsonMask)
-                            outG = lerpf(outG, lerpf(0.13, 0.25, cU), crimsonMask)
-                            outB = lerpf(outB, lerpf(0.15, 0.24, cU), crimsonMask)
-                        }
-
-                        // Seamless Genyen Zeba Malachite Meadow + Ancient Pine Lone Cypress
-                        if isGenyen && ny > 0.638 {
-                            let meadowBlend = smoothstepf(0.638, 0.672, ny)
-                            let isTree = 1.0 - smoothstepf(0.14, 0.28, lum)
-                            var mR = lerpf(0.06, 0.36, tLum)
-                            var mG = lerpf(0.26, 0.72, tLum)
-                            var mB = lerpf(0.20, 0.44, tLum)
-                            let sunKiss = smoothstepf(0.35, 0.75, lum) * smoothstepf(0.06, 0.24, warmth) * 0.36
-                            mR = lerpf(mR, 0.78, sunKiss)
-                            mG = lerpf(mG, 0.72, sunKiss)
-                            mB = lerpf(mB, 0.34, sunKiss)
-                            mR = lerpf(mR, 0.05, isTree * 0.70)
-                            mG = lerpf(mG, 0.22, isTree * 0.70)
-                            mB = lerpf(mB, 0.17, isTree * 0.70)
-                            outR = lerpf(outR, mR, meadowBlend)
-                            outG = lerpf(outG, mG, meadowBlend)
-                            outB = lerpf(outB, mB, meadowBlend)
-                        }
-
-                        // 5. Airy Karma Gadri celadon-pearl lower valley mist
-                        if !isMirrorLake && !isGenyen && relY > 0.78 && lum > 0.34 {
-                            let mistMask = smoothstepf(0.78, 0.92, relY) * smoothstepf(0.34, 0.62, lum) * 0.58
-                            outR = lerpf(outR, 0.88, mistMask)
-                            outG = lerpf(outG, 0.92, mistMask)
-                            outB = lerpf(outB, 0.88, mistMask)
-                        }
-
-                        // 6. Clean Major-Ridge Brushwork (24K gold sunlit ridges, mineral-indigo ink shadow ridges)
-                        if ridgeStr > 0.01 && !(isGenyen && ny > 0.64) {
-                            let goldRidgeBoost: Float = (styleIdx == 1) ? 0.52 : ((styleIdx == 2) ? 0.48 : 0.32)
-                            let isSunRidge = smoothstepf(0.38, 0.72, lum) * (0.45 + 0.55 * warmWeight)
-                            let gLine = ridgeStr * isSunRidge * goldRidgeBoost
-                            let rGoldG: Float = (styleIdx == 1) ? 0.86 : 0.92
-                            let rGoldB: Float = (styleIdx == 1) ? 0.42 : 0.62
-                            outR = lerpf(outR, 1.00, gLine)
-                            outG = lerpf(outG, rGoldG, gLine)
-                            outB = lerpf(outB, rGoldB, gLine)
-
-                            let inkLine = ridgeStr * (1.0 - isSunRidge) * 0.24
-                            outR = lerpf(outR, 0.05, inkLine)
-                            outG = lerpf(outG, 0.13, inkLine)
-                            outB = lerpf(outB, 0.24, inkLine)
-                        }
+                    if styleIdx == 1 {
+                        // .royalLapis: Deepen shadows toward royal sapphire + enrich sunlit gold to burnished 24K antique gold
+                        let sh = 1.0 - smoothstepf(0.22, 0.62, lum)
+                        let hi = smoothstepf(0.42, 0.86, lum) * smoothstepf(0.08, 0.30, warmth)
+                        outR = lerpf(outR, outR * 0.78, sh * 0.55)
+                        outG = lerpf(outG, outG * 0.82, sh * 0.48)
+                        outB = lerpf(outB, clampf(outB * 1.06 + 0.03, 0.0, 1.0), sh * 0.45)
+                        outR = lerpf(outR, clampf(outR * 1.04, 0.0, 1.0), hi * 0.45)
+                        outG = lerpf(outG, outG * 0.96, hi * 0.30)
+                        outB = lerpf(outB, outB * 0.78, hi * 0.45)
+                    } else if styleIdx == 2 {
+                        // .brocadeWave: Warm cloisonne silk-gold glow + mineral jade vibrancy
+                        let hi = smoothstepf(0.48, 0.88, lum) * smoothstepf(0.06, 0.28, warmth)
+                        let jade = smoothstepf(0.02, 0.16, greenness)
+                        outR = clampf(outR + hi * 0.035, 0.0, 1.0)
+                        outG = clampf(outG + hi * 0.020 + jade * 0.030, 0.0, 1.0)
+                        outB = clampf(outB - hi * 0.025 + jade * 0.015, 0.0, 1.0)
                     }
                 } else if mode == 1 {
-                    // === TWILIGHT UNLIT: COOL KARMA GADRI GESSO-WHITE & AZURITE SNOW ===
+                    // === MODE 1: TWILIGHT UNLIT (Cool Karma Gadri Moonlit Azurite-Gesso Snow, zero blur!) ===
                     let royalCool: Float = (styleIdx == 1) ? 0.86 : 1.0
-                    if tLum > 0.60 {
-                        let u = (tLum - 0.60) / 0.40
-                        outR = lerpf(0.46 * royalCool, 0.92, u)
-                        outG = lerpf(0.65 * royalCool, 0.95, u)
-                        outB = lerpf(0.80, 0.97, u)
-                    } else if tLum > 0.24 {
-                        let u = (tLum - 0.24) / 0.36
-                        outR = lerpf(0.14 * royalCool, 0.46 * royalCool, u)
-                        outG = lerpf(0.28 * royalCool, 0.65 * royalCool, u)
-                        outB = lerpf(0.46, 0.80, u)
+                    let t = clampf(pow(lum, Float(0.94)), 0.0, 1.0)
+                    var azR: Float = 0.0
+                    var azG: Float = 0.0
+                    var azB: Float = 0.0
+                    if t > 0.62 {
+                        let u = (t - 0.62) / 0.38
+                        azR = lerpf(0.46 * royalCool, 0.88, u)
+                        azG = lerpf(0.62 * royalCool, 0.92, u)
+                        azB = lerpf(0.78, 0.97, u)
+                    } else if t > 0.22 {
+                        let u = (t - 0.22) / 0.40
+                        azR = lerpf(0.13 * royalCool, 0.46 * royalCool, u)
+                        azG = lerpf(0.24 * royalCool, 0.62 * royalCool, u)
+                        azB = lerpf(0.42, 0.78, u)
                     } else {
-                        let u = tLum / 0.24
-                        outR = lerpf(0.05, 0.14 * royalCool, u)
-                        outG = lerpf(0.11, 0.28 * royalCool, u)
-                        outB = lerpf(0.22, 0.46, u)
+                        let u = t / 0.22
+                        azR = lerpf(0.045, 0.13 * royalCool, u)
+                        azG = lerpf(0.095, 0.24 * royalCool, u)
+                        azB = lerpf(0.195, 0.42, u)
                     }
-                    if ridgeStr > 0.01 {
-                        let gLine = ridgeStr * smoothstepf(0.46, 0.80, lum) * 0.26
-                        outR = lerpf(outR, 0.98, gLine)
-                        outG = lerpf(outG, 0.88, gLine)
-                        outB = lerpf(outB, 0.60, gLine)
-                    }
+
+                    // Preserve cool mineral malachite on foothills / Genyen meadow & sapphire depth on mirror lakes
+                    let greenKeep = smoothstepf(0.01, 0.14, greenness) * (1.0 - smoothstepf(0.65, 0.88, lum))
+                    let lakeKeep: Float = (isMirrorLake && ny > shoreNorm) ? 0.48 : 0.0
+                    let coolOrigR = r * 0.56
+                    let coolOrigG = g * 0.76
+                    let coolOrigB = clampf(b * 1.06 + 0.06, 0.0, 1.0)
+                    let preserve = clampf(
+                        greenKeep * 0.58 + lakeKeep * (1.0 - smoothstepf(0.08, 0.26, warmth)),
+                        0.0,
+                        0.68
+                    )
+                    outR = lerpf(azR, coolOrigR, preserve)
+                    outG = lerpf(azG, coolOrigG, preserve)
+                    outB = lerpf(azB, coolOrigB, preserve)
+
+                    // Subtle antique-gold whisper along Nano Banana's painted contour strokes
+                    let goldKeep = paintedGoldStroke * 0.36
+                    outR = lerpf(outR, 0.94, goldKeep)
+                    outG = lerpf(outG, 0.82, goldKeep)
+                    outB = lerpf(outB, 0.52, goldKeep)
                 } else {
-                    // === DEEP NIGHT NAG-THANG: OBSIDIAN-INDIGO MOONLIT RELIEF + 24K GOLD RIDGES ===
-                    if tLum > 0.60 {
-                        let u = (tLum - 0.60) / 0.40
-                        outR = lerpf(0.14, 0.44, u)
-                        outG = lerpf(0.22, 0.54, u)
-                        outB = lerpf(0.36, 0.68, u)
-                    } else if tLum > 0.25 {
-                        let u = (tLum - 0.25) / 0.35
-                        outR = lerpf(0.04, 0.14, u)
-                        outG = lerpf(0.08, 0.22, u)
-                        outB = lerpf(0.16, 0.36, u)
+                    // === MODE 2: DEEP NIGHT NAG-THANG (黑金唐卡: Obsidian-Indigo Snow + Clean 24K Gold Linework) ===
+                    let t = clampf(pow(lum, Float(1.18)), 0.0, 1.0)
+                    if t > 0.62 {
+                        let u = (t - 0.62) / 0.38
+                        outR = lerpf(0.085, 0.250, u)
+                        outG = lerpf(0.135, 0.335, u)
+                        outB = lerpf(0.245, 0.495, u)
+                    } else if t > 0.24 {
+                        let u = (t - 0.24) / 0.38
+                        outR = lerpf(0.026, 0.085, u)
+                        outG = lerpf(0.048, 0.135, u)
+                        outB = lerpf(0.105, 0.245, u)
                     } else {
-                        let u = tLum / 0.25
-                        outR = lerpf(0.02, 0.04, u)
-                        outG = lerpf(0.04, 0.08, u)
-                        outB = lerpf(0.08, 0.16, u)
+                        let u = t / 0.24
+                        outR = lerpf(0.012, 0.026, u)
+                        outG = lerpf(0.022, 0.048, u)
+                        outB = lerpf(0.052, 0.105, u)
                     }
-                    if ridgeStr > 0.01 && ny < 0.84 {
-                        let gLine = ridgeStr * smoothstepf(0.42, 0.78, sobelPtr[i]) * 0.48
-                        outR = lerpf(outR, 0.96, gLine)
-                        outG = lerpf(outG, 0.80, gLine)
-                        outB = lerpf(outB, 0.40, gLine)
-                    }
+
+                    let greenHint = smoothstepf(0.02, 0.15, greenness) * 0.18
+                    outG = clampf(outG + greenHint * 0.05, 0.0, 1.0)
+
+                    // Restrained continuous 24K gold contour gilding (zero texture speckle!)
+                    let lakeAtten: Float = (isMirrorLake && ny > shoreNorm) ? 0.52 : 1.0
+                    let gild = clampf(paintedGoldStroke * 0.62, 0.0, 0.66) * lakeAtten
+                    outR = lerpf(outR, 0.98, gild)
+                    outG = lerpf(outG, 0.80, gild)
+                    outB = lerpf(outB, 0.36, gild)
                 }
 
-                // 7. Pixel-Exact 24K Gold Skyline Rim directly from alpha silhouette
+                // Crisp pixel-exact 24K gold skyline rim for Nag-thang / Twilight / Royal Lapis / Brocade
                 let sy = skyPtr[x]
                 if sy < h - 4 {
                     let dy = Float(y - sy)
-                    if dy >= 0.0 && dy < 5.0 {
+                    if dy >= 0.0 && dy < 4.5 {
                         let syL = (x > 1) ? skyPtr[x - 2] : sy
                         let syR = (x < w - 2) ? skyPtr[x + 2] : sy
                         let slope = abs(Float(syR - syL)) * 0.25
-                        let baseThick: Float = (styleIdx == 1) ? 2.4 : ((styleIdx == 2) ? 2.1 : 1.85)
+                        let baseThick: Float = (mode == 2) ? 2.2 : ((styleIdx == 1) ? 1.85 : 1.45)
                         let thickness = baseThick * sqrt(1.0 + slope * slope)
                         let nx = Float(x) * invW
-                        let edgeFade = smoothstepf(0.01, 0.12, nx) * (1.0 - smoothstepf(0.88, 0.99, nx))
+                        let edgeFade = smoothstepf(0.01, 0.10, nx) * (1.0 - smoothstepf(0.90, 0.99, nx))
                         if dy < thickness {
                             let tRim = 1.0 - dy / thickness
-                            let rimAlpha = clampf(tRim * 1.15, 0.0, 1.0) * (0.45 + 0.55 * edgeFade) * heightFade
-                            let gG: Float = (styleIdx == 1 || mode == 2) ? 0.86 : 0.93
-                            let gB: Float = (styleIdx == 1 || mode == 2) ? 0.44 : 0.66
-                            outR = lerpf(outR, 1.00, rimAlpha * 0.92)
-                            outG = lerpf(outG, gG, rimAlpha * 0.92)
-                            outB = lerpf(outB, gB, rimAlpha * 0.92)
-                        } else if dy < thickness + 1.5 {
-                            let tInk = (1.0 - (dy - thickness) / 1.5) * 0.34 * heightFade
-                            outR = lerpf(outR, 0.05, tInk)
-                            outG = lerpf(outG, 0.12, tInk)
-                            outB = lerpf(outB, 0.22, tInk)
+                            let rimStrength: Float = (mode == 2)
+                                ? 0.92
+                                : ((mode == 1) ? 0.42 : ((styleIdx == 0) ? 0.28 : 0.58))
+                            let rimA = clampf(tRim * 1.15, 0.0, 1.0) * (0.45 + 0.55 * edgeFade) * heightFade * rimStrength
+                            let gG: Float = (mode == 2 || styleIdx == 1) ? 0.84 : 0.92
+                            let gB: Float = (mode == 2 || styleIdx == 1) ? 0.38 : 0.62
+                            outR = lerpf(outR, 1.00, rimA)
+                            outG = lerpf(outG, gG, rimA)
+                            outB = lerpf(outB, gB, rimA)
                         }
                     }
                 }
