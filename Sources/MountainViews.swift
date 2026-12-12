@@ -4182,17 +4182,17 @@ struct ThangkaMountainLayer: View {
                             )
                         )
 
-                        // Signature lower-waist mist / silk scarf ribbon (gently layered so painted hills shine!)
+                        // Signature lower-waist mist / silk scarf ribbon (whisper-subtle so painted Thangka clouds & hills shine!)
                         if fraction > 0.05 {
                             let mistFade = min(1.0, (fraction - 0.05) / 0.35)
                             switch sub {
                             case .karmaGadri:
-                                drawKarmaGadriMistClouds(ctx: &ctx, size: size, isPink: isPink, phase: phase, strength: 0.42 * mistFade)
+                                drawKarmaGadriMistClouds(ctx: &ctx, size: size, isPink: isPink, phase: phase, strength: 0.22 * mistFade)
                             case .royalLapis:
-                                drawKarmaGadriMistClouds(ctx: &ctx, size: size, isPink: isPink, phase: phase, strength: 0.20 * mistFade)
+                                drawKarmaGadriMistClouds(ctx: &ctx, size: size, isPink: isPink, phase: phase, strength: 0.10 * mistFade)
                             case .brocadeWave:
                                 var silkCtx = ctx
-                                silkCtx.opacity = mistFade
+                                silkCtx.opacity = mistFade * 0.85
                                 drawBrocadeSilkRibbon(ctx: &silkCtx, size: size, isPink: isPink, phase: phase)
                             }
                         }
