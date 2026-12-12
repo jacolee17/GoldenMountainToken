@@ -261,6 +261,7 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
     case easternShanShui = "eastern_shanshui"
     case liquidGlass = "liquid_glass"
     case thangka = "thangka"
+    case ukiyoE = "ukiyo_e"
 
     var id: String { rawValue }
 
@@ -271,22 +272,23 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
         case .easternShanShui: return L10n.pick(zh: "版画", zhHant: "版畫", en: "Ink")
         case .liquidGlass:     return L10n.pick(zh: "玻璃", zhHant: "玻璃", en: "Glass")
         case .thangka:         return L10n.pick(zh: "唐卡", zhHant: "唐卡", en: "Thangka")
+        case .ukiyoE:          return L10n.pick(zh: "浮世绘", zhHant: "浮世繪", en: "Ukiyo-e")
         }
     }
 }
 
 enum ThangkaSubStyle: String, Codable, CaseIterable, Identifiable {
-    case karmaGadri  = "karma_gadri"   // 1. 青绿佛光 · 噶玛仪轨
-    case royalLapis  = "royal_lapis"   // 2. 深蓝鎏金 · 皇家噶玛
-    case brocadeWave = "brocade_wave"  // 3. 锦缎叠浪 · 设色金唐
+    case karmaGadri  = "karma_gadri"   // 1. 藻井金唐 · 盛彩重金 (Polychrome Zaojing Mandala + V1 Mineral Mountain)
+    case royalLapis  = "royal_lapis"   // 2. 坛城青金 · 暮色宝盖 (Deep Lapis Zaojing Mandala + Gold Filigree)
+    case brocadeWave = "brocade_wave"  // 3. 描金黑唐 · 极夜藻井 (Obsidian Lacquer Black-Gold Zaojing Engraving)
 
     var id: String { rawValue }
 
     var displayName: String {
         switch self {
-        case .karmaGadri:  return L10n.pick(zh: "青绿佛光", zhHant: "青綠佛光", en: "Celadon")
-        case .royalLapis:  return L10n.pick(zh: "深蓝鎏金", zhHant: "深藍鎏金", en: "Royal")
-        case .brocadeWave: return L10n.pick(zh: "锦缎叠浪", zhHant: "錦緞疊浪", en: "Brocade")
+        case .karmaGadri:  return L10n.pick(zh: "藻井金唐", zhHant: "藻井金唐", en: "Zaojing")
+        case .royalLapis:  return L10n.pick(zh: "坛城青金", zhHant: "壇城青金", en: "Mandala")
+        case .brocadeWave: return L10n.pick(zh: "描金黑唐", zhHant: "描金黑唐", en: "Nag-thang")
         }
     }
 }
@@ -329,6 +331,7 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
     case shanShuiC      = "shan_shui_c"
     case liquidGlassD   = "liquid_glass_d"
     case thangkaE       = "thangka_e"
+    case ukiyoEF        = "ukiyo_e_f"
 
     var id: String { rawValue }
 
@@ -339,6 +342,7 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         case .shanShuiC:      return L10n.pick(zh: "C 山水", zhHant: "C 山水", en: "C Ink")
         case .liquidGlassD:   return L10n.pick(zh: "D 玻璃", zhHant: "D 玻璃", en: "D Glass")
         case .thangkaE:       return L10n.pick(zh: "E 唐卡", zhHant: "E 唐卡", en: "E Thangka")
+        case .ukiyoEF:        return L10n.pick(zh: "F 浮世绘", zhHant: "F 浮世繪", en: "F Ukiyo-e")
         }
     }
 
@@ -349,6 +353,7 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         case .shanShuiC:      return "C"
         case .liquidGlassD:   return "D"
         case .thangkaE:       return "E"
+        case .ukiyoEF:        return "F"
         }
     }
 
@@ -358,7 +363,8 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         case .meiliPortholeB: return .shanShuiC
         case .shanShuiC:      return .liquidGlassD
         case .liquidGlassD:   return .thangkaE
-        case .thangkaE:       return .glassMountainA
+        case .thangkaE:       return .ukiyoEF
+        case .ukiyoEF:        return .glassMountainA
         }
     }
 }
@@ -408,7 +414,7 @@ struct WidgetStyleMix: Codable, Equatable {
         // Safely fall back to .meili if an older config references a removed peak rawValue
         peak = (try? c.decodeIfPresent(FamousMountainPeak.self, forKey: .peak)) ?? .meili
         frameShape = try c.decodeIfPresent(FrameShapeStyle.self, forKey: .frameShape) ?? .circle
-        renderStyle = try c.decodeIfPresent(MountainRenderStyle.self, forKey: .renderStyle) ?? .cinematicPhoto
+        renderStyle = (try? c.decodeIfPresent(MountainRenderStyle.self, forKey: .renderStyle)) ?? .cinematicPhoto
         emptyStyle = try c.decodeIfPresent(EmptyPeakStyle.self, forKey: .emptyStyle) ?? .frostedSnow
         celestialStyle = try c.decodeIfPresent(CelestialAccentStyle.self, forKey: .celestialStyle) ?? .starrySky
         glassOpacity = try c.decodeIfPresent(Double.self, forKey: .glassOpacity) ?? 0.32
@@ -486,6 +492,19 @@ struct WidgetStyleMix: Codable, Equatable {
                 frameShape: .tallCard,
                 renderStyle: .thangka,
                 emptyStyle: .hollowWire,
+                celestialStyle: .sunAndMoon,
+                glassOpacity: glassOpacity,
+                glassRefraction: glassRefraction,
+                glassDarkness: glassDarkness,
+                showLightBlade: showLightBlade,
+                thangkaStyle: thangkaStyle
+            )
+        case .ukiyoEF:
+            return WidgetStyleMix(
+                peak: peak ?? .meili,
+                frameShape: .squircle,
+                renderStyle: .ukiyoE,
+                emptyStyle: .frostedSnow,
                 celestialStyle: .sunAndMoon,
                 glassOpacity: glassOpacity,
                 glassRefraction: glassRefraction,
