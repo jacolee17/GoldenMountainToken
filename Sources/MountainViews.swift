@@ -214,18 +214,27 @@ struct ComposableMountainWidgetView: View {
                         Circle().strokeBorder(
                             LinearGradient(
                                 colors: isThangka
-                                    ? [thangkaGold.opacity(0.76), Color(red: 0.68, green: 0.14, blue: 0.18).opacity(0.74), thangkaGold.opacity(0.70)]
+                                    ? [thangkaGold.opacity(0.70), Color(red: 0.34, green: 0.62, blue: 0.72).opacity(0.46), thangkaGold.opacity(0.64)]
                                     : [Color.white.opacity(0.32), Color.white.opacity(0.10), tokens.primaryAccent.opacity(frac < 0.05 ? 0.34 : 0.55), Color.white.opacity(0.12)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.55 : 2.1
+                            lineWidth: isThangka ? 1.45 : 2.1
                         )
                     )
                     .overlay(
                         Circle()
                             .inset(by: 4.5)
-                            .strokeBorder(isThangka ? thangkaGold.opacity(0.30) : .clear, lineWidth: 0.55)
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: isThangka
+                                        ? [thangkaGold.opacity(0.30), Color(red: 0.76, green: 0.18, blue: 0.22).opacity(0.42), thangkaGold.opacity(0.28)]
+                                        : [Color.clear],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 0.58
+                            )
                     )
 
             case .squircle:
@@ -236,18 +245,27 @@ struct ComposableMountainWidgetView: View {
                         rr.strokeBorder(
                             LinearGradient(
                                 colors: isThangka
-                                    ? [thangkaGold.opacity(0.76), Color(red: 0.68, green: 0.14, blue: 0.18).opacity(0.72), thangkaGold.opacity(0.68)]
+                                    ? [thangkaGold.opacity(0.70), Color(red: 0.34, green: 0.62, blue: 0.72).opacity(0.44), thangkaGold.opacity(0.62)]
                                     : [Color.white.opacity(0.36), Color.white.opacity(0.10), tokens.primaryAccent.opacity(0.24), Color.white.opacity(0.14)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.50 : 1.25
+                            lineWidth: isThangka ? 1.35 : 1.25
                         )
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 35.5, style: .continuous)
                             .inset(by: 4.5)
-                            .strokeBorder(isThangka ? thangkaGold.opacity(0.30) : .clear, lineWidth: 0.55)
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: isThangka
+                                        ? [thangkaGold.opacity(0.30), Color(red: 0.76, green: 0.18, blue: 0.22).opacity(0.42), thangkaGold.opacity(0.28)]
+                                        : [Color.clear],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 0.58
+                            )
                     )
 
             case .tallCard:
@@ -258,18 +276,27 @@ struct ComposableMountainWidgetView: View {
                         rr.strokeBorder(
                             LinearGradient(
                                 colors: isThangka
-                                    ? [thangkaGold.opacity(0.78), Color(red: 0.68, green: 0.14, blue: 0.18).opacity(0.74), thangkaGold.opacity(0.68)]
+                                    ? [thangkaGold.opacity(0.72), Color(red: 0.34, green: 0.62, blue: 0.72).opacity(0.44), thangkaGold.opacity(0.64)]
                                     : [Color.white.opacity(0.26), Color.white.opacity(0.06)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.50 : 0.95
+                            lineWidth: isThangka ? 1.35 : 0.95
                         )
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 27.5, style: .continuous)
                             .inset(by: 4.5)
-                            .strokeBorder(isThangka ? thangkaGold.opacity(0.30) : .clear, lineWidth: 0.55)
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: isThangka
+                                        ? [thangkaGold.opacity(0.30), Color(red: 0.76, green: 0.18, blue: 0.22).opacity(0.42), thangkaGold.opacity(0.28)]
+                                        : [Color.clear],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 0.58
+                            )
                     )
             }
         }
@@ -3252,21 +3279,20 @@ struct ThangkaMountainLayer: View {
             let detailFacets = Array(profile.facets.dropFirst())
             let detailCount = detailFacets.count
 
-            // 1. Karma Gadri Sacred Nimbus ("藏红鎏金佛光背轮" — pearl-gold core, Tibetan crimson aura, single fine gold ring)
+            // 1. Airy Karma Gadri Sacred Nimbus ("淡雅佛光背轮 · 藏红细丝点睛" — luminous pearl-gold mist + gold ring + whisper crimson inner thread)
             if fraction > 0.18 {
                 let haloAlpha = min(1.0, (fraction - 0.18) / 0.82)
                 let outerR = minDim * 0.220
+                let innerR = outerR * 0.87
                 let breath = CGFloat(1.0 + 0.015 * sin(phase * 0.35))
 
                 let nimbusStops: [Gradient.Stop] = isPink ? [
-                    .init(color: Color(red: 1.00, green: 0.93, blue: 0.72).opacity(0.36 * haloAlpha), location: 0.00),
-                    .init(color: Color(red: 0.84, green: 0.24, blue: 0.34).opacity(0.24 * haloAlpha), location: 0.42),
-                    .init(color: Color(red: 0.60, green: 0.14, blue: 0.24).opacity(0.10 * haloAlpha), location: 0.72),
+                    .init(color: Color(red: 1.00, green: 0.93, blue: 0.74).opacity(0.34 * haloAlpha), location: 0.00),
+                    .init(color: Color(red: 0.96, green: 0.68, blue: 0.72).opacity(0.16 * haloAlpha), location: 0.48),
                     .init(color: .clear, location: 1.00)
                 ] : [
-                    .init(color: Color(red: 1.00, green: 0.93, blue: 0.66).opacity(0.36 * haloAlpha), location: 0.00),
-                    .init(color: Color(red: 0.82, green: 0.20, blue: 0.22).opacity(0.25 * haloAlpha), location: 0.42),
-                    .init(color: Color(red: 0.56, green: 0.11, blue: 0.16).opacity(0.10 * haloAlpha), location: 0.72),
+                    .init(color: Color(red: 1.00, green: 0.94, blue: 0.70).opacity(0.34 * haloAlpha), location: 0.00),
+                    .init(color: Color(red: 0.93, green: 0.76, blue: 0.46).opacity(0.14 * haloAlpha), location: 0.48),
                     .init(color: .clear, location: 1.00)
                 ]
 
@@ -3276,7 +3302,7 @@ struct ThangkaMountainLayer: View {
                         Gradient(stops: nimbusStops),
                         center: haloCenter,
                         startRadius: 3,
-                        endRadius: minDim * 0.43 * breath
+                        endRadius: minDim * 0.42 * breath
                     )
                 )
 
@@ -3286,14 +3312,32 @@ struct ThangkaMountainLayer: View {
                     with: .linearGradient(
                         Gradient(stops: [
                             .init(color: silkGold.opacity(0.14 * haloAlpha), location: 0.00),
-                            .init(color: pearlGold.opacity(0.48 * haloAlpha), location: 0.34),
-                            .init(color: warmOchreGold.opacity(0.28 * haloAlpha), location: 0.68),
+                            .init(color: pearlGold.opacity(0.46 * haloAlpha), location: 0.34),
+                            .init(color: warmOchreGold.opacity(0.26 * haloAlpha), location: 0.68),
                             .init(color: .clear, location: 1.00)
                         ]),
                         startPoint: CGPoint(x: haloCenter.x, y: haloCenter.y - outerR),
                         endPoint: CGPoint(x: haloCenter.x, y: haloCenter.y + outerR)
                     ),
-                    lineWidth: 0.78
+                    lineWidth: 0.76
+                )
+
+                // Hair-thin Tibetan Crimson inner halo accent ("藏红点睛细环")
+                let innerRect = CGRect(x: haloCenter.x - innerR, y: haloCenter.y - innerR, width: innerR * 2, height: innerR * 2)
+                let crimsonRing = Color(red: 0.80, green: 0.18, blue: 0.22)
+                ctx.stroke(
+                    Path(ellipseIn: innerRect),
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: crimsonRing.opacity(0.08 * haloAlpha), location: 0.00),
+                            .init(color: crimsonRing.opacity(0.36 * haloAlpha), location: 0.36),
+                            .init(color: crimsonRing.opacity(0.18 * haloAlpha), location: 0.66),
+                            .init(color: .clear, location: 0.90)
+                        ]),
+                        startPoint: CGPoint(x: haloCenter.x, y: haloCenter.y - innerR),
+                        endPoint: CGPoint(x: haloCenter.x, y: haloCenter.y + innerR)
+                    ),
+                    lineWidth: 0.50
                 )
             }
 
@@ -3403,17 +3447,15 @@ struct ThangkaMountainLayer: View {
                 ctx.drawLayer { layer in
                     layer.clip(to: mountainPath)
 
-                    // Rich 4-stop Karma Gadri mineral ground wash (鎏金 -> 藏红朱砂 -> 孔雀石绿 -> 青金石靛)
+                    // Pure Karma Gadri blue-green-gold mineral ground wash (蛤粉鎏金 -> 孔雀石绿 -> 青金石靛)
                     let baseWashStops: [Gradient.Stop] = isPink ? [
-                        .init(color: Color(red: 0.99, green: 0.89, blue: 0.64), location: 0.00),
-                        .init(color: Color(red: 0.86, green: 0.34, blue: 0.42), location: 0.34),
-                        .init(color: Color(red: 0.56, green: 0.16, blue: 0.28), location: 0.64),
-                        .init(color: Color(red: 0.14, green: 0.32, blue: 0.48), location: 1.00)
+                        .init(color: Color(red: 0.99, green: 0.90, blue: 0.66), location: 0.00),
+                        .init(color: Color(red: 0.92, green: 0.68, blue: 0.74), location: 0.42),
+                        .init(color: Color(red: 0.16, green: 0.34, blue: 0.50), location: 1.00)
                     ] : [
-                        .init(color: Color(red: 0.99, green: 0.90, blue: 0.60), location: 0.00),
-                        .init(color: Color(red: 0.78, green: 0.22, blue: 0.22), location: 0.36),
-                        .init(color: Color(red: 0.22, green: 0.54, blue: 0.42), location: 0.72),
-                        .init(color: Color(red: 0.09, green: 0.26, blue: 0.32), location: 1.00)
+                        .init(color: Color(red: 0.99, green: 0.91, blue: 0.62), location: 0.00),
+                        .init(color: Color(red: 0.30, green: 0.61, blue: 0.48), location: 0.52),
+                        .init(color: Color(red: 0.09, green: 0.28, blue: 0.32), location: 1.00)
                     ]
                     layer.fill(
                         Path(rect),
@@ -3632,8 +3674,8 @@ struct ThangkaMountainLayer: View {
         }
     }
 
-    /// Renders authentic Karma Gadri unlit / moonlit mineral snow, azurite, malachite & plum-maroon washes
-    /// (蛤粉青白 / 三青 / 藏红绛影 / 冷石绿 — jewel-toned and luminous, never flat black soot).
+    /// Renders authentic Karma Gadri unlit / moonlit mineral snow-and-jade washes
+    /// (蛤粉青白 / 三青 / 二青 / 冷石绿 — airy and luminous, never dark black soot).
     private func unlitKarmaGadriPair(
         facet f: PeakVectorProfile.Facet,
         idx: Int,
@@ -3669,10 +3711,8 @@ struct ThangkaMountainLayer: View {
         }
 
         let lum = 0.299 * f.shanShuiDawn.r + 0.587 * f.shanShuiDawn.g + 0.114 * f.shanShuiDawn.b
-        let warmth = f.shanShuiDawn.r - f.shanShuiDawn.b
-
-        if lum >= 0.84 {
-            // Highest snow crowns: Mineral Gesso-Celadon (蛤粉青白) fading into Third-Grade Azurite (三青)
+        if lum >= 0.72 {
+            // Lit alpine snow planes: Mineral Gesso-Celadon (蛤粉青白) fading into Third-Grade Azurite (三青)
             if gessoBright {
                 return (
                     Color(red: 0.86, green: 0.92, blue: 0.95).opacity(0.88),
@@ -3682,12 +3722,6 @@ struct ThangkaMountainLayer: View {
             return (
                 Color(red: 0.46 + 0.24 * daylightMix, green: 0.64 + 0.20 * daylightMix, blue: 0.76 + 0.14 * daylightMix).opacity(0.78),
                 Color(red: 0.19 + 0.14 * daylightMix, green: 0.37 + 0.16 * daylightMix, blue: 0.54 + 0.14 * daylightMix).opacity(0.76)
-            )
-        } else if lum >= 0.46 && warmth >= 0.36 {
-            // Warm granite shoulders & ridges in twilight: subtle moonlit Tibetan Plum-Maroon (夜藏红绛影)
-            return (
-                Color(red: 0.24 + 0.14 * daylightMix, green: 0.13 + 0.09 * daylightMix, blue: 0.25 + 0.12 * daylightMix).opacity(0.82),
-                Color(red: 0.12 + 0.07 * daylightMix, green: 0.11 + 0.08 * daylightMix, blue: 0.22 + 0.10 * daylightMix).opacity(0.86)
             )
         } else if lum >= 0.36 {
             // Mid snow-and-ice walls: Layered Mineral Azurite Blue (二青石青)
@@ -3704,12 +3738,12 @@ struct ThangkaMountainLayer: View {
         }
     }
 
-    /// Maps every mountain facet across all 11 peaks to the rich 6-band Karma Gadri mineral jewel chord:
-    ///   - 24K Gesso-Gold Crown (蛤粉鎏金)
-    ///   - Pure Tibetan Crimson & Monastery Maroon (纯正藏红 · 朱砂绛红)
-    ///   - Luminous Mineral Azurite Blue (三青 · 二青石青)
-    ///   - Peacock Malachite Green (二绿 · 头绿孔雀石绿)
-    ///   - Turquoise Mirror Lakes (绿松石青) & Pastel Coral-Lotus Pink (珊瑚莲粉)
+    /// Maps every mountain facet across all 11 peaks to rich 90% Karma Gadri Blue-Green-Gold mineral pigments
+    /// with surgical ~10% Tibetan Crimson focal accents ("青绿鎏金为主 · 藏红一点提神"):
+    ///   - 24K Gesso-Gold Crown (蛤粉鎏金) & Saffron-Gold -> Turquoise-Jade shoulders (明黄金晕松石青)
+    ///   - Apricot-Ochre -> Malachite slopes (赭金晕三绿) & Peacock Malachite valleys (孔雀石绿)
+    ///   - Luminous Mineral Azurite glaciers & ice faces (三青 / 二青石青)
+    ///   - Surgical Tibetan Crimson (藏红点睛) reserved strictly for 1 compact granite rib/buttress accent per peak
     private func karmaGadriMineralPair(
         facet f: PeakVectorProfile.Facet,
         idx: Int,
@@ -3724,8 +3758,8 @@ struct ThangkaMountainLayer: View {
                 : (Color(red: 0.14, green: 0.43, blue: 0.58), Color(red: 0.06, green: 0.22, blue: 0.39))
         }
         if isMirrorLake && idx == totalDetailFacets - 1 {
-            // 24K mineral pearl-gold & warm Tibetan coral reflection across the turquoise mirror tarn
-            return (Color(red: 1.00, green: 0.90, blue: 0.62).opacity(0.80), Color(red: 0.78, green: 0.28, blue: 0.24).opacity(0.26))
+            // Clean 24K mineral pearl-gold reflection shimmering across the turquoise tarn
+            return (Color(red: 1.00, green: 0.91, blue: 0.64).opacity(0.80), Color(red: 0.86, green: 0.68, blue: 0.36).opacity(0.20))
         }
         if style.peak == .genyen && idx == totalDetailFacets - 2 {
             // Zeba alpine green meadow in radiant Karma Gadri Third-Grade Malachite (三绿孔雀石绿)
@@ -3740,30 +3774,46 @@ struct ThangkaMountainLayer: View {
             return (Color(red: 0.54, green: 0.70, blue: 0.76).opacity(0.46), Color(red: 0.20, green: 0.38, blue: 0.48).opacity(0.70))
         }
 
-        // Geographic glacier icefalls & sculptural cold facets so every peak showcases full 5-jewel Karma Gadri richness
+        // Geographic glacier icefalls & blue-green landmarks for luminous multi-mineral variety
         if (style.peak == .gongga && idx == 3) || (style.peak == .everest && idx == 3) || (style.peak == .genyen && idx == 3) {
             // Hailuogou / Khumbu / Genyen hanging glacier icefall in Luminous Third-Grade Azurite (三青大冰瀑)
             return (Color(red: 0.42, green: 0.69, blue: 0.84), Color(red: 0.17, green: 0.39, blue: 0.60))
         }
         if style.peak == .matterhorn && idx == 1 {
-            // Steep shadowed North Face in rich Mineral Azurite Blue contrasting with Gold East Face & Tibetan Crimson apron
-            return (Color(red: 0.26, green: 0.50, blue: 0.72), Color(red: 0.11, green: 0.24, blue: 0.46))
+            // Steep shadowed North Face in rich Mineral Azurite Blue
+            return (Color(red: 0.26, green: 0.52, blue: 0.74), Color(red: 0.11, green: 0.26, blue: 0.48))
         }
         if style.peak == .yangmaiyong && idx == 1 {
             // Jambeyang sculpted right ice facet in crisp Azurite-Turquoise splitting the razor pyramid cleanly
-            return (Color(red: 0.32, green: 0.60, blue: 0.76), Color(red: 0.14, green: 0.34, blue: 0.54))
+            return (Color(red: 0.34, green: 0.62, blue: 0.78), Color(red: 0.14, green: 0.35, blue: 0.55))
         }
         if style.peak == .gongga && idx == 5 {
-            // Right Gongga canyon spur in Peacock Malachite Green balancing the Tibetan Crimson left spur
-            return (Color(red: 0.22, green: 0.58, blue: 0.44), Color(red: 0.09, green: 0.32, blue: 0.28))
+            // Right Gongga canyon spur in Peacock Malachite Green
+            return (Color(red: 0.22, green: 0.59, blue: 0.44), Color(red: 0.09, green: 0.33, blue: 0.28))
+        }
+        if style.peak == .fuji && idx == 1 {
+            // Fuji right sunlit slope: warm Apricot-Gold melting into Karma Gadri Peacock Malachite
+            return (Color(red: 0.88, green: 0.68, blue: 0.42), Color(red: 0.24, green: 0.57, blue: 0.44))
+        }
+        if style.peak == .everest && idx == 0 {
+            // Everest west shoulder: restrained Tibetan Crimson upper ridge fading cleanly into deep Malachite
+            return (Color(red: 0.74, green: 0.24, blue: 0.24), Color(red: 0.14, green: 0.42, blue: 0.36))
+        }
+        if style.peak == .gongga && idx == 4 {
+            // Gongga left canyon spur: restrained Tibetan Crimson crest fading into Mineral Malachite-Indigo floor
+            return (Color(red: 0.76, green: 0.23, blue: 0.24), Color(red: 0.14, green: 0.34, blue: 0.32))
         }
         if style.peak == .fuji && idx == 3 {
-            // Fuji left slope: Tibetan Crimson melting organically into Karma Gadri Peacock Malachite foothills
-            return (Color(red: 0.74, green: 0.20, blue: 0.22), Color(red: 0.14, green: 0.42, blue: 0.35))
+            // Fuji lower-left accent slope: restrained Tibetan Crimson spark melting into Malachite foothills
+            return (Color(red: 0.76, green: 0.24, blue: 0.24), Color(red: 0.14, green: 0.44, blue: 0.36))
         }
         if style.peak == .yangmaiyong && idx == 4 {
-            // Right foreground ridge in Deep Tibetan Maroon-Malachite contrasting with left malachite ridge
-            return (Color(red: 0.54, green: 0.14, blue: 0.19), Color(red: 0.12, green: 0.28, blue: 0.28))
+            // Small right foreground corner slope: subtle Tibetan Crimson-Malachite accent spark
+            return (Color(red: 0.66, green: 0.20, blue: 0.22), Color(red: 0.12, green: 0.32, blue: 0.30))
+        }
+        if (style.peak == .chomolonzo && idx == 3) || (style.peak == .cuoxuerenma && idx == 3) {
+            // Compact foreground rock buttress / South Col wedge: surgical 1–2% Tibetan Crimson focal spark
+            return (Color(red: 0.74, green: 0.22, blue: 0.24), Color(red: 0.34, green: 0.12, blue: 0.18))
         }
 
         let lum = 0.299 * f.shanShuiDawn.r + 0.587 * f.shanShuiDawn.g + 0.114 * f.shanShuiDawn.b
@@ -3774,74 +3824,75 @@ struct ThangkaMountainLayer: View {
                 // Cool crevassed glacier tongue in luminous Mineral Azurite (二青/三青石青)
                 return (Color(red: 0.24, green: 0.48, blue: 0.72), Color(red: 0.11, green: 0.25, blue: 0.47))
             } else if lum >= 0.84 && warmth >= 0.35 {
-                // Sunlit left pyramid crest: 24K Pearl-Gold -> Tibetan Coral-Crimson
-                return (Color(red: 1.00, green: 0.91, blue: 0.64), Color(red: 0.84, green: 0.28, blue: 0.32))
+                // Sunlit left pyramid crest: 24K Pearl-Gold -> Soft Coral-Peach
+                return (Color(red: 1.00, green: 0.92, blue: 0.66), Color(red: 0.94, green: 0.64, blue: 0.62))
             } else if lum >= 0.78 && warmth >= 0.24 {
-                // Right pyramid granite-snow face: Vibrant Tibetan Crimson-Coral (藏红珊瑚壁)
-                return (Color(red: 0.88, green: 0.34, blue: 0.38), Color(red: 0.56, green: 0.14, blue: 0.22))
+                // Right pyramid face: Soft Coral-Rose blending into Pale Azurite-Slate
+                return (Color(red: 0.94, green: 0.66, blue: 0.68), Color(red: 0.46, green: 0.54, blue: 0.66))
             } else if lum >= 0.72 {
                 // Pastel Karma Gadri Coral-Lotus alpine snow slopes & snow-tooth (珊瑚莲粉)
-                return (Color(red: 0.97, green: 0.76, blue: 0.80), Color(red: 0.80, green: 0.46, blue: 0.58))
+                return (Color(red: 0.97, green: 0.78, blue: 0.82), Color(red: 0.82, green: 0.54, blue: 0.64))
             } else {
-                // Deep Tibetan Maroon granite saddle framing the right horizon (纯正藏红岩鞍)
-                return (Color(red: 0.68, green: 0.17, blue: 0.23), Color(red: 0.36, green: 0.08, blue: 0.16))
+                // Compact right horizon rock saddle: single surgical Tibetan Crimson accent (藏红小岩鞍点睛)
+                return (Color(red: 0.76, green: 0.22, blue: 0.26), Color(red: 0.44, green: 0.12, blue: 0.18))
             }
         }
 
         if lum >= 0.91 {
-            // Sovereign summit crown: 24K Mineral Gesso-Gold -> Bright Orpiment Gold (蛤粉鎏金)
-            return (Color(red: 1.00, green: 0.94, blue: 0.68), Color(red: 0.96, green: 0.74, blue: 0.30))
+            // Sovereign summit crown: 24K Mineral Gesso-Gold -> Warm Orpiment Gold (蛤粉鎏金)
+            return (Color(red: 1.00, green: 0.94, blue: 0.68), Color(red: 0.95, green: 0.75, blue: 0.34))
         } else if lum >= 0.84 {
-            // Flanking sunlit snow crowns: Gold-Saffron melting richly into Tibetan Vermilion-Crimson (雄黄金→朱砂藏红)
+            // Flanking sunlit snow crowns: luminous Saffron-Gold melting into Turquoise-Jade or Warm Apricot
             if idx % 2 == 0 {
-                return (Color(red: 0.99, green: 0.86, blue: 0.46), Color(red: 0.80, green: 0.24, blue: 0.22))
+                return (Color(red: 0.99, green: 0.89, blue: 0.56), Color(red: 0.44, green: 0.68, blue: 0.62))
             } else {
-                return (Color(red: 0.99, green: 0.89, blue: 0.54), Color(red: 0.88, green: 0.42, blue: 0.26))
+                return (Color(red: 0.99, green: 0.90, blue: 0.60), Color(red: 0.89, green: 0.66, blue: 0.34))
             }
         } else if lum >= 0.72 {
             if warmth >= 0.25 {
-                // Iconic Tibetan Crimson & Monastery Maroon sunlit ridges (纯正藏红 · 朱砂绛红)
+                // Rich Karma Gadri multi-mineral sunlit slopes (no red flood — Apricot-Malachite & Azurite-Malachite!)
                 if idx % 2 == 0 {
-                    return (Color(red: 0.88, green: 0.32, blue: 0.25), Color(red: 0.54, green: 0.11, blue: 0.16))
+                    // Warm Apricot-Ochre gliding smoothly into Third-Grade Malachite Green (赭金晕三绿)
+                    return (Color(red: 0.88, green: 0.68, blue: 0.42), Color(red: 0.28, green: 0.61, blue: 0.46))
                 } else {
-                    // Warm Tibetan Vermilion-Crimson transitioning harmoniously into Peacock Malachite (藏红晕石绿)
-                    return (Color(red: 0.84, green: 0.30, blue: 0.24), Color(red: 0.26, green: 0.54, blue: 0.43))
+                    // Luminous Third-Grade Azurite-Turquoise gliding into Peacock Malachite (三青晕孔雀石绿)
+                    return (Color(red: 0.38, green: 0.65, blue: 0.76), Color(red: 0.18, green: 0.48, blue: 0.46))
                 }
             } else {
                 // Cool bright snow facet: Luminous Third-Grade Azurite (三青雪面)
-                return (Color(red: 0.36, green: 0.62, blue: 0.78), Color(red: 0.16, green: 0.36, blue: 0.56))
+                return (Color(red: 0.38, green: 0.64, blue: 0.80), Color(red: 0.17, green: 0.37, blue: 0.58))
             }
         } else if lum >= 0.45 {
             if warmth >= 0.24 {
-                // Deep Tibetan Maroon granite buttresses & warm cliff ribs (深藏红绛岩脊)
-                return (Color(red: 0.72, green: 0.18, blue: 0.20), Color(red: 0.38, green: 0.08, blue: 0.14))
+                // Surgical Tibetan Crimson focal accent on compact granite ribs & buttresses ("藏红岩棱一点提神")
+                return (Color(red: 0.78, green: 0.24, blue: 0.24), Color(red: 0.44, green: 0.12, blue: 0.16))
             } else {
                 // Shaded glacial ice & shadow walls: Mineral Azurite Blue (二青石青冰壁)
-                return (Color(red: 0.28, green: 0.54, blue: 0.74), Color(red: 0.12, green: 0.28, blue: 0.50))
+                return (Color(red: 0.26, green: 0.53, blue: 0.74), Color(red: 0.12, green: 0.28, blue: 0.50))
             }
         } else {
             // Lower valleys, forested foothills & moraine base: Iconic Karma Gadri Peacock Malachite (二绿→头绿孔雀石绿)
-            return (Color(red: 0.22, green: 0.59, blue: 0.43), Color(red: 0.08, green: 0.31, blue: 0.26))
+            return (Color(red: 0.22, green: 0.60, blue: 0.44), Color(red: 0.08, green: 0.32, blue: 0.27))
         }
     }
 
     /// Paints two serene, translucent Karma Gadri horizontal cloud-mist ribbons hugging the lower mountain waist
-    /// ("虚实相生 · 淡彩藏红游云带" — pearl-ivory sunlit top with subtle Tibetan coral-crimson mineral undertone).
+    /// ("虚实相生 · 淡彩游云带" — airy mineral pearl-white with a whisper-soft warm coral edge kiss).
     private func drawKarmaGadriMistClouds(ctx: inout GraphicsContext, size: CGSize, isPink: Bool, phase: Double) {
         let drift = CGFloat(sin(phase * 0.22)) * size.width * 0.018
         let cloudTopTint = isPink
-            ? Color(red: 0.99, green: 0.92, blue: 0.93)
-            : Color(red: 0.98, green: 0.95, blue: 0.87)
-        let cloudCrimsonBase = isPink
-            ? Color(red: 0.86, green: 0.34, blue: 0.44)
-            : Color(red: 0.80, green: 0.24, blue: 0.26)
+            ? Color(red: 0.99, green: 0.93, blue: 0.94)
+            : Color(red: 0.97, green: 0.96, blue: 0.89)
+        let cloudWarmMist = isPink
+            ? Color(red: 0.94, green: 0.68, blue: 0.72)
+            : Color(red: 0.92, green: 0.72, blue: 0.62)
         let edgeTint = isPink
             ? Color(red: 0.99, green: 0.86, blue: 0.84)
             : pearlGold
 
         let ribbons: [(cx: CGFloat, cy: CGFloat, w: CGFloat, h: CGFloat, alpha: Double)] = [
-            (cx: size.width * 0.27 + drift, cy: size.height * 0.795, w: size.width * 0.44, h: size.height * 0.068, alpha: 0.28),
-            (cx: size.width * 0.74 - drift * 0.8, cy: size.height * 0.835, w: size.width * 0.40, h: size.height * 0.060, alpha: 0.24)
+            (cx: size.width * 0.27 + drift, cy: size.height * 0.795, w: size.width * 0.44, h: size.height * 0.068, alpha: 0.26),
+            (cx: size.width * 0.74 - drift * 0.8, cy: size.height * 0.835, w: size.width * 0.40, h: size.height * 0.060, alpha: 0.22)
         ]
 
         for r in ribbons {
@@ -3874,7 +3925,7 @@ struct ThangkaMountainLayer: View {
                 with: .linearGradient(
                     Gradient(stops: [
                         .init(color: cloudTopTint.opacity(r.alpha), location: 0.00),
-                        .init(color: cloudCrimsonBase.opacity(r.alpha * 0.55), location: 0.58),
+                        .init(color: cloudWarmMist.opacity(r.alpha * 0.38), location: 0.62),
                         .init(color: .clear, location: 1.00)
                     ]),
                     startPoint: CGPoint(x: r.cx, y: r.cy - r.h * 0.55),
@@ -3904,14 +3955,14 @@ struct ThangkaMountainLayer: View {
                 with: .linearGradient(
                     Gradient(stops: [
                         .init(color: .clear, location: 0.00),
-                        .init(color: edgeTint.opacity(r.alpha * 1.08), location: 0.30),
-                        .init(color: edgeTint.opacity(r.alpha * 0.92), location: 0.72),
+                        .init(color: edgeTint.opacity(r.alpha * 1.05), location: 0.30),
+                        .init(color: edgeTint.opacity(r.alpha * 0.90), location: 0.72),
                         .init(color: .clear, location: 1.00)
                     ]),
                     startPoint: CGPoint(x: x0, y: r.cy),
                     endPoint: CGPoint(x: x1, y: r.cy)
                 ),
-                style: StrokeStyle(lineWidth: 0.52, lineCap: .round, lineJoin: .round)
+                style: StrokeStyle(lineWidth: 0.50, lineCap: .round, lineJoin: .round)
             )
         }
     }
