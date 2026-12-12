@@ -3897,20 +3897,21 @@ struct ThangkaMountainLayer: View {
         )
 
         // Measured real summit X positions from the 11 high-res alpine assets
-        let haloXRatio: CGFloat
-        switch style.peak {
-        case .meili:       haloXRatio = 0.505
-        case .gongga:      haloXRatio = 0.500
-        case .everest:     haloXRatio = 0.519
-        case .fuji:        haloXRatio = 0.533
-        case .matterhorn:  haloXRatio = 0.474
-        case .genyen:      haloXRatio = 0.480
-        case .yangmaiyong: haloXRatio = 0.530
-        case .kingspeak:   haloXRatio = 0.500
-        case .chomolonzo:  haloXRatio = 0.500
-        case .cuoxuerenma: haloXRatio = 0.520
-        case .zhudongco:   haloXRatio = 0.761
-        }
+        let haloXRatio: CGFloat = {
+            switch style.peak {
+            case .meili:       return 0.505
+            case .gongga:      return 0.500
+            case .everest:     return 0.519
+            case .fuji:        return 0.533
+            case .matterhorn:  return 0.474
+            case .genyen:      return 0.480
+            case .yangmaiyong: return 0.530
+            case .kingspeak:   return 0.500
+            case .chomolonzo:  return 0.500
+            case .cuoxuerenma: return 0.520
+            case .zhudongco:   return 0.761
+            }
+        }()
 
         let daylightMix = min(1.0, max(0.0, fraction))
         // Smooth nocturnal Nag-thang (极夜黑金) transition below 22% quota
