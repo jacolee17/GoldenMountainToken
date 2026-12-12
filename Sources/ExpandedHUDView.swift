@@ -146,11 +146,19 @@ struct ExpandedMountainHUDView: View {
                         LinearGradient(
                             colors: tokens.isThangka
                                 ? thangkaOuterBorderColors(for: tokens.thangkaStyle)
-                                : [Color.white.opacity(0.24), tokens.primaryAccent.opacity(0.32), Color.white.opacity(0.08)],
+                                : (tokens.isUkiyoE
+                                    ? [
+                                        Color(red: 0.16, green: 0.20, blue: 0.26).opacity(0.88),
+                                        Color(red: 0.10, green: 0.14, blue: 0.20).opacity(0.92),
+                                        Color(red: 0.22, green: 0.24, blue: 0.28).opacity(0.85)
+                                    ]
+                                    : [Color.white.opacity(0.24), tokens.primaryAccent.opacity(0.32), Color.white.opacity(0.08)]),
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
-                        lineWidth: tokens.isThangka ? thangkaOuterBorderWidth(for: tokens.thangkaStyle, isHUD: true) : 1.05
+                        lineWidth: tokens.isThangka
+                            ? thangkaOuterBorderWidth(for: tokens.thangkaStyle, isHUD: true)
+                            : (tokens.isUkiyoE ? 1.85 : 1.05)
                     )
                 }
                 if tokens.isThangka {
@@ -164,7 +172,7 @@ struct ExpandedMountainHUDView: View {
                             ),
                             lineWidth: thangkaInnerBorderWidth(for: tokens.thangkaStyle)
                         )
-                    if tokens.thangkaStyle == .brocadeWave {
+                    if tokens.thangkaStyle == .brocadeWave || daylight < 0.22 {
                         ThangkaCornerFretOverlay(
                             cornerRadius: tokens.panelCornerRadius,
                             isCircle: false,
@@ -172,6 +180,20 @@ struct ExpandedMountainHUDView: View {
                         )
                         .allowsHitTesting(false)
                     }
+                } else if tokens.isUkiyoE {
+                    RoundedRectangle(cornerRadius: max(12, tokens.panelCornerRadius - 3), style: .continuous)
+                        .inset(by: 3)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.94, green: 0.90, blue: 0.80).opacity(0.22),
+                                    Color(red: 0.14, green: 0.24, blue: 0.36).opacity(0.24)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.65
+                        )
                 }
             }
             .background(
@@ -367,7 +389,10 @@ struct ExpandedMountainHUDView: View {
                 .buttonStyle(.plain)
             }
 
-            HStack(spacing: 6) {
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3),
+                spacing: 5
+            ) {
                 ForEach(DialVisualTheme.allCases) { preset in
                     let matched = (widget.style.matchedPreset == preset)
                     let bgCol = matched ? tokens.primaryAccent.opacity(0.34) : tokens.cardSurface
@@ -381,8 +406,8 @@ struct ExpandedMountainHUDView: View {
                             .font(.system(size: 9.5, weight: .semibold, design: .rounded))
                             .foregroundColor(matched ? .white : Color.white.opacity(0.62))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                            .padding(.horizontal, 2)
+                            .minimumScaleFactor(0.78)
+                            .padding(.horizontal, 4)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 5)
                             .background(
@@ -592,35 +617,60 @@ struct ExpandedMountainHUDView: View {
         tokens: MountainSkinTokens,
         onSelect: @escaping (T) -> Void
     ) -> some View {
-        HStack(spacing: 4) {
+        let useGrid = items.count > 4
+        HStack(alignment: useGrid ? .top : .center, spacing: 4) {
             Text(label)
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundColor(Color.white.opacity(0.50))
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .frame(width: L10n.isEnglish ? 34 : 24, alignment: .leading)
-            ForEach(items) { item in
-                let on = (item == selected)
-                let fillCol = on ? tokens.primaryAccent.opacity(0.30) : tokens.cardSurface
-                let strokeCol = on ? tokens.brightHighlight.opacity(0.65) : Color.white.opacity(0.06)
-                Button(action: { onSelect(item) }) {
-                    Text(title(item))
-                        .font(.system(size: 9, weight: on ? .semibold : .medium))
-                        .foregroundColor(on ? .white : Color.white.opacity(0.58))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                        .padding(.horizontal, 2)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(fillCol)
-                                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(strokeCol, lineWidth: 0.7))
-                        )
+                .padding(.top, useGrid ? 5 : 0)
+
+            if useGrid {
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3),
+                    spacing: 4
+                ) {
+                    ForEach(items) { item in
+                        mixItemButton(item: item, selected: selected, title: title, tokens: tokens, onSelect: onSelect)
+                    }
                 }
-                .buttonStyle(.plain)
+            } else {
+                ForEach(items) { item in
+                    mixItemButton(item: item, selected: selected, title: title, tokens: tokens, onSelect: onSelect)
+                }
             }
         }
+    }
+
+    @ViewBuilder
+    private func mixItemButton<T: Identifiable & Equatable>(
+        item: T,
+        selected: T,
+        title: @escaping (T) -> String,
+        tokens: MountainSkinTokens,
+        onSelect: @escaping (T) -> Void
+    ) -> some View {
+        let on = (item == selected)
+        let fillCol = on ? tokens.primaryAccent.opacity(0.30) : tokens.cardSurface
+        let strokeCol = on ? tokens.brightHighlight.opacity(0.65) : Color.white.opacity(0.06)
+        Button(action: { onSelect(item) }) {
+            Text(title(item))
+                .font(.system(size: 9, weight: on ? .semibold : .medium))
+                .foregroundColor(on ? .white : Color.white.opacity(0.58))
+                .lineLimit(1)
+                .minimumScaleFactor(0.74)
+                .padding(.horizontal, 2)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(fillCol)
+                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(strokeCol, lineWidth: 0.7))
+                )
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Section 5 & 6: KPI & Daylight Scrub
