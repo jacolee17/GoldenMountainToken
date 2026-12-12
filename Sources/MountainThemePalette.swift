@@ -92,10 +92,11 @@ struct MountainSkinTokens {
                     level: daylight
                 )
             case .thangka:
+                // Authentic Karma Gadri (噶玛嘎孜) luminous azurite-lilac open sky for pink alpenglow peaks
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.03, g: 0.025, b: 0.045),
-                    dusk:  RGBColor(r: 0.12, g: 0.12, b: 0.26),
-                    dawn:  RGBColor(r: 0.14, g: 0.20, b: 0.40),
+                    night: RGBColor(r: 0.055, g: 0.080, b: 0.165),
+                    dusk:  RGBColor(r: 0.135, g: 0.185, b: 0.350),
+                    dawn:  RGBColor(r: 0.185, g: 0.295, b: 0.505),
                     level: daylight
                 )
             }
@@ -132,10 +133,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .thangka:
+            // Authentic Karma Gadri (噶玛嘎孜): clear mineral azurite zenith (二青/头青), tranquil moonlit lapis at night
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.025, g: 0.025, b: 0.040),
-                dusk:  RGBColor(r: 0.07, g: 0.11, b: 0.24),
-                dawn:  RGBColor(r: 0.08, g: 0.16, b: 0.36),
+                night: RGBColor(r: 0.045, g: 0.085, b: 0.165),
+                dusk:  RGBColor(r: 0.095, g: 0.205, b: 0.355),
+                dawn:  RGBColor(r: 0.135, g: 0.315, b: 0.495),
                 level: daylight
             )
         }
@@ -177,9 +179,9 @@ struct MountainSkinTokens {
                 )
             case .thangka:
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.045, g: 0.035, b: 0.06),
-                    dusk:  RGBColor(r: 0.22, g: 0.14, b: 0.28),
-                    dawn:  RGBColor(r: 0.26, g: 0.24, b: 0.44),
+                    night: RGBColor(r: 0.095, g: 0.125, b: 0.235),
+                    dusk:  RGBColor(r: 0.255, g: 0.265, b: 0.435),
+                    dawn:  RGBColor(r: 0.415, g: 0.505, b: 0.680),
                     level: daylight
                 )
             }
@@ -215,10 +217,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .thangka:
+            // Signature Karma Gadri airy third-grade azurite sky (三青天青)
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.035, g: 0.032, b: 0.052),
-                dusk:  RGBColor(r: 0.15, g: 0.13, b: 0.26),
-                dawn:  RGBColor(r: 0.12, g: 0.28, b: 0.44),
+                night: RGBColor(r: 0.075, g: 0.145, b: 0.245),
+                dusk:  RGBColor(r: 0.175, g: 0.325, b: 0.455),
+                dawn:  RGBColor(r: 0.305, g: 0.555, b: 0.665),
                 level: daylight
             )
         }
@@ -260,9 +263,9 @@ struct MountainSkinTokens {
                 )
             case .thangka:
                 return RGBColor.daylight3(
-                    night: RGBColor(r: 0.055, g: 0.04, b: 0.065),
-                    dusk:  RGBColor(r: 0.46, g: 0.20, b: 0.28),
-                    dawn:  RGBColor(r: 0.86, g: 0.56, b: 0.50),
+                    night: RGBColor(r: 0.135, g: 0.155, b: 0.255),
+                    dusk:  RGBColor(r: 0.585, g: 0.385, b: 0.465),
+                    dawn:  RGBColor(r: 0.930, g: 0.785, b: 0.755),
                     level: daylight
                 )
             }
@@ -298,10 +301,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .thangka:
+            // Luminous mineral gesso-gold dawn mist fading softly above the sacred horizon (蛤粉米金晓天)
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.045, g: 0.038, b: 0.055),
-                dusk:  RGBColor(r: 0.36, g: 0.18, b: 0.18),
-                dawn:  RGBColor(r: 0.82, g: 0.56, b: 0.26),
+                night: RGBColor(r: 0.115, g: 0.205, b: 0.300),
+                dusk:  RGBColor(r: 0.540, g: 0.440, b: 0.405),
+                dawn:  RGBColor(r: 0.915, g: 0.840, b: 0.655),
                 level: daylight
             )
         }
@@ -444,9 +448,9 @@ struct MountainSkinTokens {
             return Color(.sRGB, red: 0.022, green: 0.032, blue: 0.056, opacity: 0.005 + 0.50 * veil)
         case .thangka:
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.03, g: 0.03, b: 0.05, a: 0.97),
-                dusk:  RGBColor(r: 0.10, g: 0.11, b: 0.21, a: 0.96),
-                dawn:  RGBColor(r: 0.11, g: 0.16, b: 0.29, a: 0.95),
+                night: RGBColor(r: 0.045, g: 0.085, b: 0.150, a: 0.96),
+                dusk:  RGBColor(r: 0.090, g: 0.175, b: 0.295, a: 0.95),
+                dawn:  RGBColor(r: 0.105, g: 0.230, b: 0.365, a: 0.94),
                 level: daylight
             )
         }
@@ -488,9 +492,9 @@ struct MountainSkinTokens {
             return Color(.sRGB, red: 0.014, green: 0.022, blue: 0.042, opacity: 0.005 + 0.60 * veil)
         case .thangka:
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.02, g: 0.02, b: 0.03, a: 0.98),
-                dusk:  RGBColor(r: 0.22, g: 0.10, b: 0.10, a: 0.96),
-                dawn:  RGBColor(r: 0.28, g: 0.12, b: 0.09, a: 0.95),
+                night: RGBColor(r: 0.035, g: 0.075, b: 0.115, a: 0.97),
+                dusk:  RGBColor(r: 0.080, g: 0.175, b: 0.205, a: 0.96),
+                dawn:  RGBColor(r: 0.095, g: 0.225, b: 0.220, a: 0.95),
                 level: daylight
             )
         }
