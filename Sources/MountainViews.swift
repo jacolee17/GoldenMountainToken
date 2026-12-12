@@ -2260,7 +2260,7 @@ struct LiquidGlassMountainLayer: View {
         let ribDepth: CGFloat
         let isMirrorLake: Bool
         let shoreNorm: Double
-        let snowBaseNorm: Double
+        let snowBaseNorm: Double?
         let reflBottomNorm: Double?
         let warmStops: [Gradient.Stop]
         let coolStops: [Gradient.Stop]
