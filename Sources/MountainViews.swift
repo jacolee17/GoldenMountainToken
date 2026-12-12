@@ -2221,7 +2221,13 @@ struct LiquidGlassCelestialEdgeView: View {
     }
 }
 
-// MARK: - Layer 2C: Pure macOS Liquid Glass Etched Crystal Mountain ("玻璃痕" — All 11 Famous Peaks!)
+// MARK: - Layer 2C: Vibrant Multi-Blend-Mode Carved Liquid Glass Mountain ("厚玻璃活力刻痕" — All 11 Famous Peaks!)
+// Splits physical optical carving into 5 view-level SwiftUI blend layers composited directly onto live NSGlassEffectView:
+//   1. .plusDarker  (Linear Burn)  — Deep rear parallax shadow, thick-glass bevel trough & crisp V-groove cut
+//   2. .overlay     (Contrast)     — Sculpted crystal facets & beveled contour relief amplifying backdrop hues
+//   3. .colorDodge  (Caustic Lens) — Sunlit internal refraction, Cauchy prism dispersion & focused caustic crest
+//   4. .plusLighter (Light Vibrant)— Luminous front specular hairline, recessed inner wall & micro-Fresnel catch
+//   5. .normal      (Whisper)      — Delicate chroma/hairline anchor guaranteeing legibility on pure #000 and #FFF
 
 struct LiquidGlassMountainLayer: View {
     let style: WidgetStyleMix
@@ -2230,6 +2236,36 @@ struct LiquidGlassMountainLayer: View {
     var glassRefraction: Double = 0.65
     let phase: Double
 
+    private enum VibrantPass {
+        case darkDepth
+        case contrastRelief
+        case causticDodge
+        case specularVibrant
+        case chromaAnchor
+    }
+
+    private struct TraceGeometry {
+        let rect: CGRect
+        let size: CGSize
+        let mountainPath: Path
+        let skylinePath: Path
+        let skyShadowPath: Path
+        let skyMidPath: Path
+        let skyInnerPath: Path
+        let skyWarmDispPath: Path?
+        let skyCoolDispPath: Path?
+        let ribEntries: [(Path, [CGPoint], Path, [CGPoint], Path, [CGPoint], Path, [CGPoint])]
+        let loneTreePath: Path?
+        let wallDepth: CGFloat
+        let ribDepth: CGFloat
+        let isMirrorLake: Bool
+        let shoreNorm: Double
+        let snowBaseNorm: Double
+        let reflBottomNorm: Double?
+        let warmStops: [Gradient.Stop]
+        let coolStops: [Gradient.Stop]
+    }
+
     var body: some View {
         let profile = FamousPeakGeometryCatalog.profile(for: style.peak)
         let g = min(max(glassOpacity, 0.00), 1.00)
@@ -2237,339 +2273,78 @@ struct LiquidGlassMountainLayer: View {
         let rBoost = 0.74 + 0.42 * rNorm
         let isPink = style.peak.isPinkAlpenglow
 
+        ZStack {
+            // 1. Dark Vibrancy (Linear Burn): carved glass thickness trough & rear depth shadow (never muddy gray!)
+            vibrantPassCanvas(.darkDepth, profile: profile, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
+                .blendMode(.plusDarker)
+
+            // 2. Contrast Vibrancy (Overlay): sculpted prism facets & beveled glass contour reacting to live wallpaper
+            vibrantPassCanvas(.contrastRelief, profile: profile, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
+                .blendMode(.overlay)
+
+            // 3. Refractive Caustic Focus (Color Dodge): concentrates live backdrop light along carved crest & inner wall
+            vibrantPassCanvas(.causticDodge, profile: profile, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
+                .blendMode(.colorDodge)
+
+            // 4. Light Vibrancy (Linear Dodge / Plus Lighter): razor front specular, recessed inner wall & micro-Fresnel
+            vibrantPassCanvas(.specularVibrant, profile: profile, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
+                .blendMode(.plusLighter)
+
+            // 5. Whisper Chroma Anchor (Normal): subtle golden/silver quota cue & hairline anchor on pure #000 and #FFF
+            vibrantPassCanvas(.chromaAnchor, profile: profile, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
+        }
+    }
+
+    private func vibrantPassCanvas(
+        _ pass: VibrantPass,
+        profile: PeakVectorProfile,
+        g: Double,
+        rNorm: Double,
+        rBoost: Double,
+        isPink: Bool
+    ) -> some View {
         Canvas { ctx, size in
-            let rect = CGRect(origin: .zero, size: size)
-            let mountainPath = profile.silhouettePath(in: size)
-            let skylinePath = profile.skylinePath(in: size)
-            let skylinePts = profile.skylinePoints(in: size)
-            let mirrorMetrics = style.peak.mirrorLakeMetrics
-            let isMirrorLake = (mirrorMetrics != nil)
-            let shoreNorm = mirrorMetrics?.shoreNorm ?? 0.654
-            let snowBaseNorm = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
-            let reflBottomNorm = mirrorMetrics?.reflBottomNorm
-            let warmStops = alpenglowMaskStops(
-                fraction: fraction,
-                effectivePeakTop: profile.peakTopRatio,
-                isMirrorLake: isMirrorLake,
-                shoreNorm: shoreNorm,
-                snowBaseNorm: snowBaseNorm,
-                reflBottomNorm: reflBottomNorm,
-                inverted: false
-            )
-            let coolStops = alpenglowMaskStops(
-                fraction: fraction,
-                effectivePeakTop: profile.peakTopRatio,
-                isMirrorLake: isMirrorLake,
-                shoreNorm: shoreNorm,
-                snowBaseNorm: snowBaseNorm,
-                reflBottomNorm: reflBottomNorm,
-                inverted: true
-            )
-
-            // 1. Gossamer Etched Crystal Body (NEVER opaque paint — real NSGlassEffectView refraction breathes cleanly through!)
-            ctx.drawLayer { layer in
-                layer.clip(to: mountainPath)
-                switch style.emptyStyle {
-                case .frostedSnow:
-                    let frostScale = 0.62 + 0.38 * g
-                    let frostTint = isPink
-                        ? Color(red: 0.96, green: 0.92, blue: 0.99)
-                        : Color(red: 0.92, green: 0.96, blue: 1.00)
-                    for (idx, f) in profile.facets.enumerated() {
-                        let p = facetPath(f.pts, in: size)
-                        let facetAlpha: Double
-                        if idx == 0 {
-                            facetAlpha = 0.035 * frostScale
-                        } else if style.peak == .genyen && idx == 7 {
-                            // Subtle frosted silhouette for Genyen's iconic Lone Tree
-                            facetAlpha = 0.085 * frostScale
-                        } else {
-                            let isLitPlane = (idx % 2 == 0)
-                            facetAlpha = (isLitPlane ? 0.072 : 0.024) * frostScale
-                        }
-                        layer.fill(p, with: .color(frostTint.opacity(facetAlpha)))
-                    }
-                    // Feather lower facets gently into the base glass so no harsh internal horizontal seams show
-                    layer.blendMode = .destinationIn
-                    layer.fill(
-                        Path(rect),
-                        with: .linearGradient(
-                            Gradient(stops: [
-                                .init(color: .white, location: 0.00),
-                                .init(color: .white, location: 0.56),
-                                .init(color: Color.white.opacity(0.42), location: 1.00)
-                            ]),
-                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
-                            endPoint: CGPoint(x: size.width * 0.5, y: size.height)
-                        )
-                    )
-                case .obsidianVoid:
-                    layer.fill(Path(rect), with: .color(Color(red: 0.02, green: 0.04, blue: 0.09).opacity(0.14 + 0.18 * g)))
-                case .hollowWire:
-                    // Pure laser-etched crystal glass: virtually zero cavity tint
-                    layer.fill(Path(rect), with: .color(Color.white.opacity(0.010)))
-                }
-            }
-
-            // 2. Edge-Lit Internal Golden/Lotus-Pink Caustic Refraction in Sunlit Quota Zone ("日照晶辉")
-            //    Translucent crystal light catching inside the carved facets & hugging beneath the etched crest!
-            if fraction > 0.005 {
-                let isHollow = (style.emptyStyle == .hollowWire)
-                let causticScale = (isHollow ? (0.28 + 0.14 * g) : (0.56 + 0.44 * g)) * rBoost
-                ctx.drawLayer { layer in
-                    layer.clip(to: mountainPath)
-
-                    // Sheer illuminated crystal planes (background stays crisp and legible right through!)
-                    let facetCount = profile.facets.count
-                    for (idx, f) in profile.facets.enumerated() {
-                        let p = facetPath(f.pts, in: size)
-                        let col: Color
-                        if idx == 0 {
-                            col = isPink
-                                ? Color(red: 1.00, green: 0.80, blue: 0.88).opacity(0.055 * causticScale)
-                                : Color(red: 1.00, green: 0.84, blue: 0.48).opacity(0.052 * causticScale)
-                        } else if style.peak == .genyen && idx == 6 {
-                            // Subtle emerald-crystal sheen on Zeba meadow
-                            col = Color(red: 0.36, green: 0.72, blue: 0.44).opacity(0.085 * causticScale)
-                        } else if style.peak == .genyen && idx == 7 {
-                            col = Color(red: 0.16, green: 0.38, blue: 0.24).opacity(0.14 * causticScale)
-                        } else if isMirrorLake && idx == facetCount - 2 {
-                            // Serene cool-crystal mirror tarn surface (keeps glass crisp, never muddy yellow)
-                            col = Color(red: 0.24, green: 0.46, blue: 0.74).opacity(0.045 * causticScale)
-                        } else if isMirrorLake && idx == facetCount - 1 {
-                            // Delicate golden mirror-lake caustic reflection
-                            col = Color(red: 1.00, green: 0.86, blue: 0.52).opacity(0.125 * causticScale)
-                        } else if isPink {
-                            let isLitPlane = (idx % 2 == 1)
-                            col = isLitPlane
-                                ? Color(red: 1.00, green: 0.86, blue: 0.76).opacity(0.135 * causticScale)
-                                : Color(red: 0.96, green: 0.66, blue: 0.78).opacity(0.050 * causticScale)
-                        } else {
-                            let isLitPlane = (idx % 2 == 0)
-                            col = isLitPlane
-                                ? Color(red: 1.00, green: 0.88, blue: 0.54).opacity(0.130 * causticScale)
-                                : Color(red: 0.96, green: 0.68, blue: 0.28).opacity(0.042 * causticScale)
-                        }
-                        layer.fill(p, with: .color(col))
-                    }
-
-                    // Edge-lit internal crystal caustic glow clinging just beneath the carved mountain skyline
-                    layer.drawLayer { glowLayer in
-                        glowLayer.addFilter(.blur(radius: 5.5))
-                        glowLayer.translateBy(x: 0, y: 2.2)
-                        let edgeGlowCol = isPink
-                            ? Color(red: 1.00, green: 0.82, blue: 0.88).opacity(0.32 * (0.65 + 0.35 * g))
-                            : Color(red: 1.00, green: 0.86, blue: 0.48).opacity(0.30 * (0.65 + 0.35 * g))
-                        glowLayer.stroke(
-                            skylinePath,
-                            with: .color(edgeGlowCol),
-                            style: StrokeStyle(lineWidth: 6.5, lineCap: .round, lineJoin: .round)
-                        )
-                    }
-
-                    // Gentle drifting internal crystal specular shimmer
-                    let drift = sin(phase * 0.35) * 9.0
-                    let causticCenterGlow = isPink
-                        ? Color(red: 1.00, green: 0.84, blue: 0.90).opacity(0.11 * causticScale)
-                        : Color(red: 1.00, green: 0.93, blue: 0.72).opacity(0.10 * causticScale)
-                    layer.fill(
-                        Path(rect),
-                        with: .radialGradient(
-                            Gradient(colors: [causticCenterGlow, .clear]),
-                            center: CGPoint(x: size.width * 0.50 + drift, y: size.height * max(0.55, profile.peakTopRatio + 0.28)),
-                            startRadius: 4,
-                            endRadius: size.width * 0.44
-                        )
-                    )
-
-                    layer.blendMode = .destinationIn
-                    layer.fill(
-                        Path(rect),
-                        with: .linearGradient(
-                            Gradient(stops: warmStops),
-                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
-                            endPoint: CGPoint(x: size.width * 0.5, y: size.height)
-                        )
-                    )
-                }
-            }
-
-            // 3. Thick-Glass Carved Depth Crystal Traces ("厚玻璃立体刻痕"):
-            //    Cool Ice-Crystal Silver Etch above quota <-> Luminous Edge-Lit Golden/Pink Crystal Etch below quota!
-            if fraction < 0.995 {
-                ctx.drawLayer { layer in
-                    drawEtchedCrystalTraces(
-                        ctx: &layer,
-                        profile: profile,
-                        mountainPath: mountainPath,
-                        skylinePath: skylinePath,
-                        skylinePts: skylinePts,
-                        size: size,
-                        rNorm: rNorm,
-                        isWarm: false,
-                        isPink: isPink,
-                        isMirrorLake: isMirrorLake,
-                        shoreNorm: shoreNorm
-                    )
-                    if fraction > 0.005 {
-                        layer.blendMode = .destinationIn
-                        layer.fill(
-                            Path(rect),
-                            with: .linearGradient(
-                                Gradient(stops: coolStops),
-                                startPoint: CGPoint(x: size.width * 0.5, y: 0),
-                                endPoint: CGPoint(x: size.width * 0.5, y: size.height)
-                            )
-                        )
-                    }
-                }
-            }
-
-            if fraction > 0.005 {
-                ctx.drawLayer { layer in
-                    drawEtchedCrystalTraces(
-                        ctx: &layer,
-                        profile: profile,
-                        mountainPath: mountainPath,
-                        skylinePath: skylinePath,
-                        skylinePts: skylinePts,
-                        size: size,
-                        rNorm: rNorm,
-                        isWarm: true,
-                        isPink: isPink,
-                        isMirrorLake: isMirrorLake,
-                        shoreNorm: shoreNorm
-                    )
-                    layer.blendMode = .destinationIn
-                    layer.fill(
-                        Path(rect),
-                        with: .linearGradient(
-                            Gradient(stops: warmStops),
-                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
-                            endPoint: CGPoint(x: size.width * 0.5, y: size.height)
-                        )
-                    )
-                }
-            }
-
-            if style.showLightBlade {
-                drawAlpenglowTerminator(
-                    ctx: &ctx,
-                    size: size,
-                    fraction: fraction,
-                    effectivePeakTop: profile.peakTopRatio,
-                    isMirrorLake: isMirrorLake,
-                    shoreNorm: shoreNorm,
-                    snowBaseNorm: snowBaseNorm,
-                    reflBottomNorm: reflBottomNorm,
-                    intensity: 0.22
-                )
+            let geom = buildGeometry(profile: profile, size: size, rNorm: rNorm)
+            switch pass {
+            case .darkDepth:
+                drawDarkDepthPass(ctx: &ctx, profile: profile, geom: geom, g: g, rNorm: rNorm, isPink: isPink)
+            case .contrastRelief:
+                drawContrastReliefPass(ctx: &ctx, profile: profile, geom: geom, g: g, rBoost: rBoost, isPink: isPink)
+            case .causticDodge:
+                drawCausticDodgePass(ctx: &ctx, profile: profile, geom: geom, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
+            case .specularVibrant:
+                drawSpecularVibrantPass(ctx: &ctx, profile: profile, geom: geom, isPink: isPink)
+            case .chromaAnchor:
+                drawChromaAnchorPass(ctx: &ctx, profile: profile, geom: geom, g: g, rBoost: rBoost, isPink: isPink)
             }
         }
     }
 
-    /// Renders thick-crystal carved glass depth along the open mountain skyline and sculpted ridge ribs:
-    ///   Pass 1 — Deep rear-plane optical parallax shadow cast inside the glass slab
-    ///   Pass 2 — Translucent dark refractive glass-thickness bevel wall trough (perpendicular inward normal extrusion)
-    ///   Pass 3 — Recessed inner-glass wall caustic reflection + subtle Cauchy warm/cool prism dispersion
-    ///   Pass 4 — Soft GPU optical caustic scatter halo along the carved groove
-    ///   Pass 5 — Tight front V-groove cut edge shadow (+0.44pt, +0.60pt)
-    ///   Pass 6 — Front micro-Fresnel refraction whisper (+0.18pt, +0.26pt)
-    ///   Pass 7 — Razor-crisp front-surface overhead specular glass catch-light (-0.24pt, -0.34pt)
-    private func drawEtchedCrystalTraces(
-        ctx: inout GraphicsContext,
-        profile: PeakVectorProfile,
-        mountainPath: Path,
-        skylinePath: Path,
-        skylinePts: [CGPoint],
-        size: CGSize,
-        rNorm: Double,
-        isWarm: Bool,
-        isPink: Bool,
-        isMirrorLake: Bool,
-        shoreNorm: Double
-    ) {
+    private func buildGeometry(profile: PeakVectorProfile, size: CGSize, rNorm: Double) -> TraceGeometry {
+        let rect = CGRect(origin: .zero, size: size)
+        let mountainPath = profile.silhouettePath(in: size)
+        let skylinePath = profile.skylinePath(in: size)
+        let skylinePts = profile.skylinePoints(in: size)
+
         let sizeScale = min(1.0, max(0.72, Double(min(size.width, size.height)) / 165.0))
-        // Physical optical glass thickness driven live by glassRefraction (default 0.65 -> ~3.96pt)
         let wallDepth = CGFloat((2.4 + 2.4 * rNorm) * sizeScale)
         let ribDepth = wallDepth * 0.56
 
-        let haloBase: Color = isWarm
-            ? (isPink ? Color(red: 1.00, green: 0.78, blue: 0.88) : Color(red: 1.00, green: 0.84, blue: 0.44))
-            : Color(red: 0.76, green: 0.89, blue: 1.00)
-        let haloAlpha: Double = isWarm ? 0.34 : 0.22
-
-        let fresnelBase: Color = isWarm
-            ? (isPink ? Color(red: 1.00, green: 0.74, blue: 0.84) : Color(red: 1.00, green: 0.80, blue: 0.36))
-            : Color(red: 0.60, green: 0.89, blue: 1.00)
-        let fresnelAlpha: Double = isWarm ? (isPink ? 0.38 : 0.40) : 0.26
-
-        let innerWallCol: Color = isWarm
-            ? (isPink ? Color(red: 1.00, green: 0.88, blue: 0.93) : Color(red: 1.00, green: 0.92, blue: 0.70))
-            : Color(red: 0.86, green: 0.95, blue: 1.00)
-
-        let warmPrismCol: Color = isPink
-            ? Color(red: 1.00, green: 0.66, blue: 0.80)
-            : Color(red: 1.00, green: 0.74, blue: 0.30)
-        let coolPrismCol = Color(red: 0.44, green: 0.86, blue: 1.00)
-
-        let specSkyCol: Color = isWarm
-            ? (isPink ? Color(red: 1.00, green: 0.94, blue: 0.96) : Color(red: 1.00, green: 0.97, blue: 0.86))
-            : Color(red: 0.96, green: 0.985, blue: 1.00)
-
-        let specRibCol: Color = isWarm
-            ? (isPink ? Color(red: 1.00, green: 0.90, blue: 0.94) : Color(red: 1.00, green: 0.95, blue: 0.80))
-            : Color(red: 0.94, green: 0.975, blue: 1.00)
-
-        let grooveShadow = Color(red: 0.008, green: 0.022, blue: 0.072)
-
-        // Crown-focused horizontal skyline gradient: brightest across upper summit crown, graceful taper near side edges
-        func skylineShading(_ col: Color, edgeAlpha: Double, crownAlpha: Double) -> GraphicsContext.Shading {
-            .linearGradient(
-                Gradient(stops: [
-                    .init(color: col.opacity(edgeAlpha), location: 0.00),
-                    .init(color: col.opacity(crownAlpha), location: 0.28),
-                    .init(color: col.opacity(crownAlpha), location: 0.72),
-                    .init(color: col.opacity(edgeAlpha), location: 1.00)
-                ]),
-                startPoint: CGPoint(x: 0, y: size.height * profile.peakTopRatio),
-                endPoint: CGPoint(x: size.width, y: size.height * profile.peakTopRatio)
-            )
-        }
-
-        // Tapered gradient along each internal ridge rib (dissolves cleanly into crystal glass; centered taper for horizontal crests)
-        func ribShading(_ col: Color, pts: [CGPoint], peakAlpha: Double) -> GraphicsContext.Shading {
-            guard let first = pts.first, let last = pts.last else { return .color(col.opacity(peakAlpha)) }
-            let isHorizontal = abs(first.y - last.y) < size.height * 0.045 && abs(first.x - last.x) > size.width * 0.35
-            if isHorizontal {
-                return .linearGradient(
-                    Gradient(stops: [
-                        .init(color: col.opacity(0.0), location: 0.00),
-                        .init(color: col.opacity(peakAlpha * 0.82), location: 0.20),
-                        .init(color: col.opacity(peakAlpha * 0.82), location: 0.80),
-                        .init(color: col.opacity(0.0), location: 1.00)
-                    ]),
-                    startPoint: first,
-                    endPoint: last
-                )
-            }
-            return .linearGradient(
-                Gradient(stops: [
-                    .init(color: col.opacity(peakAlpha), location: 0.00),
-                    .init(color: col.opacity(peakAlpha * 0.58), location: 0.55),
-                    .init(color: col.opacity(0.0), location: 1.00)
-                ]),
-                startPoint: first,
-                endPoint: last
-            )
-        }
-
-        // Prebuild inward normal-extruded skyline contours for exact uniform glass-slab thickness on all slopes
         let skyShadowPath = polylinePath(offsetSkylinePoints(skylinePts, inwardDepth: wallDepth * 1.18))
         let skyMidPath = polylinePath(offsetSkylinePoints(skylinePts, inwardDepth: wallDepth * 0.48))
         let skyInnerPath = polylinePath(offsetSkylinePoints(skylinePts, inwardDepth: wallDepth))
 
-        // Prebuild internal ridge paths + perpendicular downward glass-depth echoes
+        let skyWarmDispPath: Path?
+        let skyCoolDispPath: Path?
+        if rNorm > 0.08 {
+            let dispSpread = CGFloat((0.45 + 0.42 * rNorm) * sizeScale)
+            skyWarmDispPath = polylinePath(offsetSkylinePoints(skylinePts, inwardDepth: max(0.8, wallDepth - dispSpread)))
+            skyCoolDispPath = polylinePath(offsetSkylinePoints(skylinePts, inwardDepth: wallDepth + dispSpread * 1.15))
+        } else {
+            skyWarmDispPath = nil
+            skyCoolDispPath = nil
+        }
+
         let ribEntries: [(Path, [CGPoint], Path, [CGPoint], Path, [CGPoint], Path, [CGPoint])] = profile.ridgeLines.compactMap { rib in
             guard rib.count >= 2 else { return nil }
             let pts = rib.map { CGPoint(x: $0.0 * size.width, y: $0.1 * size.height) }
@@ -2584,214 +2359,711 @@ struct LiquidGlassMountainLayer: View {
             )
         }
 
-        // Optional etched Lone Tree contour on Mount Genyen (facets[7])
         let loneTreePath: Path? = (style.peak == .genyen && profile.facets.count >= 8)
             ? facetPath(profile.facets[7].pts, in: size)
             : nil
 
-        // Pass 1: Deep rear-plane optical parallax shadow cast onto the back face of the glass slab
-        var depthShadowCtx = ctx
-        depthShadowCtx.clip(to: mountainPath)
-        depthShadowCtx.addFilter(.blur(radius: 2.4))
-        depthShadowCtx.drawLayer { dCtx in
-            dCtx.stroke(
-                skyShadowPath,
-                with: skylineShading(grooveShadow, edgeAlpha: 0.10, crownAlpha: 0.30),
-                style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
-            )
-            for (_, _, shPath, shPts, _, _, _, _) in ribEntries {
+        let mirrorMetrics = style.peak.mirrorLakeMetrics
+        let isMirrorLake = (mirrorMetrics != nil)
+        let shoreNorm = mirrorMetrics?.shoreNorm ?? 0.654
+        let snowBaseNorm = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
+        let reflBottomNorm = mirrorMetrics?.reflBottomNorm
+        let warmStops = alpenglowMaskStops(
+            fraction: fraction,
+            effectivePeakTop: profile.peakTopRatio,
+            isMirrorLake: isMirrorLake,
+            shoreNorm: shoreNorm,
+            snowBaseNorm: snowBaseNorm,
+            reflBottomNorm: reflBottomNorm,
+            inverted: false
+        )
+        let coolStops = alpenglowMaskStops(
+            fraction: fraction,
+            effectivePeakTop: profile.peakTopRatio,
+            isMirrorLake: isMirrorLake,
+            shoreNorm: shoreNorm,
+            snowBaseNorm: snowBaseNorm,
+            reflBottomNorm: reflBottomNorm,
+            inverted: true
+        )
+
+        return TraceGeometry(
+            rect: rect,
+            size: size,
+            mountainPath: mountainPath,
+            skylinePath: skylinePath,
+            skyShadowPath: skyShadowPath,
+            skyMidPath: skyMidPath,
+            skyInnerPath: skyInnerPath,
+            skyWarmDispPath: skyWarmDispPath,
+            skyCoolDispPath: skyCoolDispPath,
+            ribEntries: ribEntries,
+            loneTreePath: loneTreePath,
+            wallDepth: wallDepth,
+            ribDepth: ribDepth,
+            isMirrorLake: isMirrorLake,
+            shoreNorm: shoreNorm,
+            snowBaseNorm: snowBaseNorm,
+            reflBottomNorm: reflBottomNorm,
+            warmStops: warmStops,
+            coolStops: coolStops
+        )
+    }
+
+    private func drawQuotaSplit(
+        ctx: inout GraphicsContext,
+        geom: TraceGeometry,
+        draw: (inout GraphicsContext, Bool) -> Void
+    ) {
+        if fraction < 0.995 {
+            ctx.drawLayer { layer in
+                draw(&layer, false)
+                if fraction > 0.005 {
+                    layer.blendMode = .destinationIn
+                    layer.fill(
+                        Path(geom.rect),
+                        with: .linearGradient(
+                            Gradient(stops: geom.coolStops),
+                            startPoint: CGPoint(x: geom.size.width * 0.5, y: 0),
+                            endPoint: CGPoint(x: geom.size.width * 0.5, y: geom.size.height)
+                        )
+                    )
+                }
+            }
+        }
+        if fraction > 0.005 {
+            ctx.drawLayer { layer in
+                draw(&layer, true)
+                layer.blendMode = .destinationIn
+                layer.fill(
+                    Path(geom.rect),
+                    with: .linearGradient(
+                        Gradient(stops: geom.warmStops),
+                        startPoint: CGPoint(x: geom.size.width * 0.5, y: 0),
+                        endPoint: CGPoint(x: geom.size.width * 0.5, y: geom.size.height)
+                    )
+                )
+            }
+        }
+    }
+
+    // MARK: Pass 1 — Dark Vibrancy (.plusDarker / Linear Burn)
+    private func drawDarkDepthPass(
+        ctx: inout GraphicsContext,
+        profile: PeakVectorProfile,
+        geom: TraceGeometry,
+        g: Double,
+        rNorm: Double,
+        isPink: Bool
+    ) {
+        // Optional obsidian-void mountain cavity deepens underlying wallpaper hues richly instead of flat gray
+        if style.emptyStyle == .obsidianVoid {
+            ctx.drawLayer { body in
+                body.clip(to: geom.mountainPath)
+                body.fill(Path(geom.rect), with: .color(Color(red: 0.03, green: 0.06, blue: 0.14).opacity(0.14 + 0.16 * g)))
+            }
+        }
+
+        drawQuotaSplit(ctx: &ctx, geom: geom) { layer, isWarm in
+            let grooveCol: Color = isWarm
+                ? (isPink ? Color(red: 0.16, green: 0.05, blue: 0.11) : Color(red: 0.14, green: 0.08, blue: 0.03))
+                : Color(red: 0.04, green: 0.09, blue: 0.22)
+
+            // 1A. Deep rear-plane optical parallax shadow cast onto the back face of the glass slab
+            var depthShadow = layer
+            depthShadow.clip(to: geom.mountainPath)
+            depthShadow.addFilter(.blur(radius: 2.5))
+            depthShadow.drawLayer { dCtx in
                 dCtx.stroke(
-                    shPath,
-                    with: ribShading(grooveShadow, pts: shPts, peakAlpha: 0.20),
-                    style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+                    geom.skyShadowPath,
+                    with: skylineShading(grooveCol, profile: profile, size: geom.size, edgeAlpha: 0.08, crownAlpha: 0.22),
+                    style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
                 )
+                for (_, _, shPath, shPts, _, _, _, _) in geom.ribEntries {
+                    dCtx.stroke(
+                        shPath,
+                        with: ribShading(grooveCol, pts: shPts, size: geom.size, peakAlpha: 0.16),
+                        style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+                    )
+                }
             }
-        }
 
-        // Pass 2: Translucent thick-glass refractive bevel wall trough (between front surface & deep inner wall)
-        var troughCtx = ctx
-        troughCtx.clip(to: mountainPath)
-        troughCtx.addFilter(.blur(radius: 0.85))
-        troughCtx.drawLayer { tCtx in
-            tCtx.stroke(
-                skyMidPath,
-                with: skylineShading(grooveShadow, edgeAlpha: 0.14, crownAlpha: 0.36 + 0.14 * rNorm),
-                style: StrokeStyle(lineWidth: max(2.1, wallDepth * 0.80), lineCap: .round, lineJoin: .round)
-            )
-            for (_, _, _, _, midPath, midPts, _, _) in ribEntries {
+            // 1B. Thick-glass refractive bevel wall trough (perpendicular inward extrusion between front & inner wall)
+            var troughCtx = layer
+            troughCtx.clip(to: geom.mountainPath)
+            troughCtx.addFilter(.blur(radius: 0.85))
+            troughCtx.drawLayer { tCtx in
+                let wallAlpha = (isWarm ? 0.19 : 0.17) + 0.08 * rNorm
                 tCtx.stroke(
-                    midPath,
-                    with: ribShading(grooveShadow, pts: midPts, peakAlpha: 0.24 + 0.08 * rNorm),
-                    style: StrokeStyle(lineWidth: max(1.25, ribDepth * 0.70), lineCap: .round, lineJoin: .round)
+                    geom.skyMidPath,
+                    with: skylineShading(grooveCol, profile: profile, size: geom.size, edgeAlpha: 0.09, crownAlpha: wallAlpha),
+                    style: StrokeStyle(lineWidth: max(2.1, geom.wallDepth * 0.80), lineCap: .round, lineJoin: .round)
+                )
+                let ribWallAlpha = (isWarm ? 0.14 : 0.12) + 0.05 * rNorm
+                for (_, _, _, _, midPath, midPts, _, _) in geom.ribEntries {
+                    tCtx.stroke(
+                        midPath,
+                        with: ribShading(grooveCol, pts: midPts, size: geom.size, peakAlpha: ribWallAlpha),
+                        style: StrokeStyle(lineWidth: max(1.25, geom.ribDepth * 0.70), lineCap: .round, lineJoin: .round)
+                    )
+                }
+            }
+
+            // 1C. Crisp front V-groove cut edge (+0.44pt, +0.60pt) — carves unmistakable relief even on pure white windows
+            var vCutCtx = layer
+            vCutCtx.translateBy(x: 0.44, y: 0.60)
+            vCutCtx.stroke(
+                geom.skylinePath,
+                with: skylineShading(grooveCol, profile: profile, size: geom.size, edgeAlpha: 0.13, crownAlpha: isWarm ? 0.30 : 0.28),
+                style: StrokeStyle(lineWidth: 1.08, lineCap: .round, lineJoin: .round)
+            )
+            for (rp, pts, _, _, _, _, _, _) in geom.ribEntries {
+                vCutCtx.stroke(
+                    rp,
+                    with: ribShading(grooveCol, pts: pts, size: geom.size, peakAlpha: 0.21),
+                    style: StrokeStyle(lineWidth: 0.74, lineCap: .round, lineJoin: .round)
+                )
+            }
+            if let tree = geom.loneTreePath {
+                vCutCtx.stroke(tree, with: .color(grooveCol.opacity(0.22)), style: StrokeStyle(lineWidth: 0.72, lineJoin: .round))
+            }
+        }
+    }
+
+    // MARK: Pass 2 — Contrast Vibrancy (.overlay)
+    private func drawContrastReliefPass(
+        ctx: inout GraphicsContext,
+        profile: PeakVectorProfile,
+        geom: TraceGeometry,
+        g: Double,
+        rBoost: Double,
+        isPink: Bool
+    ) {
+        // 2A. Sculpted frosted-crystal facets modulating live wallpaper contrast like cut prism planes
+        if style.emptyStyle == .frostedSnow {
+            ctx.drawLayer { layer in
+                layer.clip(to: geom.mountainPath)
+                let frostScale = 0.62 + 0.38 * g
+                let frostTint = isPink
+                    ? Color(red: 0.96, green: 0.92, blue: 0.99)
+                    : Color(red: 0.92, green: 0.96, blue: 1.00)
+                for (idx, f) in profile.facets.enumerated() {
+                    let p = facetPath(f.pts, in: geom.size)
+                    let facetAlpha: Double
+                    if idx == 0 {
+                        facetAlpha = 0.055 * frostScale
+                    } else if style.peak == .genyen && idx == 7 {
+                        facetAlpha = 0.11 * frostScale
+                    } else {
+                        facetAlpha = (idx % 2 == 0 ? 0.125 : 0.042) * frostScale
+                    }
+                    layer.fill(p, with: .color(frostTint.opacity(facetAlpha)))
+                }
+                layer.blendMode = .destinationIn
+                layer.fill(
+                    Path(geom.rect),
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: .white, location: 0.00),
+                            .init(color: .white, location: 0.56),
+                            .init(color: Color.white.opacity(0.38), location: 1.00)
+                        ]),
+                        startPoint: CGPoint(x: geom.size.width * 0.5, y: 0),
+                        endPoint: CGPoint(x: geom.size.width * 0.5, y: geom.size.height)
+                    )
                 )
             }
         }
 
-        // Pass 3: Recessed inner-glass wall caustic reflection + subtle Cauchy chromatic prism dispersion
-        if rNorm > 0.08 {
-            let dispSpread = CGFloat((0.45 + 0.42 * rNorm) * sizeScale)
-            let warmInnerPath = polylinePath(offsetSkylinePoints(skylinePts, inwardDepth: max(0.8, wallDepth - dispSpread)))
-            let coolInnerPath = polylinePath(offsetSkylinePoints(skylinePts, inwardDepth: wallDepth + dispSpread * 1.15))
-
-            var warmDispCtx = ctx
-            warmDispCtx.clip(to: mountainPath)
-            warmDispCtx.blendMode = .screen
-            warmDispCtx.addFilter(.blur(radius: 0.40))
-            warmDispCtx.stroke(
-                warmInnerPath,
-                with: skylineShading(warmPrismCol, edgeAlpha: 0.06, crownAlpha: 0.14 + 0.18 * rNorm),
-                style: StrokeStyle(lineWidth: 0.85, lineCap: .round, lineJoin: .round)
-            )
-
-            var coolDispCtx = ctx
-            coolDispCtx.clip(to: mountainPath)
-            coolDispCtx.blendMode = .screen
-            coolDispCtx.addFilter(.blur(radius: 0.45))
-            coolDispCtx.stroke(
-                coolInnerPath,
-                with: skylineShading(coolPrismCol, edgeAlpha: 0.06, crownAlpha: 0.12 + 0.18 * rNorm),
-                style: StrokeStyle(lineWidth: 0.85, lineCap: .round, lineJoin: .round)
-            )
+        // 2B. Sunlit golden / lotus-pink vibrant crystal facet tint
+        if fraction > 0.005 {
+            let isHollow = (style.emptyStyle == .hollowWire)
+            let causticScale = (isHollow ? (0.30 + 0.14 * g) : (0.64 + 0.42 * g)) * rBoost
+            ctx.drawLayer { layer in
+                layer.clip(to: geom.mountainPath)
+                let facetCount = profile.facets.count
+                for (idx, f) in profile.facets.enumerated() {
+                    let p = facetPath(f.pts, in: geom.size)
+                    let col: Color
+                    if idx == 0 {
+                        col = isPink
+                            ? Color(red: 1.00, green: 0.80, blue: 0.88).opacity(0.08 * causticScale)
+                            : Color(red: 1.00, green: 0.84, blue: 0.48).opacity(0.08 * causticScale)
+                    } else if style.peak == .genyen && idx == 6 {
+                        col = Color(red: 0.36, green: 0.72, blue: 0.44).opacity(0.11 * causticScale)
+                    } else if style.peak == .genyen && idx == 7 {
+                        col = Color(red: 0.16, green: 0.38, blue: 0.24).opacity(0.16 * causticScale)
+                    } else if geom.isMirrorLake && idx == facetCount - 2 {
+                        col = Color(red: 0.24, green: 0.46, blue: 0.74).opacity(0.07 * causticScale)
+                    } else if geom.isMirrorLake && idx == facetCount - 1 {
+                        col = Color(red: 1.00, green: 0.86, blue: 0.52).opacity(0.16 * causticScale)
+                    } else if isPink {
+                        let isLitPlane = (idx % 2 == 1)
+                        col = isLitPlane
+                            ? Color(red: 1.00, green: 0.86, blue: 0.76).opacity(0.20 * causticScale)
+                            : Color(red: 0.96, green: 0.66, blue: 0.78).opacity(0.08 * causticScale)
+                    } else {
+                        let isLitPlane = (idx % 2 == 0)
+                        col = isLitPlane
+                            ? Color(red: 1.00, green: 0.88, blue: 0.54).opacity(0.19 * causticScale)
+                            : Color(red: 0.96, green: 0.68, blue: 0.28).opacity(0.07 * causticScale)
+                    }
+                    layer.fill(p, with: .color(col))
+                }
+                layer.blendMode = .destinationIn
+                layer.fill(
+                    Path(geom.rect),
+                    with: .linearGradient(
+                        Gradient(stops: geom.warmStops),
+                        startPoint: CGPoint(x: geom.size.width * 0.5, y: 0),
+                        endPoint: CGPoint(x: geom.size.width * 0.5, y: geom.size.height)
+                    )
+                )
+            }
         }
 
-        var innerWallCtx = ctx
-        innerWallCtx.clip(to: mountainPath)
-        innerWallCtx.blendMode = .screen
-        innerWallCtx.addFilter(.blur(radius: 0.50))
-        innerWallCtx.drawLayer { iCtx in
-            iCtx.stroke(
-                skyInnerPath,
-                with: skylineShading(innerWallCol, edgeAlpha: isWarm ? 0.16 : 0.12, crownAlpha: isWarm ? 0.56 : 0.46),
-                style: StrokeStyle(lineWidth: 1.02, lineCap: .round, lineJoin: .round)
-            )
-            for (_, _, _, _, _, _, inPath, inPts) in ribEntries {
+        // 2C. Vibrant beveled ridge & recessed inner-wall contrast sheen
+        drawQuotaSplit(ctx: &ctx, geom: geom) { layer, isWarm in
+            let ovCol: Color = isWarm
+                ? (isPink ? Color(red: 1.00, green: 0.88, blue: 0.93) : Color(red: 1.00, green: 0.90, blue: 0.64))
+                : Color(red: 0.86, green: 0.94, blue: 1.00)
+
+            var innerOv = layer
+            innerOv.clip(to: geom.mountainPath)
+            innerOv.addFilter(.blur(radius: 0.55))
+            innerOv.drawLayer { iCtx in
                 iCtx.stroke(
-                    inPath,
-                    with: ribShading(innerWallCol, pts: inPts, peakAlpha: isWarm ? 0.36 : 0.28),
+                    geom.skyInnerPath,
+                    with: skylineShading(ovCol, profile: profile, size: geom.size, edgeAlpha: 0.08, crownAlpha: isWarm ? 0.20 : 0.16),
+                    style: StrokeStyle(lineWidth: 1.15, lineCap: .round, lineJoin: .round)
+                )
+                for (_, _, _, _, _, _, inPath, inPts) in geom.ribEntries {
+                    iCtx.stroke(
+                        inPath,
+                        with: ribShading(ovCol, pts: inPts, size: geom.size, peakAlpha: isWarm ? 0.14 : 0.11),
+                        style: StrokeStyle(lineWidth: 0.72, lineCap: .round, lineJoin: .round)
+                    )
+                }
+            }
+
+            var frontOv = layer
+            frontOv.translateBy(x: -0.20, y: -0.30)
+            frontOv.stroke(
+                geom.skylinePath,
+                with: skylineShading(ovCol, profile: profile, size: geom.size, edgeAlpha: 0.12, crownAlpha: isWarm ? 0.25 : 0.20),
+                style: StrokeStyle(lineWidth: 1.10, lineCap: .round, lineJoin: .round)
+            )
+            for (rp, pts, _, _, _, _, _, _) in geom.ribEntries {
+                frontOv.stroke(
+                    rp,
+                    with: ribShading(ovCol, pts: pts, size: geom.size, peakAlpha: isWarm ? 0.18 : 0.14),
+                    style: StrokeStyle(lineWidth: 0.75, lineCap: .round, lineJoin: .round)
+                )
+            }
+        }
+    }
+
+    // MARK: Pass 3 — Refractive Caustic Lens Focusing (.colorDodge)
+    private func drawCausticDodgePass(
+        ctx: inout GraphicsContext,
+        profile: PeakVectorProfile,
+        geom: TraceGeometry,
+        g: Double,
+        rNorm: Double,
+        rBoost: Double,
+        isPink: Bool
+    ) {
+        // 3A. Sunlit edge-lit internal crystal caustic focusing live wallpaper light beneath the carved skyline
+        if fraction > 0.005 {
+            let isHollow = (style.emptyStyle == .hollowWire)
+            let causticScale = (isHollow ? (0.24 + 0.12 * g) : (0.48 + 0.36 * g)) * rBoost
+            ctx.drawLayer { layer in
+                layer.clip(to: geom.mountainPath)
+
+                var edgeGlow = layer
+                edgeGlow.addFilter(.blur(radius: 5.2))
+                edgeGlow.translateBy(x: 0, y: 2.0)
+                let edgeGlowCol = isPink
+                    ? Color(red: 1.00, green: 0.78, blue: 0.86).opacity(0.22 * (0.65 + 0.35 * g))
+                    : Color(red: 1.00, green: 0.82, blue: 0.42).opacity(0.20 * (0.65 + 0.35 * g))
+                edgeGlow.stroke(
+                    geom.skylinePath,
+                    with: .color(edgeGlowCol),
+                    style: StrokeStyle(lineWidth: 6.2, lineCap: .round, lineJoin: .round)
+                )
+
+                let drift = sin(phase * 0.35) * 9.0
+                let shimmerCol = isPink
+                    ? Color(red: 1.00, green: 0.82, blue: 0.88).opacity(0.085 * causticScale)
+                    : Color(red: 1.00, green: 0.90, blue: 0.64).opacity(0.080 * causticScale)
+                layer.fill(
+                    Path(geom.rect),
+                    with: .radialGradient(
+                        Gradient(colors: [shimmerCol, .clear]),
+                        center: CGPoint(x: geom.size.width * 0.50 + drift, y: geom.size.height * max(0.55, profile.peakTopRatio + 0.28)),
+                        startRadius: 4,
+                        endRadius: geom.size.width * 0.44
+                    )
+                )
+
+                layer.blendMode = .destinationIn
+                layer.fill(
+                    Path(geom.rect),
+                    with: .linearGradient(
+                        Gradient(stops: geom.warmStops),
+                        startPoint: CGPoint(x: geom.size.width * 0.5, y: 0),
+                        endPoint: CGPoint(x: geom.size.width * 0.5, y: geom.size.height)
+                    )
+                )
+            }
+        }
+
+        // 3B. Carved inner-wall optical caustic, Cauchy prism micro-dispersion & front groove halo
+        drawQuotaSplit(ctx: &ctx, geom: geom) { layer, isWarm in
+            let dodgeCol: Color = isWarm
+                ? (isPink ? Color(red: 1.00, green: 0.74, blue: 0.86) : Color(red: 1.00, green: 0.80, blue: 0.38))
+                : Color(red: 0.60, green: 0.86, blue: 1.00)
+            let warmPrismCol: Color = isPink
+                ? Color(red: 1.00, green: 0.62, blue: 0.78)
+                : Color(red: 1.00, green: 0.72, blue: 0.26)
+            let coolPrismCol = Color(red: 0.40, green: 0.84, blue: 1.00)
+
+            // Cauchy chromatic dispersion along the deep recessed glass wall
+            if let warmPath = geom.skyWarmDispPath, let coolPath = geom.skyCoolDispPath {
+                var warmDisp = layer
+                warmDisp.clip(to: geom.mountainPath)
+                warmDisp.addFilter(.blur(radius: 0.42))
+                warmDisp.stroke(
+                    warmPath,
+                    with: skylineShading(warmPrismCol, profile: profile, size: geom.size, edgeAlpha: 0.05, crownAlpha: 0.12 + 0.14 * rNorm),
+                    style: StrokeStyle(lineWidth: 0.88, lineCap: .round, lineJoin: .round)
+                )
+
+                var coolDisp = layer
+                coolDisp.clip(to: geom.mountainPath)
+                coolDisp.addFilter(.blur(radius: 0.45))
+                coolDisp.stroke(
+                    coolPath,
+                    with: skylineShading(coolPrismCol, profile: profile, size: geom.size, edgeAlpha: 0.05, crownAlpha: 0.10 + 0.14 * rNorm),
+                    style: StrokeStyle(lineWidth: 0.88, lineCap: .round, lineJoin: .round)
+                )
+            }
+
+            // Recessed inner-glass wall caustic focal ridge
+            var innerDodge = layer
+            innerDodge.clip(to: geom.mountainPath)
+            innerDodge.addFilter(.blur(radius: 0.50))
+            innerDodge.drawLayer { iCtx in
+                iCtx.stroke(
+                    geom.skyInnerPath,
+                    with: skylineShading(dodgeCol, profile: profile, size: geom.size, edgeAlpha: 0.07, crownAlpha: isWarm ? 0.20 : 0.16),
+                    style: StrokeStyle(lineWidth: 1.02, lineCap: .round, lineJoin: .round)
+                )
+                for (_, _, _, _, _, _, inPath, inPts) in geom.ribEntries {
+                    iCtx.stroke(
+                        inPath,
+                        with: ribShading(dodgeCol, pts: inPts, size: geom.size, peakAlpha: isWarm ? 0.14 : 0.11),
+                        style: StrokeStyle(lineWidth: 0.68, lineCap: .round, lineJoin: .round)
+                    )
+                }
+            }
+
+            // Soft optical caustic scatter halo along the front carved groove
+            var haloDodge = layer
+            haloDodge.addFilter(.blur(radius: 2.2))
+            haloDodge.drawLayer { hCtx in
+                let haloAlpha: Double = isWarm ? 0.22 : 0.15
+                hCtx.stroke(
+                    geom.skylinePath,
+                    with: skylineShading(dodgeCol, profile: profile, size: geom.size, edgeAlpha: haloAlpha * 0.36, crownAlpha: haloAlpha),
+                    style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)
+                )
+                for (rp, pts, _, _, _, _, _, _) in geom.ribEntries {
+                    hCtx.stroke(
+                        rp,
+                        with: ribShading(dodgeCol, pts: pts, size: geom.size, peakAlpha: haloAlpha * 0.62),
+                        style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round)
+                    )
+                }
+            }
+
+            // Focused front crest lens highlight
+            var frontDodge = layer
+            frontDodge.translateBy(x: -0.24, y: -0.34)
+            frontDodge.stroke(
+                geom.skylinePath,
+                with: skylineShading(dodgeCol, profile: profile, size: geom.size, edgeAlpha: 0.08, crownAlpha: isWarm ? 0.18 : 0.14),
+                style: StrokeStyle(lineWidth: 0.90, lineCap: .round, lineJoin: .round)
+            )
+        }
+    }
+
+    // MARK: Pass 4 — Light Vibrancy (.plusLighter / Linear Dodge)
+    private func drawSpecularVibrantPass(
+        ctx: inout GraphicsContext,
+        profile: PeakVectorProfile,
+        geom: TraceGeometry,
+        isPink: Bool
+    ) {
+        drawQuotaSplit(ctx: &ctx, geom: geom) { layer, isWarm in
+            let innerCol: Color = isWarm
+                ? (isPink ? Color(red: 1.00, green: 0.86, blue: 0.92) : Color(red: 1.00, green: 0.90, blue: 0.64))
+                : Color(red: 0.80, green: 0.92, blue: 1.00)
+            let fresnelCol: Color = isWarm
+                ? (isPink ? Color(red: 1.00, green: 0.72, blue: 0.84) : Color(red: 1.00, green: 0.78, blue: 0.34))
+                : Color(red: 0.56, green: 0.88, blue: 1.00)
+            let specSkyCol: Color = isWarm
+                ? (isPink ? Color(red: 1.00, green: 0.94, blue: 0.96) : Color(red: 1.00, green: 0.96, blue: 0.82))
+                : Color(red: 0.94, green: 0.98, blue: 1.00)
+            let specRibCol: Color = isWarm
+                ? (isPink ? Color(red: 1.00, green: 0.88, blue: 0.92) : Color(red: 1.00, green: 0.93, blue: 0.74))
+                : Color(red: 0.90, green: 0.96, blue: 1.00)
+
+            // 4A. Recessed inner-glass wall luminous catch-light (keeps 3D depth glowing even over pure black)
+            var innerLight = layer
+            innerLight.clip(to: geom.mountainPath)
+            innerLight.addFilter(.blur(radius: 0.50))
+            innerLight.drawLayer { iCtx in
+                iCtx.stroke(
+                    geom.skyInnerPath,
+                    with: skylineShading(innerCol, profile: profile, size: geom.size, edgeAlpha: 0.07, crownAlpha: isWarm ? 0.22 : 0.18),
+                    style: StrokeStyle(lineWidth: 0.96, lineCap: .round, lineJoin: .round)
+                )
+                for (_, _, _, _, _, _, inPath, inPts) in geom.ribEntries {
+                    iCtx.stroke(
+                        inPath,
+                        with: ribShading(innerCol, pts: inPts, size: geom.size, peakAlpha: isWarm ? 0.15 : 0.12),
+                        style: StrokeStyle(lineWidth: 0.66, lineCap: .round, lineJoin: .round)
+                    )
+                }
+                if let tree = geom.loneTreePath {
+                    var treeDepth = iCtx
+                    treeDepth.translateBy(x: 0.7, y: 1.2)
+                    treeDepth.stroke(tree, with: .color(innerCol.opacity(isWarm ? 0.15 : 0.11)), style: StrokeStyle(lineWidth: 0.56, lineJoin: .round))
+                }
+            }
+
+            // 4B. Front micro-Fresnel refraction whisper (+0.18pt, +0.26pt)
+            var fresnelCtx = layer
+            fresnelCtx.translateBy(x: 0.18, y: 0.26)
+            let fAlpha: Double = isWarm ? 0.26 : 0.18
+            fresnelCtx.stroke(
+                geom.skylinePath,
+                with: skylineShading(fresnelCol, profile: profile, size: geom.size, edgeAlpha: fAlpha * 0.35, crownAlpha: fAlpha),
+                style: StrokeStyle(lineWidth: 0.86, lineCap: .round, lineJoin: .round)
+            )
+
+            // 4C. Razor-sharp front-surface vibrant specular crest (-0.24pt, -0.34pt)
+            var specCtx = layer
+            specCtx.translateBy(x: -0.24, y: -0.34)
+            specCtx.stroke(
+                geom.skylinePath,
+                with: skylineShading(specSkyCol, profile: profile, size: geom.size, edgeAlpha: isWarm ? 0.20 : 0.16, crownAlpha: isWarm ? 0.44 : 0.36),
+                style: StrokeStyle(lineWidth: 0.94, lineCap: .round, lineJoin: .round)
+            )
+            for (rp, pts, _, _, _, _, _, _) in geom.ribEntries {
+                specCtx.stroke(
+                    rp,
+                    with: ribShading(specRibCol, pts: pts, size: geom.size, peakAlpha: isWarm ? 0.34 : 0.28),
                     style: StrokeStyle(lineWidth: 0.68, lineCap: .round, lineJoin: .round)
                 )
             }
-            if let tree = loneTreePath {
-                var treeDepth = iCtx
-                treeDepth.translateBy(x: 0.7, y: 1.2)
-                treeDepth.stroke(tree, with: .color(innerWallCol.opacity(isWarm ? 0.24 : 0.18)), style: StrokeStyle(lineWidth: 0.58, lineJoin: .round))
+            if let tree = geom.loneTreePath {
+                specCtx.stroke(tree, with: .color(specRibCol.opacity(isWarm ? 0.30 : 0.24)), style: StrokeStyle(lineWidth: 0.60, lineJoin: .round))
+            }
+
+            // 4D. Mirror-lake vibrant water-ripple traces + micro glass-depth echo
+            if geom.isMirrorLake {
+                let rippleYs = [geom.shoreNorm + 0.055, geom.shoreNorm + 0.125, geom.shoreNorm + 0.205]
+                for (i, ry) in rippleYs.enumerated() where ry < 0.95 {
+                    let halfSpan = (0.34 - Double(i) * 0.06) * geom.size.width
+                    let cx = geom.size.width * 0.5
+                    let y = geom.size.height * ry
+                    var rp = Path()
+                    rp.move(to: CGPoint(x: cx - halfSpan, y: y))
+                    rp.addLine(to: CGPoint(x: cx + halfSpan, y: y))
+                    let ripA = (isWarm ? 0.22 : 0.15) * (1.0 - Double(i) * 0.25)
+
+                    var ripEcho = layer
+                    ripEcho.translateBy(x: 0, y: 1.4)
+                    ripEcho.stroke(
+                        rp,
+                        with: .linearGradient(
+                            Gradient(stops: [
+                                .init(color: .clear, location: 0.0),
+                                .init(color: innerCol.opacity(ripA * 0.36), location: 0.5),
+                                .init(color: .clear, location: 1.0)
+                            ]),
+                            startPoint: CGPoint(x: cx - halfSpan, y: y),
+                            endPoint: CGPoint(x: cx + halfSpan, y: y)
+                        ),
+                        style: StrokeStyle(lineWidth: 0.60, lineCap: .round)
+                    )
+
+                    layer.stroke(
+                        rp,
+                        with: .linearGradient(
+                            Gradient(stops: [
+                                .init(color: .clear, location: 0.0),
+                                .init(color: specRibCol.opacity(ripA), location: 0.5),
+                                .init(color: .clear, location: 1.0)
+                            ]),
+                            startPoint: CGPoint(x: cx - halfSpan, y: y),
+                            endPoint: CGPoint(x: cx + halfSpan, y: y)
+                        ),
+                        style: StrokeStyle(lineWidth: 0.64, lineCap: .round)
+                    )
+                }
             }
         }
 
-        // Pass 4: Soft GPU optical caustic halo around front carved grooves
-        var haloCtx = ctx
-        haloCtx.blendMode = .screen
-        haloCtx.addFilter(.blur(radius: 2.2))
-        haloCtx.drawLayer { hCtx in
-            hCtx.stroke(
-                skylinePath,
-                with: skylineShading(haloBase, edgeAlpha: haloAlpha * 0.38, crownAlpha: haloAlpha),
-                style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round)
+        if style.showLightBlade {
+            drawAlpenglowTerminator(
+                ctx: &ctx,
+                size: geom.size,
+                fraction: fraction,
+                effectivePeakTop: profile.peakTopRatio,
+                isMirrorLake: geom.isMirrorLake,
+                shoreNorm: geom.shoreNorm,
+                snowBaseNorm: geom.snowBaseNorm,
+                reflBottomNorm: geom.reflBottomNorm,
+                intensity: 0.20
             )
-            for (rp, pts, _, _, _, _, _, _) in ribEntries {
-                hCtx.stroke(
-                    rp,
-                    with: ribShading(haloBase, pts: pts, peakAlpha: haloAlpha * 0.62),
-                    style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)
-                )
+        }
+    }
+
+    // MARK: Pass 5 — Whisper Chroma & Legibility Anchor (.normal)
+    private func drawChromaAnchorPass(
+        ctx: inout GraphicsContext,
+        profile: PeakVectorProfile,
+        geom: TraceGeometry,
+        g: Double,
+        rBoost: Double,
+        isPink: Bool
+    ) {
+        // Ultra-sheer facet chroma whisper so quota fill reads even on pure #000 and #FFF
+        if style.emptyStyle == .frostedSnow {
+            ctx.drawLayer { layer in
+                layer.clip(to: geom.mountainPath)
+                let frostScale = 0.50 + 0.30 * g
+                let frostTint = isPink
+                    ? Color(red: 0.96, green: 0.92, blue: 0.99)
+                    : Color(red: 0.92, green: 0.96, blue: 1.00)
+                for (idx, f) in profile.facets.enumerated() {
+                    let p = facetPath(f.pts, in: geom.size)
+                    let a = (idx == 0 ? 0.012 : (idx % 2 == 0 ? 0.022 : 0.008)) * frostScale
+                    layer.fill(p, with: .color(frostTint.opacity(a)))
+                }
             }
         }
 
-        // Pass 5: Tight front V-groove cut edge shadow (+0.44pt, +0.60pt)
-        var shadowCtx = ctx
-        shadowCtx.translateBy(x: 0.44, y: 0.60)
-        shadowCtx.stroke(
-            skylinePath,
-            with: skylineShading(grooveShadow, edgeAlpha: 0.18, crownAlpha: 0.44),
-            style: StrokeStyle(lineWidth: 1.08, lineCap: .round, lineJoin: .round)
-        )
-        for (rp, pts, _, _, _, _, _, _) in ribEntries {
-            shadowCtx.stroke(
-                rp,
-                with: ribShading(grooveShadow, pts: pts, peakAlpha: 0.30),
-                style: StrokeStyle(lineWidth: 0.74, lineCap: .round, lineJoin: .round)
-            )
-        }
-        if let tree = loneTreePath {
-            shadowCtx.stroke(tree, with: .color(grooveShadow.opacity(0.28)), style: StrokeStyle(lineWidth: 0.72, lineJoin: .round))
-        }
-
-        // Pass 6: Front micro-Fresnel chromatic refraction whisper (+0.18pt, +0.26pt)
-        var fresnelCtx = ctx
-        fresnelCtx.blendMode = .screen
-        fresnelCtx.translateBy(x: 0.18, y: 0.26)
-        fresnelCtx.stroke(
-            skylinePath,
-            with: skylineShading(fresnelBase, edgeAlpha: fresnelAlpha * 0.35, crownAlpha: fresnelAlpha),
-            style: StrokeStyle(lineWidth: 0.88, lineCap: .round, lineJoin: .round)
-        )
-
-        // Pass 7: Razor-crisp front-surface overhead specular glass catch-light (-0.24pt, -0.34pt)
-        var specCtx = ctx
-        specCtx.translateBy(x: -0.24, y: -0.34)
-        let skyPeakAlpha = isWarm ? 0.96 : 0.86
-        let skyEdgeAlpha = isWarm ? 0.46 : 0.36
-        specCtx.stroke(
-            skylinePath,
-            with: skylineShading(specSkyCol, edgeAlpha: skyEdgeAlpha, crownAlpha: skyPeakAlpha),
-            style: StrokeStyle(lineWidth: 0.96, lineCap: .round, lineJoin: .round)
-        )
-        let ribPeakAlpha = isWarm ? 0.74 : 0.60
-        for (rp, pts, _, _, _, _, _, _) in ribEntries {
-            specCtx.stroke(
-                rp,
-                with: ribShading(specRibCol, pts: pts, peakAlpha: ribPeakAlpha),
-                style: StrokeStyle(lineWidth: 0.70, lineCap: .round, lineJoin: .round)
-            )
-        }
-        if let tree = loneTreePath {
-            specCtx.stroke(tree, with: .color(specRibCol.opacity(isWarm ? 0.52 : 0.42)), style: StrokeStyle(lineWidth: 0.62, lineJoin: .round))
-        }
-
-        // Subtle etched horizontal water-ripple traces on mirror-lake peaks below shoreNorm (with micro glass depth echo)
-        if isMirrorLake {
-            let rippleYs = [shoreNorm + 0.055, shoreNorm + 0.125, shoreNorm + 0.205]
-            for (i, ry) in rippleYs.enumerated() where ry < 0.95 {
-                let halfSpan = (0.34 - Double(i) * 0.06) * size.width
-                let cx = size.width * 0.5
-                let y = size.height * ry
-                var rp = Path()
-                rp.move(to: CGPoint(x: cx - halfSpan, y: y))
-                rp.addLine(to: CGPoint(x: cx + halfSpan, y: y))
-                let ripA = (isWarm ? 0.30 : 0.20) * (1.0 - Double(i) * 0.25)
-
-                var ripEcho = ctx
-                ripEcho.blendMode = .screen
-                ripEcho.translateBy(x: 0, y: 1.4)
-                ripEcho.stroke(
-                    rp,
+        if fraction > 0.005 {
+            let isHollow = (style.emptyStyle == .hollowWire)
+            let anchorScale = (isHollow ? (0.10 + 0.06 * g) : (0.18 + 0.16 * g)) * rBoost
+            ctx.drawLayer { layer in
+                layer.clip(to: geom.mountainPath)
+                let facetCount = profile.facets.count
+                for (idx, f) in profile.facets.enumerated() {
+                    let p = facetPath(f.pts, in: geom.size)
+                    let col: Color
+                    if idx == 0 {
+                        col = isPink
+                            ? Color(red: 1.00, green: 0.80, blue: 0.88).opacity(0.04 * anchorScale)
+                            : Color(red: 1.00, green: 0.84, blue: 0.48).opacity(0.04 * anchorScale)
+                    } else if geom.isMirrorLake && idx == facetCount - 1 {
+                        col = Color(red: 1.00, green: 0.86, blue: 0.52).opacity(0.10 * anchorScale)
+                    } else if isPink {
+                        col = Color(red: 1.00, green: 0.84, blue: 0.80).opacity((idx % 2 == 1 ? 0.11 : 0.04) * anchorScale)
+                    } else {
+                        col = Color(red: 1.00, green: 0.88, blue: 0.54).opacity((idx % 2 == 0 ? 0.11 : 0.035) * anchorScale)
+                    }
+                    layer.fill(p, with: .color(col))
+                }
+                layer.blendMode = .destinationIn
+                layer.fill(
+                    Path(geom.rect),
                     with: .linearGradient(
-                        Gradient(stops: [
-                            .init(color: .clear, location: 0.0),
-                            .init(color: innerWallCol.opacity(ripA * 0.34), location: 0.5),
-                            .init(color: .clear, location: 1.0)
-                        ]),
-                        startPoint: CGPoint(x: cx - halfSpan, y: y),
-                        endPoint: CGPoint(x: cx + halfSpan, y: y)
-                    ),
-                    style: StrokeStyle(lineWidth: 0.62, lineCap: .round)
-                )
-
-                ctx.stroke(
-                    rp,
-                    with: .linearGradient(
-                        Gradient(stops: [
-                            .init(color: .clear, location: 0.0),
-                            .init(color: specRibCol.opacity(ripA), location: 0.5),
-                            .init(color: .clear, location: 1.0)
-                        ]),
-                        startPoint: CGPoint(x: cx - halfSpan, y: y),
-                        endPoint: CGPoint(x: cx + halfSpan, y: y)
-                    ),
-                    style: StrokeStyle(lineWidth: 0.65, lineCap: .round)
+                        Gradient(stops: geom.warmStops),
+                        startPoint: CGPoint(x: geom.size.width * 0.5, y: 0),
+                        endPoint: CGPoint(x: geom.size.width * 0.5, y: geom.size.height)
+                    )
                 )
             }
         }
+
+        // Whisper structural hairline crest & faint inner-wall anchor
+        drawQuotaSplit(ctx: &ctx, geom: geom) { layer, isWarm in
+            let anchorCol: Color = isWarm
+                ? (isPink ? Color(red: 1.00, green: 0.90, blue: 0.93) : Color(red: 1.00, green: 0.92, blue: 0.72))
+                : Color(red: 0.90, green: 0.96, blue: 1.00)
+
+            var innerAnchor = layer
+            innerAnchor.clip(to: geom.mountainPath)
+            innerAnchor.stroke(
+                geom.skyInnerPath,
+                with: skylineShading(anchorCol, profile: profile, size: geom.size, edgeAlpha: 0.03, crownAlpha: isWarm ? 0.08 : 0.06),
+                style: StrokeStyle(lineWidth: 0.80, lineCap: .round, lineJoin: .round)
+            )
+
+            var frontAnchor = layer
+            frontAnchor.translateBy(x: -0.24, y: -0.34)
+            frontAnchor.stroke(
+                geom.skylinePath,
+                with: skylineShading(anchorCol, profile: profile, size: geom.size, edgeAlpha: isWarm ? 0.10 : 0.08, crownAlpha: isWarm ? 0.24 : 0.18),
+                style: StrokeStyle(lineWidth: 0.80, lineCap: .round, lineJoin: .round)
+            )
+            for (rp, pts, _, _, _, _, _, _) in geom.ribEntries {
+                frontAnchor.stroke(
+                    rp,
+                    with: ribShading(anchorCol, pts: pts, size: geom.size, peakAlpha: isWarm ? 0.18 : 0.14),
+                    style: StrokeStyle(lineWidth: 0.62, lineCap: .round, lineJoin: .round)
+                )
+            }
+            if let tree = geom.loneTreePath {
+                frontAnchor.stroke(tree, with: .color(anchorCol.opacity(isWarm ? 0.18 : 0.14)), style: StrokeStyle(lineWidth: 0.56, lineJoin: .round))
+            }
+        }
+    }
+
+    // MARK: Shading & Inward Normal-Extrusion Geometry Helpers
+
+    private func skylineShading(_ col: Color, profile: PeakVectorProfile, size: CGSize, edgeAlpha: Double, crownAlpha: Double) -> GraphicsContext.Shading {
+        .linearGradient(
+            Gradient(stops: [
+                .init(color: col.opacity(edgeAlpha), location: 0.00),
+                .init(color: col.opacity(crownAlpha), location: 0.28),
+                .init(color: col.opacity(crownAlpha), location: 0.72),
+                .init(color: col.opacity(edgeAlpha), location: 1.00)
+            ]),
+            startPoint: CGPoint(x: 0, y: size.height * profile.peakTopRatio),
+            endPoint: CGPoint(x: size.width, y: size.height * profile.peakTopRatio)
+        )
+    }
+
+    private func ribShading(_ col: Color, pts: [CGPoint], size: CGSize, peakAlpha: Double) -> GraphicsContext.Shading {
+        guard let first = pts.first, let last = pts.last else { return .color(col.opacity(peakAlpha)) }
+        let isHorizontal = abs(first.y - last.y) < size.height * 0.045 && abs(first.x - last.x) > size.width * 0.35
+        if isHorizontal {
+            return .linearGradient(
+                Gradient(stops: [
+                    .init(color: col.opacity(0.0), location: 0.00),
+                    .init(color: col.opacity(peakAlpha * 0.82), location: 0.20),
+                    .init(color: col.opacity(peakAlpha * 0.82), location: 0.80),
+                    .init(color: col.opacity(0.0), location: 1.00)
+                ]),
+                startPoint: first,
+                endPoint: last
+            )
+        }
+        return .linearGradient(
+            Gradient(stops: [
+                .init(color: col.opacity(peakAlpha), location: 0.00),
+                .init(color: col.opacity(peakAlpha * 0.58), location: 0.55),
+                .init(color: col.opacity(0.0), location: 1.00)
+            ]),
+            startPoint: first,
+            endPoint: last
+        )
     }
 
     private func polylinePath(_ pts: [CGPoint]) -> Path {
