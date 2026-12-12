@@ -714,22 +714,28 @@ final class TelemetryHub: ObservableObject {
         switch config.sourceMode {
         case .demoSimulation:
             refreshNow()
-            pollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+            let t = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.refreshNow() }
             }
+            t.tolerance = 0.25
+            pollTimer = t
         case .liveFile:
             readSnapshotFile(forceReload: true)
             triggerLiveAgySyncAsync(force: false)
             startFileWatcher()
-            pollTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
+            let t = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.readSnapshotFile(forceReload: false) }
             }
+            t.tolerance = 0.75
+            pollTimer = t
         case .customCommand:
             refreshNow()
             let interval = max(3.0, config.pollIntervalSeconds)
-            pollTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            let t = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.runCustomCommand() }
             }
+            t.tolerance = min(1.0, interval * 0.15)
+            pollTimer = t
         }
     }
 
@@ -846,19 +852,34 @@ final class TelemetryHub: ObservableObject {
         }
         self.telemetryByGroup = updated
 
-        let fmt = DateFormatter()
         let displayTime = snapshot.valid ? snapshot.timestamp : now
-        fmt.dateFormat = Calendar.current.isDateInToday(displayTime) ? "HH:mm:ss" : "MM-dd HH:mm"
+        let fmt = Calendar.current.isDateInToday(displayTime) ? Self.todayTimeFormatter : Self.fullTimeFormatter
         self.lastUpdatedText = fmt.string(from: displayTime)
     }
+
+    private static let todayTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+
+    private static let fullTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MM-dd HH:mm"
+        return f
+    }()
+
+    private static let configEncoder: JSONEncoder = {
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return enc
+    }()
 
     private func saveConfig() {
         pendingSaveTask?.cancel()
         pendingSaveTask = nil
         DialPaths.ensureDirectories()
-        let enc = JSONEncoder()
-        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-        if let data = try? enc.encode(config) {
+        if let data = try? Self.configEncoder.encode(config) {
             try? data.write(to: URL(fileURLWithPath: DialPaths.configFilePath))
         }
     }

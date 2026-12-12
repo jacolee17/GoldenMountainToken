@@ -44,38 +44,128 @@ struct ComposableMountainWidgetView: View {
         let shadowStrength: Double = widget.style.renderStyle == .liquidGlass ? 0.72 : 1.0
         let hitShape = CardHitShape(isCircle: widget.style.frameShape == .circle, cornerRadius: shadowCornerRadius)
 
-        Group {
-            if let fixed = staticPhase {
-                renderCard(widget: widget, phase: fixed, date: Date())
-            } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
-                    renderCard(widget: widget, phase: tl.date.timeIntervalSinceReferenceDate, date: tl.date)
-                }
+        renderCard(widget: widget)
+            .frame(width: size.width, height: size.height)
+            .contentShape(hitShape)
+            .onTapGesture {
+                hub.toggleExpanded(for: widgetId)
             }
-        }
-        .frame(width: size.width, height: size.height)
-        .contentShape(hitShape)
-        .onTapGesture {
-            hub.toggleExpanded(for: widgetId)
-        }
-        .overlay(hoverControlsOverlay(widget: widget))
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.18)) { isHovering = hovering }
-        }
-        .background(
-            RetinaSmoothShadowView(
-                cardSize: size,
-                cornerRadius: shadowCornerRadius,
-                isCircle: widget.style.frameShape == .circle,
-                strength: shadowStrength,
-                padding: 46
+            .overlay(hoverControlsOverlay(widget: widget))
+            .onHover { hovering in
+                withAnimation(.easeInOut(duration: 0.18)) { isHovering = hovering }
+            }
+            .background(
+                RetinaSmoothShadowView(
+                    cardSize: size,
+                    cornerRadius: shadowCornerRadius,
+                    isCircle: widget.style.frameShape == .circle,
+                    strength: shadowStrength,
+                    padding: 46
+                )
+                .allowsHitTesting(false)
             )
-            .allowsHitTesting(false)
-        )
+    }
+
+    private func animationSchedule(
+        widget: WidgetInstanceConfig,
+        fraction: Double,
+        tokens: MountainSkinTokens
+    ) -> (interval: Double, paused: Bool) {
+        let style = widget.style
+        // 1. Twinkling alpine starfield uses 15fps for silky sinusoidal shimmer (0.5Hz sine waves)
+        let drawsTwinklingStars: Bool = {
+            switch style.celestialStyle {
+            case .starrySky:
+                return tokens.starOpacity > 0.01
+            case .sunAndMoon:
+                return !tokens.isPureLiquidGlass && tokens.starOpacity > 0.02
+            case .minimal:
+                return false
+            }
+        }()
+        if drawsTwinklingStars {
+            return (1.0 / 15.0, false)
+        }
+
+        // 2. Gentle ambient sine drifts (clouds / mist / light pour / caustic shimmer, <= 3pt/s)
+        //    stay sub-pixel smooth at 8fps while cutting idle GPU/CPU load by ~73% vs 30fps.
+        let drawsClouds = (style.celestialStyle == .starrySky)
+            && !tokens.isPureLiquidGlass
+            && fraction > 0.12 && fraction < 0.78
+        let drawsGlassLightPour = (style.celestialStyle == .sunAndMoon) && tokens.isPureLiquidGlass
+        let drawsAnimatedMountain: Bool = {
+            switch style.renderStyle {
+            case .cinematicPhoto:
+                return false
+            case .liquidGlass, .thangka:
+                return fraction > 0.005
+            case .sculptedGlass, .easternShanShui:
+                return true
+            }
+        }()
+        if drawsClouds || drawsGlassLightPour || drawsAnimatedMountain {
+            return (1.0 / 8.0, false)
+        }
+
+        // 3. Astronomical twilight moon with no faster animations: refresh once per minute (29.5-day cycle)
+        if style.celestialStyle == .sunAndMoon && !tokens.isPureLiquidGlass && fraction < 0.52 {
+            return (60.0, false)
+        }
+
+        // 4. Completely static scene (e.g. daytime Cinematic Photo / minimal empty Glass): 0 FPS idle
+        return (60.0, true)
     }
 
     @ViewBuilder
-    private func renderCard(widget: WidgetInstanceConfig, phase: Double, date: Date) -> some View {
+    private func animatedSceneLayers(
+        widget: WidgetInstanceConfig,
+        frac: Double,
+        tokens: MountainSkinTokens,
+        phase: Double,
+        date: Date
+    ) -> some View {
+        // 1. Sky + Celestial Layer (shared across all shapes & peaks!)
+        SkyAndCelestialLayer(
+            style: widget.style,
+            fraction: frac,
+            tokens: tokens,
+            phase: phase,
+            date: date,
+            lunarPhaseOverride: lunarPhaseOverride
+        )
+
+        // 2. Mountain Mask + Sunlight Fill Layer (Photo / Liquid Glass / Thangka / Vector Glass / Shan-Shui!)
+        if widget.style.renderStyle == .cinematicPhoto {
+            PhotorealisticMountainLayer(
+                style: widget.style,
+                fraction: frac,
+                phase: phase
+            )
+        } else if widget.style.renderStyle == .liquidGlass {
+            LiquidGlassMountainLayer(
+                style: widget.style,
+                fraction: frac,
+                glassOpacity: tokens.glassDensity,
+                glassRefraction: tokens.glassRefraction,
+                phase: phase
+            )
+        } else if widget.style.renderStyle == .thangka {
+            ThangkaMountainLayer(
+                style: widget.style,
+                fraction: frac,
+                phase: phase
+            )
+        } else {
+            VectorMountainLayer(
+                style: widget.style,
+                fraction: frac,
+                phase: phase
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func renderCard(widget: WidgetInstanceConfig) -> some View {
         let tel = hub.telemetry(for: widgetId)
         let isLost = tel.driveState == .signalLost
         let frac = isLost ? 0.0 : hub.heroFraction(for: widgetId)
@@ -86,6 +176,7 @@ struct ComposableMountainWidgetView: View {
         let resetStr = hub.activeResetCountdown(for: widgetId)
         let shape = widget.style.frameShape
         let isPreview = (staticPhase != nil)
+        let schedule = animationSchedule(widget: widget, fraction: frac, tokens: tokens)
 
         let shapeCornerRadius: CGFloat = (shape == .circle) ? 123 : (shape == .squircle ? 40 : 32)
         let cardSize = CGSize(width: shape.compactSize.width, height: shape.compactSize.height)
@@ -94,46 +185,21 @@ struct ComposableMountainWidgetView: View {
         let thangkaGold = Color(red: 0.94, green: 0.78, blue: 0.38)
 
         let foregroundContent = ZStack {
-            // 1. Sky + Celestial Layer (shared across all shapes & peaks!)
-            SkyAndCelestialLayer(
-                style: widget.style,
-                fraction: frac,
-                tokens: tokens,
-                phase: phase,
-                date: date,
-                lunarPhaseOverride: lunarPhaseOverride
-            )
-
-            // 2. Mountain Mask + Sunlight Fill Layer (Photo / Liquid Glass / Thangka / Vector Glass / Shan-Shui!)
-            if widget.style.renderStyle == .cinematicPhoto {
-                PhotorealisticMountainLayer(
-                    style: widget.style,
-                    fraction: frac,
-                    phase: phase
-                )
-            } else if widget.style.renderStyle == .liquidGlass {
-                LiquidGlassMountainLayer(
-                    style: widget.style,
-                    fraction: frac,
-                    glassOpacity: tokens.glassDensity,
-                    glassRefraction: tokens.glassRefraction,
-                    phase: phase
-                )
-            } else if widget.style.renderStyle == .thangka {
-                ThangkaMountainLayer(
-                    style: widget.style,
-                    fraction: frac,
-                    phase: phase
-                )
+            if let fixed = staticPhase {
+                animatedSceneLayers(widget: widget, frac: frac, tokens: tokens, phase: fixed, date: Date())
             } else {
-                VectorMountainLayer(
-                    style: widget.style,
-                    fraction: frac,
-                    phase: phase
-                )
+                TimelineView(.animation(minimumInterval: schedule.interval, paused: schedule.paused)) { tl in
+                    animatedSceneLayers(
+                        widget: widget,
+                        frac: frac,
+                        tokens: tokens,
+                        phase: tl.date.timeIntervalSinceReferenceDate,
+                        date: tl.date
+                    )
+                }
             }
 
-            // 3. Light-Blended Liquid Glass Hero Typography (Tap directly on "5h·99" to flip 5h <-> 1w!)
+            // 3. Light-Blended Liquid Glass Hero Typography (outside TimelineView — never re-diffed on animation ticks!)
             HeroTypographyOverlay(
                 widget: widget,
                 fraction: frac,
@@ -185,7 +251,7 @@ struct ComposableMountainWidgetView: View {
                         isCircle: shape == .circle,
                         isPink: tokens.isPinkAlpenglow,
                         fraction: frac,
-                        lunar: lunarPhaseOverride.map { LunarPhaseState(cycleFraction: $0) } ?? LunarEphemeris.state(for: date),
+                        lunar: lunarPhaseOverride.map { LunarPhaseState(cycleFraction: $0) } ?? LunarEphemeris.state(for: Date()),
                         glassOpacity: tokens.glassDensity,
                         glassRefraction: tokens.glassRefraction
                     )
@@ -1110,7 +1176,7 @@ struct SingleNSGlassView: NSViewRepresentable {
                     _ = window.perform(sel)
                 }
             }
-            coordinator?.syncDisplayLinkAndApply(forceReapply: true)
+            coordinator?.syncWatchdogAndApply(forceReapply: true, scheduleBurst: true)
         }
         return view
     }
@@ -1126,7 +1192,7 @@ struct SingleNSGlassView: NSViewRepresentable {
         context.coordinator.update(view: nsView, tuning: tuning, forceReapply: radiusChanged)
         if radiusChanged {
             Task { @MainActor [weak coordinator = context.coordinator] in
-                coordinator?.syncDisplayLinkAndApply(forceReapply: true)
+                coordinator?.syncWatchdogAndApply(forceReapply: true, scheduleBurst: true)
             }
         }
     }
@@ -1140,6 +1206,8 @@ struct SingleNSGlassView: NSViewRepresentable {
     /// per view role, and process-wide) ONLY after the view is attached to a window with real laid-out
     /// bounds and non-zero optical scalars — eliminating baseline self-poisoning (zero-lock, decay,
     /// and exponential runaway when Core Animation or AppKit clones `CAFilter` objects).
+    /// Applies slider drags synchronously at 60–120fps and uses event-driven settle bursts + a 1Hz
+    /// hardware-coalesced watchdog timer instead of a continuous 15Hz VSync CADisplayLink.
     @MainActor
     final class Coordinator: NSObject {
         private enum FilterRole: Hashable {
@@ -1159,10 +1227,12 @@ struct SingleNSGlassView: NSViewRepresentable {
 
         private weak var glassView: NSGlassEffectView?
         private weak var boundWindow: NSWindow?
-        private weak var boundScreen: NSScreen?
-        private var displayLink: CADisplayLink?
-        private var bootstrapTimer: Timer?
+        private var watchdogTimer: Timer?
+        private var burstTimer: Timer?
+        private var burstRemaining: Int = 0
         private var screenObserver: NSObjectProtocol?
+        private var wakeObserver: NSObjectProtocol?
+        private var spaceObserver: NSObjectProtocol?
         private var tuning: ControlCenterGlassTuning = .controlCenterDefault
 
         /// Write-once untouched baselines keyed by `(CALayer identity, role, slotIndex)` — immune to
@@ -1202,7 +1272,8 @@ struct SingleNSGlassView: NSViewRepresentable {
             detach()
             self.glassView = view
             self.tuning = tuning
-            syncDisplayLinkAndApply(forceReapply: true)
+            installWorkspaceObservers()
+            syncWatchdogAndApply(forceReapply: true, scheduleBurst: true)
         }
 
         func update(view: NSGlassEffectView, tuning: ControlCenterGlassTuning, forceReapply: Bool = false) {
@@ -1214,115 +1285,157 @@ struct SingleNSGlassView: NSViewRepresentable {
             if changed {
                 self.tuning = tuning
             }
-            syncDisplayLinkAndApply(forceReapply: changed || forceReapply || !hasAppliedOnce)
+            syncWatchdogAndApply(
+                forceReapply: changed || forceReapply || !hasAppliedOnce,
+                scheduleBurst: forceReapply || !hasAppliedOnce
+            )
         }
 
-        func syncDisplayLinkAndApply(forceReapply: Bool) {
+        func syncWatchdogAndApply(forceReapply: Bool, scheduleBurst: Bool) {
             guard let view = glassView else {
                 detach()
                 return
             }
+            ensureWatchdogTimer()
             if let win = view.window {
-                bootstrapTimer?.invalidate()
-                bootstrapTimer = nil
-                let scr = win.screen
-                if displayLink == nil || boundWindow !== win || boundScreen !== scr {
-                    rebindDisplayLink(to: view, window: win, screen: scr)
+                if boundWindow !== win {
+                    rebindWindowObserver(to: win)
                 }
                 if forceReapply || !hasAppliedOnce {
                     applyTuningNow()
                 }
+                if scheduleBurst || !hasAppliedOnce {
+                    startSettleBurst(ticks: 6)
+                }
             } else {
-                // View is not yet inside an NSWindow (normal during makeNSView); wait via a lightweight
-                // main-runloop bootstrap timer instead of creating an unattached displayLink or capturing
-                // pre-layout zero scalars.
-                ensureBootstrapTimer()
+                // View is not yet inside an NSWindow (normal during makeNSView); poll briefly at 80ms
+                // until attached without capturing pre-layout zero scalars.
+                startSettleBurst(ticks: 15)
             }
         }
 
-        private func ensureBootstrapTimer() {
-            guard bootstrapTimer == nil else { return }
-            let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+        private func installWorkspaceObservers() {
+            let wsCenter = NSWorkspace.shared.notificationCenter
+            wakeObserver = wsCenter.addObserver(
+                forName: NSWorkspace.didWakeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
                 Task { @MainActor [weak self] in
-                    self?.handleBootstrapTick()
+                    self?.syncWatchdogAndApply(forceReapply: true, scheduleBurst: true)
                 }
             }
-            RunLoop.main.add(timer, forMode: .common)
-            bootstrapTimer = timer
-        }
-
-        private func handleBootstrapTick() {
-            guard let view = glassView else {
-                detach()
-                return
-            }
-            if view.window != nil {
-                syncDisplayLinkAndApply(forceReapply: true)
+            spaceObserver = wsCenter.addObserver(
+                forName: NSWorkspace.activeSpaceDidChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.syncWatchdogAndApply(forceReapply: true, scheduleBurst: true)
+                }
             }
         }
 
-        private func rebindDisplayLink(to view: NSGlassEffectView, window: NSWindow, screen: NSScreen?) {
-            displayLink?.invalidate()
-            displayLink = nil
+        private func rebindWindowObserver(to window: NSWindow) {
             if let obs = screenObserver {
                 NotificationCenter.default.removeObserver(obs)
                 screenObserver = nil
             }
             boundWindow = window
-            boundScreen = screen
-            let link = view.displayLink(target: self, selector: #selector(handleDisplayLink))
-            link.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 20, preferred: 15)
-            link.add(to: .main, forMode: .common)
-            displayLink = link
             screenObserver = NotificationCenter.default.addObserver(
                 forName: NSWindow.didChangeScreenNotification,
                 object: window,
                 queue: .main
             ) { [weak self] _ in
                 Task { @MainActor [weak self] in
-                    self?.syncDisplayLinkAndApply(forceReapply: true)
+                    self?.syncWatchdogAndApply(forceReapply: true, scheduleBurst: true)
                 }
             }
         }
 
-        func detach() {
-            bootstrapTimer?.invalidate()
-            bootstrapTimer = nil
-            displayLink?.invalidate()
-            displayLink = nil
-            if let obs = screenObserver {
-                NotificationCenter.default.removeObserver(obs)
-                screenObserver = nil
+        private func ensureWatchdogTimer() {
+            guard watchdogTimer == nil else { return }
+            let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.handleWatchdogTick()
+                }
             }
-            boundWindow = nil
-            boundScreen = nil
-            glassView = nil
-            slotBaselines.removeAll()
-            roleBaselines.removeAll()
-            captureAttempts.removeAll()
-            hasAppliedOnce = false
+            timer.tolerance = 0.25
+            RunLoop.main.add(timer, forMode: .common)
+            watchdogTimer = timer
         }
 
-        @objc private func handleDisplayLink() {
+        private func startSettleBurst(ticks: Int) {
+            burstRemaining = max(burstRemaining, ticks)
+            guard burstTimer == nil else { return }
+            let timer = Timer(timeInterval: 0.08, repeats: true) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.handleBurstTick()
+                }
+            }
+            timer.tolerance = 0.02
+            RunLoop.main.add(timer, forMode: .common)
+            burstTimer = timer
+        }
+
+        private func handleBurstTick() {
             guard let view = glassView else {
                 detach()
                 return
             }
-            guard let win = view.window else {
-                displayLink?.invalidate()
-                displayLink = nil
-                boundWindow = nil
-                boundScreen = nil
-                ensureBootstrapTimer()
+            if let win = view.window {
+                if boundWindow !== win {
+                    rebindWindowObserver(to: win)
+                }
+                applyTuningNow()
+            }
+            burstRemaining -= 1
+            if burstRemaining <= 0 {
+                burstTimer?.invalidate()
+                burstTimer = nil
+            }
+        }
+
+        private func handleWatchdogTick() {
+            guard let view = glassView else {
+                detach()
                 return
             }
-            if boundWindow !== win || boundScreen !== win.screen {
-                rebindDisplayLink(to: view, window: win, screen: win.screen)
+            guard let win = view.window else { return }
+            if boundWindow !== win {
+                rebindWindowObserver(to: win)
             }
             guard !view.isHiddenOrHasHiddenAncestor,
                   view.bounds.width >= 4,
                   view.bounds.height >= 4 else { return }
             applyTuningNow()
+        }
+
+        func detach() {
+            burstTimer?.invalidate()
+            burstTimer = nil
+            burstRemaining = 0
+            watchdogTimer?.invalidate()
+            watchdogTimer = nil
+            if let obs = screenObserver {
+                NotificationCenter.default.removeObserver(obs)
+                screenObserver = nil
+            }
+            let wsCenter = NSWorkspace.shared.notificationCenter
+            if let obs = wakeObserver {
+                wsCenter.removeObserver(obs)
+                wakeObserver = nil
+            }
+            if let obs = spaceObserver {
+                wsCenter.removeObserver(obs)
+                spaceObserver = nil
+            }
+            boundWindow = nil
+            glassView = nil
+            slotBaselines.removeAll()
+            roleBaselines.removeAll()
+            captureAttempts.removeAll()
+            hasAppliedOnce = false
         }
 
         func applyTuningNow() {
@@ -2547,12 +2660,44 @@ struct LiquidGlassMountainLayer: View {
     var glassRefraction: Double = 0.65
     let phase: Double
 
-    private enum VibrantPass {
+    private enum VibrantPass: Equatable {
         case darkDepth
         case contrastRelief
         case causticDodge
         case specularVibrant
         case chromaAnchor
+    }
+
+    private struct StaticPassView: View, Equatable {
+        let pass: VibrantPass
+        let style: WidgetStyleMix
+        let fraction: Double
+        let glassOpacity: Double
+        let glassRefraction: Double
+
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.pass == rhs.pass
+                && lhs.style == rhs.style
+                && abs(lhs.fraction - rhs.fraction) < 0.0005
+                && abs(lhs.glassOpacity - rhs.glassOpacity) < 0.0005
+                && abs(lhs.glassRefraction - rhs.glassRefraction) < 0.0005
+        }
+
+        var body: some View {
+            let host = LiquidGlassMountainLayer(
+                style: style,
+                fraction: fraction,
+                glassOpacity: glassOpacity,
+                glassRefraction: glassRefraction,
+                phase: 0
+            )
+            let profile = FamousPeakGeometryCatalog.profile(for: style.peak)
+            let g = min(max(glassOpacity, 0.00), 1.00)
+            let rNorm = min(max(glassRefraction, 0.00), 1.00)
+            let rBoost = 0.74 + 0.42 * rNorm
+            let isPink = style.peak.isPinkAlpenglow
+            host.vibrantPassCanvas(pass, profile: profile, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
+        }
     }
 
     private struct TraceGeometry {
@@ -2585,24 +2730,28 @@ struct LiquidGlassMountainLayer: View {
         let isPink = style.peak.isPinkAlpenglow
 
         ZStack {
-            // 1. Dark Vibrancy (Linear Burn): carved glass thickness trough & rear depth shadow (never muddy gray!)
-            vibrantPassCanvas(.darkDepth, profile: profile, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
+            // 1. Dark Vibrancy (Linear Burn): carved glass thickness trough & rear depth shadow (static wrt `phase`)
+            StaticPassView(pass: .darkDepth, style: style, fraction: fraction, glassOpacity: g, glassRefraction: rNorm)
+                .equatable()
                 .blendMode(.plusDarker)
 
-            // 2. Contrast Vibrancy (Overlay): sculpted prism facets & beveled glass contour reacting to live wallpaper
-            vibrantPassCanvas(.contrastRelief, profile: profile, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
+            // 2. Contrast Vibrancy (Overlay): sculpted prism facets & beveled glass contour (static wrt `phase`)
+            StaticPassView(pass: .contrastRelief, style: style, fraction: fraction, glassOpacity: g, glassRefraction: rNorm)
+                .equatable()
                 .blendMode(.overlay)
 
-            // 3. Refractive Caustic Focus (Color Dodge): concentrates live backdrop light along carved crest & inner wall
+            // 3. Refractive Caustic Focus (Color Dodge): the ONLY pass with live ambient shimmer (`phase`)
             vibrantPassCanvas(.causticDodge, profile: profile, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
                 .blendMode(.colorDodge)
 
-            // 4. Light Vibrancy (Linear Dodge / Plus Lighter): razor front specular, recessed inner wall & micro-Fresnel
-            vibrantPassCanvas(.specularVibrant, profile: profile, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
+            // 4. Light Vibrancy (Linear Dodge / Plus Lighter): razor front specular & micro-Fresnel (static wrt `phase`)
+            StaticPassView(pass: .specularVibrant, style: style, fraction: fraction, glassOpacity: g, glassRefraction: rNorm)
+                .equatable()
                 .blendMode(.plusLighter)
 
-            // 5. Whisper Chroma Anchor (Normal): subtle golden/silver quota cue & hairline anchor on pure #000 and #FFF
-            vibrantPassCanvas(.chromaAnchor, profile: profile, g: g, rNorm: rNorm, rBoost: rBoost, isPink: isPink)
+            // 5. Whisper Chroma Anchor (Normal): subtle golden/silver quota cue & hairline anchor (static wrt `phase`)
+            StaticPassView(pass: .chromaAnchor, style: style, fraction: fraction, glassOpacity: g, glassRefraction: rNorm)
+                .equatable()
         }
     }
 

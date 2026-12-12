@@ -117,6 +117,7 @@ final class CyberneticQuotaController {
     private var sampleCounter: Int = 0
     private let runId: String
     private var logger: EventLogger?
+    private let isoFormatter = ISO8601DateFormatter()
 
     init(config: DialConfig, runId: String = "live-\(Int(Date().timeIntervalSince1970))", logger: EventLogger? = nil) {
         self.config = config
@@ -369,7 +370,7 @@ final class CyberneticQuotaController {
             configId: config.configId,
             sampleOrEventId: sampleCounter,
             monotonicTimeSeconds: (monotonicTime * 1000).rounded() / 1000,
-            wallTimestampISO8601: ISO8601DateFormatter().string(from: Date()),
+            wallTimestampISO8601: isoFormatter.string(from: Date()),
             inputRaw: ["sprint_fraction": rawSprint, "weekly_fraction": rawWeekly],
             features: ["burn_rate_per_hour": out.burnRatePerHour, "curvature": out.steeringCurvature],
             stateBefore: stateBefore.rawValue,
