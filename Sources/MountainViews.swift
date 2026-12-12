@@ -116,7 +116,6 @@ struct ComposableMountainWidgetView: View {
         return (60.0, true)
     }
 
-    @ViewBuilder
     private func animatedSceneLayers(
         widget: WidgetInstanceConfig,
         frac: Double,
@@ -124,43 +123,45 @@ struct ComposableMountainWidgetView: View {
         phase: Double,
         date: Date
     ) -> some View {
-        // 1. Sky + Celestial Layer (shared across all shapes & peaks!)
-        SkyAndCelestialLayer(
-            style: widget.style,
-            fraction: frac,
-            tokens: tokens,
-            phase: phase,
-            date: date,
-            lunarPhaseOverride: lunarPhaseOverride
-        )
+        ZStack {
+            // 1. Sky + Celestial Layer (shared across all shapes & peaks!)
+            SkyAndCelestialLayer(
+                style: widget.style,
+                fraction: frac,
+                tokens: tokens,
+                phase: phase,
+                date: date,
+                lunarPhaseOverride: lunarPhaseOverride
+            )
 
-        // 2. Mountain Mask + Sunlight Fill Layer (Photo / Liquid Glass / Thangka / Vector Glass / Shan-Shui!)
-        if widget.style.renderStyle == .cinematicPhoto {
-            PhotorealisticMountainLayer(
-                style: widget.style,
-                fraction: frac,
-                phase: phase
-            )
-        } else if widget.style.renderStyle == .liquidGlass {
-            LiquidGlassMountainLayer(
-                style: widget.style,
-                fraction: frac,
-                glassOpacity: tokens.glassDensity,
-                glassRefraction: tokens.glassRefraction,
-                phase: phase
-            )
-        } else if widget.style.renderStyle == .thangka {
-            ThangkaMountainLayer(
-                style: widget.style,
-                fraction: frac,
-                phase: phase
-            )
-        } else {
-            VectorMountainLayer(
-                style: widget.style,
-                fraction: frac,
-                phase: phase
-            )
+            // 2. Mountain Mask + Sunlight Fill Layer (Photo / Liquid Glass / Thangka / Vector Glass / Shan-Shui!)
+            if widget.style.renderStyle == .cinematicPhoto {
+                PhotorealisticMountainLayer(
+                    style: widget.style,
+                    fraction: frac,
+                    phase: phase
+                )
+            } else if widget.style.renderStyle == .liquidGlass {
+                LiquidGlassMountainLayer(
+                    style: widget.style,
+                    fraction: frac,
+                    glassOpacity: tokens.glassDensity,
+                    glassRefraction: tokens.glassRefraction,
+                    phase: phase
+                )
+            } else if widget.style.renderStyle == .thangka {
+                ThangkaMountainLayer(
+                    style: widget.style,
+                    fraction: frac,
+                    phase: phase
+                )
+            } else {
+                VectorMountainLayer(
+                    style: widget.style,
+                    fraction: frac,
+                    phase: phase
+                )
+            }
         }
     }
 
