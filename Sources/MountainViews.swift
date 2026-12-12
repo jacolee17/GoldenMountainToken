@@ -3916,6 +3916,16 @@ struct ThangkaMountainLayer: View {
         let daylightMix = min(1.0, max(0.0, fraction))
         // Smooth nocturnal Nag-thang (极夜黑金) transition below 22% quota
         let nightMix = min(1.0, max(0.0, (0.22 - daylightMix) / 0.22))
+        let sunLightMix = min(1.0, max(0.0, (daylightMix - 0.08) / 0.72))
+        let lunarLightMix = min(1.0, max(0.0, (0.58 - daylightMix) / 0.48))
+        let lightBreath = 0.92 + 0.08 * sin(phase * 0.65)
+        let activeSnowBase: Double = isMirrorLake ? shoreNorm : (snowBaseNorm ?? 0.94)
+        let termCutNorm = min(activeSnowBase, max(effectivePeakTop, effectivePeakTop + max(0.08, activeSnowBase - effectivePeakTop) * daylightMix))
+        let reflBottom = reflBottomNorm ?? min(0.96, shoreNorm + (shoreNorm - effectivePeakTop))
+        let reflCutNorm = min(reflBottom, max(shoreNorm, reflBottom - max(0.08, reflBottom - shoreNorm) * daylightMix))
+        let terminatorStrength: Double = (daylightMix > 0.06 && daylightMix < 0.94)
+            ? min(1.0, (daylightMix - 0.06) / 0.14) * min(1.0, (0.94 - daylightMix) / 0.14)
+            : 0.0
 
         GeometryReader { geo in
             let w = geo.size.width
@@ -3925,6 +3935,8 @@ struct ThangkaMountainLayer: View {
             let fillSpan = max(w, h)
             let haloX = min(w * 0.84, max(w * 0.16, w * 0.5 + (haloXRatio - 0.5) * fillSpan))
             let haloCenter = CGPoint(x: haloX, y: h * CGFloat(effectivePeakTop + 0.09))
+            let haloUnitX: CGFloat = haloX / max(CGFloat(1), w)
+            let peakTopCG: CGFloat = CGFloat(effectivePeakTop)
 
             ZStack {
                 // 1. Back Layer: Style-Specific Sacred Solar Mandala + Painted Tibetan Auspicious Cloud Scrolls
@@ -3955,7 +3967,7 @@ struct ThangkaMountainLayer: View {
                 .frame(width: w, height: h)
                 .allowsHitTesting(false)
 
-                // 2. Unlit / Twilight / Night Nag-thang Real Painted Mountain
+                // 2. Unlit / Twilight / Night Nag-thang Painted Mountain (re-lit cleanly from Nano Banana base)
                 switch style.emptyStyle {
                 case .frostedSnow:
                     if let twImg = artwork.twilight {
@@ -3981,7 +3993,7 @@ struct ThangkaMountainLayer: View {
                         Image(nsImage: nightImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h).offset(y: yOffset).clipped()
-                            .opacity(0.32)
+                            .opacity(0.36)
                     }
 
                 case .hollowWire:
@@ -4020,7 +4032,7 @@ struct ThangkaMountainLayer: View {
                     }
                 }
 
-                // 3. Lit Daylight Real Mountain Painted in Karma Gadri Mineral Pigments (smooth alpenglow & mirror-lake mask!)
+                // 3. Lit Daylight Nano Banana Karma Gadri Painting (smooth alpenglow & mirror-lake mask!)
                 if let litImg = artwork.lit, fraction > 0.005 {
                     Image(nsImage: litImg)
                         .resizable().aspectRatio(contentMode: .fill)
@@ -4035,12 +4047,125 @@ struct ThangkaMountainLayer: View {
                         )
                 }
 
-                // 4. Foreground Layer: Waist Mist / Brocade Silk Ribbon + Style-Specific Bottom Waves + Optional Terminator
+                // 3.5. Dynamic Real-Time Optical Lighting Layer (masked to mountain alpha BEFORE blendMode for true optical screen/add!)
+                if let mtnMask = artwork.lit ?? artwork.twilight {
+                    let sunCore = isPink
+                        ? Color(red: 1.00, green: 0.66, blue: 0.70)
+                        : Color(red: 1.00, green: 0.83, blue: 0.40)
+                    let sunEdge = isPink
+                        ? Color(red: 0.98, green: 0.50, blue: 0.58)
+                        : Color(red: 0.98, green: 0.64, blue: 0.22)
+                    let styleGain: Double = (sub == .royalLapis) ? 1.12 : 1.0
+
+                    // Screen-blended Optical Lighting Pass: Directional Sunlight Wash + Moving Terminator Scatter + Lunar Grazing
+                    ZStack {
+                        // (A) Living Directional Sunlight Alpenglow Wash (follows quota alpenglow mask)
+                        if sunLightMix > 0.01 {
+                            RadialGradient(
+                                gradient: Gradient(stops: [
+                                    .init(color: sunCore.opacity(0.30 * sunLightMix * lightBreath * styleGain), location: 0.00),
+                                    .init(color: sunEdge.opacity(0.15 * sunLightMix * lightBreath * styleGain), location: 0.45),
+                                    .init(color: .clear, location: 1.00)
+                                ]),
+                                center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.04),
+                                startRadius: 2,
+                                endRadius: minDim * 0.56
+                            )
+                            .mask(
+                                LinearGradient(
+                                    gradient: Gradient(stops: warmStops),
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                        }
+
+                        // (B) Painterly Alpenglow Moving Terminator Scatter Band (tracks quota sunlight boundary!)
+                        if terminatorStrength > 0.02 {
+                            LinearGradient(
+                                gradient: Gradient(stops: thangkaTerminatorStops(
+                                    center: termCutNorm,
+                                    isPink: isPink,
+                                    strength: 0.26 * terminatorStrength * lightBreath
+                                )),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+
+                            if isMirrorLake {
+                                LinearGradient(
+                                    gradient: Gradient(stops: thangkaTerminatorStops(
+                                        center: reflCutNorm,
+                                        isPink: isPink,
+                                        strength: 0.17 * terminatorStrength * lightBreath
+                                    )),
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            }
+                        }
+
+                        // (C) Cool Silvery Directional Lunar Grazing Light at Twilight & Deep Night
+                        if lunarLightMix > 0.01 {
+                            let moonBreath = 0.94 + 0.06 * cos(phase * 0.45)
+                            RadialGradient(
+                                gradient: Gradient(stops: [
+                                    .init(color: Color(red: 0.72, green: 0.85, blue: 1.00).opacity(0.24 * lunarLightMix * moonBreath), location: 0.00),
+                                    .init(color: Color(red: 0.42, green: 0.62, blue: 0.92).opacity(0.11 * lunarLightMix * moonBreath), location: 0.52),
+                                    .init(color: .clear, location: 1.00)
+                                ]),
+                                center: UnitPoint(x: 0.80, y: peakTopCG + 0.05),
+                                startRadius: 4,
+                                endRadius: minDim * 0.58
+                            )
+                        }
+                    }
+                    .frame(width: w, height: h)
+                    .mask(
+                        Image(nsImage: mtnMask)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                    )
+                    .blendMode(.screen)
+                    .allowsHitTesting(false)
+
+                    // (D) Additive Upper-Crest Golden Sunlight Backlight Wrap (true .plusLighter onto summit ridges!)
+                    if sunLightMix > 0.01 {
+                        RadialGradient(
+                            gradient: Gradient(stops: [
+                                .init(color: pearlGold.opacity(0.19 * sunLightMix * lightBreath), location: 0.00),
+                                .init(color: sunCore.opacity(0.09 * sunLightMix * lightBreath), location: 0.50),
+                                .init(color: .clear, location: 1.00)
+                            ]),
+                            center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.01),
+                            startRadius: 1,
+                            endRadius: minDim * 0.30
+                        )
+                        .frame(width: w, height: h)
+                        .mask(
+                            LinearGradient(
+                                gradient: Gradient(stops: warmStops),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(width: w, height: h)
+                        )
+                        .mask(
+                            Image(nsImage: mtnMask)
+                                .resizable().aspectRatio(contentMode: .fill)
+                                .frame(width: w, height: h).offset(y: yOffset).clipped()
+                        )
+                        .blendMode(.plusLighter)
+                        .allowsHitTesting(false)
+                    }
+                }
+
+                // 4. Foreground Layer: Subtle Waist Mist / Brocade Silk Ribbon + Style-Specific Bottom Waves + Optional Terminator
                 Canvas { ctx, size in
                     let rect = CGRect(origin: .zero, size: size)
 
                     if !isMirrorLake && style.peak != .genyen {
-                        // Subtle lower-valley mineral depth gradient so 1w telemetry stays crisp
+                        // Subtle lower-valley depth gradient preserving Nano Banana hills while keeping 1w telemetry crisp
                         let valleyTint = (sub == .royalLapis)
                             ? Color(red: 0.04, green: 0.11, blue: 0.20)
                             : Color(red: 0.04, green: 0.13, blue: 0.18)
@@ -4048,23 +4173,23 @@ struct ThangkaMountainLayer: View {
                             Path(rect),
                             with: .linearGradient(
                                 Gradient(stops: [
-                                    .init(color: .clear, location: 0.78),
-                                    .init(color: valleyTint.opacity(0.42), location: 0.91),
-                                    .init(color: Color(red: 0.03, green: 0.08, blue: 0.14).opacity(0.72), location: 1.00)
+                                    .init(color: .clear, location: 0.80),
+                                    .init(color: valleyTint.opacity(0.32), location: 0.92),
+                                    .init(color: Color(red: 0.03, green: 0.08, blue: 0.14).opacity(0.58), location: 1.00)
                                 ]),
                                 startPoint: CGPoint(x: size.width * 0.5, y: 0),
                                 endPoint: CGPoint(x: size.width * 0.5, y: size.height)
                             )
                         )
 
-                        // Signature lower-waist mist / silk scarf ribbon (scales gently with daylight)
+                        // Signature lower-waist mist / silk scarf ribbon (gently layered so painted hills shine!)
                         if fraction > 0.05 {
                             let mistFade = min(1.0, (fraction - 0.05) / 0.35)
                             switch sub {
                             case .karmaGadri:
-                                drawKarmaGadriMistClouds(ctx: &ctx, size: size, isPink: isPink, phase: phase, strength: 0.85 * mistFade)
+                                drawKarmaGadriMistClouds(ctx: &ctx, size: size, isPink: isPink, phase: phase, strength: 0.42 * mistFade)
                             case .royalLapis:
-                                drawKarmaGadriMistClouds(ctx: &ctx, size: size, isPink: isPink, phase: phase, strength: 0.34 * mistFade)
+                                drawKarmaGadriMistClouds(ctx: &ctx, size: size, isPink: isPink, phase: phase, strength: 0.20 * mistFade)
                             case .brocadeWave:
                                 var silkCtx = ctx
                                 silkCtx.opacity = mistFade
@@ -4104,6 +4229,25 @@ struct ThangkaMountainLayer: View {
             .frame(width: w, height: h)
             .clipped()
         }
+    }
+
+    private func thangkaTerminatorStops(center: Double, isPink: Bool, strength: Double) -> [Gradient.Stop] {
+        let halfBand: CGFloat = 0.068
+        let c: CGFloat = CGFloat(min(0.96, max(0.04, center)))
+        let lo: CGFloat = max(0.0, c - halfBand)
+        let hi: CGFloat = min(1.0, c + halfBand)
+        let midLo: CGFloat = max(0.0, c - halfBand * 0.38)
+        let midHi: CGFloat = min(1.0, c + halfBand * 0.38)
+        let bandColor = isPink
+            ? Color(red: 1.00, green: 0.56, blue: 0.62)
+            : Color(red: 1.00, green: 0.66, blue: 0.22)
+        return [
+            .init(color: .clear, location: lo),
+            .init(color: bandColor.opacity(strength * 0.55), location: midLo),
+            .init(color: bandColor.opacity(strength), location: c),
+            .init(color: bandColor.opacity(strength * 0.55), location: midHi),
+            .init(color: .clear, location: hi)
+        ]
     }
 
     // MARK: Thangka Helper 1 — Sacred Solar Mandala ("佛光法轮背光")
