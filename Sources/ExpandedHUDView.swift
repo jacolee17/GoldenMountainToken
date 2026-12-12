@@ -145,12 +145,12 @@ struct ExpandedMountainHUDView: View {
                     panelShape.strokeBorder(
                         LinearGradient(
                             colors: tokens.isThangka
-                                ? [Color(red: 0.95, green: 0.81, blue: 0.44).opacity(0.70), Color(red: 0.34, green: 0.62, blue: 0.72).opacity(0.46), Color(red: 0.94, green: 0.80, blue: 0.44).opacity(0.62)]
+                                ? thangkaOuterBorderColors(for: tokens.thangkaStyle)
                                 : [Color.white.opacity(0.24), tokens.primaryAccent.opacity(0.32), Color.white.opacity(0.08)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
-                        lineWidth: tokens.isThangka ? 1.35 : 1.05
+                        lineWidth: tokens.isThangka ? thangkaOuterBorderWidth(for: tokens.thangkaStyle, isHUD: true) : 1.05
                     )
                 }
                 if tokens.isThangka {
@@ -158,12 +158,20 @@ struct ExpandedMountainHUDView: View {
                         .inset(by: 4)
                         .strokeBorder(
                             LinearGradient(
-                                colors: [Color(red: 0.95, green: 0.81, blue: 0.44).opacity(0.30), Color(red: 0.76, green: 0.18, blue: 0.22).opacity(0.40), Color(red: 0.95, green: 0.81, blue: 0.44).opacity(0.28)],
+                                colors: thangkaInnerBorderColors(for: tokens.thangkaStyle),
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: 0.58
+                            lineWidth: thangkaInnerBorderWidth(for: tokens.thangkaStyle)
                         )
+                    if tokens.thangkaStyle == .brocadeWave {
+                        ThangkaCornerFretOverlay(
+                            cornerRadius: tokens.panelCornerRadius,
+                            isCircle: false,
+                            daylight: daylight
+                        )
+                        .allowsHitTesting(false)
+                    }
                 }
             }
             .background(
@@ -385,6 +393,21 @@ struct ExpandedMountainHUDView: View {
                     }
                     .buttonStyle(.plain)
                 }
+            }
+
+            if widget.style.renderStyle == .thangka {
+                mixRow(
+                    label: L10n.mixLabelThangka,
+                    items: ThangkaSubStyle.allCases,
+                    selected: widget.style.thangkaStyle,
+                    title: { $0.displayName },
+                    tokens: tokens
+                ) { v in
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                        hub.updateWidget(widgetId) { $0.style.thangkaStyle = v }
+                    }
+                }
+                .padding(.top, 1)
             }
 
             if showMixPanel {

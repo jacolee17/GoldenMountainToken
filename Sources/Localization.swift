@@ -335,6 +335,7 @@ enum L10n {
     static var mixLabelEmpty: String { pick(zh: "空山", zhHant: "空山", en: "Empty") }
     static var mixLabelSky: String { pick(zh: "天象", zhHant: "天象", en: "Sky") }
     static var mixLabelGlow: String { pick(zh: "微光", zhHant: "微光", en: "Glow") }
+    static var mixLabelThangka: String { pick(zh: "画派", zhHant: "畫派", en: "School") }
     static var lightBladeOnTitle: String { pick(zh: "开启 · 分割微光", zhHant: "開啟 · 分割微光", en: "On · Shimmer") }
     static var lightBladeOffTitle: String { pick(zh: "关闭 · 纯净消隐", zhHant: "關閉 · 純淨消隱", en: "Off · Pure Fade") }
 

@@ -183,7 +183,11 @@ struct ComposableMountainWidgetView: View {
         let cardSize = CGSize(width: shape.compactSize.width, height: shape.compactSize.height)
         let isLG = tokens.isPureLiquidGlass
         let isThangka = tokens.isThangka
-        let thangkaGold = Color(red: 0.94, green: 0.78, blue: 0.38)
+        let thangkaOuterCols: [Color] = isThangka ? thangkaOuterBorderColors(for: tokens.thangkaStyle) : []
+        let thangkaInnerCols: [Color] = isThangka ? thangkaInnerBorderColors(for: tokens.thangkaStyle) : [Color.clear]
+        let thangkaOuterW: CGFloat = thangkaOuterBorderWidth(for: tokens.thangkaStyle, isHUD: false)
+        let thangkaInnerW: CGFloat = thangkaInnerBorderWidth(for: tokens.thangkaStyle)
+        let showBrocadeFrets: Bool = isThangka && tokens.thangkaStyle == .brocadeWave
 
         let foregroundContent = ZStack {
             if let fixed = staticPhase {
@@ -281,12 +285,12 @@ struct ComposableMountainWidgetView: View {
                         Circle().strokeBorder(
                             LinearGradient(
                                 colors: isThangka
-                                    ? [thangkaGold.opacity(0.70), Color(red: 0.34, green: 0.62, blue: 0.72).opacity(0.46), thangkaGold.opacity(0.64)]
+                                    ? thangkaOuterCols
                                     : [Color.white.opacity(0.32), Color.white.opacity(0.10), tokens.primaryAccent.opacity(frac < 0.05 ? 0.34 : 0.55), Color.white.opacity(0.12)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.45 : 2.1
+                            lineWidth: isThangka ? (thangkaOuterW + 0.10) : 2.1
                         )
                     )
                     .overlay(
@@ -294,14 +298,20 @@ struct ComposableMountainWidgetView: View {
                             .inset(by: 4.5)
                             .strokeBorder(
                                 LinearGradient(
-                                    colors: isThangka
-                                        ? [thangkaGold.opacity(0.30), Color(red: 0.76, green: 0.18, blue: 0.22).opacity(0.42), thangkaGold.opacity(0.28)]
-                                        : [Color.clear],
+                                    colors: thangkaInnerCols,
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 ),
-                                lineWidth: 0.58
+                                lineWidth: thangkaInnerW
                             )
+                    )
+                    .overlay(
+                        Group {
+                            if showBrocadeFrets {
+                                ThangkaCornerFretOverlay(cornerRadius: shapeCornerRadius, isCircle: true, daylight: frac)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                     )
 
             case .squircle:
@@ -312,12 +322,12 @@ struct ComposableMountainWidgetView: View {
                         rr.strokeBorder(
                             LinearGradient(
                                 colors: isThangka
-                                    ? [thangkaGold.opacity(0.70), Color(red: 0.34, green: 0.62, blue: 0.72).opacity(0.44), thangkaGold.opacity(0.62)]
+                                    ? thangkaOuterCols
                                     : [Color.white.opacity(0.36), Color.white.opacity(0.10), tokens.primaryAccent.opacity(0.24), Color.white.opacity(0.14)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.35 : 1.25
+                            lineWidth: isThangka ? thangkaOuterW : 1.25
                         )
                     )
                     .overlay(
@@ -325,14 +335,20 @@ struct ComposableMountainWidgetView: View {
                             .inset(by: 4.5)
                             .strokeBorder(
                                 LinearGradient(
-                                    colors: isThangka
-                                        ? [thangkaGold.opacity(0.30), Color(red: 0.76, green: 0.18, blue: 0.22).opacity(0.42), thangkaGold.opacity(0.28)]
-                                        : [Color.clear],
+                                    colors: thangkaInnerCols,
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 ),
-                                lineWidth: 0.58
+                                lineWidth: thangkaInnerW
                             )
+                    )
+                    .overlay(
+                        Group {
+                            if showBrocadeFrets {
+                                ThangkaCornerFretOverlay(cornerRadius: 40, isCircle: false, daylight: frac)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                     )
 
             case .tallCard:
@@ -343,12 +359,12 @@ struct ComposableMountainWidgetView: View {
                         rr.strokeBorder(
                             LinearGradient(
                                 colors: isThangka
-                                    ? [thangkaGold.opacity(0.72), Color(red: 0.34, green: 0.62, blue: 0.72).opacity(0.44), thangkaGold.opacity(0.64)]
+                                    ? thangkaOuterCols
                                     : [Color.white.opacity(0.26), Color.white.opacity(0.06)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.35 : 0.95
+                            lineWidth: isThangka ? thangkaOuterW : 0.95
                         )
                     )
                     .overlay(
@@ -356,14 +372,20 @@ struct ComposableMountainWidgetView: View {
                             .inset(by: 4.5)
                             .strokeBorder(
                                 LinearGradient(
-                                    colors: isThangka
-                                        ? [thangkaGold.opacity(0.30), Color(red: 0.76, green: 0.18, blue: 0.22).opacity(0.42), thangkaGold.opacity(0.28)]
-                                        : [Color.clear],
+                                    colors: thangkaInnerCols,
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 ),
-                                lineWidth: 0.58
+                                lineWidth: thangkaInnerW
                             )
+                    )
+                    .overlay(
+                        Group {
+                            if showBrocadeFrets {
+                                ThangkaCornerFretOverlay(cornerRadius: 32, isCircle: false, daylight: frac)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                     )
             }
         }
@@ -3658,12 +3680,184 @@ struct LiquidGlassMountainLayer: View {
     }
 }
 
-// MARK: - Layer 2D: Tibetan Thangka (纯正噶玛嘎孜画派 — Karma Gadri 青绿矿彩山水 × 淡雅留白 × 细金勾峰)
-// Rooted in 16th-18th c. Kham / Derge / Situ Panchen Karma Gadri aesthetics:
-//   - Airy open azurite sky ("大留白"), translucent painted mist-cloud ribbons ("淡彩游云带")
-//   - Layered mineral pigments: Malachite Green (石绿), Azurite Blue (石青), Gesso-White (蛤粉) & Mineral Gold (鎏金)
-//   - Even unlit / empty peaks stay true Karma Gadri cool azurite-celadon snow washes (NOT black-soot Nagtang!)
-//   - Restrained fine mineral-indigo ink outline ("青黛铁线描") + surgical 24K pearl-gold summit & <=3 spaced spines
+// MARK: - Layer 2D: Tibetan Thangka — Three Selectable Fusion Schools
+//   1. .karmaGadri  ("青绿佛光 · 噶玛仪轨"): Airy Karma Gadri celadon-azurite sky, pearl-gold solar mandala
+//      with 20 whisper-fine rays & crimson inner thread, painted ivory-turquoise ruyi clouds, 90% mineral
+//      blue-green-gold x ~10% crimson mountain, lower mist ribbons, serene rolling malachite wave band.
+//   2. .royalLapis  ("深蓝鎏金 · 皇家噶玛"): Deep royal lapis-indigo sky -> antique-gold dawn horizon,
+//      28 rotating 24K antique-gold dharma rays, azurite-gold ruyi clouds, richer jewel-contrast Karma Gadri
+//      mountain with bolder 24K gold contours, sculptural curling lapis-teal corner wave scrolls.
+//   3. .brocadeWave ("锦缎叠浪 · 设色金唐"): Luminous teal-azurite -> apricot-gold sky, ceremonial feathered
+//      sun-wheel mandala, parchment-apricot ruyi clouds, subtle cloisonné summit crest rims + flowing silk-mist
+//      ribbon, dual-row overlapping golden-malachite mountain-sea scale arcs, golden brocade + corner frets.
+//   All 3 schools transition smoothly at low/empty quota (< 22%) into contemplative Nag-thang (极夜黑金) mood.
+
+func thangkaOuterBorderColors(for sub: ThangkaSubStyle) -> [Color] {
+    switch sub {
+    case .karmaGadri:
+        return [
+            Color(red: 0.95, green: 0.81, blue: 0.44).opacity(0.74),
+            Color(red: 0.34, green: 0.62, blue: 0.72).opacity(0.48),
+            Color(red: 0.94, green: 0.80, blue: 0.44).opacity(0.66)
+        ]
+    case .royalLapis:
+        return [
+            Color(red: 0.99, green: 0.87, blue: 0.50).opacity(0.88),
+            Color(red: 0.78, green: 0.60, blue: 0.26).opacity(0.68),
+            Color(red: 0.99, green: 0.87, blue: 0.50).opacity(0.84)
+        ]
+    case .brocadeWave:
+        return [
+            Color(red: 1.00, green: 0.89, blue: 0.54).opacity(0.94),
+            Color(red: 0.84, green: 0.63, blue: 0.26).opacity(0.82),
+            Color(red: 0.99, green: 0.88, blue: 0.52).opacity(0.92)
+        ]
+    }
+}
+
+func thangkaOuterBorderWidth(for sub: ThangkaSubStyle, isHUD: Bool) -> CGFloat {
+    switch sub {
+    case .karmaGadri:  return isHUD ? 1.35 : 1.38
+    case .royalLapis:  return isHUD ? 1.55 : 1.62
+    case .brocadeWave: return isHUD ? 2.05 : 2.25
+    }
+}
+
+func thangkaInnerBorderColors(for sub: ThangkaSubStyle) -> [Color] {
+    switch sub {
+    case .karmaGadri:
+        return [
+            Color(red: 0.95, green: 0.81, blue: 0.44).opacity(0.32),
+            Color(red: 0.76, green: 0.18, blue: 0.22).opacity(0.42),
+            Color(red: 0.95, green: 0.81, blue: 0.44).opacity(0.28)
+        ]
+    case .royalLapis:
+        return [
+            Color(red: 0.96, green: 0.82, blue: 0.44).opacity(0.56),
+            Color(red: 0.26, green: 0.44, blue: 0.78).opacity(0.52),
+            Color(red: 0.96, green: 0.82, blue: 0.44).opacity(0.52)
+        ]
+    case .brocadeWave:
+        return [
+            Color(red: 0.80, green: 0.20, blue: 0.22).opacity(0.76),
+            Color(red: 0.96, green: 0.82, blue: 0.44).opacity(0.44),
+            Color(red: 0.80, green: 0.20, blue: 0.22).opacity(0.76)
+        ]
+    }
+}
+
+func thangkaInnerBorderWidth(for sub: ThangkaSubStyle) -> CGFloat {
+    switch sub {
+    case .karmaGadri:  return 0.58
+    case .royalLapis:  return 0.72
+    case .brocadeWave: return 0.78
+    }
+}
+
+/// Delicate arc-hugging Tibetan geometric corner fret ornaments ("四角藏式回纹") for `.brocadeWave`
+/// cards and HUD panels, plus cardinal lotus-bead accents on circular widgets.
+struct ThangkaCornerFretOverlay: View {
+    let cornerRadius: CGFloat
+    let isCircle: Bool
+    let daylight: Double
+
+    var body: some View {
+        Canvas { ctx, size in
+            let strength = 0.62 + 0.34 * min(1.0, max(0.0, daylight))
+            let crimson = Color(red: 0.80, green: 0.20, blue: 0.22).opacity(0.78 * strength)
+            let gold = Color(red: 0.99, green: 0.87, blue: 0.50).opacity(0.84 * strength)
+
+            if isCircle {
+                let cx = size.width * 0.5
+                let cy = size.height * 0.5
+                let r = min(size.width, size.height) * 0.5 - 7.8
+                let cardinals: [Double] = [0.0, .pi * 0.5, .pi, .pi * 1.5]
+                for ang in cardinals {
+                    let pt = CGPoint(x: cx + r * CGFloat(cos(ang)), y: cy + r * CGFloat(sin(ang)))
+                    let tx = CGFloat(-sin(ang))
+                    let ty = CGFloat(cos(ang))
+                    let rx = CGFloat(cos(ang))
+                    let ry = CGFloat(sin(ang))
+
+                    var diamond = Path()
+                    diamond.move(to: CGPoint(x: pt.x + rx * 2.4, y: pt.y + ry * 2.4))
+                    diamond.addLine(to: CGPoint(x: pt.x + tx * 2.4, y: pt.y + ty * 2.4))
+                    diamond.addLine(to: CGPoint(x: pt.x - rx * 2.4, y: pt.y - ry * 2.4))
+                    diamond.addLine(to: CGPoint(x: pt.x - tx * 2.4, y: pt.y - ty * 2.4))
+                    diamond.closeSubpath()
+                    ctx.fill(diamond, with: .color(crimson))
+                    ctx.stroke(diamond, with: .color(gold), lineWidth: 0.65)
+
+                    for sgn in [-1.0, 1.0] {
+                        let bPt = CGPoint(
+                            x: pt.x + tx * CGFloat(sgn * 5.2),
+                            y: pt.y + ty * CGFloat(sgn * 5.2)
+                        )
+                        let bead = CGRect(x: bPt.x - 1.1, y: bPt.y - 1.1, width: 2.2, height: 2.2)
+                        ctx.fill(Path(ellipseIn: bead), with: .color(gold))
+                    }
+                }
+                return
+            }
+
+            let r = min(cornerRadius, min(size.width, size.height) * 0.42)
+            let rOuter = max(6.0, r - 6.6)
+            let rInner = max(3.5, rOuter - 3.6)
+            let halfSpan: Double = 0.30
+            let stepSpan: Double = 0.14
+
+            let corners: [(CGPoint, Double)] = [
+                (CGPoint(x: r, y: r), -.pi * 0.75),                        // top-left
+                (CGPoint(x: size.width - r, y: r), -.pi * 0.25),           // top-right
+                (CGPoint(x: size.width - r, y: size.height - r), .pi * 0.25),  // bottom-right
+                (CGPoint(x: r, y: size.height - r), .pi * 0.75)            // bottom-left
+            ]
+
+            for (center, midAng) in corners {
+                func polar(_ radius: CGFloat, _ ang: Double) -> CGPoint {
+                    CGPoint(
+                        x: center.x + radius * CGFloat(cos(ang)),
+                        y: center.y + radius * CGFloat(sin(ang))
+                    )
+                }
+
+                // Stepped Tibetan key-fret hugging the exact corner arc curvature
+                var fret = Path()
+                fret.move(to: polar(rOuter, midAng - halfSpan))
+                fret.addLine(to: polar(rOuter, midAng - stepSpan))
+                fret.addLine(to: polar(rInner, midAng - stepSpan))
+                fret.addLine(to: polar(rInner, midAng + stepSpan))
+                fret.addLine(to: polar(rOuter, midAng + stepSpan))
+                fret.addLine(to: polar(rOuter, midAng + halfSpan))
+                ctx.stroke(
+                    fret,
+                    with: .color(crimson),
+                    style: StrokeStyle(lineWidth: 0.95, lineCap: .round, lineJoin: .round)
+                )
+
+                // Inner 24K gold companion accent hook & flanking corner pearls
+                let rMid = (rOuter + rInner) * 0.5
+                var goldHook = Path()
+                goldHook.move(to: polar(rMid, midAng - stepSpan * 0.70))
+                goldHook.addLine(to: polar(rOuter - 0.8, midAng))
+                goldHook.addLine(to: polar(rMid, midAng + stepSpan * 0.70))
+                ctx.stroke(
+                    goldHook,
+                    with: .color(gold),
+                    style: StrokeStyle(lineWidth: 0.65, lineCap: .round, lineJoin: .round)
+                )
+
+                for ang in [midAng - halfSpan - 0.07, midAng + halfSpan + 0.07] {
+                    let bp = polar(rOuter, ang)
+                    ctx.fill(
+                        Path(ellipseIn: CGRect(x: bp.x - 1.0, y: bp.y - 1.0, width: 2.0, height: 2.0)),
+                        with: .color(gold)
+                    )
+                }
+            }
+        }
+    }
+}
 
 struct ThangkaMountainLayer: View {
     let style: WidgetStyleMix
@@ -3672,12 +3866,15 @@ struct ThangkaMountainLayer: View {
 
     private let pearlGold = Color(red: 1.00, green: 0.94, blue: 0.72)
     private let silkGold = Color(red: 0.94, green: 0.81, blue: 0.46)
+    private let antiqueGold = Color(red: 0.98, green: 0.84, blue: 0.42)
     private let warmOchreGold = Color(red: 0.80, green: 0.61, blue: 0.28)
+    private let tibetanCrimson = Color(red: 0.80, green: 0.19, blue: 0.22)
     private let indigoInk = Color(red: 0.06, green: 0.14, blue: 0.24)
 
     var body: some View {
         let profile = FamousPeakGeometryCatalog.profile(for: style.peak)
         let isPink = style.peak.isPinkAlpenglow
+        let sub = style.thangkaStyle
 
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
@@ -3712,83 +3909,48 @@ struct ThangkaMountainLayer: View {
             let haloCenter = CGPoint(x: size.width * haloXRatio, y: size.height * CGFloat(profile.peakTopRatio + 0.09))
             let detailFacets = Array(profile.facets.dropFirst())
             let detailCount = detailFacets.count
+            let daylightMix = min(1.0, max(0.0, fraction))
+            // Smooth nocturnal Nag-thang (极夜黑金) transition below 22% quota
+            let nightMix = min(1.0, max(0.0, (0.22 - daylightMix) / 0.22))
 
-            // 1. Airy Karma Gadri Sacred Nimbus ("淡雅佛光背轮 · 藏红细丝点睛" — luminous pearl-gold mist + gold ring + whisper crimson inner thread)
-            if fraction > 0.18 {
-                let haloAlpha = min(1.0, (fraction - 0.18) / 0.82)
-                let outerR = minDim * 0.220
-                let innerR = outerR * 0.87
-                let breath = CGFloat(1.0 + 0.015 * sin(phase * 0.35))
-
-                let nimbusStops: [Gradient.Stop] = isPink ? [
-                    .init(color: Color(red: 1.00, green: 0.93, blue: 0.74).opacity(0.34 * haloAlpha), location: 0.00),
-                    .init(color: Color(red: 0.96, green: 0.68, blue: 0.72).opacity(0.16 * haloAlpha), location: 0.48),
-                    .init(color: .clear, location: 1.00)
-                ] : [
-                    .init(color: Color(red: 1.00, green: 0.94, blue: 0.70).opacity(0.34 * haloAlpha), location: 0.00),
-                    .init(color: Color(red: 0.93, green: 0.76, blue: 0.46).opacity(0.14 * haloAlpha), location: 0.48),
-                    .init(color: .clear, location: 1.00)
-                ]
-
-                ctx.fill(
-                    Path(rect),
-                    with: .radialGradient(
-                        Gradient(stops: nimbusStops),
-                        center: haloCenter,
-                        startRadius: 3,
-                        endRadius: minDim * 0.42 * breath
-                    )
-                )
-
-                let outerRect = CGRect(x: haloCenter.x - outerR, y: haloCenter.y - outerR, width: outerR * 2, height: outerR * 2)
-                ctx.stroke(
-                    Path(ellipseIn: outerRect),
-                    with: .linearGradient(
-                        Gradient(stops: [
-                            .init(color: silkGold.opacity(0.14 * haloAlpha), location: 0.00),
-                            .init(color: pearlGold.opacity(0.46 * haloAlpha), location: 0.34),
-                            .init(color: warmOchreGold.opacity(0.26 * haloAlpha), location: 0.68),
-                            .init(color: .clear, location: 1.00)
-                        ]),
-                        startPoint: CGPoint(x: haloCenter.x, y: haloCenter.y - outerR),
-                        endPoint: CGPoint(x: haloCenter.x, y: haloCenter.y + outerR)
-                    ),
-                    lineWidth: 0.76
-                )
-
-                // Hair-thin Tibetan Crimson inner halo accent ("藏红点睛细环")
-                let innerRect = CGRect(x: haloCenter.x - innerR, y: haloCenter.y - innerR, width: innerR * 2, height: innerR * 2)
-                let crimsonRing = Color(red: 0.80, green: 0.18, blue: 0.22)
-                ctx.stroke(
-                    Path(ellipseIn: innerRect),
-                    with: .linearGradient(
-                        Gradient(stops: [
-                            .init(color: crimsonRing.opacity(0.08 * haloAlpha), location: 0.00),
-                            .init(color: crimsonRing.opacity(0.36 * haloAlpha), location: 0.36),
-                            .init(color: crimsonRing.opacity(0.18 * haloAlpha), location: 0.66),
-                            .init(color: .clear, location: 0.90)
-                        ]),
-                        startPoint: CGPoint(x: haloCenter.x, y: haloCenter.y - innerR),
-                        endPoint: CGPoint(x: haloCenter.x, y: haloCenter.y + innerR)
-                    ),
-                    lineWidth: 0.50
+            // 1. Style-Specific Sacred Solar Mandala Halo ("佛光法轮背光")
+            if fraction > 0.16 {
+                drawThangkaSolarMandala(
+                    ctx: &ctx,
+                    rect: rect,
+                    center: haloCenter,
+                    minDim: minDim,
+                    sub: sub,
+                    isPink: isPink,
+                    fraction: fraction,
+                    phase: phase
                 )
             }
 
-            // 2. Unfilled Upper Mountain Zone (Authentic Karma Gadri Cool Azurite-Celadon Snow Wash — NEVER Black Soot!)
-            let daylightMix = min(1.0, max(0.0, fraction))
+            // 2. Sculpted Painted Tibetan Auspicious Cloud Scrolls ("矿彩祥云卷" — behind peak for atmospheric depth)
+            drawThangkaSkyClouds(
+                ctx: &ctx,
+                size: size,
+                sub: sub,
+                isPink: isPink,
+                fraction: fraction,
+                nightMix: nightMix,
+                phase: phase
+            )
+
+            // 3. Unfilled / Night Mountain Zone (Cool Karma Gadri Snow at Twilight -> Authentic Nag-thang Black-Gold at <22%)
             switch style.emptyStyle {
             case .frostedSnow:
-                // Bright Karma Gadri Gesso-White & Third-Grade Azurite snow peak (蛤粉三青雪峰)
                 ctx.drawLayer { layer in
                     layer.clip(to: mountainPath)
+                    let topFade = 1.0 - 0.26 * nightMix
                     layer.fill(
                         Path(rect),
                         with: .linearGradient(
                             Gradient(colors: [
-                                Color(red: 0.44, green: 0.65, blue: 0.78).opacity(0.84 + 0.14 * daylightMix),
-                                Color(red: 0.18, green: 0.36, blue: 0.50).opacity(0.92),
-                                Color(red: 0.09, green: 0.22, blue: 0.30).opacity(0.96)
+                                Color(red: 0.44 * topFade, green: 0.65 * topFade, blue: 0.78 * topFade).opacity(0.84 + 0.14 * daylightMix),
+                                Color(red: 0.18 * topFade, green: 0.36 * topFade, blue: 0.50 * topFade).opacity(0.92),
+                                Color(red: 0.08 * topFade, green: 0.19 * topFade, blue: 0.28 * topFade).opacity(0.96)
                             ]),
                             startPoint: CGPoint(x: size.width * 0.5, y: peakTopY),
                             endPoint: CGPoint(x: size.width * 0.5, y: size.height)
@@ -3802,7 +3964,9 @@ struct ThangkaMountainLayer: View {
                             idx: idx,
                             totalDetailFacets: detailCount,
                             isMirrorLake: isMirrorLake,
-                            daylightMix: max(0.45, daylightMix),
+                            sub: sub,
+                            daylightMix: max(0.42, daylightMix),
+                            nightMix: nightMix * 0.45,
                             gessoBright: true
                         )
                         layer.fill(
@@ -3816,15 +3980,14 @@ struct ThangkaMountainLayer: View {
                     }
                 }
             case .obsidianVoid:
-                // Deep Mineral First-Grade Lapis-Indigo (头青深靛) for users preferring dramatic contrast
                 ctx.drawLayer { layer in
                     layer.clip(to: mountainPath)
                     layer.fill(
                         Path(rect),
                         with: .linearGradient(
                             Gradient(colors: [
-                                Color(red: 0.055, green: 0.105, blue: 0.195),
-                                Color(red: 0.030, green: 0.065, blue: 0.125)
+                                Color(red: 0.050 - 0.015 * nightMix, green: 0.095 - 0.025 * nightMix, blue: 0.180 - 0.040 * nightMix),
+                                Color(red: 0.024, green: 0.052, blue: 0.105)
                             ]),
                             startPoint: CGPoint(x: size.width * 0.5, y: peakTopY),
                             endPoint: CGPoint(x: size.width * 0.5, y: size.height)
@@ -3832,23 +3995,23 @@ struct ThangkaMountainLayer: View {
                     )
                 }
             case .hollowWire:
-                // Authentic Karma Gadri Airy Mineral Azurite & Celadon-Gesso Snow Wash (噶玛嘎孜青白淡染雪峰)
                 ctx.drawLayer { layer in
                     layer.clip(to: mountainPath)
+                    let royalDeep = (sub == .royalLapis) ? 0.78 : 1.0
                     let topBase = Color(
-                        red: 0.095 + 0.090 * daylightMix,
-                        green: 0.190 + 0.165 * daylightMix,
-                        blue: 0.310 + 0.205 * daylightMix
+                        red: (0.095 + 0.090 * daylightMix) * royalDeep * (1.0 - 0.48 * nightMix),
+                        green: (0.190 + 0.165 * daylightMix) * royalDeep * (1.0 - 0.50 * nightMix),
+                        blue: (0.310 + 0.205 * daylightMix) * (sub == .royalLapis ? 0.90 : 1.0) * (1.0 - 0.42 * nightMix)
                     )
                     let botBase = Color(
-                        red: 0.050 + 0.045 * daylightMix,
-                        green: 0.135 + 0.120 * daylightMix,
-                        blue: 0.205 + 0.115 * daylightMix
+                        red: (0.050 + 0.045 * daylightMix) * (1.0 - 0.56 * nightMix),
+                        green: (0.135 + 0.120 * daylightMix) * (1.0 - 0.62 * nightMix),
+                        blue: (0.205 + 0.115 * daylightMix) * (1.0 - 0.52 * nightMix)
                     )
                     layer.fill(
                         Path(rect),
                         with: .linearGradient(
-                            Gradient(colors: [topBase.opacity(0.92), botBase.opacity(0.96)]),
+                            Gradient(colors: [topBase.opacity(0.94), botBase.opacity(0.98)]),
                             startPoint: CGPoint(x: size.width * 0.5, y: peakTopY),
                             endPoint: CGPoint(x: size.width * 0.5, y: size.height)
                         )
@@ -3861,7 +4024,9 @@ struct ThangkaMountainLayer: View {
                             idx: idx,
                             totalDetailFacets: detailCount,
                             isMirrorLake: isMirrorLake,
+                            sub: sub,
                             daylightMix: daylightMix,
+                            nightMix: nightMix,
                             gessoBright: false
                         )
                         layer.fill(
@@ -3873,24 +4038,52 @@ struct ThangkaMountainLayer: View {
                             )
                         )
                     }
+                    // Quiet contemplative Nag-thang antique-gold valley hearth glow at deep night (< 18%)
+                    if nightMix > 0.08 && !isMirrorLake {
+                        let glowCenter = CGPoint(x: size.width * 0.50, y: size.height * 0.855)
+                        let nightGlowStops: [Gradient.Stop] = [
+                            .init(color: Color(red: 0.94, green: 0.76, blue: 0.40).opacity(0.24 * nightMix), location: 0.00),
+                            .init(color: warmOchreGold.opacity(0.10 * nightMix), location: 0.48),
+                            .init(color: .clear, location: 1.00)
+                        ]
+                        layer.fill(
+                            Path(rect),
+                            with: .radialGradient(
+                                Gradient(stops: nightGlowStops),
+                                center: glowCenter,
+                                startRadius: 2,
+                                endRadius: minDim * 0.34
+                            )
+                        )
+                    }
                 }
             }
 
-            // 3. Filled Lower Mountain Zone: Authentic Karma Gadri Blue-Green Mineral Alpenglow ("青绿重彩 × 柔和日照鎏金")
+            // 4. Filled Lower Mountain Zone: Karma Gadri Blue-Green Mineral Alpenglow tailored per school
             if fraction > 0.005 {
                 ctx.drawLayer { layer in
                     layer.clip(to: mountainPath)
 
-                    // Pure Karma Gadri blue-green-gold mineral ground wash (蛤粉鎏金 -> 孔雀石绿 -> 青金石靛)
-                    let baseWashStops: [Gradient.Stop] = isPink ? [
-                        .init(color: Color(red: 0.99, green: 0.90, blue: 0.66), location: 0.00),
-                        .init(color: Color(red: 0.92, green: 0.68, blue: 0.74), location: 0.42),
-                        .init(color: Color(red: 0.16, green: 0.34, blue: 0.50), location: 1.00)
-                    ] : [
-                        .init(color: Color(red: 0.99, green: 0.91, blue: 0.62), location: 0.00),
-                        .init(color: Color(red: 0.30, green: 0.61, blue: 0.48), location: 0.52),
-                        .init(color: Color(red: 0.09, green: 0.28, blue: 0.32), location: 1.00)
-                    ]
+                    let baseWashStops: [Gradient.Stop]
+                    if isPink {
+                        baseWashStops = [
+                            .init(color: Color(red: 0.99, green: 0.90, blue: 0.66), location: 0.00),
+                            .init(color: Color(red: 0.92, green: 0.68, blue: 0.74), location: 0.42),
+                            .init(color: Color(red: 0.14, green: 0.30, blue: 0.48), location: 1.00)
+                        ]
+                    } else if sub == .royalLapis {
+                        baseWashStops = [
+                            .init(color: Color(red: 1.00, green: 0.89, blue: 0.54), location: 0.00),
+                            .init(color: Color(red: 0.22, green: 0.54, blue: 0.48), location: 0.50),
+                            .init(color: Color(red: 0.06, green: 0.20, blue: 0.30), location: 1.00)
+                        ]
+                    } else {
+                        baseWashStops = [
+                            .init(color: Color(red: 0.99, green: 0.91, blue: 0.62), location: 0.00),
+                            .init(color: Color(red: 0.30, green: 0.61, blue: 0.48), location: 0.52),
+                            .init(color: Color(red: 0.09, green: 0.28, blue: 0.32), location: 1.00)
+                        ]
+                    }
                     layer.fill(
                         Path(rect),
                         with: .linearGradient(
@@ -3900,7 +4093,7 @@ struct ThangkaMountainLayer: View {
                         )
                     )
 
-                    // Geographically truthful Karma Gadri mineral-pigment facet washes (ZERO closed polygon wireframes!)
+                    // Geographically truthful Karma Gadri mineral-pigment facet washes (ZERO closed wireframe meshes!)
                     for (idx, f) in detailFacets.enumerated() {
                         let p = facetPath(f.pts, in: size)
                         let b = p.boundingRect
@@ -3908,6 +4101,7 @@ struct ThangkaMountainLayer: View {
                             facet: f,
                             idx: idx,
                             totalDetailFacets: detailCount,
+                            sub: sub,
                             isPink: isPink,
                             isMirrorLake: isMirrorLake
                         )
@@ -3921,21 +4115,41 @@ struct ThangkaMountainLayer: View {
                         )
                     }
 
-                    // Signature Karma Gadri soft painted cloud-mist ribbons hugging lower mountain waist
-                    // (Skipped on mirror-lake peaks & Genyen so sacred lakes and Lone Tree stay crystal clear)
-                    if !isMirrorLake && style.peak != .genyen {
-                        drawKarmaGadriMistClouds(ctx: &layer, size: size, isPink: isPink, phase: phase)
+                    // For .brocadeWave ONLY: delicate cloisonné 24K gold highlight rims along sunlit upper crest edges ONLY
+                    if sub == .brocadeWave {
+                        drawBrocadeCloisonneCrests(
+                            ctx: &layer,
+                            facets: detailFacets,
+                            size: size,
+                            isMirrorLake: isMirrorLake,
+                            intensity: 0.62 + 0.34 * daylightMix
+                        )
                     }
 
-                    // Tranquil deep mineral malachite-indigo valley wash at the bottom edge for footer legibility
+                    // Signature lower-waist mist / silk ribbon (skipped on mirror-lake peaks & Genyen!)
+                    if !isMirrorLake && style.peak != .genyen {
+                        switch sub {
+                        case .karmaGadri:
+                            drawKarmaGadriMistClouds(ctx: &layer, size: size, isPink: isPink, phase: phase, strength: 1.0)
+                        case .royalLapis:
+                            drawKarmaGadriMistClouds(ctx: &layer, size: size, isPink: isPink, phase: phase, strength: 0.42)
+                        case .brocadeWave:
+                            drawBrocadeSilkRibbon(ctx: &layer, size: size, isPink: isPink, phase: phase)
+                        }
+                    }
+
+                    // Deep mineral valley wash at the bottom edge for footer legibility
                     if !isMirrorLake {
+                        let valleyTint = (sub == .royalLapis)
+                            ? Color(red: 0.04, green: 0.12, blue: 0.22)
+                            : Color(red: 0.05, green: 0.15, blue: 0.20)
                         layer.fill(
                             Path(rect),
                             with: .linearGradient(
                                 Gradient(stops: [
                                     .init(color: .clear, location: 0.78),
-                                    .init(color: Color(red: 0.07, green: 0.18, blue: 0.22).opacity(0.42), location: 0.90),
-                                    .init(color: Color(red: 0.04, green: 0.11, blue: 0.16).opacity(0.74), location: 1.00)
+                                    .init(color: valleyTint.opacity(0.46), location: 0.90),
+                                    .init(color: Color(red: 0.03, green: 0.09, blue: 0.15).opacity(0.76), location: 1.00)
                                 ]),
                                 startPoint: CGPoint(x: size.width * 0.5, y: 0),
                                 endPoint: CGPoint(x: size.width * 0.5, y: size.height)
@@ -3955,10 +4169,14 @@ struct ThangkaMountainLayer: View {
                 }
             }
 
-            // 4. Restrained Karma Gadri Brushwork ("青黛铁线描 · 峰顶细金勾勒 · 次脊疏朗渐隐")
-            let goldIntensity = 0.68 + fraction * 0.26
+            // 5. Restrained Karma Gadri Brushwork ("青黛铁线描 · 峰顶细金勾勒 · 次脊疏朗渐隐")
+            //    Stays gleaming even at 0–5% night for crisp Nag-thang 24K gold linework!
+            let baseGoldBoost: Double = (sub == .royalLapis) ? 0.10 : ((sub == .brocadeWave) ? 0.05 : 0.0)
+            let goldIntensity = min(1.0, max(0.76, 0.68 + fraction * 0.26) + baseGoldBoost + 0.06 * nightMix)
+            let skylineWidth: CGFloat = (sub == .royalLapis) ? 1.28 : ((sub == .brocadeWave) ? 1.18 : 1.10)
+            let spineWidth: CGFloat = (sub == .royalLapis) ? 0.78 : ((sub == .brocadeWave) ? 0.72 : 0.65)
+            let mainGold = (sub == .royalLapis) ? antiqueGold : pearlGold
 
-            // Tier 1: Single Open Mountain Skyline — delicate mineral-indigo ink edge + burnished 24K pearl-gold highlight
             var inkEdge = ctx
             inkEdge.translateBy(x: 0.25, y: 0.50)
             inkEdge.stroke(
@@ -3966,51 +4184,51 @@ struct ThangkaMountainLayer: View {
                 with: .linearGradient(
                     Gradient(stops: [
                         .init(color: indigoInk.opacity(0.18), location: 0.00),
-                        .init(color: indigoInk.opacity(0.46), location: 0.26),
-                        .init(color: indigoInk.opacity(0.46), location: 0.74),
+                        .init(color: indigoInk.opacity(0.48), location: 0.26),
+                        .init(color: indigoInk.opacity(0.48), location: 0.74),
                         .init(color: indigoInk.opacity(0.18), location: 1.00)
                     ]),
                     startPoint: CGPoint(x: 0, y: peakTopY),
                     endPoint: CGPoint(x: size.width, y: peakTopY)
                 ),
-                style: StrokeStyle(lineWidth: 1.25, lineCap: .round, lineJoin: .round)
+                style: StrokeStyle(lineWidth: skylineWidth + 0.18, lineCap: .round, lineJoin: .round)
             )
 
             var goldGlow = ctx
             goldGlow.blendMode = .screen
-            goldGlow.addFilter(.blur(radius: 1.6))
+            goldGlow.addFilter(.blur(radius: sub == .royalLapis ? 2.0 : 1.6))
             goldGlow.stroke(
                 skylinePath,
                 with: .linearGradient(
                     Gradient(stops: [
-                        .init(color: warmOchreGold.opacity(0.06 * goldIntensity), location: 0.00),
-                        .init(color: silkGold.opacity(0.24 * goldIntensity), location: 0.28),
-                        .init(color: silkGold.opacity(0.24 * goldIntensity), location: 0.72),
-                        .init(color: warmOchreGold.opacity(0.06 * goldIntensity), location: 1.00)
+                        .init(color: warmOchreGold.opacity(0.08 * goldIntensity), location: 0.00),
+                        .init(color: silkGold.opacity((sub == .royalLapis ? 0.34 : 0.24) * goldIntensity), location: 0.28),
+                        .init(color: silkGold.opacity((sub == .royalLapis ? 0.34 : 0.24) * goldIntensity), location: 0.72),
+                        .init(color: warmOchreGold.opacity(0.08 * goldIntensity), location: 1.00)
                     ]),
                     startPoint: CGPoint(x: 0, y: peakTopY),
                     endPoint: CGPoint(x: size.width, y: peakTopY)
                 ),
-                style: StrokeStyle(lineWidth: 1.9, lineCap: .round, lineJoin: .round)
+                style: StrokeStyle(lineWidth: skylineWidth + 0.85, lineCap: .round, lineJoin: .round)
             )
 
             ctx.stroke(
                 skylinePath,
                 with: .linearGradient(
                     Gradient(stops: [
-                        .init(color: warmOchreGold.opacity(0.36 * goldIntensity), location: 0.00),
-                        .init(color: pearlGold.opacity(0.92 * goldIntensity), location: 0.24),
-                        .init(color: pearlGold.opacity(0.96 * goldIntensity), location: 0.50),
-                        .init(color: pearlGold.opacity(0.92 * goldIntensity), location: 0.76),
-                        .init(color: warmOchreGold.opacity(0.36 * goldIntensity), location: 1.00)
+                        .init(color: warmOchreGold.opacity(0.38 * goldIntensity), location: 0.00),
+                        .init(color: mainGold.opacity(0.92 * goldIntensity), location: 0.24),
+                        .init(color: mainGold.opacity(0.98 * goldIntensity), location: 0.50),
+                        .init(color: mainGold.opacity(0.92 * goldIntensity), location: 0.76),
+                        .init(color: warmOchreGold.opacity(0.38 * goldIntensity), location: 1.00)
                     ]),
                     startPoint: CGPoint(x: 0, y: peakTopY),
                     endPoint: CGPoint(x: size.width, y: peakTopY)
                 ),
-                style: StrokeStyle(lineWidth: 1.10, lineCap: .round, lineJoin: .round)
+                style: StrokeStyle(lineWidth: skylineWidth, lineCap: .round, lineJoin: .round)
             )
 
-            // Tier 2: Curated Brush-Tapered Primary Ridge Ribs (<=3 well-spaced spines + 1 delicate horizon/shoreline)
+            // Tier 2: Curated Brush-Tapered Primary Ridge Ribs (<=3 well-spaced spines + 1 delicate shoreline)
             var horizontalRibs: [[CGPoint]] = []
             var spineRibs: [([CGPoint], CGFloat, CGPoint)] = []
             for rib in profile.ridgeLines where rib.count >= 2 {
@@ -4032,7 +4250,6 @@ struct ThangkaMountainLayer: View {
                 }
             }
 
-            // Pick at most 3 longest spines that stay cleanly separated (prevents crowded parallel lines!)
             let minSpineSpacing = minDim * 0.115
             var selectedSpines: [([CGPoint], CGPoint)] = []
             for (pts, _, midPt) in spineRibs.sorted(by: { $0.1 > $1.1 }) {
@@ -4045,6 +4262,7 @@ struct ThangkaMountainLayer: View {
                 }
             }
 
+            let spineTopAlpha = (sub == .royalLapis) ? 0.62 : ((sub == .brocadeWave) ? 0.54 : 0.48)
             for (pts, _) in selectedSpines {
                 var rp = Path()
                 rp.move(to: pts[0])
@@ -4053,18 +4271,17 @@ struct ThangkaMountainLayer: View {
                     rp,
                     with: .linearGradient(
                         Gradient(stops: [
-                            .init(color: silkGold.opacity(0.48 * goldIntensity), location: 0.00),
-                            .init(color: warmOchreGold.opacity(0.20 * goldIntensity), location: 0.52),
+                            .init(color: mainGold.opacity(spineTopAlpha * goldIntensity), location: 0.00),
+                            .init(color: warmOchreGold.opacity(0.24 * goldIntensity), location: 0.54),
                             .init(color: .clear, location: 1.00)
                         ]),
                         startPoint: pts[0],
                         endPoint: pts[pts.count - 1]
                     ),
-                    style: StrokeStyle(lineWidth: 0.65, lineCap: .round, lineJoin: .round)
+                    style: StrokeStyle(lineWidth: spineWidth, lineCap: .round, lineJoin: .round)
                 )
             }
 
-            // Delicate symmetric mineral-gold shimmer on mirror-lake shorelines, Fuji snowline, or Genyen meadow crest
             if let shorelinePts = horizontalRibs.first {
                 var hp = Path()
                 hp.move(to: shorelinePts[0])
@@ -4074,8 +4291,8 @@ struct ThangkaMountainLayer: View {
                     with: .linearGradient(
                         Gradient(stops: [
                             .init(color: .clear, location: 0.00),
-                            .init(color: pearlGold.opacity(0.36 * goldIntensity), location: 0.22),
-                            .init(color: pearlGold.opacity(0.36 * goldIntensity), location: 0.78),
+                            .init(color: mainGold.opacity(0.38 * goldIntensity), location: 0.22),
+                            .init(color: mainGold.opacity(0.38 * goldIntensity), location: 0.78),
                             .init(color: .clear, location: 1.00)
                         ]),
                         startPoint: shorelinePts[0],
@@ -4085,13 +4302,26 @@ struct ThangkaMountainLayer: View {
                 )
             }
 
-            // Delicate miniaturist contour on Genyen's iconic Lone Cypress (echoing Situ Panchen Kham Derge pines)
+            // Delicate miniaturist contour on Genyen's iconic Lone Cypress
             if style.peak == .genyen && profile.facets.count >= 8 {
                 let tree = facetPath(profile.facets[7].pts, in: size)
-                ctx.stroke(tree, with: .color(silkGold.opacity(0.30 * goldIntensity)), style: StrokeStyle(lineWidth: 0.50, lineJoin: .round))
+                ctx.stroke(tree, with: .color(silkGold.opacity(0.34 * goldIntensity)), style: StrokeStyle(lineWidth: 0.52, lineJoin: .round))
             }
 
-            // 5. Optional Whisper-Subtle Horizontal Gold Terminator Line
+            // 6. Style-Specific Bottom Tibetan Mountain-Sea Waves ("海水江崖 · 卷浪 · 叠浪纹")
+            //    Skipped on mirror-lake peaks & Genyen meadow so sacred lakes & Lone Tree stay crystal clear!
+            if !isMirrorLake && style.peak != .genyen {
+                drawThangkaBaseWaves(
+                    ctx: &ctx,
+                    size: size,
+                    sub: sub,
+                    daylightMix: daylightMix,
+                    nightMix: nightMix,
+                    phase: phase
+                )
+            }
+
+            // 7. Optional Whisper-Subtle Horizontal Gold Terminator Line
             if style.showLightBlade {
                 drawAlpenglowTerminator(
                     ctx: &ctx,
@@ -4108,17 +4338,405 @@ struct ThangkaMountainLayer: View {
         }
     }
 
-    /// Renders authentic Karma Gadri unlit / moonlit mineral snow-and-jade washes
-    /// (蛤粉青白 / 三青 / 二青 / 冷石绿 — airy and luminous, never dark black soot).
+    // MARK: Thangka Helper 1 — Sacred Solar Mandala ("佛光法轮背光")
+
+    private func drawThangkaSolarMandala(
+        ctx: inout GraphicsContext,
+        rect: CGRect,
+        center: CGPoint,
+        minDim: CGFloat,
+        sub: ThangkaSubStyle,
+        isPink: Bool,
+        fraction: Double,
+        phase: Double
+    ) {
+        let haloAlpha = min(1.0, max(0.0, (fraction - 0.16) / 0.84))
+        // Rays smoothly bloom above ~34% so twilight crescent moon at ~48% stays serene & uncluttered
+        let rayAlpha = min(1.0, max(0.0, (fraction - 0.34) / 0.56))
+        let breath = CGFloat(1.0 + 0.015 * sin(phase * 0.35))
+
+        let outerR: CGFloat
+        let innerR: CGFloat
+        let auraRadius: CGFloat
+        let nimbusStops: [Gradient.Stop]
+
+        switch sub {
+        case .karmaGadri:
+            outerR = minDim * 0.215
+            innerR = outerR * 0.88
+            auraRadius = minDim * 0.42 * breath
+            nimbusStops = isPink ? [
+                .init(color: Color(red: 1.00, green: 0.93, blue: 0.74).opacity(0.36 * haloAlpha), location: 0.00),
+                .init(color: Color(red: 0.96, green: 0.68, blue: 0.72).opacity(0.16 * haloAlpha), location: 0.48),
+                .init(color: .clear, location: 1.00)
+            ] : [
+                .init(color: Color(red: 1.00, green: 0.94, blue: 0.72).opacity(0.38 * haloAlpha), location: 0.00),
+                .init(color: Color(red: 0.93, green: 0.76, blue: 0.46).opacity(0.15 * haloAlpha), location: 0.48),
+                .init(color: .clear, location: 1.00)
+            ]
+        case .royalLapis:
+            outerR = minDim * 0.228
+            innerR = outerR * 0.89
+            auraRadius = minDim * 0.46 * breath
+            nimbusStops = isPink ? [
+                .init(color: Color(red: 1.00, green: 0.90, blue: 0.68).opacity(0.46 * haloAlpha), location: 0.00),
+                .init(color: Color(red: 0.92, green: 0.62, blue: 0.64).opacity(0.22 * haloAlpha), location: 0.46),
+                .init(color: .clear, location: 1.00)
+            ] : [
+                .init(color: Color(red: 1.00, green: 0.88, blue: 0.48).opacity(0.48 * haloAlpha), location: 0.00),
+                .init(color: warmOchreGold.opacity(0.22 * haloAlpha), location: 0.46),
+                .init(color: .clear, location: 1.00)
+            ]
+        case .brocadeWave:
+            outerR = minDim * 0.226
+            innerR = outerR * 0.86
+            auraRadius = minDim * 0.45 * breath
+            nimbusStops = isPink ? [
+                .init(color: Color(red: 1.00, green: 0.92, blue: 0.72).opacity(0.42 * haloAlpha), location: 0.00),
+                .init(color: Color(red: 0.95, green: 0.68, blue: 0.62).opacity(0.20 * haloAlpha), location: 0.48),
+                .init(color: .clear, location: 1.00)
+            ] : [
+                .init(color: Color(red: 1.00, green: 0.92, blue: 0.64).opacity(0.44 * haloAlpha), location: 0.00),
+                .init(color: Color(red: 0.94, green: 0.74, blue: 0.42).opacity(0.19 * haloAlpha), location: 0.48),
+                .init(color: .clear, location: 1.00)
+            ]
+        }
+
+        // Radial solar mist glow
+        ctx.fill(
+            Path(rect),
+            with: .radialGradient(
+                Gradient(stops: nimbusStops),
+                center: center,
+                startRadius: 3,
+                endRadius: auraRadius
+            )
+        )
+
+        // Radiating golden solar rays
+        if rayAlpha > 0.01 {
+            let rayCount: Int
+            let rotSpeed: Double
+            let longMult: CGFloat
+            let shortMult: CGFloat
+            let longW: CGFloat
+            let shortW: CGFloat
+            let rayBaseAlpha: Double
+
+            switch sub {
+            case .karmaGadri:
+                rayCount = 20
+                rotSpeed = 0.008
+                longMult = 1.48
+                shortMult = 1.24
+                longW = 0.62
+                shortW = 0.40
+                rayBaseAlpha = 0.46
+            case .royalLapis:
+                rayCount = 28
+                rotSpeed = 0.018
+                longMult = 1.56
+                shortMult = 1.29
+                longW = 0.82
+                shortW = 0.50
+                rayBaseAlpha = 0.74
+            case .brocadeWave:
+                rayCount = 24
+                rotSpeed = 0.012
+                longMult = 1.56
+                shortMult = 1.30
+                longW = 0.76
+                shortW = 0.46
+                rayBaseAlpha = 0.66
+            }
+
+            let baseRot = phase * rotSpeed
+            let rayColor = (sub == .royalLapis) ? antiqueGold : pearlGold
+
+            for i in 0..<rayCount {
+                let ang = baseRot + Double(i) * (2.0 * .pi / Double(rayCount))
+                let isLong = (i % 2 == 0)
+                // Softly attenuate rays pointing down below the halo equator so upper sky rays stay luminous
+                let skyWeight = max(0.22, 0.68 - 0.42 * sin(ang))
+                let rStart = outerR + 1.4
+                let rEnd = outerR * (isLong ? longMult : shortMult)
+                let p0 = CGPoint(x: center.x + rStart * CGFloat(cos(ang)), y: center.y + rStart * CGFloat(sin(ang)))
+                let p1 = CGPoint(x: center.x + rEnd * CGFloat(cos(ang)), y: center.y + rEnd * CGFloat(sin(ang)))
+
+                var ray = Path()
+                ray.move(to: p0)
+                ray.addLine(to: p1)
+                let alpha = rayBaseAlpha * rayAlpha * skyWeight * (isLong ? 1.0 : 0.72)
+                ctx.stroke(
+                    ray,
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: rayColor.opacity(alpha), location: 0.00),
+                            .init(color: silkGold.opacity(alpha * 0.42), location: 0.52),
+                            .init(color: .clear, location: 1.00)
+                        ]),
+                        startPoint: p0,
+                        endPoint: p1
+                    ),
+                    style: StrokeStyle(lineWidth: isLong ? longW : shortW, lineCap: .round)
+                )
+
+                // Ceremonial inner feathered sun-wheel spokes for .brocadeWave
+                if sub == .brocadeWave {
+                    let inStart = outerR * 0.24
+                    let inEnd = outerR * (isLong ? 0.83 : 0.66)
+                    let ip0 = CGPoint(x: center.x + inStart * CGFloat(cos(ang)), y: center.y + inStart * CGFloat(sin(ang)))
+                    let ip1 = CGPoint(x: center.x + inEnd * CGFloat(cos(ang)), y: center.y + inEnd * CGFloat(sin(ang)))
+                    var innerSpoke = Path()
+                    innerSpoke.move(to: ip0)
+                    innerSpoke.addLine(to: ip1)
+                    ctx.stroke(
+                        innerSpoke,
+                        with: .linearGradient(
+                            Gradient(stops: [
+                                .init(color: pearlGold.opacity(0.28 * rayAlpha * skyWeight), location: 0.00),
+                                .init(color: .clear, location: 1.00)
+                            ]),
+                            startPoint: ip0,
+                            endPoint: ip1
+                        ),
+                        style: StrokeStyle(lineWidth: isLong ? 0.52 : 0.36, lineCap: .round)
+                    )
+                }
+            }
+        }
+
+        // Outer 24K gold mandala ring
+        let outerRect = CGRect(x: center.x - outerR, y: center.y - outerR, width: outerR * 2, height: outerR * 2)
+        let outerLineW: CGFloat = (sub == .royalLapis) ? 1.15 : ((sub == .brocadeWave) ? 0.96 : 0.82)
+        let outerPeakAlpha: Double = (sub == .royalLapis) ? 0.76 : ((sub == .brocadeWave) ? 0.64 : 0.50)
+        ctx.stroke(
+            Path(ellipseIn: outerRect),
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: silkGold.opacity(0.20 * haloAlpha), location: 0.00),
+                    .init(color: (sub == .royalLapis ? antiqueGold : pearlGold).opacity(outerPeakAlpha * haloAlpha), location: 0.34),
+                    .init(color: warmOchreGold.opacity(0.34 * haloAlpha), location: 0.68),
+                    .init(color: .clear, location: 1.00)
+                ]),
+                startPoint: CGPoint(x: center.x, y: center.y - outerR),
+                endPoint: CGPoint(x: center.x, y: center.y + outerR)
+            ),
+            lineWidth: outerLineW
+        )
+
+        // Middle companion gold ring for .brocadeWave sun-wheel
+        if sub == .brocadeWave {
+            let midR = outerR * 0.925
+            let midRect = CGRect(x: center.x - midR, y: center.y - midR, width: midR * 2, height: midR * 2)
+            ctx.stroke(
+                Path(ellipseIn: midRect),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: pearlGold.opacity(0.14 * haloAlpha), location: 0.00),
+                        .init(color: silkGold.opacity(0.42 * haloAlpha), location: 0.38),
+                        .init(color: .clear, location: 0.92)
+                    ]),
+                    startPoint: CGPoint(x: center.x, y: center.y - midR),
+                    endPoint: CGPoint(x: center.x, y: center.y + midR)
+                ),
+                lineWidth: 0.50
+            )
+        }
+
+        // Signature Tibetan Crimson inner halo thread ("藏红点睛细环")
+        let innerRect = CGRect(x: center.x - innerR, y: center.y - innerR, width: innerR * 2, height: innerR * 2)
+        let crimsonPeak: Double = (sub == .royalLapis) ? 0.58 : ((sub == .karmaGadri) ? 0.44 : 0.34)
+        let crimsonW: CGFloat = (sub == .royalLapis) ? 0.66 : ((sub == .karmaGadri) ? 0.54 : 0.46)
+        ctx.stroke(
+            Path(ellipseIn: innerRect),
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: tibetanCrimson.opacity(0.12 * haloAlpha), location: 0.00),
+                    .init(color: tibetanCrimson.opacity(crimsonPeak * haloAlpha), location: 0.36),
+                    .init(color: tibetanCrimson.opacity(crimsonPeak * 0.52 * haloAlpha), location: 0.66),
+                    .init(color: .clear, location: 0.92)
+                ]),
+                startPoint: CGPoint(x: center.x, y: center.y - innerR),
+                endPoint: CGPoint(x: center.x, y: center.y + innerR)
+            ),
+            lineWidth: crimsonW
+        )
+
+        // Subtle inner gold micro-ring on .royalLapis
+        if sub == .royalLapis {
+            let microR = outerR * 0.835
+            let microRect = CGRect(x: center.x - microR, y: center.y - microR, width: microR * 2, height: microR * 2)
+            ctx.stroke(
+                Path(ellipseIn: microRect),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: antiqueGold.opacity(0.28 * haloAlpha), location: 0.15),
+                        .init(color: warmOchreGold.opacity(0.14 * haloAlpha), location: 0.62),
+                        .init(color: .clear, location: 0.90)
+                    ]),
+                    startPoint: CGPoint(x: center.x, y: center.y - microR),
+                    endPoint: CGPoint(x: center.x, y: center.y + microR)
+                ),
+                lineWidth: 0.40
+            )
+        }
+    }
+
+    // MARK: Thangka Helper 2 — Painted Tibetan Auspicious Cloud Scrolls ("矿彩祥云卷")
+
+    private func drawThangkaSkyClouds(
+        ctx: inout GraphicsContext,
+        size: CGSize,
+        sub: ThangkaSubStyle,
+        isPink: Bool,
+        fraction: Double,
+        nightMix: Double,
+        phase: Double
+    ) {
+        let isCircle = (style.frameShape == .circle)
+        let isTall = (style.frameShape == .tallCard)
+        let drift = CGFloat(sin(phase * 0.18)) * size.width * 0.010
+
+        // When astronomical moon appears below 55% quota, gently lower right cloud so moon & cloud never collide!
+        let moonClearance: CGFloat = (style.celestialStyle == .sunAndMoon)
+            ? CGFloat(min(1.0, max(0.0, (0.55 - fraction) / 0.30)))
+            : 0.0
+
+        let baseRightY: CGFloat = isCircle ? 0.275 : (isTall ? 0.225 : 0.242)
+        let rightX = size.width * (isCircle ? 0.765 : 0.815) + drift
+        let rightY = size.height * (baseRightY + 0.105 * moonClearance)
+        let rightScale = size.width * (isCircle ? 0.112 : 0.128)
+
+        let leftX = size.width * (isCircle ? 0.205 : 0.155) - drift * 0.75
+        let leftY = size.height * (isCircle ? 0.375 : (isTall ? 0.335 : 0.355))
+        let leftScale = size.width * (isCircle ? 0.088 : 0.102)
+
+        drawPaintedTibetanCloud(
+            ctx: &ctx,
+            center: CGPoint(x: rightX, y: rightY),
+            scale: rightScale,
+            mirrored: false,
+            sub: sub,
+            isPink: isPink,
+            nightMix: nightMix
+        )
+        drawPaintedTibetanCloud(
+            ctx: &ctx,
+            center: CGPoint(x: leftX, y: leftY),
+            scale: leftScale,
+            mirrored: true,
+            sub: sub,
+            isPink: isPink,
+            nightMix: nightMix
+        )
+    }
+
+    private func drawPaintedTibetanCloud(
+        ctx: inout GraphicsContext,
+        center: CGPoint,
+        scale s: CGFloat,
+        mirrored: Bool,
+        sub: ThangkaSubStyle,
+        isPink: Bool,
+        nightMix: Double
+    ) {
+        let dir: CGFloat = mirrored ? -1.0 : 1.0
+        func pt(_ ux: CGFloat, _ uy: CGFloat) -> CGPoint {
+            CGPoint(x: center.x + ux * dir * s, y: center.y + uy * s)
+        }
+
+        // Sculpted 3-lobe Tibetan ruyi cloud body + tapering auspicious scroll tail
+        var cloud = Path()
+        cloud.move(to: pt(-1.05, 0.34))
+        // Left minor billow
+        cloud.addCurve(to: pt(-0.46, -0.34), control1: pt(-1.20, 0.04), control2: pt(-0.88, -0.46))
+        // Tall central ruyi pearl lobe
+        cloud.addCurve(to: pt(0.36, -0.38), control1: pt(-0.24, -0.82), control2: pt(0.24, -0.84))
+        // Right rounded shoulder
+        cloud.addCurve(to: pt(0.92, 0.14), control1: pt(0.76, -0.42), control2: pt(1.06, -0.10))
+        // Tapering auspicious tail extending gracefully outward
+        cloud.addCurve(to: pt(1.52, 0.32), control1: pt(1.14, 0.12), control2: pt(1.36, 0.22))
+        cloud.addCurve(to: pt(0.84, 0.44), control1: pt(1.34, 0.48), control2: pt(1.06, 0.48))
+        // Scalloped lower belly curl
+        cloud.addCurve(to: pt(0.08, 0.42), control1: pt(0.62, 0.56), control2: pt(0.26, 0.56))
+        cloud.addCurve(to: pt(-0.62, 0.44), control1: pt(-0.14, 0.54), control2: pt(-0.42, 0.54))
+        cloud.addCurve(to: pt(-1.05, 0.34), control1: pt(-0.86, 0.46), control2: pt(-1.00, 0.42))
+        cloud.closeSubpath()
+
+        // Interior Tibetan spiral curl line inside the central ruyi head
+        var spiral = Path()
+        spiral.move(to: pt(-0.56, 0.16))
+        spiral.addCurve(to: pt(-0.08, -0.26), control1: pt(-0.56, -0.18), control2: pt(-0.30, -0.34))
+        spiral.addCurve(to: pt(0.18, 0.06), control1: pt(0.14, -0.24), control2: pt(0.26, -0.06))
+        spiral.addCurve(to: pt(-0.06, 0.14), control1: pt(0.12, 0.16), control2: pt(-0.02, 0.18))
+
+        // Secondary delicate right belly curl
+        var curl2 = Path()
+        curl2.move(to: pt(0.26, 0.24))
+        curl2.addCurve(to: pt(0.68, 0.08), control1: pt(0.42, 0.02), control2: pt(0.62, -0.04))
+        curl2.addCurve(to: pt(0.54, 0.26), control1: pt(0.74, 0.18), control2: pt(0.64, 0.28))
+
+        let dayFactor = 1.0 - nightMix
+        let fillTop: Color
+        let fillBot: Color
+        let rimColor: Color
+        let rimWidth: CGFloat
+
+        switch sub {
+        case .karmaGadri:
+            let topDay = isPink ? Color(red: 0.99, green: 0.94, blue: 0.90) : Color(red: 0.97, green: 0.95, blue: 0.87)
+            let botDay = isPink ? Color(red: 0.82, green: 0.72, blue: 0.76) : Color(red: 0.62, green: 0.80, blue: 0.77)
+            fillTop = topDay.opacity(0.66 * dayFactor)
+            fillBot = botDay.opacity(0.56 * dayFactor)
+            rimColor = pearlGold.opacity(0.58 * dayFactor + 0.34 * nightMix)
+            rimWidth = 0.74
+        case .royalLapis:
+            fillTop = Color(red: 0.36, green: 0.64, blue: 0.74).opacity(0.76 * dayFactor)
+            fillBot = Color(red: 0.13, green: 0.30, blue: 0.46).opacity(0.80 * dayFactor)
+            rimColor = antiqueGold.opacity(0.80 * dayFactor + 0.38 * nightMix)
+            rimWidth = 0.88
+        case .brocadeWave:
+            let topDay = isPink ? Color(red: 0.99, green: 0.94, blue: 0.88) : Color(red: 0.99, green: 0.94, blue: 0.82)
+            let botDay = isPink ? Color(red: 0.88, green: 0.70, blue: 0.66) : Color(red: 0.84, green: 0.67, blue: 0.44)
+            fillTop = topDay.opacity(0.74 * dayFactor)
+            fillBot = botDay.opacity(0.66 * dayFactor)
+            rimColor = Color(red: 0.96, green: 0.82, blue: 0.44).opacity(0.76 * dayFactor + 0.36 * nightMix)
+            rimWidth = 0.82
+        }
+
+        // At night (Nag-thang), subtle dark translucent indigo body behind faint gold contours
+        if nightMix > 0.05 {
+            ctx.fill(cloud, with: .color(Color(red: 0.05, green: 0.10, blue: 0.18).opacity(0.38 * nightMix)))
+        }
+        if dayFactor > 0.02 {
+            ctx.fill(
+                cloud,
+                with: .linearGradient(
+                    Gradient(colors: [fillTop, fillBot]),
+                    startPoint: CGPoint(x: center.x, y: center.y - s * 0.75),
+                    endPoint: CGPoint(x: center.x, y: center.y + s * 0.55)
+                )
+            )
+        }
+        ctx.stroke(cloud, with: .color(rimColor), style: StrokeStyle(lineWidth: rimWidth, lineCap: .round, lineJoin: .round))
+        ctx.stroke(spiral, with: .color(rimColor.opacity(0.84)), style: StrokeStyle(lineWidth: rimWidth * 0.74, lineCap: .round, lineJoin: .round))
+        ctx.stroke(curl2, with: .color(rimColor.opacity(0.68)), style: StrokeStyle(lineWidth: rimWidth * 0.66, lineCap: .round, lineJoin: .round))
+    }
+
+    // MARK: Thangka Helper 3 — Unlit & Night Nag-thang Mountain Pigment Wash
+
     private func unlitKarmaGadriPair(
         facet f: PeakVectorProfile.Facet,
         idx: Int,
         totalDetailFacets: Int,
         isMirrorLake: Bool,
+        sub: ThangkaSubStyle,
         daylightMix: Double,
+        nightMix: Double,
         gessoBright: Bool
     ) -> (Color, Color) {
-        let lift = 0.58 + 0.42 * daylightMix
+        let lift = (0.58 + 0.42 * daylightMix) * (1.0 - 0.36 * nightMix)
         if isMirrorLake && idx == totalDetailFacets - 2 {
             return (
                 Color(red: 0.08 * lift, green: 0.25 * lift, blue: 0.38 * lift),
@@ -4145,108 +4763,115 @@ struct ThangkaMountainLayer: View {
         }
 
         let lum = 0.299 * f.shanShuiDawn.r + 0.587 * f.shanShuiDawn.g + 0.114 * f.shanShuiDawn.b
+        let lapisDepth: Double = (sub == .royalLapis) ? 0.84 : 1.0
+
         if lum >= 0.72 {
-            // Lit alpine snow planes: Mineral Gesso-Celadon (蛤粉青白) fading into Third-Grade Azurite (三青)
             if gessoBright {
+                let n = 1.0 - 0.18 * nightMix
                 return (
-                    Color(red: 0.86, green: 0.92, blue: 0.95).opacity(0.88),
-                    Color(red: 0.36, green: 0.58, blue: 0.74).opacity(0.82)
+                    Color(red: 0.86 * n, green: 0.92 * n, blue: 0.96 * n).opacity(0.88),
+                    Color(red: 0.36 * n, green: 0.58 * n, blue: 0.74 * n).opacity(0.82)
                 )
             }
+            // Cool Karma Gadri snow smoothly deepening into Nag-thang moonlit silver-azurite at <22%
+            let rTop = (0.46 + 0.24 * daylightMix) * (1.0 - 0.48 * nightMix) * lapisDepth
+            let gTop = (0.64 + 0.20 * daylightMix) * (1.0 - 0.48 * nightMix) * lapisDepth
+            let bTop = (0.76 + 0.14 * daylightMix) * (1.0 - 0.36 * nightMix)
+            let rBot = (0.19 + 0.14 * daylightMix) * (1.0 - 0.56 * nightMix) * lapisDepth
+            let gBot = (0.37 + 0.16 * daylightMix) * (1.0 - 0.58 * nightMix) * lapisDepth
+            let bBot = (0.54 + 0.14 * daylightMix) * (1.0 - 0.48 * nightMix)
             return (
-                Color(red: 0.46 + 0.24 * daylightMix, green: 0.64 + 0.20 * daylightMix, blue: 0.76 + 0.14 * daylightMix).opacity(0.78),
-                Color(red: 0.19 + 0.14 * daylightMix, green: 0.37 + 0.16 * daylightMix, blue: 0.54 + 0.14 * daylightMix).opacity(0.76)
+                Color(red: rTop, green: gTop, blue: bTop).opacity(0.80),
+                Color(red: rBot, green: gBot, blue: bBot).opacity(0.80)
             )
         } else if lum >= 0.36 {
-            // Mid snow-and-ice walls: Layered Mineral Azurite Blue (二青石青)
+            let rTop = (0.18 + 0.12 * daylightMix) * (1.0 - 0.62 * nightMix) * lapisDepth
+            let gTop = (0.36 + 0.15 * daylightMix) * (1.0 - 0.64 * nightMix) * lapisDepth
+            let bTop = (0.54 + 0.14 * daylightMix) * (1.0 - 0.54 * nightMix)
+            let rBot = (0.09 + 0.06 * daylightMix) * (1.0 - 0.64 * nightMix) * lapisDepth
+            let gBot = (0.20 + 0.10 * daylightMix) * (1.0 - 0.66 * nightMix) * lapisDepth
+            let bBot = (0.35 + 0.10 * daylightMix) * (1.0 - 0.58 * nightMix)
             return (
-                Color(red: 0.18 + 0.12 * daylightMix, green: 0.36 + 0.15 * daylightMix, blue: 0.54 + 0.14 * daylightMix).opacity(0.84),
-                Color(red: 0.09 + 0.06 * daylightMix, green: 0.20 + 0.10 * daylightMix, blue: 0.35 + 0.10 * daylightMix).opacity(0.88)
+                Color(red: rTop, green: gTop, blue: bTop).opacity(0.86),
+                Color(red: rBot, green: gBot, blue: bBot).opacity(0.90)
             )
         } else {
-            // Lower valleys & foothills: Cool Moonlit Malachite-Teal (冷石绿)
+            let rTop = (0.10 + 0.06 * daylightMix) * (1.0 - 0.70 * nightMix)
+            let gTop = (0.28 + 0.12 * daylightMix) * (1.0 - 0.76 * nightMix) * lapisDepth
+            let bTop = (0.29 + 0.08 * daylightMix) * (1.0 - 0.60 * nightMix)
+            let rBot = (0.05 + 0.03 * daylightMix) * (1.0 - 0.72 * nightMix)
+            let gBot = (0.15 + 0.07 * daylightMix) * (1.0 - 0.78 * nightMix)
+            let bBot = (0.19 + 0.05 * daylightMix) * (1.0 - 0.62 * nightMix)
             return (
-                Color(red: 0.10 + 0.06 * daylightMix, green: 0.28 + 0.12 * daylightMix, blue: 0.29 + 0.08 * daylightMix).opacity(0.88),
-                Color(red: 0.05 + 0.03 * daylightMix, green: 0.15 + 0.07 * daylightMix, blue: 0.19 + 0.05 * daylightMix).opacity(0.92)
+                Color(red: rTop, green: gTop, blue: bTop).opacity(0.90),
+                Color(red: rBot, green: gBot, blue: bBot).opacity(0.94)
             )
         }
     }
 
-    /// Maps every mountain facet across all 11 peaks to rich 90% Karma Gadri Blue-Green-Gold mineral pigments
-    /// with surgical ~10% Tibetan Crimson focal accents ("青绿鎏金为主 · 藏红一点提神"):
-    ///   - 24K Gesso-Gold Crown (蛤粉鎏金) & Saffron-Gold -> Turquoise-Jade shoulders (明黄金晕松石青)
-    ///   - Apricot-Ochre -> Malachite slopes (赭金晕三绿) & Peacock Malachite valleys (孔雀石绿)
-    ///   - Luminous Mineral Azurite glaciers & ice faces (三青 / 二青石青)
-    ///   - Surgical Tibetan Crimson (藏红点睛) reserved strictly for 1 compact granite rib/buttress accent per peak
+    // MARK: Thangka Helper 4 — Lit Karma Gadri Mineral Pigment Palette (90% Blue-Green-Gold x ~10% Crimson)
+
     private func karmaGadriMineralPair(
         facet f: PeakVectorProfile.Facet,
         idx: Int,
         totalDetailFacets: Int,
+        sub: ThangkaSubStyle,
         isPink: Bool,
         isMirrorLake: Bool
     ) -> (Color, Color) {
         if isMirrorLake && idx == totalDetailFacets - 2 {
-            // Sacred alpine mirror tarn in luminous Mineral Turquoise-Azurite (绿松石青)
             return style.peak == .yangmaiyong
                 ? (Color(red: 0.16, green: 0.50, blue: 0.52), Color(red: 0.07, green: 0.25, blue: 0.36))
                 : (Color(red: 0.14, green: 0.43, blue: 0.58), Color(red: 0.06, green: 0.22, blue: 0.39))
         }
         if isMirrorLake && idx == totalDetailFacets - 1 {
-            // Clean 24K mineral pearl-gold reflection shimmering across the turquoise tarn
             return (Color(red: 1.00, green: 0.91, blue: 0.64).opacity(0.80), Color(red: 0.86, green: 0.68, blue: 0.36).opacity(0.20))
         }
         if style.peak == .genyen && idx == totalDetailFacets - 2 {
-            // Zeba alpine green meadow in radiant Karma Gadri Third-Grade Malachite (三绿孔雀石绿)
             return (Color(red: 0.26, green: 0.63, blue: 0.44), Color(red: 0.11, green: 0.38, blue: 0.29))
         }
         if style.peak == .genyen && idx == totalDetailFacets - 1 {
-            // Ancient round cypress "Lone Tree" in crisp deep mineral Pine-Malachite (头绿古柏)
             return (Color(red: 0.10, green: 0.35, blue: 0.24), Color(red: 0.05, green: 0.19, blue: 0.15))
         }
         if (style.peak == .meili || style.peak == .gongga) && idx == totalDetailFacets - 1 {
-            // Airy Karma Gadri pale azurite-pearl valley mist (三青谷霭)
+            if sub == .royalLapis {
+                return (Color(red: 0.24, green: 0.46, blue: 0.62).opacity(0.46), Color(red: 0.10, green: 0.24, blue: 0.40).opacity(0.72))
+            }
             return (Color(red: 0.54, green: 0.70, blue: 0.76).opacity(0.46), Color(red: 0.20, green: 0.38, blue: 0.48).opacity(0.70))
         }
 
-        // Geographic glacier icefalls & blue-green landmarks for luminous multi-mineral variety
+        // Geographic glacier icefalls & blue-green landmarks
         if (style.peak == .gongga && idx == 3) || (style.peak == .everest && idx == 3) || (style.peak == .genyen && idx == 3) {
-            // Hailuogou / Khumbu / Genyen hanging glacier icefall in Luminous Third-Grade Azurite (三青大冰瀑)
+            if sub == .royalLapis {
+                return (Color(red: 0.32, green: 0.60, blue: 0.82), Color(red: 0.12, green: 0.28, blue: 0.56))
+            }
             return (Color(red: 0.42, green: 0.69, blue: 0.84), Color(red: 0.17, green: 0.39, blue: 0.60))
         }
         if style.peak == .matterhorn && idx == 1 {
-            // Steep shadowed North Face in rich Mineral Azurite Blue
-            return (Color(red: 0.26, green: 0.52, blue: 0.74), Color(red: 0.11, green: 0.26, blue: 0.48))
+            return (Color(red: 0.24, green: 0.48, blue: 0.74), Color(red: 0.10, green: 0.24, blue: 0.48))
         }
         if style.peak == .yangmaiyong && idx == 1 {
-            // Jambeyang sculpted right ice facet in crisp Azurite-Turquoise splitting the razor pyramid cleanly
             return (Color(red: 0.34, green: 0.62, blue: 0.78), Color(red: 0.14, green: 0.35, blue: 0.55))
         }
         if style.peak == .gongga && idx == 5 {
-            // Right Gongga canyon spur in Peacock Malachite Green
             return (Color(red: 0.22, green: 0.59, blue: 0.44), Color(red: 0.09, green: 0.33, blue: 0.28))
         }
         if style.peak == .fuji && idx == 1 {
-            // Fuji right sunlit slope: warm Apricot-Gold melting into Karma Gadri Peacock Malachite
             return (Color(red: 0.88, green: 0.68, blue: 0.42), Color(red: 0.24, green: 0.57, blue: 0.44))
         }
         if style.peak == .everest && idx == 0 {
-            // Everest west shoulder: restrained Tibetan Crimson upper ridge fading cleanly into deep Malachite
             return (Color(red: 0.74, green: 0.24, blue: 0.24), Color(red: 0.14, green: 0.42, blue: 0.36))
         }
         if style.peak == .gongga && idx == 4 {
-            // Gongga left canyon spur: restrained Tibetan Crimson crest fading into Mineral Malachite-Indigo floor
             return (Color(red: 0.76, green: 0.23, blue: 0.24), Color(red: 0.14, green: 0.34, blue: 0.32))
         }
         if style.peak == .fuji && idx == 3 {
-            // Fuji lower-left accent slope: restrained Tibetan Crimson spark melting into Malachite foothills
             return (Color(red: 0.76, green: 0.24, blue: 0.24), Color(red: 0.14, green: 0.44, blue: 0.36))
         }
         if style.peak == .yangmaiyong && idx == 4 {
-            // Small right foreground corner slope: subtle Tibetan Crimson-Malachite accent spark
             return (Color(red: 0.66, green: 0.20, blue: 0.22), Color(red: 0.12, green: 0.32, blue: 0.30))
         }
         if (style.peak == .chomolonzo && idx == 3) || (style.peak == .cuoxuerenma && idx == 3) {
-            // Compact foreground rock buttress / South Col wedge: surgical 1–2% Tibetan Crimson focal spark
             return (Color(red: 0.74, green: 0.22, blue: 0.24), Color(red: 0.34, green: 0.12, blue: 0.18))
         }
 
@@ -4255,64 +4880,168 @@ struct ThangkaMountainLayer: View {
 
         if isPink {
             if warmth < -0.05 {
-                // Cool crevassed glacier tongue in luminous Mineral Azurite (二青/三青石青)
                 return (Color(red: 0.24, green: 0.48, blue: 0.72), Color(red: 0.11, green: 0.25, blue: 0.47))
             } else if lum >= 0.84 && warmth >= 0.35 {
-                // Sunlit left pyramid crest: 24K Pearl-Gold -> Soft Coral-Peach
                 return (Color(red: 1.00, green: 0.92, blue: 0.66), Color(red: 0.94, green: 0.64, blue: 0.62))
             } else if lum >= 0.78 && warmth >= 0.24 {
-                // Right pyramid face: Soft Coral-Rose blending into Pale Azurite-Slate
                 return (Color(red: 0.94, green: 0.66, blue: 0.68), Color(red: 0.46, green: 0.54, blue: 0.66))
             } else if lum >= 0.72 {
-                // Pastel Karma Gadri Coral-Lotus alpine snow slopes & snow-tooth (珊瑚莲粉)
                 return (Color(red: 0.97, green: 0.78, blue: 0.82), Color(red: 0.82, green: 0.54, blue: 0.64))
             } else {
-                // Compact right horizon rock saddle: single surgical Tibetan Crimson accent (藏红小岩鞍点睛)
                 return (Color(red: 0.76, green: 0.22, blue: 0.26), Color(red: 0.44, green: 0.12, blue: 0.18))
             }
         }
 
         if lum >= 0.91 {
-            // Sovereign summit crown: 24K Mineral Gesso-Gold -> Warm Orpiment Gold (蛤粉鎏金)
+            // Sovereign summit crown: richer burnished 24K gold for .royalLapis, luminous gesso-gold for Karma Gadri & Brocade
+            if sub == .royalLapis {
+                return (Color(red: 1.00, green: 0.91, blue: 0.56), Color(red: 0.90, green: 0.66, blue: 0.24))
+            }
             return (Color(red: 1.00, green: 0.94, blue: 0.68), Color(red: 0.95, green: 0.75, blue: 0.34))
         } else if lum >= 0.84 {
-            // Flanking sunlit snow crowns: luminous Saffron-Gold melting into Turquoise-Jade or Warm Apricot
             if idx % 2 == 0 {
+                if sub == .royalLapis {
+                    return (Color(red: 0.98, green: 0.85, blue: 0.46), Color(red: 0.28, green: 0.56, blue: 0.58))
+                }
                 return (Color(red: 0.99, green: 0.89, blue: 0.56), Color(red: 0.44, green: 0.68, blue: 0.62))
             } else {
                 return (Color(red: 0.99, green: 0.90, blue: 0.60), Color(red: 0.89, green: 0.66, blue: 0.34))
             }
         } else if lum >= 0.72 {
             if warmth >= 0.25 {
-                // Rich Karma Gadri multi-mineral sunlit slopes (no red flood — Apricot-Malachite & Azurite-Malachite!)
                 if idx % 2 == 0 {
-                    // Warm Apricot-Ochre gliding smoothly into Third-Grade Malachite Green (赭金晕三绿)
-                    return (Color(red: 0.88, green: 0.68, blue: 0.42), Color(red: 0.28, green: 0.61, blue: 0.46))
+                    return (Color(red: 0.88, green: 0.68, blue: 0.42), Color(red: 0.26, green: 0.59, blue: 0.45))
                 } else {
-                    // Luminous Third-Grade Azurite-Turquoise gliding into Peacock Malachite (三青晕孔雀石绿)
+                    if sub == .royalLapis {
+                        return (Color(red: 0.28, green: 0.56, blue: 0.76), Color(red: 0.12, green: 0.36, blue: 0.48))
+                    }
                     return (Color(red: 0.38, green: 0.65, blue: 0.76), Color(red: 0.18, green: 0.48, blue: 0.46))
                 }
             } else {
-                // Cool bright snow facet: Luminous Third-Grade Azurite (三青雪面)
+                if sub == .royalLapis {
+                    return (Color(red: 0.28, green: 0.52, blue: 0.78), Color(red: 0.11, green: 0.24, blue: 0.50))
+                }
                 return (Color(red: 0.38, green: 0.64, blue: 0.80), Color(red: 0.17, green: 0.37, blue: 0.58))
             }
         } else if lum >= 0.45 {
             if warmth >= 0.24 {
-                // Surgical Tibetan Crimson focal accent on compact granite ribs & buttresses ("藏红岩棱一点提神")
+                // Surgical Tibetan Crimson focal accent on compact granite ribs & buttresses
                 return (Color(red: 0.78, green: 0.24, blue: 0.24), Color(red: 0.44, green: 0.12, blue: 0.16))
             } else {
-                // Shaded glacial ice & shadow walls: Mineral Azurite Blue (二青石青冰壁)
+                if sub == .royalLapis {
+                    return (Color(red: 0.18, green: 0.42, blue: 0.70), Color(red: 0.08, green: 0.19, blue: 0.44))
+                }
                 return (Color(red: 0.26, green: 0.53, blue: 0.74), Color(red: 0.12, green: 0.28, blue: 0.50))
             }
         } else {
-            // Lower valleys, forested foothills & moraine base: Iconic Karma Gadri Peacock Malachite (二绿→头绿孔雀石绿)
+            if sub == .royalLapis {
+                return (Color(red: 0.15, green: 0.50, blue: 0.40), Color(red: 0.05, green: 0.24, blue: 0.24))
+            }
             return (Color(red: 0.22, green: 0.60, blue: 0.44), Color(red: 0.08, green: 0.32, blue: 0.27))
         }
     }
 
-    /// Paints two serene, translucent Karma Gadri horizontal cloud-mist ribbons hugging the lower mountain waist
-    /// ("虚实相生 · 淡彩游云带" — airy mineral pearl-white with a whisper-soft warm coral edge kiss).
-    private func drawKarmaGadriMistClouds(ctx: inout GraphicsContext, size: CGSize, isPink: Bool, phase: Double) {
+    // MARK: Thangka Helper 5 — Cloisonné Upper Crest Highlights (`.brocadeWave` ONLY — ZERO closed wireframe clutter!)
+
+    private func drawBrocadeCloisonneCrests(
+        ctx: inout GraphicsContext,
+        facets: [PeakVectorProfile.Facet],
+        size: CGSize,
+        isMirrorLake: Bool,
+        intensity: Double
+    ) {
+        let limit = isMirrorLake ? max(0, facets.count - 2) : facets.count
+        for idx in 0..<limit {
+            let f = facets[idx]
+            guard f.pts.count >= 3 else { continue }
+            let lum = 0.299 * f.shanShuiDawn.r + 0.587 * f.shanShuiDawn.g + 0.114 * f.shanShuiDawn.b
+            guard lum >= 0.84 else { continue }
+
+            let pts = f.pts.map { CGPoint(x: CGFloat($0.0) * size.width, y: CGFloat($0.1) * size.height) }
+            var topIdx = 0
+            var minY = pts[0].y
+            var maxY = pts[0].y
+            for i in 1..<pts.count {
+                if pts[i].y < minY {
+                    minY = pts[i].y
+                    topIdx = i
+                }
+                if pts[i].y > maxY {
+                    maxY = pts[i].y
+                }
+            }
+            let heightSpan = max(1.0, maxY - minY)
+            let prevIdx = (topIdx - 1 + pts.count) % pts.count
+            let nextIdx = (topIdx + 1) % pts.count
+
+            // Stroke ONLY open sunlit crest edges descending from the facet apex (never closing bottom triangles)
+            let prevPt = pts[prevIdx]
+            let topPt = pts[topIdx]
+            let nextPt = pts[nextIdx]
+
+            var crest = Path()
+            let includePrev = (prevPt.y <= minY + heightSpan * 0.62)
+            let includeNext = (nextPt.y <= minY + heightSpan * 0.62)
+            if includePrev && includeNext {
+                crest.move(to: prevPt)
+                crest.addLine(to: topPt)
+                crest.addLine(to: nextPt)
+                ctx.stroke(
+                    crest,
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: .clear, location: 0.00),
+                            .init(color: pearlGold.opacity(0.58 * intensity), location: 0.50),
+                            .init(color: .clear, location: 1.00)
+                        ]),
+                        startPoint: prevPt,
+                        endPoint: nextPt
+                    ),
+                    style: StrokeStyle(lineWidth: 0.58, lineCap: .round, lineJoin: .round)
+                )
+            } else if includePrev {
+                crest.move(to: topPt)
+                crest.addLine(to: prevPt)
+                ctx.stroke(
+                    crest,
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: pearlGold.opacity(0.54 * intensity), location: 0.00),
+                            .init(color: .clear, location: 1.00)
+                        ]),
+                        startPoint: topPt,
+                        endPoint: prevPt
+                    ),
+                    style: StrokeStyle(lineWidth: 0.55, lineCap: .round)
+                )
+            } else if includeNext {
+                crest.move(to: topPt)
+                crest.addLine(to: nextPt)
+                ctx.stroke(
+                    crest,
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: pearlGold.opacity(0.54 * intensity), location: 0.00),
+                            .init(color: .clear, location: 1.00)
+                        ]),
+                        startPoint: topPt,
+                        endPoint: nextPt
+                    ),
+                    style: StrokeStyle(lineWidth: 0.55, lineCap: .round)
+                )
+            }
+        }
+    }
+
+    // MARK: Thangka Helper 6 — Lower Waist Mist Clouds & Brocade Silk Ribbon
+
+    private func drawKarmaGadriMistClouds(
+        ctx: inout GraphicsContext,
+        size: CGSize,
+        isPink: Bool,
+        phase: Double,
+        strength: Double
+    ) {
         let drift = CGFloat(sin(phase * 0.22)) * size.width * 0.018
         let cloudTopTint = isPink
             ? Color(red: 0.99, green: 0.93, blue: 0.94)
@@ -4325,8 +5054,8 @@ struct ThangkaMountainLayer: View {
             : pearlGold
 
         let ribbons: [(cx: CGFloat, cy: CGFloat, w: CGFloat, h: CGFloat, alpha: Double)] = [
-            (cx: size.width * 0.27 + drift, cy: size.height * 0.795, w: size.width * 0.44, h: size.height * 0.068, alpha: 0.26),
-            (cx: size.width * 0.74 - drift * 0.8, cy: size.height * 0.835, w: size.width * 0.40, h: size.height * 0.060, alpha: 0.22)
+            (cx: size.width * 0.27 + drift, cy: size.height * 0.795, w: size.width * 0.44, h: size.height * 0.068, alpha: 0.28 * strength),
+            (cx: size.width * 0.74 - drift * 0.8, cy: size.height * 0.835, w: size.width * 0.40, h: size.height * 0.060, alpha: 0.24 * strength)
         ]
 
         for r in ribbons {
@@ -4398,6 +5127,321 @@ struct ThangkaMountainLayer: View {
                 ),
                 style: StrokeStyle(lineWidth: 0.50, lineCap: .round, lineJoin: .round)
             )
+        }
+    }
+
+    /// Flowing translucent silk-mist scarf weaving gracefully across the lower waist of `.brocadeWave` peaks.
+    private func drawBrocadeSilkRibbon(ctx: inout GraphicsContext, size: CGSize, isPink: Bool, phase: Double) {
+        let sway = CGFloat(sin(phase * 0.20)) * size.height * 0.008
+        let yL = size.height * 0.745 + sway
+        let yM = size.height * 0.785 - sway
+        let yR = size.height * 0.755 + sway * 0.6
+        let thickness = size.height * 0.030
+
+        var band = Path()
+        band.move(to: CGPoint(x: -size.width * 0.04, y: yL))
+        band.addCurve(
+            to: CGPoint(x: size.width * 0.52, y: yM),
+            control1: CGPoint(x: size.width * 0.18, y: yL + size.height * 0.042),
+            control2: CGPoint(x: size.width * 0.34, y: yM - size.height * 0.036)
+        )
+        band.addCurve(
+            to: CGPoint(x: size.width * 1.04, y: yR),
+            control1: CGPoint(x: size.width * 0.70, y: yM + size.height * 0.038),
+            control2: CGPoint(x: size.width * 0.86, y: yR - size.height * 0.032)
+        )
+        band.addLine(to: CGPoint(x: size.width * 1.04, y: yR + thickness))
+        band.addCurve(
+            to: CGPoint(x: size.width * 0.52, y: yM + thickness * 0.90),
+            control1: CGPoint(x: size.width * 0.86, y: yR - size.height * 0.022 + thickness),
+            control2: CGPoint(x: size.width * 0.70, y: yM + size.height * 0.044 + thickness)
+        )
+        band.addCurve(
+            to: CGPoint(x: -size.width * 0.04, y: yL + thickness * 0.85),
+            control1: CGPoint(x: size.width * 0.34, y: yM - size.height * 0.024 + thickness),
+            control2: CGPoint(x: size.width * 0.18, y: yL + size.height * 0.050 + thickness)
+        )
+        band.closeSubpath()
+
+        let silkFill = isPink ? Color(red: 0.99, green: 0.91, blue: 0.90) : Color(red: 0.98, green: 0.95, blue: 0.86)
+        var soft = ctx
+        soft.addFilter(.blur(radius: 1.4))
+        soft.fill(
+            band,
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: silkFill.opacity(0.06), location: 0.00),
+                    .init(color: silkFill.opacity(0.28), location: 0.24),
+                    .init(color: silkFill.opacity(0.16), location: 0.52),
+                    .init(color: silkFill.opacity(0.30), location: 0.78),
+                    .init(color: silkFill.opacity(0.06), location: 1.00)
+                ]),
+                startPoint: CGPoint(x: 0, y: yM),
+                endPoint: CGPoint(x: size.width, y: yM)
+            )
+        )
+
+        var upperEdge = Path()
+        upperEdge.move(to: CGPoint(x: -size.width * 0.02, y: yL))
+        upperEdge.addCurve(
+            to: CGPoint(x: size.width * 0.52, y: yM),
+            control1: CGPoint(x: size.width * 0.18, y: yL + size.height * 0.042),
+            control2: CGPoint(x: size.width * 0.34, y: yM - size.height * 0.036)
+        )
+        upperEdge.addCurve(
+            to: CGPoint(x: size.width * 1.02, y: yR),
+            control1: CGPoint(x: size.width * 0.70, y: yM + size.height * 0.038),
+            control2: CGPoint(x: size.width * 0.86, y: yR - size.height * 0.032)
+        )
+        ctx.stroke(
+            upperEdge,
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: .clear, location: 0.00),
+                    .init(color: pearlGold.opacity(0.42), location: 0.26),
+                    .init(color: pearlGold.opacity(0.32), location: 0.74),
+                    .init(color: .clear, location: 1.00)
+                ]),
+                startPoint: CGPoint(x: 0, y: yM),
+                endPoint: CGPoint(x: size.width, y: yM)
+            ),
+            style: StrokeStyle(lineWidth: 0.56, lineCap: .round)
+        )
+    }
+
+    // MARK: Thangka Helper 7 — Style-Specific Bottom Mountain-Sea Waves ("海水江崖 · 卷浪 · 叠浪纹")
+
+    private func drawThangkaBaseWaves(
+        ctx: inout GraphicsContext,
+        size: CGSize,
+        sub: ThangkaSubStyle,
+        daylightMix: Double,
+        nightMix: Double,
+        phase: Double
+    ) {
+        let dayFactor = 1.0 - nightMix
+        let sunSheen = 0.80 + 0.20 * daylightMix
+        let sway = CGFloat(sin(phase * 0.28)) * size.width * 0.008
+
+        switch sub {
+        case .karmaGadri:
+            // Serene painted rolling peacock-malachite Tibetan sea-wave band with whisper-fine pearl-gold crest rims
+            let yBack = size.height * 0.916
+            let yFront = size.height * 0.952
+            let ampBack = size.height * 0.017
+            let ampFront = size.height * 0.015
+
+            func waveBandPath(baseY: CGFloat, amp: CGFloat, shiftX: CGFloat, freq: Double) -> (Path, Path) {
+                var fill = Path()
+                var crest = Path()
+                let steps = 40
+                for s in 0...steps {
+                    let t = Double(s) / Double(steps)
+                    let x = CGFloat(t) * size.width
+                    let angle = t * .pi * 2.0 * freq + Double(shiftX / max(1.0, size.width)) * .pi * 2.0
+                    let y = baseY - amp * CGFloat(sin(angle))
+                    if s == 0 {
+                        fill.move(to: CGPoint(x: x, y: y))
+                        crest.move(to: CGPoint(x: x, y: y))
+                    } else {
+                        fill.addLine(to: CGPoint(x: x, y: y))
+                        crest.addLine(to: CGPoint(x: x, y: y))
+                    }
+                }
+                fill.addLine(to: CGPoint(x: size.width, y: size.height + 2))
+                fill.addLine(to: CGPoint(x: 0, y: size.height + 2))
+                fill.closeSubpath()
+                return (fill, crest)
+            }
+
+            let (backFill, backCrest) = waveBandPath(baseY: yBack, amp: ampBack, shiftX: sway, freq: 2.5)
+            let (frontFill, frontCrest) = waveBandPath(baseY: yFront, amp: ampFront, shiftX: -sway * 0.8 + size.width * 0.22, freq: 3.0)
+
+            let backTop = Color(
+                red: 0.14 * dayFactor + 0.04 * nightMix,
+                green: 0.44 * dayFactor + 0.09 * nightMix,
+                blue: 0.42 * dayFactor + 0.16 * nightMix
+            ).opacity(0.66 * dayFactor + 0.52 * nightMix)
+            let backBot = Color(red: 0.05, green: 0.16, blue: 0.20).opacity(0.84)
+            ctx.fill(
+                backFill,
+                with: .linearGradient(
+                    Gradient(colors: [backTop, backBot]),
+                    startPoint: CGPoint(x: size.width * 0.5, y: yBack - ampBack),
+                    endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+                )
+            )
+            ctx.stroke(
+                backCrest,
+                with: .color(pearlGold.opacity(0.56 * dayFactor + 0.34 * nightMix)),
+                style: StrokeStyle(lineWidth: 0.62, lineCap: .round, lineJoin: .round)
+            )
+
+            // Interior delicate ripple thread inside the back wave
+            var midRipple = ctx
+            midRipple.translateBy(x: 0, y: size.height * 0.015)
+            midRipple.stroke(
+                backCrest,
+                with: .color(silkGold.opacity(0.28 * dayFactor + 0.18 * nightMix)),
+                style: StrokeStyle(lineWidth: 0.42, lineCap: .round)
+            )
+
+            let frontTop = Color(
+                red: 0.10 * dayFactor + 0.03 * nightMix,
+                green: 0.34 * dayFactor + 0.07 * nightMix,
+                blue: 0.36 * dayFactor + 0.14 * nightMix
+            ).opacity(0.78)
+            let frontBot = Color(red: 0.03, green: 0.10, blue: 0.15).opacity(0.92)
+            ctx.fill(
+                frontFill,
+                with: .linearGradient(
+                    Gradient(colors: [frontTop, frontBot]),
+                    startPoint: CGPoint(x: size.width * 0.5, y: yFront - ampFront),
+                    endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+                )
+            )
+            ctx.stroke(
+                frontCrest,
+                with: .color(pearlGold.opacity((0.62 * dayFactor + 0.38 * nightMix) * sunSheen)),
+                style: StrokeStyle(lineWidth: 0.64, lineCap: .round, lineJoin: .round)
+            )
+
+        case .royalLapis:
+            // Sculptural dark lapis-teal curling Tibetan cresting wave scrolls framing bottom-left & bottom-right corners
+            // (Leaving bottom center open and regal for 1w telemetry legibility!)
+            for mirrored in [false, true] {
+                let xOrigin: CGFloat = mirrored ? size.width : 0
+                let dir: CGFloat = mirrored ? -1.0 : 1.0
+                func wpt(_ ux: CGFloat, _ uy: CGFloat) -> CGPoint {
+                    CGPoint(x: xOrigin + ux * dir * size.width, y: size.height * uy)
+                }
+
+                // Outer tall curling corner wave scroll
+                var outerWave = Path()
+                outerWave.move(to: wpt(-0.02, 1.02))
+                outerWave.addLine(to: wpt(-0.02, 0.86))
+                outerWave.addCurve(to: wpt(0.11, 0.835), control1: wpt(0.02, 0.825), control2: wpt(0.08, 0.818))
+                // Curling scroll hook tipping gently inward
+                outerWave.addCurve(to: wpt(0.145, 0.895), control1: wpt(0.155, 0.848), control2: wpt(0.165, 0.880))
+                outerWave.addCurve(to: wpt(0.085, 0.910), control1: wpt(0.130, 0.916), control2: wpt(0.095, 0.920))
+                // Sweeping swell descending toward the inner lower corner
+                outerWave.addCurve(to: wpt(0.24, 0.935), control1: wpt(0.14, 0.905), control2: wpt(0.20, 0.890))
+                outerWave.addCurve(to: wpt(0.37, 1.02), control1: wpt(0.285, 0.952), control2: wpt(0.32, 0.995))
+                outerWave.closeSubpath()
+
+                let bodyTop = Color(
+                    red: 0.14 * dayFactor + 0.04 * nightMix,
+                    green: 0.36 * dayFactor + 0.09 * nightMix,
+                    blue: 0.48 * dayFactor + 0.18 * nightMix
+                ).opacity(0.84 * dayFactor + 0.66 * nightMix)
+                let bodyBot = Color(red: 0.03, green: 0.08, blue: 0.16).opacity(0.94)
+
+                ctx.fill(
+                    outerWave,
+                    with: .linearGradient(
+                        Gradient(colors: [bodyTop, bodyBot]),
+                        startPoint: wpt(0.08, 0.82),
+                        endPoint: wpt(0.18, 1.00)
+                    )
+                )
+
+                // Gleaming burnished antique-gold scroll outline + inner spiral curl
+                var crestOutline = Path()
+                crestOutline.move(to: wpt(-0.01, 0.865))
+                crestOutline.addCurve(to: wpt(0.11, 0.835), control1: wpt(0.02, 0.825), control2: wpt(0.08, 0.818))
+                crestOutline.addCurve(to: wpt(0.145, 0.895), control1: wpt(0.155, 0.848), control2: wpt(0.165, 0.880))
+                crestOutline.addCurve(to: wpt(0.085, 0.892), control1: wpt(0.125, 0.915), control2: wpt(0.095, 0.910))
+                crestOutline.addCurve(to: wpt(0.110, 0.865), control1: wpt(0.075, 0.875), control2: wpt(0.095, 0.860))
+
+                var secondaryWave = Path()
+                secondaryWave.move(to: wpt(0.06, 0.945))
+                secondaryWave.addCurve(to: wpt(0.24, 0.922), control1: wpt(0.13, 0.910), control2: wpt(0.20, 0.892))
+                secondaryWave.addCurve(to: wpt(0.265, 0.962), control1: wpt(0.275, 0.934), control2: wpt(0.280, 0.954))
+                secondaryWave.addCurve(to: wpt(0.222, 0.962), control1: wpt(0.252, 0.974), control2: wpt(0.230, 0.972))
+
+                var footerSweep = Path()
+                footerSweep.move(to: wpt(0.00, 0.972))
+                footerSweep.addCurve(to: wpt(0.42, 0.992), control1: wpt(0.16, 0.954), control2: wpt(0.30, 0.986))
+
+                let goldLine = antiqueGold.opacity((0.84 * dayFactor + 0.50 * nightMix) * sunSheen)
+                let foamTint = Color(red: 0.72, green: 0.88, blue: 0.84).opacity(0.44 * dayFactor * sunSheen)
+                if dayFactor > 0.05 {
+                    ctx.stroke(crestOutline, with: .color(foamTint), style: StrokeStyle(lineWidth: 2.0, lineCap: .round, lineJoin: .round))
+                }
+                ctx.stroke(crestOutline, with: .color(goldLine), style: StrokeStyle(lineWidth: 0.90, lineCap: .round, lineJoin: .round))
+                ctx.stroke(secondaryWave, with: .color(goldLine.opacity(0.84)), style: StrokeStyle(lineWidth: 0.72, lineCap: .round, lineJoin: .round))
+                ctx.stroke(footerSweep, with: .color(silkGold.opacity(0.48 * dayFactor + 0.30 * nightMix)), style: StrokeStyle(lineWidth: 0.56, lineCap: .round))
+            }
+
+        case .brocadeWave:
+            // V1-Fusion Dual-Row Overlapping Golden-Malachite Mountain-Sea Scale Arcs ("海水江崖叠浪纹")
+            let arcR = size.width * 0.080
+            let rows: [(yRatio: CGFloat, count: Int, xOffset: CGFloat, rowAlpha: Double)] = [
+                (yRatio: 0.942, count: 8, xOffset: arcR * 0.50, rowAlpha: 0.78),
+                (yRatio: 0.988, count: 9, xOffset: 0.0, rowAlpha: 0.92)
+            ]
+
+            let scaleFillCol = Color(
+                red: 0.11 * dayFactor + 0.03 * nightMix,
+                green: 0.36 * dayFactor + 0.07 * nightMix,
+                blue: 0.34 * dayFactor + 0.14 * nightMix
+            )
+            let arcGold = Color(red: 0.97, green: 0.84, blue: 0.46)
+
+            for row in rows {
+                let cy = size.height * row.yRatio
+                let step = arcR * 1.56
+                for i in -1..<(row.count + 1) {
+                    let cx = row.xOffset + CGFloat(i) * step + sway * (row.xOffset > 0 ? 0.5 : -0.5)
+                    // Softly attenuate arcs directly behind the center-bottom 1w readout so text pops clearly
+                    let distFromCenter = abs(cx - size.width * 0.5) / max(1.0, size.width * 0.5)
+                    let centerLegibilityFade = 0.56 + 0.44 * min(1.0, Double(distFromCenter) / 0.58)
+                    let effAlpha = row.rowAlpha * centerLegibilityFade * (0.86 * dayFactor + 0.54 * nightMix) * sunSheen
+
+                    var disc = Path()
+                    disc.addArc(
+                        center: CGPoint(x: cx, y: cy),
+                        radius: arcR,
+                        startAngle: .degrees(180),
+                        endAngle: .degrees(360),
+                        clockwise: false
+                    )
+                    disc.closeSubpath()
+                    ctx.fill(
+                        disc,
+                        with: .linearGradient(
+                            Gradient(colors: [
+                                scaleFillCol.opacity(0.68 * effAlpha),
+                                Color(red: 0.04, green: 0.12, blue: 0.17).opacity(0.84 * effAlpha)
+                            ]),
+                            startPoint: CGPoint(x: cx, y: cy - arcR),
+                            endPoint: CGPoint(x: cx, y: cy)
+                        )
+                    )
+
+                    // 3 concentric nested hairline 24K gold mountain-sea scale arcs
+                    let scales: [(CGFloat, CGFloat, Double)] = [
+                        (1.00, 0.72, 0.88),
+                        (0.71, 0.52, 0.62),
+                        (0.43, 0.40, 0.44)
+                    ]
+                    for (mult, lw, op) in scales {
+                        var arc = Path()
+                        arc.addArc(
+                            center: CGPoint(x: cx, y: cy),
+                            radius: arcR * mult,
+                            startAngle: .degrees(180),
+                            endAngle: .degrees(360),
+                            clockwise: false
+                        )
+                        ctx.stroke(
+                            arc,
+                            with: .color(arcGold.opacity(op * effAlpha)),
+                            style: StrokeStyle(lineWidth: lw, lineCap: .round)
+                        )
+                    }
+                }
+            }
         }
     }
 
