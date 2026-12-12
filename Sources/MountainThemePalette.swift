@@ -1043,7 +1043,7 @@ final class MountainAssetRegistry {
                         let ridge = max(max(rH, rV), max(rD1, rD2))
                         let avgNb = (lL + lR + lU + lD) * 0.25
                         let edgeStep = max(abs(lR - lL), abs(lD - lU)) * (1.0 - smoothstepf(0.66, 0.88, avgNb))
-                        let lineStr = max(smoothstepf(0.072, 0.22, ridge), smoothstepf(0.20, 0.44, edgeStep) * 0.58)
+                        let lineStr = max(smoothstepf(0.055, 0.19, ridge), smoothstepf(0.18, 0.42, edgeStep) * 0.62)
                         paintedGoldStroke = isGoldHue * lineStr
                     }
                 }
@@ -1120,7 +1120,7 @@ final class MountainAssetRegistry {
                     outB = lerpf(azB, coolOrigB, preserve)
 
                     // Subtle antique-gold whisper along Nano Banana's painted contour strokes
-                    let goldKeep = paintedGoldStroke * 0.36
+                    let goldKeep = paintedGoldStroke * 0.42
                     outR = lerpf(outR, 0.94, goldKeep)
                     outG = lerpf(outG, 0.82, goldKeep)
                     outB = lerpf(outB, 0.52, goldKeep)
@@ -1147,9 +1147,9 @@ final class MountainAssetRegistry {
                     let greenHint = smoothstepf(0.02, 0.15, greenness) * 0.18
                     outG = clampf(outG + greenHint * 0.05, 0.0, 1.0)
 
-                    // Restrained continuous 24K gold contour gilding (zero texture speckle!)
-                    let lakeAtten: Float = (isMirrorLake && ny > shoreNorm) ? 0.52 : 1.0
-                    let gild = clampf(paintedGoldStroke * 0.62, 0.0, 0.66) * lakeAtten
+                    // Gleaming continuous 24K gold contour gilding along stylized Thangka linework
+                    let lakeAtten: Float = (isMirrorLake && ny > shoreNorm) ? 0.55 : 1.0
+                    let gild = clampf(paintedGoldStroke * 0.78, 0.0, 0.78) * lakeAtten
                     outR = lerpf(outR, 0.98, gild)
                     outG = lerpf(outG, 0.80, gild)
                     outB = lerpf(outB, 0.36, gild)
