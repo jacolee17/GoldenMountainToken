@@ -145,18 +145,18 @@ struct ExpandedMountainHUDView: View {
                     panelShape.strokeBorder(
                         LinearGradient(
                             colors: tokens.isThangka
-                                ? [Color(red: 0.94, green: 0.80, blue: 0.44).opacity(0.68), Color(red: 0.36, green: 0.62, blue: 0.72).opacity(0.42), Color(red: 0.94, green: 0.80, blue: 0.44).opacity(0.60)]
+                                ? [Color(red: 0.96, green: 0.81, blue: 0.44).opacity(0.76), Color(red: 0.68, green: 0.14, blue: 0.18).opacity(0.72), Color(red: 0.94, green: 0.78, blue: 0.42).opacity(0.68)]
                                 : [Color.white.opacity(0.24), tokens.primaryAccent.opacity(0.32), Color.white.opacity(0.08)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
-                        lineWidth: tokens.isThangka ? 1.35 : 1.05
+                        lineWidth: tokens.isThangka ? 1.50 : 1.05
                     )
                 }
                 if tokens.isThangka {
                     RoundedRectangle(cornerRadius: max(12, tokens.panelCornerRadius - 4), style: .continuous)
                         .inset(by: 4)
-                        .strokeBorder(Color(red: 0.94, green: 0.80, blue: 0.44).opacity(0.26), lineWidth: 0.55)
+                        .strokeBorder(Color(red: 0.95, green: 0.81, blue: 0.44).opacity(0.30), lineWidth: 0.55)
                 }
             }
             .background(
