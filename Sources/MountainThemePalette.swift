@@ -263,9 +263,9 @@ struct MountainSkinTokens {
                 )
             case .thangka:
                 return RGBColor.daylight3(
-                    night: RGBColor(r: 0.135, g: 0.155, b: 0.255),
-                    dusk:  RGBColor(r: 0.585, g: 0.385, b: 0.465),
-                    dawn:  RGBColor(r: 0.930, g: 0.785, b: 0.755),
+                    night: RGBColor(r: 0.145, g: 0.135, b: 0.245),
+                    dusk:  RGBColor(r: 0.660, g: 0.285, b: 0.370),
+                    dawn:  RGBColor(r: 0.945, g: 0.715, b: 0.720),
                     level: daylight
                 )
             }
@@ -301,11 +301,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .thangka:
-            // Luminous mineral gesso-gold dawn mist fading softly above the sacred horizon (蛤粉米金晓天)
+            // Luminous Karma Gadri coral-crimson dawn & Tibetan maroon twilight horizon (藏红鎏金晓霞)
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.115, g: 0.205, b: 0.300),
-                dusk:  RGBColor(r: 0.540, g: 0.440, b: 0.405),
-                dawn:  RGBColor(r: 0.915, g: 0.840, b: 0.655),
+                night: RGBColor(r: 0.135, g: 0.175, b: 0.275),
+                dusk:  RGBColor(r: 0.640, g: 0.255, b: 0.285),
+                dawn:  RGBColor(r: 0.955, g: 0.725, b: 0.545),
                 level: daylight
             )
         }
@@ -492,9 +492,9 @@ struct MountainSkinTokens {
             return Color(.sRGB, red: 0.014, green: 0.022, blue: 0.042, opacity: 0.005 + 0.60 * veil)
         case .thangka:
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.035, g: 0.075, b: 0.115, a: 0.97),
-                dusk:  RGBColor(r: 0.080, g: 0.175, b: 0.205, a: 0.96),
-                dawn:  RGBColor(r: 0.095, g: 0.225, b: 0.220, a: 0.95),
+                night: RGBColor(r: 0.085, g: 0.050, b: 0.090, a: 0.97),
+                dusk:  RGBColor(r: 0.215, g: 0.080, b: 0.120, a: 0.96),
+                dawn:  RGBColor(r: 0.245, g: 0.090, b: 0.130, a: 0.95),
                 level: daylight
             )
         }
