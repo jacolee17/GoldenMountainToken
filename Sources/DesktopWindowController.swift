@@ -393,6 +393,7 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private let statusMenu = NSMenu()
     private var isMenuOpen = false
+    private var lastStatusBarTitle: String = ""
     private var cancellables = Set<AnyCancellable>()
 
     init(hub: TelemetryHub) {
@@ -478,21 +479,23 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
         if visible {
             if statusItem == nil {
                 let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+                item.button?.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
                 item.menu = statusMenu
                 statusItem = item
+                lastStatusBarTitle = ""
             }
             refreshMenuBar()
         } else if let existing = statusItem {
             NSStatusBar.system.removeStatusItem(existing)
             statusItem = nil
+            lastStatusBarTitle = ""
         }
     }
 
     private func refreshMenuBar() {
         updateStatusBarTitle()
-        if !isMenuOpen {
-            populateMenu(statusMenu)
-        }
+        // Menu items are populated lazily in `menuWillOpen(_:)`, avoiding repeated NSMenu rebuilds
+        // during background telemetry ticks and live slider adjustments while the menu is closed.
     }
 
     private func updateStatusBarTitle() {
@@ -500,8 +503,10 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
         let pctOpt = hub.displayedHeroPercent(for: firstWidget.id)
         let pctStr = hub.formattedHeroPercent(for: firstWidget.id)
         let symbol = (pctOpt == nil || hub.heroFraction(for: firstWidget.id) < 0.05) ? "☾" : "⛰"
-        button.title = "\(symbol) \(pctStr)"
-        button.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        let title = "\(symbol) \(pctStr)"
+        guard title != lastStatusBarTitle else { return }
+        lastStatusBarTitle = title
+        button.title = title
     }
 
     func menuWillOpen(_ menu: NSMenu) {
