@@ -1110,7 +1110,7 @@ struct SingleNSGlassView: NSViewRepresentable {
                     _ = window.perform(sel)
                 }
             }
-            coordinator?.applyTuningNow()
+            coordinator?.syncDisplayLinkAndApply(forceReapply: true)
         }
         return view
     }
@@ -1119,8 +1119,16 @@ struct SingleNSGlassView: NSViewRepresentable {
         if nsView.appearance?.name != .darkAqua {
             nsView.appearance = NSAppearance(named: .darkAqua)
         }
-        if abs(nsView.cornerRadius - cornerRadius) > 0.25 { nsView.cornerRadius = cornerRadius }
-        context.coordinator.update(tuning: tuning)
+        let radiusChanged = abs(nsView.cornerRadius - cornerRadius) > 0.25
+        if radiusChanged {
+            nsView.cornerRadius = cornerRadius
+        }
+        context.coordinator.update(view: nsView, tuning: tuning, forceReapply: radiusChanged)
+        if radiusChanged {
+            Task { @MainActor [weak coordinator = context.coordinator] in
+                coordinator?.syncDisplayLinkAndApply(forceReapply: true)
+            }
+        }
     }
 
     static func dismantleNSView(_ nsView: NSGlassEffectView, coordinator: Coordinator) {
@@ -1128,15 +1136,43 @@ struct SingleNSGlassView: NSViewRepresentable {
     }
 
     /// Runtime-guarded Core Animation optical tuner for macOS 26/27 `CABackdropLayer` glass filters.
-    /// Captures Apple's untouched native Control Center defaults per filter instance, then scales
-    /// refraction, progressive blur bands, and edge dispersion relative to that baseline inside
-    /// a disabled-action CATransaction so sign/units stay compatible across macOS 26 & 27 with zero flash.
+    /// Captures Apple's untouched native Control Center defaults ONCE (write-once per layer slot,
+    /// per view role, and process-wide) ONLY after the view is attached to a window with real laid-out
+    /// bounds and non-zero optical scalars — eliminating baseline self-poisoning (zero-lock, decay,
+    /// and exponential runaway when Core Animation or AppKit clones `CAFilter` objects).
     @MainActor
     final class Coordinator: NSObject {
+        private enum FilterRole: Hashable {
+            case glassBg
+            case glassFg
+        }
+
+        private struct FilterSlotKey: Hashable {
+            let layerID: ObjectIdentifier
+            let role: FilterRole
+            let slotIndex: Int
+        }
+
+        /// Process-wide immutable Apple Control Center Variant-8 baseline captured ONCE from the
+        /// first untouched, laid-out NSGlassEffectView before any mutation has ever run.
+        private static var processPristineDefaults: [FilterRole: [String: Double]] = [:]
+
         private weak var glassView: NSGlassEffectView?
+        private weak var boundWindow: NSWindow?
+        private weak var boundScreen: NSScreen?
         private var displayLink: CADisplayLink?
+        private var bootstrapTimer: Timer?
+        private var screenObserver: NSObjectProtocol?
         private var tuning: ControlCenterGlassTuning = .controlCenterDefault
-        private var baselines: [ObjectIdentifier: [String: Double]] = [:]
+
+        /// Write-once untouched baselines keyed by `(CALayer identity, role, slotIndex)` — immune to
+        /// `CAFilter` copy/`ObjectIdentifier` churn when `layer.filters` is reassigned or rebuilt.
+        private var slotBaselines: [FilterSlotKey: [String: Double]] = [:]
+        /// Write-once untouched baseline per role for this `NSGlassEffectView` — survives full sublayer
+        /// replacement so a cloned mutated filter can never overwrite the native Apple baseline.
+        private var roleBaselines: [FilterRole: [String: Double]] = [:]
+        private var captureAttempts: [FilterRole: Int] = [:]
+        private var hasAppliedOnce: Bool = false
 
         private static let bgScalarKeys: [String] = [
             "inputBlurRadius",
@@ -1154,28 +1190,117 @@ struct SingleNSGlassView: NSViewRepresentable {
             "inputEdgeOpacityStart", "inputEdgeOpacityEnd"
         ]
 
+        private static let heightScalarKeys: Set<String> = [
+            "inputInnerRefractionHeight",
+            "inputOuterRefractionHeight",
+            "inputBleedHeight",
+            "inputRefractionHeight",
+            "inputAberrationHeight"
+        ]
+
         func attach(to view: NSGlassEffectView, tuning: ControlCenterGlassTuning) {
             detach()
             self.glassView = view
             self.tuning = tuning
+            syncDisplayLinkAndApply(forceReapply: true)
+        }
+
+        func update(view: NSGlassEffectView, tuning: ControlCenterGlassTuning, forceReapply: Bool = false) {
+            if self.glassView !== view {
+                attach(to: view, tuning: tuning)
+                return
+            }
+            let changed = (self.tuning != tuning)
+            if changed {
+                self.tuning = tuning
+            }
+            syncDisplayLinkAndApply(forceReapply: changed || forceReapply || !hasAppliedOnce)
+        }
+
+        func syncDisplayLinkAndApply(forceReapply: Bool) {
+            guard let view = glassView else {
+                detach()
+                return
+            }
+            if let win = view.window {
+                bootstrapTimer?.invalidate()
+                bootstrapTimer = nil
+                let scr = win.screen
+                if displayLink == nil || boundWindow !== win || boundScreen !== scr {
+                    rebindDisplayLink(to: view, window: win, screen: scr)
+                }
+                if forceReapply || !hasAppliedOnce {
+                    applyTuningNow()
+                }
+            } else {
+                // View is not yet inside an NSWindow (normal during makeNSView); wait via a lightweight
+                // main-runloop bootstrap timer instead of creating an unattached displayLink or capturing
+                // pre-layout zero scalars.
+                ensureBootstrapTimer()
+            }
+        }
+
+        private func ensureBootstrapTimer() {
+            guard bootstrapTimer == nil else { return }
+            let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.handleBootstrapTick()
+                }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            bootstrapTimer = timer
+        }
+
+        private func handleBootstrapTick() {
+            guard let view = glassView else {
+                detach()
+                return
+            }
+            if view.window != nil {
+                syncDisplayLinkAndApply(forceReapply: true)
+            }
+        }
+
+        private func rebindDisplayLink(to view: NSGlassEffectView, window: NSWindow, screen: NSScreen?) {
+            displayLink?.invalidate()
+            displayLink = nil
+            if let obs = screenObserver {
+                NotificationCenter.default.removeObserver(obs)
+                screenObserver = nil
+            }
+            boundWindow = window
+            boundScreen = screen
             let link = view.displayLink(target: self, selector: #selector(handleDisplayLink))
             link.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 20, preferred: 15)
             link.add(to: .main, forMode: .common)
-            self.displayLink = link
-            applyTuningNow()
-        }
-
-        func update(tuning: ControlCenterGlassTuning) {
-            guard self.tuning != tuning else { return }
-            self.tuning = tuning
-            applyTuningNow()
+            displayLink = link
+            screenObserver = NotificationCenter.default.addObserver(
+                forName: NSWindow.didChangeScreenNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.syncDisplayLinkAndApply(forceReapply: true)
+                }
+            }
         }
 
         func detach() {
+            bootstrapTimer?.invalidate()
+            bootstrapTimer = nil
             displayLink?.invalidate()
             displayLink = nil
+            if let obs = screenObserver {
+                NotificationCenter.default.removeObserver(obs)
+                screenObserver = nil
+            }
+            boundWindow = nil
+            boundScreen = nil
             glassView = nil
-            baselines.removeAll()
+            slotBaselines.removeAll()
+            roleBaselines.removeAll()
+            captureAttempts.removeAll()
+            hasAppliedOnce = false
         }
 
         @objc private func handleDisplayLink() {
@@ -1183,28 +1308,166 @@ struct SingleNSGlassView: NSViewRepresentable {
                 detach()
                 return
             }
-            guard view.window != nil, !view.isHiddenOrHasHiddenAncestor else { return }
+            guard let win = view.window else {
+                displayLink?.invalidate()
+                displayLink = nil
+                boundWindow = nil
+                boundScreen = nil
+                ensureBootstrapTimer()
+                return
+            }
+            if boundWindow !== win || boundScreen !== win.screen {
+                rebindDisplayLink(to: view, window: win, screen: win.screen)
+            }
+            guard !view.isHiddenOrHasHiddenAncestor,
+                  view.bounds.width >= 4,
+                  view.bounds.height >= 4 else { return }
             applyTuningNow()
         }
 
         func applyTuningNow() {
-            guard let rootLayer = glassView?.layer else { return }
-            var seen = Set<ObjectIdentifier>()
+            guard let view = glassView,
+                  view.window != nil,
+                  !view.isHiddenOrHasHiddenAncestor,
+                  view.bounds.width >= 4,
+                  view.bounds.height >= 4,
+                  let rootLayer = view.layer else { return }
+            var seenSlots = Set<FilterSlotKey>()
+            var appliedAny = false
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            walkAndTune(rootLayer, depth: 0, seen: &seen)
+            walkAndTune(rootLayer, depth: 0, seenSlots: &seenSlots, appliedAny: &appliedAny)
             CATransaction.commit()
-            if baselines.count > 24 && !seen.isEmpty {
-                baselines = baselines.filter { seen.contains($0.key) }
+            if appliedAny {
+                hasAppliedOnce = true
+            }
+            if slotBaselines.count > 24 && !seenSlots.isEmpty {
+                slotBaselines = slotBaselines.filter { seenSlots.contains($0.key) }
             }
         }
 
-        private func walkAndTune(_ layer: CALayer, depth: Int, seen: inout Set<ObjectIdentifier>) {
+        private static func hasUntouchedOpticalSignal(
+            _ values: [String: Double],
+            role: FilterRole,
+            keySet: Set<String>
+        ) -> Bool {
+            switch role {
+            case .glassBg:
+                let blurKeys = [
+                    "inputBlurRadius",
+                    "inputBlurOpacity0", "inputBlurOpacity1", "inputBlurOpacity2", "inputBlurOpacity3", "inputBlurOpacity4"
+                ]
+                let refractKeys = ["inputInnerRefractionAmount", "inputOuterRefractionAmount", "inputRefractionOpacity"]
+                let hasBlurKeys = blurKeys.contains { keySet.contains($0) }
+                let hasRefractKeys = refractKeys.contains { keySet.contains($0) }
+                let blurOK = !hasBlurKeys || blurKeys.contains { abs(values[$0] ?? 0.0) > 1e-4 }
+                let refractOK = !hasRefractKeys || refractKeys.contains { abs(values[$0] ?? 0.0) > 1e-4 }
+                return blurOK && refractOK
+            case .glassFg:
+                let fgKeys = ["inputRefractionAmount", "inputAberrationAmount", "inputEdgeOpacityStart", "inputEdgeOpacityEnd"]
+                return fgKeys.contains { abs(values[$0] ?? 0.0) > 1e-4 }
+            }
+        }
+
+        private static func looksMutatedComparedToPristine(
+            _ captured: [String: Double],
+            pristine: [String: Double]
+        ) -> Bool {
+            for (k, pVal) in pristine {
+                guard abs(pVal) > 0.01, let cVal = captured[k] else { continue }
+                if abs(cVal) < 1e-4 { return true }
+                if cVal * pVal < 0.0 { return true }
+                let ratio = abs(cVal / pVal)
+                let (minR, maxR): (Double, Double) = heightScalarKeys.contains(k) ? (0.45, 2.20) : (0.65, 1.55)
+                if ratio < minR || ratio > maxR {
+                    return true
+                }
+            }
+            return false
+        }
+
+        private func resolveBaseline(
+            obj: AnyObject,
+            role: FilterRole,
+            slotKey: FilterSlotKey,
+            keySet: Set<String>
+        ) -> [String: Double]? {
+            // 1. Fast path: already captured untouched baseline for this exact CALayer + role slot.
+            if let existing = slotBaselines[slotKey], !existing.isEmpty {
+                return existing
+            }
+            // 2. Once this NSGlassEffectView has captured its untouched role baseline, NEVER re-read
+            //    a potentially mutated cloned CAFilter; reuse the write-once immutable baseline.
+            if let roleBase = roleBaselines[role], !roleBase.isEmpty {
+                slotBaselines[slotKey] = roleBase
+                return roleBase
+            }
+
+            // 3. First-time capture on a laid-out, untouched NSGlassEffectView filter.
+            let allowlist = (role == .glassBg) ? Self.bgScalarKeys : Self.fgScalarKeys
+            var captured: [String: Double] = [:]
+            for key in allowlist where keySet.contains(key) {
+                if let num = obj.value(forKey: key) as? NSNumber {
+                    let v = num.doubleValue
+                    if v.isFinite {
+                        captured[key] = v
+                    }
+                }
+            }
+            guard !captured.isEmpty else {
+                return Self.processPristineDefaults[role]
+            }
+
+            let attempts = (captureAttempts[role] ?? 0) + 1
+            captureAttempts[role] = attempts
+
+            let hasSignal = Self.hasUntouchedOpticalSignal(captured, role: role, keySet: keySet)
+            if !hasSignal && attempts < 10 {
+                return nil
+            }
+
+            let finalBase: [String: Double]
+            if let pristine = Self.processPristineDefaults[role], !pristine.isEmpty {
+                if !hasSignal || Self.looksMutatedComparedToPristine(captured, pristine: pristine) {
+                    finalBase = pristine
+                } else {
+                    finalBase = captured
+                }
+            } else {
+                finalBase = captured
+                if hasSignal {
+                    Self.processPristineDefaults[role] = captured
+                }
+            }
+
+            slotBaselines[slotKey] = finalBase
+            roleBaselines[role] = finalBase
+            return finalBase
+        }
+
+        private func walkAndTune(
+            _ layer: CALayer,
+            depth: Int,
+            seenSlots: inout Set<FilterSlotKey>,
+            appliedAny: inout Bool
+        ) {
             guard depth < 12 else { return }
             if let filters = layer.filters, !filters.isEmpty {
                 let inputKeysSel = NSSelectorFromString("inputKeys")
                 let nameSel = NSSelectorFromString("name")
-                var unnamedFilterMutated = false
+
+                // Only use KVC `filters.<name>.<key>` when `name` is unique and KVC-safe on this layer.
+                var nameCounts: [String: Int] = [:]
+                for filter in filters {
+                    let obj = filter as AnyObject
+                    if obj.responds(to: nameSel), let n = obj.value(forKey: "name") as? String, !n.isEmpty {
+                        nameCounts[n, default: 0] += 1
+                    }
+                }
+
+                var needsReassign = false
+                var keyPathSyncedUpdates: [(Int, String, NSNumber)] = []
+                var roleIndices: [FilterRole: Int] = [:]
 
                 let f = min(max(tuning.frost, 0.0), 1.0)
                 let r = min(max(tuning.refraction, 0.0), 1.0)
@@ -1219,7 +1482,7 @@ struct SingleNSGlassView: NSViewRepresentable {
                 let refractMult = (r < 0.01) ? 0.0 : (0.22 + 2.20 * r + 0.98 * r * r)
                 let heightMult = (r < 0.01) ? 0.15 : (0.45 + 1.65 * r + 0.35 * r * r)
 
-                for filter in filters {
+                for (filterIdx, filter) in filters.enumerated() {
                     let obj = filter as AnyObject
                     guard obj.responds(to: inputKeysSel),
                           let keys = obj.value(forKey: "inputKeys") as? [String],
@@ -1234,20 +1497,15 @@ struct SingleNSGlassView: NSViewRepresentable {
                     )
                     guard isGlassBg || isGlassFg else { continue }
 
-                    let oid = ObjectIdentifier(obj)
-                    seen.insert(oid)
+                    let role: FilterRole = isGlassBg ? .glassBg : .glassFg
+                    let slotIdx = roleIndices[role, default: 0]
+                    roleIndices[role] = slotIdx + 1
+                    let slotKey = FilterSlotKey(layerID: ObjectIdentifier(layer), role: role, slotIndex: slotIdx)
+                    seenSlots.insert(slotKey)
 
-                    let allowlist = isGlassBg ? Self.bgScalarKeys : Self.fgScalarKeys
-                    if baselines[oid] == nil {
-                        var captured: [String: Double] = [:]
-                        for key in allowlist where keySet.contains(key) {
-                            if let num = obj.value(forKey: key) as? NSNumber {
-                                captured[key] = num.doubleValue
-                            }
-                        }
-                        baselines[oid] = captured
-                    }
-                    guard let base = baselines[oid], !base.isEmpty else { continue }
+                    guard let base = resolveBaseline(obj: obj, role: role, slotKey: slotKey, keySet: keySet),
+                          !base.isEmpty else { continue }
+                    appliedAny = true
 
                     var targets: [(String, Double)] = []
                     if isGlassBg {
@@ -1314,36 +1572,62 @@ struct SingleNSGlassView: NSViewRepresentable {
                         }
                     }
 
-                    let filterName = obj.responds(to: nameSel) ? ((obj.value(forKey: "name") as? String) ?? "") : ""
-                    let canUseKeyPath = !filterName.isEmpty && !filterName.contains(".")
+                    // Collect only keys that genuinely differ from target (tight tolerance for small scalars).
+                    var dirtyTargets: [(String, Double, Double)] = []
                     for (key, target) in targets {
+                        let tol = max(0.0005, abs(target) * 0.005)
                         let current = (obj.value(forKey: key) as? NSNumber)?.doubleValue
-                        if current == nil || abs(current! - target) > 0.015 {
+                        if current == nil || abs(current! - target) > tol {
+                            dirtyTargets.append((key, target, tol))
+                        }
+                    }
+                    guard !dirtyTargets.isEmpty else { continue }
+
+                    let filterName = obj.responds(to: nameSel) ? ((obj.value(forKey: "name") as? String) ?? "") : ""
+                    let canUseKeyPath = !filterName.isEmpty
+                        && !filterName.contains(".")
+                        && !filterName.contains("@")
+                        && nameCounts[filterName] == 1
+
+                    if canUseKeyPath {
+                        for (key, target, _) in dirtyTargets {
+                            layer.setValue(NSNumber(value: target), forKeyPath: "filters.\(filterName).\(key)")
+                        }
+                        // Verify against the layer's live post-mutation filter array (NOT the pre-mutation `obj` snapshot!)
+                        let liveFilterObj: AnyObject? = {
+                            guard let live = layer.filters, filterIdx < live.count else { return nil }
+                            return live[filterIdx] as AnyObject
+                        }()
+                        for (key, target, tol) in dirtyTargets {
                             let num = NSNumber(value: target)
-                            if canUseKeyPath {
-                                // Live keyPath update mutates GPU filter uniform in-place without rebuilding layer.filters
-                                layer.setValue(num, forKeyPath: "filters.\(filterName).\(key)")
-                                let after = (obj.value(forKey: key) as? NSNumber)?.doubleValue
-                                if after == nil || abs(after! - target) > 0.02 {
-                                    obj.setValue(num, forKey: key)
-                                    unnamedFilterMutated = true
-                                }
-                            } else {
+                            let after = (liveFilterObj?.value(forKey: key) as? NSNumber)?.doubleValue
+                            if after == nil || abs(after! - target) > max(0.002, tol * 2.0) {
                                 obj.setValue(num, forKey: key)
-                                unnamedFilterMutated = true
+                                needsReassign = true
+                            } else {
+                                keyPathSyncedUpdates.append((filterIdx, key, num))
                             }
                         }
+                    } else {
+                        for (key, target, _) in dirtyTargets {
+                            obj.setValue(NSNumber(value: target), forKey: key)
+                        }
+                        needsReassign = true
                     }
                 }
 
-                if unnamedFilterMutated {
+                if needsReassign {
+                    // Preserve any sibling filter updates applied via keyPath before reassigning `layer.filters`
+                    for (idx, key, num) in keyPathSyncedUpdates where idx < filters.count {
+                        (filters[idx] as AnyObject).setValue(num, forKey: key)
+                    }
                     layer.filters = filters
                 }
             }
 
             if let subs = layer.sublayers {
                 for sub in subs {
-                    walkAndTune(sub, depth: depth + 1, seen: &seen)
+                    walkAndTune(sub, depth: depth + 1, seenSlots: &seenSlots, appliedAny: &appliedAny)
                 }
             }
         }

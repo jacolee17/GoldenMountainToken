@@ -457,28 +457,34 @@ struct ExpandedMountainHUDView: View {
                                 title: L10n.liquidGlassFrostShortTitle,
                                 tooltip: L10n.liquidGlassSliderTitle,
                                 value: widget.style.glassOpacity,
-                                tokens: tokens
-                            ) { newVal in
-                                hub.updateWidget(widgetId) { $0.style.glassOpacity = newVal }
-                            }
+                                tokens: tokens,
+                                onScrub: { newVal in
+                                    hub.updateWidgetLive(widgetId) { $0.style.glassOpacity = newVal }
+                                },
+                                onScrubEnd: { hub.flushPendingConfigSave() }
+                            )
 
                             glassTuningSliderRow(
                                 title: L10n.liquidGlassRefractionShortTitle,
                                 tooltip: L10n.liquidGlassRefractionTitle,
                                 value: widget.style.glassRefraction,
-                                tokens: tokens
-                            ) { newVal in
-                                hub.updateWidget(widgetId) { $0.style.glassRefraction = newVal }
-                            }
+                                tokens: tokens,
+                                onScrub: { newVal in
+                                    hub.updateWidgetLive(widgetId) { $0.style.glassRefraction = newVal }
+                                },
+                                onScrubEnd: { hub.flushPendingConfigSave() }
+                            )
 
                             glassTuningSliderRow(
                                 title: L10n.liquidGlassDarknessShortTitle,
                                 tooltip: L10n.liquidGlassDarknessTitle,
                                 value: widget.style.glassDarkness,
-                                tokens: tokens
-                            ) { newVal in
-                                hub.updateWidget(widgetId) { $0.style.glassDarkness = newVal }
-                            }
+                                tokens: tokens,
+                                onScrub: { newVal in
+                                    hub.updateWidgetLive(widgetId) { $0.style.glassDarkness = newVal }
+                                },
+                                onScrubEnd: { hub.flushPendingConfigSave() }
+                            )
                         }
                         .padding(.top, 3)
                     }
@@ -495,7 +501,8 @@ struct ExpandedMountainHUDView: View {
         tooltip: String,
         value: Double,
         tokens: MountainSkinTokens,
-        onScrub: @escaping (Double) -> Void
+        onScrub: @escaping (Double) -> Void,
+        onScrubEnd: (() -> Void)? = nil
     ) -> some View {
         HStack(spacing: 6) {
             Text(title)
@@ -504,7 +511,7 @@ struct ExpandedMountainHUDView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .frame(width: L10n.isEnglish ? 54 : 38, alignment: .leading)
-            GlassOpacityScrubBar(value: value, onScrub: onScrub)
+            GlassOpacityScrubBar(value: value, onScrub: onScrub, onScrubEnd: onScrubEnd)
             Text("\(Int(round(min(max(value, 0.0), 1.0) * 100)))%")
                 .font(.system(size: 8.4, weight: .bold, design: .monospaced))
                 .foregroundColor(tokens.brightHighlight)
@@ -1236,6 +1243,7 @@ struct AlpenglowScrubBar: View {
 struct GlassOpacityScrubBar: View {
     let value: Double
     let onScrub: (Double) -> Void
+    var onScrubEnd: (() -> Void)? = nil
 
     var body: some View {
         GeometryReader { geo in
@@ -1277,6 +1285,11 @@ struct GlassOpacityScrubBar: View {
                     .onChanged { drag in
                         let t = min(max(Double(drag.location.x / w), 0.0), 1.0)
                         onScrub(t)
+                    }
+                    .onEnded { drag in
+                        let t = min(max(Double(drag.location.x / w), 0.0), 1.0)
+                        onScrub(t)
+                        onScrubEnd?()
                     }
             )
         }

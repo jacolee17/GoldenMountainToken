@@ -35,6 +35,7 @@ final class TelemetryHub: ObservableObject {
     private var fileSource: DispatchSourceFileSystemObject?
     private var fileDescriptor: Int32 = -1
     private var lastLoadedSnapshotKey: String = ""
+    private var pendingSaveTask: Task<Void, Never>?
 
     init(config: DialConfig? = nil) {
         DialPaths.ensureDirectories()
@@ -309,6 +310,31 @@ final class TelemetryHub: ObservableObject {
             onWidgetLayerChanged?(widgetId, config.widgets[idx].windowLayer)
         }
         onWidgetUpdated?(widgetId)
+    }
+
+    /// Live high-frequency widget style update (e.g. scrubbing Liquid Glass sliders): mutates SwiftUI state
+    /// immediately at 60–120fps while debouncing disk persistence and avoiding redundant panel/menu rebuilds.
+    func updateWidgetLive(_ widgetId: String, mutate: (inout WidgetInstanceConfig) -> Void) {
+        guard let idx = config.widgets.firstIndex(where: { $0.id == widgetId }) else { return }
+        mutate(&config.widgets[idx])
+        scheduleDebouncedConfigSave()
+    }
+
+    func flushPendingConfigSave() {
+        guard pendingSaveTask != nil else { return }
+        pendingSaveTask?.cancel()
+        pendingSaveTask = nil
+        saveConfig()
+    }
+
+    private func scheduleDebouncedConfigSave() {
+        pendingSaveTask?.cancel()
+        pendingSaveTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard !Task.isCancelled, let self else { return }
+            self.pendingSaveTask = nil
+            self.saveConfig()
+        }
     }
 
     func applyPreset(_ preset: DialVisualTheme, to widgetId: String) {
@@ -656,7 +682,10 @@ final class TelemetryHub: ObservableObject {
         }
     }
 
-    func flushLogs() { logger.flush() }
+    func flushLogs() {
+        flushPendingConfigSave()
+        logger.flush()
+    }
 
     // MARK: - Private Pipeline
 
@@ -824,6 +853,8 @@ final class TelemetryHub: ObservableObject {
     }
 
     private func saveConfig() {
+        pendingSaveTask?.cancel()
+        pendingSaveTask = nil
         DialPaths.ensureDirectories()
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
