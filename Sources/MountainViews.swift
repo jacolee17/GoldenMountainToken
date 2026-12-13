@@ -5763,11 +5763,11 @@ struct BauhausMountainLayer: View {
     let fraction: Double
     let phase: Double
 
-    private let bauhausRed = Color(red: 0.83, green: 0.24, blue: 0.18)
-    private let bauhausYellow = Color(red: 0.91, green: 0.68, blue: 0.16)
-    private let bauhausCobalt = Color(red: 0.12, green: 0.31, blue: 0.55)
-    private let bauhausBlack = Color(red: 0.09, green: 0.10, blue: 0.12)
-    private let archivalCream = Color(red: 0.95, green: 0.93, blue: 0.88)
+    private let bauhausRed = Color(red: 0.78, green: 0.24, blue: 0.16)
+    private let bauhausYellow = Color(red: 0.86, green: 0.63, blue: 0.22)
+    private let bauhausCobalt = Color(red: 0.14, green: 0.30, blue: 0.46)
+    private let bauhausBlack = Color(red: 0.08, green: 0.09, blue: 0.11)
+    private let archivalCream = Color(red: 0.94, green: 0.92, blue: 0.87)
 
     var body: some View {
         let artwork = MountainAssetRegistry.shared.bauhausArtwork(for: style.peak)
@@ -6067,7 +6067,7 @@ struct BauhausMountainLayer: View {
         ]
     }
 
-    /// Subtle Weimar/Dessau geometric sky drafting lines & luminous Bauhaus solar semicircle behind summit
+    /// Constructivist-Cubist Bauhaus sky geometry: El Lissitzky oblique drafting truss & split Picasso solar wedge behind summit
     private func drawBauhausSky(
         ctx: inout GraphicsContext,
         size: CGSize,
@@ -6079,36 +6079,51 @@ struct BauhausMountainLayer: View {
         let dayMix = 1.0 - nightBlueprintMix
         let minDim = min(size.width, size.height)
 
-        // Subtle architectural drafting crosshairs & golden-ratio rule lines (Dessau Blueprint grid)
+        // Subtle Constructivist architectural drafting grid & oblique Proun axis (never obstructing HeroTypographyOverlay)
         let gridCol = nightBlueprintMix > 0.5
-            ? Color(red: 0.45, green: 0.68, blue: 0.96).opacity(0.09)
-            : bauhausBlack.opacity(0.055 * dayMix + 0.03)
+            ? Color(red: 0.45, green: 0.68, blue: 0.94).opacity(0.095)
+            : bauhausBlack.opacity(0.075 * dayMix + 0.03)
         var grid = Path()
         let vLineX = size.width * 0.618
-        let hLineY = max(size.height * 0.36, peakTopY + minDim * 0.02)
-        grid.move(to: CGPoint(x: vLineX, y: size.height * 0.28))
-        grid.addLine(to: CGPoint(x: vLineX, y: size.height * 0.62))
-        grid.move(to: CGPoint(x: size.width * 0.08, y: hLineY))
-        grid.addLine(to: CGPoint(x: size.width * 0.92, y: hLineY))
-        ctx.stroke(grid, with: .color(gridCol), lineWidth: 0.65)
+        let hLineY = max(size.height * 0.37, peakTopY + minDim * 0.025)
+        grid.move(to: CGPoint(x: vLineX, y: size.height * 0.29))
+        grid.addLine(to: CGPoint(x: vLineX, y: size.height * 0.64))
+        grid.move(to: CGPoint(x: size.width * 0.07, y: hLineY))
+        grid.addLine(to: CGPoint(x: size.width * 0.93, y: hLineY))
+        // Oblique Constructivist diagonal beam slicing behind summit ridge
+        grid.move(to: CGPoint(x: size.width * 0.12, y: min(size.height * 0.66, peakTopY + minDim * 0.24)))
+        grid.addLine(to: CGPoint(x: size.width * 0.88, y: max(size.height * 0.29, peakTopY - minDim * 0.14)))
+        ctx.stroke(grid, with: .color(gridCol), lineWidth: 0.70)
 
-        // Iconic translucent Bauhaus geometric sun disc / concentric arc rising behind peak at >38%
-        if daylightMix > 0.38 {
-            let sunT = min(1.0, (daylightMix - 0.38) / 0.52)
-            let r = minDim * CGFloat(0.145 + 0.035 * sunT)
+        // Split Picasso-Constructivist geometric solar disc + penetrating ochre wedge rising behind peak at >34%
+        if daylightMix > 0.34 {
+            let sunT = min(1.0, (daylightMix - 0.34) / 0.54)
+            let r = minDim * CGFloat(0.142 + 0.032 * sunT)
             let center = CGPoint(x: haloX, y: peakTopY + r * 0.22)
-            let discRect = CGRect(x: center.x - r, y: center.y - r, width: r * 2.0, height: r * 2.0)
-            ctx.fill(
-                Path(ellipseIn: discRect),
-                with: .color(bauhausRed.opacity(0.24 * sunT))
-            )
+
+            // Left burnt-vermilion semicircle plane
+            var leftSemi = Path()
+            leftSemi.addArc(center: center, radius: r, startAngle: .degrees(108), endAngle: .degrees(288), clockwise: false)
+            leftSemi.closeSubpath()
+            ctx.fill(leftSemi, with: .color(bauhausRed.opacity(0.24 * sunT)))
+
+            // Offset shifted right Cubist golden-ochre semicircle plane (Picasso spatial slip!)
+            let shiftCenter = CGPoint(x: center.x + r * 0.10, y: center.y - r * 0.06)
+            var rightSemi = Path()
+            rightSemi.addArc(center: shiftCenter, radius: r * 0.92, startAngle: .degrees(-72), endAngle: .degrees(108), clockwise: false)
+            rightSemi.closeSubpath()
+            ctx.fill(rightSemi, with: .color(bauhausYellow.opacity(0.22 * sunT)))
+
+            // Crisp Constructivist diagonal structural chord + outer compass arc
             let outerR = r * 1.24
-            let outerRect = CGRect(x: center.x - outerR, y: center.y - outerR, width: outerR * 2.0, height: outerR * 2.0)
-            ctx.stroke(
-                Path(ellipseIn: outerRect),
-                with: .color(bauhausYellow.opacity(0.28 * sunT)),
-                lineWidth: 1.0
-            )
+            var compass = Path()
+            compass.addArc(center: center, radius: outerR, startAngle: .degrees(195), endAngle: .degrees(352), clockwise: false)
+            ctx.stroke(compass, with: .color(bauhausBlack.opacity(0.18 * sunT)), lineWidth: 0.95)
+
+            var chord = Path()
+            chord.move(to: CGPoint(x: center.x - r * 0.38, y: center.y + r * 1.05))
+            chord.addLine(to: CGPoint(x: center.x + r * 0.42, y: center.y - r * 1.12))
+            ctx.stroke(chord, with: .color(bauhausBlack.opacity(0.22 * sunT)), lineWidth: 1.05)
         }
     }
 

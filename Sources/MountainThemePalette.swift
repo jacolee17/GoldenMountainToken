@@ -114,9 +114,9 @@ struct MountainSkinTokens {
                 )
             case .bauhaus:
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.044, g: 0.048, b: 0.082),
-                    dusk:  RGBColor(r: 0.145, g: 0.215, b: 0.370),
-                    dawn:  RGBColor(r: 0.135, g: 0.250, b: 0.435),
+                    night: RGBColor(r: 0.040, g: 0.048, b: 0.078),
+                    dusk:  RGBColor(r: 0.132, g: 0.190, b: 0.305),
+                    dawn:  RGBColor(r: 0.125, g: 0.210, b: 0.345),
                     level: daylight
                 )
             }
@@ -178,11 +178,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .bauhaus:
-            // 1923 Weimar/Dessau Bauhaus Cobalt Ultramarine Zenith -> Dessau Nocturnal Blueprint
+            // Constructivist-Cubist Bauhaus Prussian-Cobalt Zenith -> Dessau Nocturnal Blueprint
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.042, g: 0.052, b: 0.078),
-                dusk:  RGBColor(r: 0.125, g: 0.225, b: 0.375),
-                dawn:  RGBColor(r: 0.118, g: 0.265, b: 0.445),
+                night: RGBColor(r: 0.038, g: 0.048, b: 0.074),
+                dusk:  RGBColor(r: 0.112, g: 0.188, b: 0.295),
+                dawn:  RGBColor(r: 0.105, g: 0.205, b: 0.325),
                 level: daylight
             )
         }
@@ -1375,64 +1375,66 @@ final class MountainAssetRegistry {
                     }
 
                 case .bauhaus:
-                    // === 1923 WEIMAR / DESSAU BAUHAUS MODERNIST GEOMETRY (包豪斯 · 魏玛晨曦 / 德绍暮色 / 极夜蓝图) ===
+                    // === CONSTRUCTIVIST-CUBIST BAUHAUS (包豪斯 · 毕加索立体主义拼贴 × 俄国构成主义 · 晨曦 / 暮色 / 极夜蓝图) ===
                     let maxC = max(r, max(g, b))
                     let minC = min(r, min(g, b))
                     let sat = (maxC > 0.001) ? (maxC - minC) / maxC : 0.0
-                    let isPrimaryAccent = smoothstepf(0.28, 0.58, sat) * (1.0 - inkDark)
+                    let isPrimaryAccent = smoothstepf(0.24, 0.54, sat) * (1.0 - inkDark)
                     if mode == 0 {
-                        // Crisp Weimar Exhibition Morning Light: preserves vivid Red/Blue/Yellow primary geometry
-                        // while gently warming pure white/cream snow planes with Bauhaus Cadmium sunrise glow!
-                        let isWhitePlane = smoothstepf(0.70, 0.92, lum) * (1.0 - smoothstepf(0.12, 0.28, sat))
+                        // Crisp Weimar-Picasso Morning Light: warms chalk-ivory & papier-colle collage planes
+                        // with golden raw-ochre glow while keeping thick Constructivist black ink beams razor-crisp!
+                        let isPaperPlane = smoothstepf(0.62, 0.90, lum) * (1.0 - smoothstepf(0.14, 0.30, sat)) * (1.0 - inkDark)
                         let heightWarm: Float = isMirrorLake
-                            ? ((ny <= shoreNorm) ? 0.92 : 0.78)
-                            : ((1.0 - smoothstepf(0.58, 0.90, ny)) * 0.88 + 0.18)
-                        let sunW = clampf(isWhitePlane * 0.42 * heightWarm, 0.0, 0.44)
+                            ? ((ny <= shoreNorm) ? 0.94 : 0.80)
+                            : ((1.0 - smoothstepf(0.58, 0.92, ny)) * 0.88 + 0.18)
+                        let sunW = clampf(isPaperPlane * 0.38 * heightWarm, 0.0, 0.40)
                         if isPink {
-                            outR = lerpf(outR, 1.00, sunW)
-                            outG = lerpf(outG, 0.86, sunW)
-                            outB = lerpf(outB, 0.82, sunW)
+                            outR = lerpf(outR, 0.99, sunW)
+                            outG = lerpf(outG, 0.84, sunW)
+                            outB = lerpf(outB, 0.79, sunW)
                         } else {
-                            outR = lerpf(outR, 1.00, sunW)
-                            outG = lerpf(outG, 0.90, sunW)
-                            outB = lerpf(outB, 0.66, sunW)
+                            outR = lerpf(outR, 0.99, sunW)
+                            outG = lerpf(outG, 0.88, sunW)
+                            outB = lerpf(outB, 0.64, sunW)
                         }
-                        // Crisp primary-color richness boost (flat archival screenprint vibrancy!)
-                        outR = lerpf(outR, clampf(outR * 1.05, 0.0, 1.0), isPrimaryAccent * 0.35)
-                        outG = lerpf(outG, clampf(outG * 1.02, 0.0, 1.0), isPrimaryAccent * 0.35)
-                        outB = lerpf(outB, clampf(outB * 1.04, 0.0, 1.0), isPrimaryAccent * 0.35)
+                        // Preserve rich matte burnt-vermilion / raw-ochre / Prussian-cobalt collage blocks & velvet black girders
+                        outR = lerpf(outR, clampf(outR * 1.045, 0.0, 1.0), isPrimaryAccent * 0.36)
+                        outG = lerpf(outG, clampf(outG * 1.015, 0.0, 1.0), isPrimaryAccent * 0.36)
+                        outB = lerpf(outB, clampf(outB * 1.035, 0.0, 1.0), isPrimaryAccent * 0.36)
+                        outR = lerpf(outR, outR * 0.84, inkDark * 0.55)
+                        outG = lerpf(outG, outG * 0.86, inkDark * 0.55)
+                        outB = lerpf(outB, outB * 0.90, inkDark * 0.55)
                     } else if mode == 1 {
-                        // Cool Dessau Architectural Cobalt Twilight keeping flat modernist color planes distinct
-                        let coolT = 1.0 - inkDark * 0.62
-                        outR = lerpf(outR, outR * 0.68 + 0.025, coolT * 0.62)
-                        outG = lerpf(outG, outG * 0.79 + 0.035, coolT * 0.62)
-                        outB = lerpf(outB, clampf(outB * 0.96 + 0.075, 0.0, 1.0), coolT * 0.62)
+                        // Cool Dessau Prussian-Cobalt Twilight keeping every charcoal beam & geometric paper seam crystal crisp
+                        let coolT = 1.0 - inkDark * 0.70
+                        outR = lerpf(outR, outR * 0.66 + 0.025, coolT * 0.64)
+                        outG = lerpf(outG, outG * 0.78 + 0.036, coolT * 0.64)
+                        outB = lerpf(outB, clampf(outB * 0.95 + 0.072, 0.0, 1.0), coolT * 0.64)
                     } else {
-                        // Chic Dessau Nocturnal Blueprint ("德绍极夜蓝图") — Cobalt & Obsidian planes with subtle nocturnal Vermilion accent!
-                        let isRedPlane = smoothstepf(0.22, 0.48, r - max(g, b)) * (1.0 - inkDark)
-                        let isCobaltPlane = smoothstepf(0.14, 0.36, b - r) * (1.0 - inkDark)
-                        let t = clampf(pow(lum, Float(1.08)), 0.0, 1.0)
-                        if t > 0.62 {
-                            let u = (t - 0.62) / 0.38
-                            outR = lerpf(0.24, 0.74, u)
-                            outG = lerpf(0.35, 0.80, u)
-                            outB = lerpf(0.52, 0.88, u)
-                        } else if t > 0.22 {
-                            let u = (t - 0.22) / 0.40
-                            outR = lerpf(0.055, 0.24, u)
-                            outG = lerpf(0.105, 0.35, u)
-                            outB = lerpf(0.215, 0.52, u)
+                        // Constructivist Nocturnal Blueprint ("构成主义极夜蓝图") — Velvet Obsidian Girders, Prussian Blueprint Slabs & Restrained Vermilion Ember
+                        let isRedPlane = smoothstepf(0.20, 0.44, r - max(g, b)) * (1.0 - inkDark)
+                        let isCobaltPlane = smoothstepf(0.10, 0.30, b - r) * (1.0 - inkDark)
+                        let t = clampf(pow(lum, Float(1.10)), 0.0, 1.0)
+                        if t > 0.60 {
+                            let u = (t - 0.60) / 0.40
+                            outR = lerpf(0.22, 0.70, u)
+                            outG = lerpf(0.32, 0.77, u)
+                            outB = lerpf(0.46, 0.85, u)
+                        } else if t > 0.20 {
+                            let u = (t - 0.20) / 0.40
+                            outR = lerpf(0.048, 0.22, u)
+                            outG = lerpf(0.095, 0.32, u)
+                            outB = lerpf(0.195, 0.46, u)
                         } else {
-                            let u = t / 0.22
-                            outR = lerpf(0.022, 0.055, u)
-                            outG = lerpf(0.032, 0.105, u)
-                            outB = lerpf(0.062, 0.215, u)
+                            let u = t / 0.20
+                            outR = lerpf(0.018, 0.048, u)
+                            outG = lerpf(0.026, 0.095, u)
+                            outB = lerpf(0.048, 0.195, u)
                         }
-                        // Preserve whisper of signature Bauhaus Cobalt & deep nocturnal Red planes
-                        outB = lerpf(outB, clampf(outB + 0.16, 0.0, 1.0), isCobaltPlane * 0.65)
-                        outR = lerpf(outR, 0.44, isRedPlane * 0.48)
-                        outG = lerpf(outG, 0.14, isRedPlane * 0.48)
-                        outB = lerpf(outB, 0.18, isRedPlane * 0.48)
+                        outB = lerpf(outB, clampf(outB + 0.15, 0.0, 1.0), isCobaltPlane * 0.65)
+                        outR = lerpf(outR, 0.44, isRedPlane * 0.50)
+                        outG = lerpf(outG, 0.15, isRedPlane * 0.50)
+                        outB = lerpf(outB, 0.17, isRedPlane * 0.50)
                     }
                 }
 
