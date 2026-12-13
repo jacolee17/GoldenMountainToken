@@ -111,7 +111,7 @@ struct ExpandedMountainHUDView: View {
         }
         .background(
             ZStack {
-                if tokens.isPureLiquidGlass {
+                if tokens.usesGlassSurface {
                     LiquidGlassBackdropLayer(
                         isOffscreenPreview: isOffscreenPreview,
                         daylight: daylight,
@@ -126,7 +126,7 @@ struct ExpandedMountainHUDView: View {
                 }
                 panelShape
                     .fill(LinearGradient(colors: [tokens.panelBgTop, tokens.panelBgBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
-                if tokens.isPureLiquidGlass {
+                if tokens.usesGlassSurface {
                     GeometryReader { geo in
                         let snappedH = max(120, (geo.size.height / 2.0).rounded() * 2.0)
                         LiquidGlassOpticalRimView(
@@ -170,13 +170,6 @@ struct ExpandedMountainHUDView: View {
                                 Color(red: 0.34, green: 0.68, blue: 0.64).opacity(0.26),
                                 Color(red: 0.94, green: 0.84, blue: 0.56).opacity(0.18)
                             ]
-                        } else if tokens.isWoodcut {
-                            return [
-                                Color(red: 0.95, green: 0.91, blue: 0.83).opacity(0.34),
-                                Color.white.opacity(0.08),
-                                Color(red: 0.84, green: 0.48, blue: 0.24).opacity(daylight < 0.08 ? 0.16 : 0.28),
-                                Color(red: 0.38, green: 0.58, blue: 0.68).opacity(0.16)
-                            ]
                         } else if tokens.isBauhaus {
                             return [
                                 Color(red: 0.95, green: 0.92, blue: 0.86).opacity(0.36),
@@ -187,7 +180,7 @@ struct ExpandedMountainHUDView: View {
                         }
                         return [Color.white.opacity(0.24), tokens.primaryAccent.opacity(0.32), Color.white.opacity(0.08)]
                     }()
-                    let hudOuterW: CGFloat = tokens.isThangka ? 1.50 : (tokens.isGongbi ? 1.10 : ((tokens.isUkiyoE || tokens.isInkWash || tokens.isWoodcut || tokens.isBauhaus) ? 1.00 : 1.05))
+                    let hudOuterW: CGFloat = tokens.isThangka ? 1.50 : (tokens.isGongbi ? 1.10 : ((tokens.isUkiyoE || tokens.isInkWash || tokens.isBauhaus) ? 1.00 : 1.05))
                     panelShape.strokeBorder(
                         LinearGradient(
                             colors: hudOuterColors,
@@ -213,7 +206,7 @@ struct ExpandedMountainHUDView: View {
                         cardSize: CGSize(width: geo.size.width, height: snappedH),
                         cornerRadius: tokens.panelCornerRadius,
                         isCircle: false,
-                        strength: tokens.isPureLiquidGlass ? 0.72 : 1.0,
+                        strength: tokens.usesGlassSurface ? 0.76 : 1.0,
                         padding: 40
                     )
                     .position(x: geo.size.width * 0.5, y: geo.size.height * 0.5)
@@ -465,7 +458,7 @@ struct ExpandedMountainHUDView: View {
                     }
 
                     // Control Center Dark Translucent Liquid Glass Custom Optics (Frost / Refraction / Dark Tint)
-                    if widget.style.renderStyle == .liquidGlass {
+                    if widget.style.renderStyle == .liquidGlass || widget.style.renderStyle == .easternShanShui {
                         let isCustomGlass = abs(widget.style.glassOpacity - 0.32) > 0.015
                             || abs(widget.style.glassRefraction - 0.65) > 0.015
                             || abs(widget.style.glassDarkness - 0.42) > 0.015

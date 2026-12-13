@@ -270,7 +270,7 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .cinematicPhoto:  return L10n.pick(zh: "实景", zhHant: "實景", en: "Photo")
-        case .easternShanShui: return L10n.pick(zh: "版画", zhHant: "版畫", en: "Print")
+        case .easternShanShui: return L10n.pick(zh: "莫奈", zhHant: "莫內", en: "Monet")
         case .liquidGlass:     return L10n.pick(zh: "玻璃", zhHant: "玻璃", en: "Glass")
         case .thangka:         return L10n.pick(zh: "唐卡", zhHant: "唐卡", en: "Thangka")
         case .ukiyoE:          return L10n.pick(zh: "浮世绘", zhHant: "浮世繪", en: "Ukiyo-e")
@@ -344,7 +344,7 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
     var shortBadge: String {
         switch self {
         case .meiliPortholeB: return L10n.pick(zh: "A 实景", zhHant: "A 實景", en: "A Photo")
-        case .shanShuiC:      return L10n.pick(zh: "B 版画", zhHant: "B 版畫", en: "B Print")
+        case .shanShuiC:      return L10n.pick(zh: "B 莫奈", zhHant: "B 莫內", en: "B Monet")
         case .liquidGlassD:   return L10n.pick(zh: "C 玻璃", zhHant: "C 玻璃", en: "C Glass")
         case .thangkaE:       return L10n.pick(zh: "D 唐卡", zhHant: "D 唐卡", en: "D Thangka")
         case .ukiyoEF:        return L10n.pick(zh: "E 浮世绘", zhHant: "E 浮世繪", en: "E Ukiyo-e")
@@ -462,7 +462,7 @@ struct WidgetStyleMix: Codable, Equatable {
         case .shanShuiC:
             return WidgetStyleMix(
                 peak: peak ?? .meili,
-                frameShape: .tallCard,
+                frameShape: .squircle,
                 renderStyle: .easternShanShui,
                 emptyStyle: .frostedSnow,
                 celestialStyle: .sunAndMoon,

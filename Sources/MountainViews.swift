@@ -11,7 +11,7 @@ private typealias ViewState<Value> = SwiftUI.State<Value>
 // Supports ANY combination of:
 //   11 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga / Jambeyang / King's Peak / Chomo Lonzo / Tsho Shurima / Zhudong Co / Mt. Genyen)
 // × 3 Frame Shapes (Squircle / Circle / Tall Card)
-// × 8 Render Styles (Cinematic Photo / Reduction Woodcut Print / Pure Liquid Glass / Tibetan Thangka / Ukiyo-e / Chinese Ink-Wash / Song Gongbi / Bauhaus)
+// × 8 Render Styles (Cinematic Photo / Monet × Liquid Glass / Pure Liquid Glass / Tibetan Thangka / Ukiyo-e / Chinese Ink-Wash / Song Gongbi / Bauhaus)
 // × 3 Empty Upper Styles (Frosted Snow / Hollow Wireframe / Obsidian Void)
 // × 3 Celestial Accents (Starry Sky / Sun & Moon / Minimal)
 // × 2 Hero Metrics (5H Sprint / 1W Weekly)
@@ -41,7 +41,7 @@ struct ComposableMountainWidgetView: View {
         let size = CGSize(width: dims.width, height: dims.height)
 
         let shadowCornerRadius: CGFloat = (widget.style.frameShape == .circle) ? (size.width * 0.5) : (widget.style.frameShape == .squircle ? 40 : 32)
-        let shadowStrength: Double = widget.style.renderStyle == .liquidGlass ? 0.72 : 1.0
+        let shadowStrength: Double = (widget.style.renderStyle == .liquidGlass || widget.style.renderStyle == .easternShanShui) ? 0.76 : 1.0
         let hitShape = CardHitShape(isCircle: widget.style.frameShape == .circle, cornerRadius: shadowCornerRadius)
 
         renderCard(widget: widget)
@@ -132,7 +132,7 @@ struct ComposableMountainWidgetView: View {
                 lunarPhaseOverride: lunarPhaseOverride
             )
 
-            // 2. Mountain Mask + Sunlight Fill Layer (Photo / Reduction Woodcut / Liquid Glass / Thangka / Ukiyo-e / Ink-Wash / Song Gongbi / Bauhaus!)
+            // 2. Mountain Mask + Sunlight Fill Layer (Photo / Monet × Liquid Glass / Pure Liquid Glass / Thangka / Ukiyo-e / Ink-Wash / Song Gongbi / Bauhaus!)
             if widget.style.renderStyle == .cinematicPhoto {
                 PhotorealisticMountainLayer(
                     style: widget.style,
@@ -140,9 +140,11 @@ struct ComposableMountainWidgetView: View {
                     phase: phase
                 )
             } else if widget.style.renderStyle == .easternShanShui {
-                WoodcutPrintMountainLayer(
+                MonetGlassMountainLayer(
                     style: widget.style,
                     fraction: frac,
+                    glassOpacity: tokens.glassDensity,
+                    glassRefraction: tokens.glassRefraction,
                     phase: phase
                 )
             } else if widget.style.renderStyle == .liquidGlass {
@@ -209,12 +211,11 @@ struct ComposableMountainWidgetView: View {
 
         let shapeCornerRadius: CGFloat = (shape == .circle) ? 123 : (shape == .squircle ? 40 : 32)
         let cardSize = CGSize(width: shape.compactSize.width, height: shape.compactSize.height)
-        let isLG = tokens.isPureLiquidGlass
+        let usesGlass = tokens.usesGlassSurface
         let isThangka = tokens.isThangka
         let isUkiyoE = tokens.isUkiyoE
         let isInkWash = tokens.isInkWash
         let isGongbi = tokens.isGongbi
-        let isWoodcut = tokens.isWoodcut
         let isBauhaus = tokens.isBauhaus
         let thangkaGold = Color(red: 0.94, green: 0.78, blue: 0.38)
         let thangkaOuterCols: [Color] = [
@@ -222,7 +223,7 @@ struct ComposableMountainWidgetView: View {
             Color(red: 0.72, green: 0.48, blue: 0.18).opacity(0.45),
             thangkaGold.opacity(0.72)
         ]
-        // Sheer, translucent ("通透") luminous hairline rims for Ukiyo-e, Ink-Wash, Gongbi, Woodcut & Bauhaus
+        // Sheer, translucent ("通透") luminous hairline rims for Ukiyo-e, Ink-Wash, Gongbi & Bauhaus
         let ukiyoEOuterCols: [Color] = [
             Color(red: 0.96, green: 0.93, blue: 0.86).opacity(0.34),
             Color.white.opacity(0.08),
@@ -241,12 +242,6 @@ struct ComposableMountainWidgetView: View {
             Color(red: 0.34, green: 0.68, blue: 0.64).opacity(0.28),
             Color(red: 0.94, green: 0.84, blue: 0.56).opacity(0.20)
         ]
-        let woodcutOuterCols: [Color] = [
-            Color(red: 0.95, green: 0.91, blue: 0.83).opacity(0.36),
-            Color.white.opacity(0.08),
-            Color(red: 0.84, green: 0.48, blue: 0.24).opacity(frac < 0.08 ? 0.16 : 0.30),
-            Color(red: 0.38, green: 0.58, blue: 0.68).opacity(0.18)
-        ]
         let bauhausOuterCols: [Color] = [
             Color(red: 0.96, green: 0.93, blue: 0.86).opacity(0.38),
             Color.white.opacity(0.08),
@@ -263,11 +258,10 @@ struct ComposableMountainWidgetView: View {
             if isUkiyoE { return ukiyoEOuterCols }
             if isInkWash { return inkWashOuterCols }
             if isGongbi { return gongbiOuterCols }
-            if isWoodcut { return woodcutOuterCols }
             if isBauhaus { return bauhausOuterCols }
             return nil
         }()
-        let isSheerArtRim = isUkiyoE || isWoodcut || isBauhaus
+        let isSheerArtRim = isUkiyoE || isBauhaus
 
         let foregroundContent = ZStack {
             if let fixed = staticPhase {
@@ -302,12 +296,12 @@ struct ComposableMountainWidgetView: View {
             )
         }
 
-        if isLG {
-            // Native macOS 26/27 Control Center Dark Translucent Liquid Glass composition:
+        if usesGlass {
+            // Native macOS 26/27 Liquid Glass composition (shared by C Pure Liquid Glass & B Monet × Liquid Glass):
             // Keep NSGlassEffectView UNCLIPPED in `.background` so WindowServer renders its full continuous-curve
-            // edge refraction & native bezel, clip only the inner dark obsidian veil/etched mountain/text layers,
-            // overlay Retina @2x analytical SDF thick-glass celestial edge reflection & edge diffusion (Sun & Moon),
-            // and finish with the refraction-responsive analytical SDF optical rim shared by ExpandedMountainHUDView.
+            // edge refraction & native bezel, clip inner artwork/sky/text layers, overlay Retina @2x analytical SDF
+            // thick-glass celestial edge reflection & Cauchy prismatic caustics (Sun & Moon), and finish with the
+            // refraction-responsive analytical SDF optical rim shared by ExpandedMountainHUDView.
             ZStack {
                 LiquidGlassBackdropLayer(
                     isOffscreenPreview: isPreview,
@@ -340,6 +334,7 @@ struct ComposableMountainWidgetView: View {
                         glassOpacity: tokens.glassDensity,
                         glassRefraction: tokens.glassRefraction
                     )
+                    .opacity(tokens.isMonet ? 0.88 : 1.0)
                     .allowsHitTesting(false)
                 }
 
@@ -352,7 +347,7 @@ struct ComposableMountainWidgetView: View {
                     isOffscreenPreview: isPreview,
                     isHovering: false,
                     refraction: tokens.glassRefraction,
-                    intensityScale: (widget.style.celestialStyle == .sunAndMoon) ? 0.45 : 1.0
+                    intensityScale: (widget.style.celestialStyle == .sunAndMoon) ? (tokens.isMonet ? 0.72 : 0.45) : 1.0
                 )
                 .allowsHitTesting(false)
             }
@@ -626,9 +621,25 @@ struct SkyAndCelestialLayer: View {
                         phase: phase
                     )
                 } else {
+                    if tokens.isMonet {
+                        // Subtle translucent glass-volume light diffusion behind Monet's sky (unifies with thick beveled glass rim!)
+                        ctx.drawLayer { pourLayer in
+                            pourLayer.opacity = 0.44
+                            drawLiquidGlassCelestialLightPour(
+                                ctx: &pourLayer,
+                                size: size,
+                                fraction: fraction,
+                                lunar: lunarState,
+                                frameShape: style.frameShape,
+                                glassOpacity: tokens.glassDensity,
+                                isPink: tokens.isPinkAlpenglow,
+                                phase: phase
+                            )
+                        }
+                    }
                     // Luminous Rising Alpine Sun behind summit when >55% (warm corona + feathered limb, zero flat gray disc)
                     if fraction > 0.55 {
-                        let sunScale: Double = tokens.isInkWash ? 0.42 : ((tokens.isUkiyoE || tokens.isGongbi || tokens.isWoodcut || tokens.isBauhaus) ? 0.56 : 1.0)
+                        let sunScale: Double = tokens.isInkWash ? 0.42 : (tokens.isMonet ? 0.66 : ((tokens.isUkiyoE || tokens.isGongbi || tokens.isBauhaus) ? 0.56 : 1.0))
                         drawRisingAlpineSun(
                             ctx: &ctx,
                             size: size,
@@ -5365,27 +5376,34 @@ struct GongbiMountainLayer: View {
     }
 }
 
-// MARK: - Layer 2H: Hand-Carved Reduction Woodcut & Linocut Relief Print ("版画 · 套色减版木刻")
+// MARK: - Layer 2H: Claude Monet Impressionism × Liquid Glass ("莫奈印象 · 流动折射玻璃")
 // Features:
-//   - Dedicated Nano Banana 4-Color Reduction Woodcut / Yunnan Jueban Muke artworks (<peak>_woodcut.png)
-//   - Zero-blur optical re-lighting: Burnt-Ochre Dawn / Alpine Slate-Teal Twilight / Rockwell Kent Chiaroscuro Night
-//   - Real-time mountain-alpha-masked optical sunrise wash, moving carved relief terminator (mirrored on lakes),
-//     silvery wood-engraving moonlight sheen, subtle brayer ink woodgrain, and hand-carved relief printmaker's mark
+//   - Dedicated Nano Banana Claude Monet en plein air broken-color oil artworks (<peak>_monet.png)
+//   - Zero-blur chromatic Impressionist re-lighting: Mont Kolsaas Rose-Gold Dawn / Rouen Violet Twilight / Giverny Moonlit Nocturne
+//   - Layered natively over macOS Liquid Glass lens refraction + analytical SDF thick-glass bezel & Cauchy prismatic edge caustics
+//   - Curved optical glass cover sheen, subtle Fresnel lens specular sweep, & internal dispersive meniscus bounce
 
-struct WoodcutPrintMountainLayer: View {
+struct MonetGlassMountainLayer: View {
     let style: WidgetStyleMix
     let fraction: Double
+    let glassOpacity: Double
+    let glassRefraction: Double
     let phase: Double
 
-    private let pineBlockInk = Color(red: 0.08, green: 0.11, blue: 0.14)
-    private let ragPaperCream = Color(red: 0.96, green: 0.92, blue: 0.84)
-    private let burntOchre = Color(red: 0.92, green: 0.56, blue: 0.28)
-    private let roseTerracotta = Color(red: 0.94, green: 0.58, blue: 0.52)
-    private let slateTeal = Color(red: 0.22, green: 0.39, blue: 0.46)
+    private let monetRoseGold = Color(red: 0.99, green: 0.76, blue: 0.64)
+    private let monetApricot = Color(red: 1.00, green: 0.80, blue: 0.56)
+    private let monetCreamLight = Color(red: 1.00, green: 0.96, blue: 0.88)
+    private let monetLavender = Color(red: 0.68, green: 0.66, blue: 0.94)
+    private let monetPeriwinkle = Color(red: 0.56, green: 0.68, blue: 0.96)
+    private let monetIndigo = Color(red: 0.12, green: 0.16, blue: 0.34)
 
     var body: some View {
-        let artwork = MountainAssetRegistry.shared.woodcutArtwork(for: style.peak)
+        let artwork = MountainAssetRegistry.shared.monetArtwork(for: style.peak)
         let isPink = style.peak.isPinkAlpenglow
+        let frost = min(1.0, max(0.0, glassOpacity))
+        let refract = min(1.0, max(0.0, glassRefraction))
+        // Translucent Monet oil-in-glass opacity: lets a poetic whisper of desktop glass light breathe through at low frost!
+        let oilAlpha = 0.80 + 0.18 * frost
 
         let yPushRatio = ukiyoEVerticalShift(peakTopNormalized: artwork.peakTopNormalized, frameShape: style.frameShape)
         let effectivePeakTop = min(0.65, artwork.peakTopNormalized + yPushRatio)
@@ -5423,10 +5441,10 @@ struct WoodcutPrintMountainLayer: View {
         }()
 
         let daylightMix = min(1.0, max(0.0, fraction))
-        let woodNightMix = min(1.0, max(0.0, (0.28 - daylightMix) / 0.28))
+        let nightMix = min(1.0, max(0.0, (0.28 - daylightMix) / 0.28))
         let sunLightMix = min(1.0, max(0.0, (daylightMix - 0.08) / 0.72))
         let lunarLightMix = min(1.0, max(0.0, (0.55 - daylightMix) / 0.45))
-        let lightBreath = 0.94 + 0.06 * sin(phase * 0.48)
+        let lightBreath = 0.94 + 0.06 * sin(phase * 0.46)
         let activeSnowBase: Double = isMirrorLake ? shoreNorm : (snowBaseNorm ?? 0.94)
         let termCutNorm = min(activeSnowBase, max(effectivePeakTop, effectivePeakTop + max(0.08, activeSnowBase - effectivePeakTop) * daylightMix))
         let reflBottom = reflBottomNorm ?? min(0.96, shoreNorm + (shoreNorm - effectivePeakTop))
@@ -5446,32 +5464,34 @@ struct WoodcutPrintMountainLayer: View {
             let peakTopCG: CGFloat = CGFloat(effectivePeakTop)
 
             ZStack {
-                // 1. Back Layer: Hand-Pulled Brayer Ink Zenith & Subtle Horizontal Woodgrain Texture
+                // 1. Back Layer: Dreamy Monet Pastel Atmospheric Mist Glaze (transparent enough to preserve live desktop glass refraction!)
                 Canvas { ctx, size in
-                    drawWoodcutSky(
+                    drawMonetAtmosphericMist(
                         ctx: &ctx,
                         size: size,
                         daylightMix: daylightMix,
-                        woodNightMix: woodNightMix
+                        nightMix: nightMix,
+                        frost: frost,
+                        isPink: isPink
                     )
                 }
                 .frame(width: w, height: h)
                 .allowsHitTesting(false)
 
-                // 2. Shadowed Slate-Teal Woodblock & Dramatic Rockwell Kent Monochrome Night Engraving Base
+                // 2. Shadowed Rouen Cobalt-Violet Twilight & Giverny Moonlit Nocturne Base
                 switch style.emptyStyle {
                 case .frostedSnow:
                     if let twImg = artwork.twilight {
                         Image(nsImage: twImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h).offset(y: yOffset).clipped()
-                            .opacity(1.0 - 0.65 * woodNightMix)
+                            .opacity(oilAlpha * (1.0 - 0.68 * nightMix))
                     }
-                    if let nightImg = artwork.night, woodNightMix > 0.01 {
+                    if let nightImg = artwork.night, nightMix > 0.01 {
                         Image(nsImage: nightImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h).offset(y: yOffset).clipped()
-                            .opacity(woodNightMix * 0.90)
+                            .opacity(oilAlpha * nightMix * 0.92)
                     }
 
                 case .obsidianVoid:
@@ -5479,25 +5499,27 @@ struct WoodcutPrintMountainLayer: View {
                         Image(nsImage: nightImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h).offset(y: yOffset).clipped()
-                            .brightness(-0.18)
-                            .contrast(1.18)
+                            .brightness(-0.14)
+                            .contrast(1.10)
+                            .opacity(oilAlpha * 0.90)
                     }
 
                 case .hollowWire:
-                    // Stark high-contrast carved black-and-white wood-engraving key block in unlit zone
+                    // Ethereal translucent Impressionist glass ghost in the unlit zone — maximizes desktop refraction!
                     if let nightImg = artwork.night {
                         Image(nsImage: nightImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h).offset(y: yOffset).clipped()
-                            .contrast(1.12)
+                            .opacity(0.32 + 0.24 * frost)
                     }
                 }
 
-                // 3. Sunlit Reduction Woodcut Layer ("套色减版木刻日照" — mirrored cleanly on alpine lakes!)
+                // 3. Sunlit Monet Impressionist Impasto Layer (mirrored cleanly on alpine lakes!)
                 if let litImg = artwork.lit, fraction > 0.005 {
                     Image(nsImage: litImg)
                         .resizable().aspectRatio(contentMode: .fill)
                         .frame(width: w, height: h).offset(y: yOffset).clipped()
+                        .opacity(oilAlpha)
                         .mask(
                             LinearGradient(
                                 gradient: Gradient(stops: warmStops),
@@ -5508,24 +5530,24 @@ struct WoodcutPrintMountainLayer: View {
                         )
                 }
 
-                // 3.5. Real-Time Mountain-Alpha-Masked Optical Ochre Sunrise, Carved Terminator & Engraving Moonlight
+                // 3.5. Real-Time Mountain-Alpha-Masked Monet Rose-Gold Sunrise, Impressionist Terminator & Giverny Moonlight
                 if let mtnMask = artwork.lit ?? artwork.twilight ?? artwork.night {
-                    let sunCore = isPink ? roseTerracotta : burntOchre
+                    let sunCore = isPink ? monetRoseGold : monetApricot
                     let sunEdge = isPink
-                        ? Color(red: 0.88, green: 0.44, blue: 0.46)
-                        : Color(red: 0.82, green: 0.42, blue: 0.18)
+                        ? Color(red: 0.96, green: 0.58, blue: 0.72)
+                        : Color(red: 0.98, green: 0.64, blue: 0.48)
 
                     ZStack {
                         if sunLightMix > 0.01 {
                             RadialGradient(
                                 gradient: Gradient(stops: [
-                                    .init(color: sunCore.opacity(0.24 * sunLightMix * lightBreath), location: 0.00),
-                                    .init(color: sunEdge.opacity(0.11 * sunLightMix * lightBreath), location: 0.48),
+                                    .init(color: sunCore.opacity(0.28 * sunLightMix * lightBreath), location: 0.00),
+                                    .init(color: sunEdge.opacity(0.13 * sunLightMix * lightBreath), location: 0.50),
                                     .init(color: .clear, location: 1.00)
                                 ]),
                                 center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.03),
                                 startRadius: 2,
-                                endRadius: minDim * 0.56
+                                endRadius: minDim * 0.58
                             )
                             .mask(
                                 LinearGradient(
@@ -5538,9 +5560,9 @@ struct WoodcutPrintMountainLayer: View {
 
                         if terminatorStrength > 0.02 {
                             LinearGradient(
-                                gradient: Gradient(stops: woodcutTerminatorStops(
+                                gradient: Gradient(stops: monetTerminatorStops(
                                     center: termCutNorm,
-                                    strength: 0.22 * terminatorStrength * lightBreath,
+                                    strength: 0.24 * terminatorStrength * lightBreath,
                                     isPink: isPink
                                 )),
                                 startPoint: .top,
@@ -5549,9 +5571,9 @@ struct WoodcutPrintMountainLayer: View {
 
                             if isMirrorLake {
                                 LinearGradient(
-                                    gradient: Gradient(stops: woodcutTerminatorStops(
+                                    gradient: Gradient(stops: monetTerminatorStops(
                                         center: reflCutNorm,
-                                        strength: 0.15 * terminatorStrength * lightBreath,
+                                        strength: 0.16 * terminatorStrength * lightBreath,
                                         isPink: isPink
                                     )),
                                     startPoint: .top,
@@ -5561,16 +5583,16 @@ struct WoodcutPrintMountainLayer: View {
                         }
 
                         if lunarLightMix > 0.01 {
-                            let moonBreath = 0.94 + 0.06 * cos(phase * 0.40)
+                            let moonBreath = 0.94 + 0.06 * cos(phase * 0.38)
                             RadialGradient(
                                 gradient: Gradient(stops: [
-                                    .init(color: Color(red: 0.80, green: 0.88, blue: 0.95).opacity(0.24 * lunarLightMix * moonBreath), location: 0.00),
-                                    .init(color: slateTeal.opacity(0.12 * lunarLightMix * moonBreath), location: 0.52),
+                                    .init(color: monetPeriwinkle.opacity(0.26 * lunarLightMix * moonBreath), location: 0.00),
+                                    .init(color: monetLavender.opacity(0.14 * lunarLightMix * moonBreath), location: 0.52),
                                     .init(color: .clear, location: 1.00)
                                 ]),
                                 center: UnitPoint(x: 0.74, y: peakTopCG + 0.04),
                                 startRadius: 4,
-                                endRadius: minDim * 0.60
+                                endRadius: minDim * 0.62
                             )
                         }
                     }
@@ -5583,17 +5605,17 @@ struct WoodcutPrintMountainLayer: View {
                     .blendMode(.screen)
                     .allowsHitTesting(false)
 
-                    // Crisp Carved Rag-Paper Summit Catchlight
+                    // Luminous Impressionist Impasto Summit Catchlight
                     if sunLightMix > 0.01 {
                         RadialGradient(
                             gradient: Gradient(stops: [
-                                .init(color: ragPaperCream.opacity(0.17 * sunLightMix * lightBreath), location: 0.00),
-                                .init(color: sunCore.opacity(0.08 * sunLightMix * lightBreath), location: 0.48),
+                                .init(color: monetCreamLight.opacity(0.20 * sunLightMix * lightBreath), location: 0.00),
+                                .init(color: sunCore.opacity(0.09 * sunLightMix * lightBreath), location: 0.48),
                                 .init(color: .clear, location: 1.00)
                             ]),
                             center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.01),
                             startRadius: 1,
-                            endRadius: minDim * 0.26
+                            endRadius: minDim * 0.28
                         )
                         .frame(width: w, height: h)
                         .mask(
@@ -5614,23 +5636,20 @@ struct WoodcutPrintMountainLayer: View {
                     }
                 }
 
-                // 4. Foreground Layer: Subtle Grounding, Hand-Pulled Woodblock Grain & Carved Printmaker's Mark
+                // 4. Foreground Optical Glass Overlay ("叠加玻璃光学层"):
+                // Curved crystal-glass specular sweep, internal Fresnel meniscus glare, & subtle prismatic refraction
                 Canvas { ctx, size in
-                    let rect = CGRect(origin: .zero, size: size)
-                    ctx.fill(
-                        Path(rect),
-                        with: .linearGradient(
-                            Gradient(stops: [
-                                .init(color: .clear, location: 0.88),
-                                .init(color: pineBlockInk.opacity(0.28), location: 1.00)
-                            ]),
-                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
-                            endPoint: CGPoint(x: size.width * 0.5, y: size.height)
-                        )
+                    drawMonetGlassSurfaceOverlay(
+                        ctx: &ctx,
+                        size: size,
+                        daylightMix: daylightMix,
+                        nightMix: nightMix,
+                        frost: frost,
+                        refract: refract,
+                        phase: phase,
+                        isCircle: style.frameShape == .circle,
+                        isPink: isPink
                     )
-
-                    drawWoodblockGrain(ctx: &ctx, size: size, woodNightMix: woodNightMix)
-                    drawPrintmakerMark(ctx: &ctx, size: size, isCircle: style.frameShape == .circle, woodNightMix: woodNightMix)
 
                     if style.showLightBlade && fraction > 0.015 && fraction < 0.985 {
                         drawAlpenglowTerminator(
@@ -5642,7 +5661,7 @@ struct WoodcutPrintMountainLayer: View {
                             shoreNorm: shoreNorm,
                             snowBaseNorm: snowBaseNorm,
                             reflBottomNorm: reflBottomNorm,
-                            intensity: 0.21
+                            intensity: 0.22
                         )
                     }
                 }
@@ -5654,43 +5673,47 @@ struct WoodcutPrintMountainLayer: View {
         }
     }
 
-    private func woodcutTerminatorStops(center: Double, strength: Double, isPink: Bool) -> [Gradient.Stop] {
-        let halfBand: CGFloat = 0.064
+    private func monetTerminatorStops(center: Double, strength: Double, isPink: Bool) -> [Gradient.Stop] {
+        let halfBand: CGFloat = 0.072
         let c: CGFloat = CGFloat(min(0.96, max(0.04, center)))
         let lo: CGFloat = max(0.0, c - halfBand)
         let hi: CGFloat = min(1.0, c + halfBand)
-        let midLo: CGFloat = max(0.0, c - halfBand * 0.35)
-        let midHi: CGFloat = min(1.0, c + halfBand * 0.35)
-        let warmHue = isPink ? roseTerracotta : burntOchre
+        let midLo: CGFloat = max(0.0, c - halfBand * 0.36)
+        let midHi: CGFloat = min(1.0, c + halfBand * 0.36)
+        let warmHue = isPink ? monetRoseGold : monetApricot
         return [
             .init(color: .clear, location: 0.0),
             .init(color: .clear, location: lo),
-            .init(color: warmHue.opacity(strength * 0.65), location: midLo),
-            .init(color: ragPaperCream.opacity(strength), location: c),
-            .init(color: warmHue.opacity(strength * 0.42), location: midHi),
+            .init(color: warmHue.opacity(strength * 0.68), location: midLo),
+            .init(color: monetCreamLight.opacity(strength), location: c),
+            .init(color: monetLavender.opacity(strength * 0.45), location: midHi),
             .init(color: .clear, location: hi),
             .init(color: .clear, location: 1.0)
         ]
     }
 
-    private func drawWoodcutSky(
+    /// Dreamy, airy Monet pastel atmospheric mist behind the mountain (keeps glass translucency crisp & luminous)
+    private func drawMonetAtmosphericMist(
         ctx: inout GraphicsContext,
         size: CGSize,
         daylightMix: Double,
-        woodNightMix: Double
+        nightMix: Double,
+        frost: Double,
+        isPink: Bool
     ) {
         let rect = CGRect(origin: .zero, size: size)
-        let dayMix = 1.0 - woodNightMix
-        let zenithInk = pineBlockInk.opacity(0.28 * dayMix + 0.26 * woodNightMix)
+        let dayMix = 1.0 - nightMix
+        let hazeAlpha = (0.12 + 0.14 * frost) * dayMix * min(1.0, daylightMix * 1.25)
+        let hazeTint = isPink ? monetRoseGold : Color(red: 0.98, green: 0.86, blue: 0.78)
         ctx.fill(
             Path(rect),
             with: .linearGradient(
                 Gradient(stops: [
-                    .init(color: zenithInk, location: 0.00),
-                    .init(color: zenithInk.opacity(0.28), location: 0.20),
-                    .init(color: .clear, location: 0.38),
-                    .init(color: ragPaperCream.opacity(0.18 * dayMix * min(1.0, daylightMix * 1.25)), location: 0.54),
-                    .init(color: .clear, location: 0.72)
+                    .init(color: monetIndigo.opacity(0.14 * nightMix + 0.06 * dayMix), location: 0.00),
+                    .init(color: .clear, location: 0.28),
+                    .init(color: hazeTint.opacity(hazeAlpha), location: 0.56),
+                    .init(color: monetLavender.opacity(0.10 * dayMix + 0.08 * nightMix), location: 0.82),
+                    .init(color: .clear, location: 1.00)
                 ]),
                 startPoint: CGPoint(x: size.width * 0.5, y: 0),
                 endPoint: CGPoint(x: size.width * 0.5, y: size.height)
@@ -5698,55 +5721,121 @@ struct WoodcutPrintMountainLayer: View {
         )
     }
 
-    /// Subtle horizontal carved woodblock grain lines (木味肌理)
-    private func drawWoodblockGrain(ctx: inout GraphicsContext, size: CGSize, woodNightMix: Double) {
-        let count = 26
-        let tint = woodNightMix > 0.5
-            ? Color(red: 0.72, green: 0.84, blue: 0.92).opacity(0.026)
-            : ragPaperCream.opacity(0.036)
-        for i in 0..<count {
-            let seed = Double(i * 53 + 11)
-            let y = size.height * CGFloat((Double(i) + 0.5) / Double(count))
-            let x0 = size.width * CGFloat(0.02 + 0.14 * (sin(seed) * 0.5 + 0.5))
-            let segW = size.width * CGFloat(0.32 + 0.52 * (cos(seed * 1.17) * 0.5 + 0.5))
-            var fiber = Path()
-            fiber.move(to: CGPoint(x: x0, y: y))
-            fiber.addLine(to: CGPoint(x: min(size.width * 0.98, x0 + segW), y: y))
-            ctx.stroke(fiber, with: .color(tint), lineWidth: 0.50)
-        }
-    }
-
-    /// Minimalist hand-carved relief printmaker's chop ("木刻版印") in lower-right corner
-    private func drawPrintmakerMark(
+    /// Crystal-clear curved optical glass cover sheen, Fresnel specular reflection, and subsurface caustic meniscus over Monet
+    private func drawMonetGlassSurfaceOverlay(
         ctx: inout GraphicsContext,
         size: CGSize,
+        daylightMix: Double,
+        nightMix: Double,
+        frost: Double,
+        refract: Double,
+        phase: Double,
         isCircle: Bool,
-        woodNightMix: Double
+        isPink: Bool
     ) {
+        let rect = CGRect(origin: .zero, size: size)
         let minDim = min(size.width, size.height)
-        let s = max(11.0, min(14.0, minDim * 0.052))
-        let center: CGPoint = isCircle
-            ? CGPoint(x: size.width * 0.790, y: size.height * 0.780)
-            : CGPoint(x: size.width - s * 0.95 - 10.0, y: size.height - s * 0.95 - 10.0)
-        let rect = CGRect(x: center.x - s * 0.5, y: center.y - s * 0.5, width: s, height: s)
-        let op = 0.80 - 0.22 * woodNightMix
-        let stampFill = woodNightMix > 0.5 ? slateTeal.opacity(op) : burntOchre.opacity(op)
-        let outer = Path(roundedRect: rect, cornerRadius: 1.6)
-        ctx.fill(outer, with: .color(stampFill))
-        ctx.stroke(outer, with: .color(pineBlockInk.opacity(0.55 * op)), lineWidth: 0.65)
+        let shimmer = 0.92 + 0.08 * sin(phase * 0.42)
+        let rGain = 0.45 + 0.75 * refract
 
-        let inner = rect.insetBy(dx: 2.0, dy: 2.0)
-        var peakCut = Path()
-        peakCut.move(to: CGPoint(x: inner.minX, y: inner.maxY))
-        peakCut.addLine(to: CGPoint(x: inner.midX, y: inner.minY + 0.6))
-        peakCut.addLine(to: CGPoint(x: inner.maxX, y: inner.maxY))
-        peakCut.move(to: CGPoint(x: inner.midX, y: inner.minY + 0.6))
-        peakCut.addLine(to: CGPoint(x: inner.midX, y: inner.maxY))
-        ctx.stroke(
-            peakCut,
-            with: .color(ragPaperCream.opacity(0.92 * op)),
-            style: StrokeStyle(lineWidth: 0.95, lineCap: .square, lineJoin: .miter)
+        // 1. Subtle lower glass grounding depth so the thick crystal lens feels physically seated
+        ctx.fill(
+            Path(rect),
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: .clear, location: 0.84),
+                    .init(color: monetIndigo.opacity(0.18 + 0.10 * nightMix), location: 1.00)
+                ]),
+                startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+            )
         )
+
+        // 2. Curved Optical Glass Cover Specular Glint (upper-left to mid-right sweeping crystal dome reflection)
+        ctx.drawLayer { gloss in
+            gloss.blendMode = .screen
+            let sweepDrift = CGFloat(sin(phase * 0.28)) * size.width * 0.015
+            var dome = Path()
+            dome.move(to: CGPoint(x: -size.width * 0.06, y: size.height * 0.02))
+            dome.addLine(to: CGPoint(x: size.width * 0.86, y: -size.height * 0.04))
+            dome.addQuadCurve(
+                to: CGPoint(x: -size.width * 0.06, y: size.height * 0.48),
+                control: CGPoint(x: size.width * 0.34 + sweepDrift, y: size.height * 0.24)
+            )
+            dome.closeSubpath()
+
+            gloss.fill(
+                dome,
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: Color.white.opacity(0.15 * rGain * shimmer), location: 0.00),
+                        .init(color: monetCreamLight.opacity(0.065 * rGain * shimmer), location: 0.42),
+                        .init(color: .clear, location: 1.00)
+                    ]),
+                    startPoint: CGPoint(x: size.width * 0.08, y: 0),
+                    endPoint: CGPoint(x: size.width * 0.54, y: size.height * 0.46)
+                )
+            )
+
+            // 3. Delicate Diagonal Crystal Prism Ribbon (refraction-responsive specular light streak across cover glass)
+            var ribbon = Path()
+            let rx0 = size.width * 0.14 + sweepDrift
+            ribbon.move(to: CGPoint(x: rx0, y: 0))
+            ribbon.addLine(to: CGPoint(x: rx0 + size.width * 0.20, y: 0))
+            ribbon.addLine(to: CGPoint(x: rx0 - size.width * 0.12, y: size.height * 0.72))
+            ribbon.addLine(to: CGPoint(x: rx0 - size.width * 0.26, y: size.height * 0.62))
+            ribbon.closeSubpath()
+            gloss.fill(
+                ribbon,
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: Color.white.opacity(0.095 * refract * shimmer), location: 0.00),
+                        .init(color: (isPink ? monetRoseGold : Color(red: 0.84, green: 0.94, blue: 1.00)).opacity(0.045 * refract), location: 0.52),
+                        .init(color: .clear, location: 1.00)
+                    ]),
+                    startPoint: CGPoint(x: rx0 + size.width * 0.05, y: 0),
+                    endPoint: CGPoint(x: rx0 - size.width * 0.18, y: size.height * 0.68)
+                )
+            )
+
+            // 4. Lower-Right Internal Total-Internal-Reflection (TIR) Crystal Bounce & Chromatic Prism Kiss
+            let tirCenter = CGPoint(
+                x: size.width * (isCircle ? 0.76 : 0.84),
+                y: size.height * (isCircle ? 0.80 : 0.88)
+            )
+            let warmBounce = isPink ? monetRoseGold : monetApricot
+            let bounceColor = (nightMix > 0.5) ? monetPeriwinkle : warmBounce
+            gloss.fill(
+                Path(rect),
+                with: .radialGradient(
+                    Gradient(stops: [
+                        .init(color: bounceColor.opacity(0.14 * rGain * (0.45 + 0.55 * daylightMix)), location: 0.00),
+                        .init(color: Color(red: 0.64, green: 0.88, blue: 1.00).opacity(0.075 * rGain), location: 0.45),
+                        .init(color: .clear, location: 1.00)
+                    ]),
+                    center: tirCenter,
+                    startRadius: 2,
+                    endRadius: minDim * 0.36
+                )
+            )
+
+            // 5. Micro Frosted-Glass Subsurface Mist Sheen (subtle tactile glass milkiness scaling gently with frost)
+            if frost > 0.08 {
+                let mistA = 0.045 * frost
+                gloss.fill(
+                    Path(rect),
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: Color.white.opacity(mistA), location: 0.00),
+                            .init(color: .clear, location: 0.36),
+                            .init(color: monetLavender.opacity(mistA * 0.65), location: 1.00)
+                        ]),
+                        startPoint: CGPoint(x: 0, y: 0),
+                        endPoint: CGPoint(x: size.width, y: size.height)
+                    )
+                )
+            }
+        }
     }
 }
 
@@ -7461,7 +7550,7 @@ private func lunarSkyPosition(
         ukiyoEAlphaTop = artTop
         photoYPush = ukiyoEVerticalShift(peakTopNormalized: artTop, frameShape: shape)
     } else if style.renderStyle == .easternShanShui {
-        let artTop = MountainAssetRegistry.shared.woodcutArtwork(for: style.peak).peakTopNormalized
+        let artTop = MountainAssetRegistry.shared.monetArtwork(for: style.peak).peakTopNormalized
         ukiyoEAlphaTop = artTop
         photoYPush = ukiyoEVerticalShift(peakTopNormalized: artTop, frameShape: shape)
     } else if style.renderStyle == .bauhaus {
