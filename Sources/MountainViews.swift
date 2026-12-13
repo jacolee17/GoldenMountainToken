@@ -190,18 +190,21 @@ struct ComposableMountainWidgetView: View {
         let isLG = tokens.isPureLiquidGlass
         let isThangka = tokens.isThangka
         let isUkiyoE = tokens.isUkiyoE
-        let thangkaOuterCols: [Color] = isThangka ? thangkaOuterBorderColors(for: tokens.thangkaStyle) : []
-        let thangkaInnerCols: [Color] = isThangka
-            ? thangkaInnerBorderColors(for: tokens.thangkaStyle)
-            : (isUkiyoE ? [Color(red: 0.94, green: 0.90, blue: 0.80).opacity(0.24), Color(red: 0.14, green: 0.24, blue: 0.36).opacity(0.26)] : [Color.clear])
-        let thangkaOuterW: CGFloat = thangkaOuterBorderWidth(for: tokens.thangkaStyle, isHUD: false)
-        let thangkaInnerW: CGFloat = isThangka ? thangkaInnerBorderWidth(for: tokens.thangkaStyle) : (isUkiyoE ? 0.65 : 0.0)
+        let thangkaGold = Color(red: 0.94, green: 0.78, blue: 0.38)
+        let thangkaOuterCols: [Color] = [
+            thangkaGold.opacity(0.75),
+            Color(red: 0.72, green: 0.48, blue: 0.18).opacity(0.45),
+            thangkaGold.opacity(0.72)
+        ]
         let ukiyoEOuterCols: [Color] = [
             Color(red: 0.16, green: 0.20, blue: 0.26).opacity(0.88),
             Color(red: 0.10, green: 0.14, blue: 0.20).opacity(0.92),
             Color(red: 0.22, green: 0.24, blue: 0.28).opacity(0.85)
         ]
-        let showZaojingFrets: Bool = isThangka && (tokens.thangkaStyle == .brocadeWave || frac < 0.22)
+        let innerBorderCols: [Color] = isThangka
+            ? [thangkaGold.opacity(0.38), thangkaGold.opacity(0.32)]
+            : (isUkiyoE ? [Color(red: 0.94, green: 0.90, blue: 0.80).opacity(0.24), Color(red: 0.14, green: 0.24, blue: 0.36).opacity(0.26)] : [Color.clear])
+        let innerBorderW: CGFloat = isThangka ? 0.70 : (isUkiyoE ? 0.65 : 0.0)
 
         let foregroundContent = ZStack {
             if let fixed = staticPhase {
@@ -306,7 +309,7 @@ struct ComposableMountainWidgetView: View {
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? (thangkaOuterW + 0.10) : (isUkiyoE ? 2.2 : 2.1)
+                            lineWidth: isThangka ? 1.8 : (isUkiyoE ? 2.2 : 2.1)
                         )
                     )
                     .overlay(
@@ -314,20 +317,12 @@ struct ComposableMountainWidgetView: View {
                             .inset(by: isUkiyoE ? 3.0 : 4.5)
                             .strokeBorder(
                                 LinearGradient(
-                                    colors: thangkaInnerCols,
+                                    colors: innerBorderCols,
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 ),
-                                lineWidth: thangkaInnerW
+                                lineWidth: innerBorderW
                             )
-                    )
-                    .overlay(
-                        Group {
-                            if showZaojingFrets {
-                                ThangkaCornerFretOverlay(cornerRadius: shapeCornerRadius, isCircle: true, daylight: frac)
-                                    .allowsHitTesting(false)
-                            }
-                        }
                     )
 
             case .squircle:
@@ -345,7 +340,7 @@ struct ComposableMountainWidgetView: View {
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? thangkaOuterW : (isUkiyoE ? 2.2 : 1.25)
+                            lineWidth: isThangka ? 1.6 : (isUkiyoE ? 2.2 : 1.25)
                         )
                     )
                     .overlay(
@@ -353,20 +348,12 @@ struct ComposableMountainWidgetView: View {
                             .inset(by: isUkiyoE ? 3.0 : 4.5)
                             .strokeBorder(
                                 LinearGradient(
-                                    colors: thangkaInnerCols,
+                                    colors: innerBorderCols,
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 ),
-                                lineWidth: thangkaInnerW
+                                lineWidth: innerBorderW
                             )
-                    )
-                    .overlay(
-                        Group {
-                            if showZaojingFrets {
-                                ThangkaCornerFretOverlay(cornerRadius: 40, isCircle: false, daylight: frac)
-                                    .allowsHitTesting(false)
-                            }
-                        }
                     )
 
             case .tallCard:
@@ -384,7 +371,7 @@ struct ComposableMountainWidgetView: View {
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? thangkaOuterW : (isUkiyoE ? 2.0 : 0.95)
+                            lineWidth: isThangka ? 1.6 : (isUkiyoE ? 2.0 : 0.95)
                         )
                     )
                     .overlay(
@@ -392,20 +379,12 @@ struct ComposableMountainWidgetView: View {
                             .inset(by: isUkiyoE ? 3.0 : 4.5)
                             .strokeBorder(
                                 LinearGradient(
-                                    colors: thangkaInnerCols,
+                                    colors: innerBorderCols,
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 ),
-                                lineWidth: thangkaInnerW
+                                lineWidth: innerBorderW
                             )
-                    )
-                    .overlay(
-                        Group {
-                            if showZaojingFrets {
-                                ThangkaCornerFretOverlay(cornerRadius: 32, isCircle: false, daylight: frac)
-                                    .allowsHitTesting(false)
-                            }
-                        }
                     )
             }
         }
@@ -582,9 +561,7 @@ struct SkyAndCelestialLayer: View {
                 } else {
                     // Luminous Rising Alpine Sun behind summit when >55% (warm corona + feathered limb, zero flat gray disc)
                     if fraction > 0.55 {
-                        let sunScale: Double = (tokens.isThangka && tokens.thangkaStyle == .brocadeWave)
-                            ? 0.22
-                            : (tokens.isUkiyoE ? 0.55 : 1.0)
+                        let sunScale: Double = tokens.isUkiyoE ? 0.55 : 1.0
                         drawRisingAlpineSun(
                             ctx: &ctx,
                             size: size,
@@ -3703,1170 +3680,308 @@ struct LiquidGlassMountainLayer: View {
     }
 }
 
-// MARK: - Layer 2D: Tibetan Thangka — Zaojing Caisson Mandala × V1 Gold-Filigree Schools
-//   1. .karmaGadri ("藻井金唐 · 盛彩"): Polychrome Dunhuang/Tibetan Zaojing caisson ceiling (recessed cinnabar-
-//      lapis key-fret coffer + corner lotus canopies with swaying 24K pearl tassels + 3-tier Bezier ogee lotus
-//      mandala behind the summit) paired with V1 mineral-jewel gold-filigree mountains and curling Tibetan waves.
-//   2. .royalLapis ("坛城青金 · 暮色"): Sacred temple sapphire-lapis Zaojing dome, luminous lapis & 24K gold
-//      mandala + recessed key-fret coffer, deep azurite-gold V1 mountain, and scrolling lapis-gold waves.
-//   3. .brocadeWave ("描金黑唐 · 藻井描金"): Always-on pitch-obsidian temple lacquer ("黑地描金") where the Zaojing
-//      coffer, lotus canopies, bead tassels, 3-tier mandala, mountain contours, and base wave scrolls gleam purely
-//      in razor-sharp 24K mud-gold engraving (with burnished gold leaf illuminating the sunlit peak by quota).
-//   Modes 1 & 2 dissolve smoothly below 22% quota into contemplative Nag-thang (极夜黑唐 · 藻井描金).
-
-func thangkaOuterBorderColors(for sub: ThangkaSubStyle) -> [Color] {
-    switch sub {
-    case .karmaGadri:
-        return [
-            Color(red: 0.96, green: 0.81, blue: 0.40).opacity(0.92),
-            Color(red: 0.78, green: 0.59, blue: 0.24).opacity(0.78),
-            Color(red: 0.96, green: 0.80, blue: 0.39).opacity(0.90)
-        ]
-    case .royalLapis:
-        return [
-            Color(red: 0.97, green: 0.84, blue: 0.46).opacity(0.90),
-            Color(red: 0.64, green: 0.52, blue: 0.28).opacity(0.76),
-            Color(red: 0.97, green: 0.84, blue: 0.45).opacity(0.88)
-        ]
-    case .brocadeWave:
-        return [
-            Color(red: 0.95, green: 0.79, blue: 0.36).opacity(0.94),
-            Color(red: 0.66, green: 0.50, blue: 0.18).opacity(0.80),
-            Color(red: 0.95, green: 0.79, blue: 0.36).opacity(0.92)
-        ]
-    }
-}
-
-func thangkaOuterBorderWidth(for sub: ThangkaSubStyle, isHUD: Bool) -> CGFloat {
-    switch sub {
-    case .karmaGadri:  return isHUD ? 1.50 : 1.72
-    case .royalLapis:  return isHUD ? 1.55 : 1.72
-    case .brocadeWave: return isHUD ? 1.65 : 1.82
-    }
-}
-
-func thangkaInnerBorderColors(for sub: ThangkaSubStyle) -> [Color] {
-    switch sub {
-    case .karmaGadri:
-        return [
-            Color(red: 0.78, green: 0.21, blue: 0.19).opacity(0.68),
-            Color(red: 0.95, green: 0.80, blue: 0.40).opacity(0.42),
-            Color(red: 0.78, green: 0.21, blue: 0.19).opacity(0.65)
-        ]
-    case .royalLapis:
-        return [
-            Color(red: 0.95, green: 0.81, blue: 0.42).opacity(0.56),
-            Color(red: 0.22, green: 0.40, blue: 0.74).opacity(0.54),
-            Color(red: 0.95, green: 0.81, blue: 0.42).opacity(0.52)
-        ]
-    case .brocadeWave:
-        return [
-            Color(red: 0.92, green: 0.76, blue: 0.34).opacity(0.54),
-            Color(red: 0.62, green: 0.46, blue: 0.16).opacity(0.32),
-            Color(red: 0.92, green: 0.76, blue: 0.34).opacity(0.52)
-        ]
-    }
-}
-
-func thangkaInnerBorderWidth(for sub: ThangkaSubStyle) -> CGFloat {
-    switch sub {
-    case .karmaGadri:  return 0.72
-    case .royalLapis:  return 0.72
-    case .brocadeWave: return 0.74
-    }
-}
-
-/// Delicate arc-hugging 24K mud-gold Tibetan Zaojing corner fret ornaments ("藻井四角回纹")
-/// for obsidian Nag-thang cards, low-quota nocturnal Thangka cards, and Thangka HUD panels.
-struct ThangkaCornerFretOverlay: View {
-    let cornerRadius: CGFloat
-    let isCircle: Bool
-    let daylight: Double
-
-    var body: some View {
-        Canvas { ctx, size in
-            let strength = 0.70 + 0.28 * min(1.0, max(0.0, daylight))
-            let gold = Color(red: 0.96, green: 0.81, blue: 0.38).opacity(0.86 * strength)
-            let warmGold = Color(red: 0.82, green: 0.63, blue: 0.24).opacity(0.66 * strength)
-
-            if isCircle {
-                let cx = size.width * 0.5
-                let cy = size.height * 0.5
-                let r = min(size.width, size.height) * 0.5 - 7.8
-                let cardinals: [Double] = [0.0, .pi * 0.5, .pi, .pi * 1.5]
-                for ang in cardinals {
-                    let pt = CGPoint(x: cx + r * CGFloat(cos(ang)), y: cy + r * CGFloat(sin(ang)))
-                    let tx = CGFloat(-sin(ang))
-                    let ty = CGFloat(cos(ang))
-                    let rx = CGFloat(cos(ang))
-                    let ry = CGFloat(sin(ang))
-
-                    var diamond = Path()
-                    diamond.move(to: CGPoint(x: pt.x + rx * 2.4, y: pt.y + ry * 2.4))
-                    diamond.addLine(to: CGPoint(x: pt.x + tx * 2.4, y: pt.y + ty * 2.4))
-                    diamond.addLine(to: CGPoint(x: pt.x - rx * 2.4, y: pt.y - ry * 2.4))
-                    diamond.addLine(to: CGPoint(x: pt.x - tx * 2.4, y: pt.y - ty * 2.4))
-                    diamond.closeSubpath()
-                    ctx.fill(diamond, with: .color(warmGold.opacity(0.35)))
-                    ctx.stroke(diamond, with: .color(gold), lineWidth: 0.72)
-
-                    for sgn in [-1.0, 1.0] {
-                        let bPt = CGPoint(
-                            x: pt.x + tx * CGFloat(sgn * 5.2),
-                            y: pt.y + ty * CGFloat(sgn * 5.2)
-                        )
-                        let bead = CGRect(x: bPt.x - 1.1, y: bPt.y - 1.1, width: 2.2, height: 2.2)
-                        ctx.fill(Path(ellipseIn: bead), with: .color(gold))
-                    }
-                }
-                return
-            }
-
-            let r = min(cornerRadius, min(size.width, size.height) * 0.42)
-            let rOuter = max(6.0, r - 6.6)
-            let rInner = max(3.5, rOuter - 3.6)
-            let halfSpan: Double = 0.30
-            let stepSpan: Double = 0.14
-
-            let corners: [(CGPoint, Double)] = [
-                (CGPoint(x: r, y: r), -.pi * 0.75),                        // top-left
-                (CGPoint(x: size.width - r, y: r), -.pi * 0.25),           // top-right
-                (CGPoint(x: size.width - r, y: size.height - r), .pi * 0.25),  // bottom-right
-                (CGPoint(x: r, y: size.height - r), .pi * 0.75)            // bottom-left
-            ]
-
-            for (center, midAng) in corners {
-                func polar(_ radius: CGFloat, _ ang: Double) -> CGPoint {
-                    CGPoint(
-                        x: center.x + radius * CGFloat(cos(ang)),
-                        y: center.y + radius * CGFloat(sin(ang))
-                    )
-                }
-
-                // Stepped 24K mud-gold Tibetan Zaojing key-fret hugging the exact corner arc curvature
-                var fret = Path()
-                fret.move(to: polar(rOuter, midAng - halfSpan))
-                fret.addLine(to: polar(rOuter, midAng - stepSpan))
-                fret.addLine(to: polar(rInner, midAng - stepSpan))
-                fret.addLine(to: polar(rInner, midAng + stepSpan))
-                fret.addLine(to: polar(rOuter, midAng + stepSpan))
-                fret.addLine(to: polar(rOuter, midAng + halfSpan))
-                ctx.stroke(
-                    fret,
-                    with: .color(gold),
-                    style: StrokeStyle(lineWidth: 0.90, lineCap: .round, lineJoin: .round)
-                )
-
-                // Inner antique-gold companion hook & flanking corner pearls
-                let rMid = (rOuter + rInner) * 0.5
-                var goldHook = Path()
-                goldHook.move(to: polar(rMid, midAng - stepSpan * 0.70))
-                goldHook.addLine(to: polar(rOuter - 0.8, midAng))
-                goldHook.addLine(to: polar(rMid, midAng + stepSpan * 0.70))
-                ctx.stroke(
-                    goldHook,
-                    with: .color(warmGold),
-                    style: StrokeStyle(lineWidth: 0.65, lineCap: .round, lineJoin: .round)
-                )
-
-                for ang in [midAng - halfSpan - 0.07, midAng + halfSpan + 0.07] {
-                    let bp = polar(rOuter, ang)
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: bp.x - 1.0, y: bp.y - 1.0, width: 2.0, height: 2.0)),
-                        with: .color(gold)
-                    )
-                }
-            }
-        }
-    }
-}
+// MARK: - Layer 2D: Tibetan Thangka (V1 金唐重彩 -> 黑金唐卡 "黑唐" — Clean Zero-Clutter Edition)
+// Restored directly from V1 mineral-pigment geometric Thangka while surgically removing overlapping
+// facet borders, dense intersecting interior ridge polylines, spiky mandala spokes, and redundant wave rows.
 
 struct ThangkaMountainLayer: View {
     let style: WidgetStyleMix
     let fraction: Double
     let phase: Double
 
-    private let pearlGold = Color(red: 1.00, green: 0.94, blue: 0.72)
-    private let silkGold = Color(red: 0.94, green: 0.81, blue: 0.44)
-    private let antiqueGold = Color(red: 0.96, green: 0.80, blue: 0.36)
-    private let warmOchreGold = Color(red: 0.80, green: 0.60, blue: 0.24)
-    private let tibetanCinnabar = Color(red: 0.76, green: 0.20, blue: 0.17)
-    private let mineralMalachite = Color(red: 0.18, green: 0.48, blue: 0.40)
-    private let royalLapis = Color(red: 0.11, green: 0.23, blue: 0.46)
-    private let obsidianLacquer = Color(red: 0.018, green: 0.016, blue: 0.013)
+    private let antiqueGold = Color(red: 0.96, green: 0.82, blue: 0.44)
+    private let burnishedGold = Color(red: 0.85, green: 0.65, blue: 0.24)
+    private let cinnabar = Color(red: 0.70, green: 0.20, blue: 0.16)
+    private let malachite = Color(red: 0.13, green: 0.44, blue: 0.37)
 
     var body: some View {
-        let assets = MountainAssetRegistry.shared.assets(for: style.peak)
-        let artwork = MountainAssetRegistry.shared.thangkaArtwork(for: style.peak, subStyle: style.thangkaStyle)
+        let profile = FamousPeakGeometryCatalog.profile(for: style.peak)
         let isPink = style.peak.isPinkAlpenglow
-        let sub = style.thangkaStyle
-        let isNagStyle = (sub == .brocadeWave)
 
-        // Align 1:1 with PhotorealisticMountainLayer framing so every real peak sits in majestic balance
-        let yPushRatio: Double = (style.frameShape == .tallCard) ? 0.14 : (assets.peakTopNormalized < 0.275 ? 0.08 : 0.0)
-        let effectivePeakTop = min(0.65, assets.peakTopNormalized + yPushRatio)
-        let mirrorMetrics = style.peak.mirrorLakeMetrics
-        let isMirrorLake = (mirrorMetrics != nil)
-        let shoreNorm = min(0.95, (mirrorMetrics?.shoreNorm ?? 0.654) + yPushRatio)
-        let rawSnowBase = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
-        let snowBaseNorm: Double? = rawSnowBase.map { min(isMirrorLake ? shoreNorm : 0.96, $0 + yPushRatio) }
-        let reflBottomNorm: Double? = mirrorMetrics?.reflBottomNorm.map { min(0.99, $0 + yPushRatio) }
-
-        let warmStops = alpenglowMaskStops(
-            fraction: fraction,
-            effectivePeakTop: effectivePeakTop,
-            isMirrorLake: isMirrorLake,
-            shoreNorm: shoreNorm,
-            snowBaseNorm: snowBaseNorm,
-            reflBottomNorm: reflBottomNorm,
-            inverted: false
-        )
-
-        // Measured real summit X positions from the 11 high-res alpine assets
-        let haloXRatio: CGFloat = {
+        Canvas { ctx, size in
+            let rect = CGRect(origin: .zero, size: size)
+            let mountainPath = profile.silhouettePath(in: size)
+            let skylinePath = profile.skylinePath(in: size)
+            let mirrorMetrics = style.peak.mirrorLakeMetrics
+            let isMirrorLake = (mirrorMetrics != nil)
+            let shoreNorm = mirrorMetrics?.shoreNorm ?? 0.654
+            let snowBaseNorm = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
+            let reflBottomNorm = mirrorMetrics?.reflBottomNorm
+            let warmStops = alpenglowMaskStops(
+                fraction: fraction,
+                effectivePeakTop: profile.peakTopRatio,
+                isMirrorLake: isMirrorLake,
+                shoreNorm: shoreNorm,
+                snowBaseNorm: snowBaseNorm,
+                reflBottomNorm: reflBottomNorm,
+                inverted: false
+            )
+            let haloXRatio: Double
             switch style.peak {
-            case .meili:       return 0.505
-            case .gongga:      return 0.500
-            case .everest:     return 0.519
-            case .fuji:        return 0.533
-            case .matterhorn:  return 0.474
-            case .genyen:      return 0.480
-            case .yangmaiyong: return 0.530
-            case .kingspeak:   return 0.500
-            case .chomolonzo:  return 0.500
-            case .cuoxuerenma: return 0.520
-            case .zhudongco:   return 0.761
+            case .zhudongco:   haloXRatio = 0.76
+            case .cuoxuerenma: haloXRatio = 0.52
+            case .chomolonzo:  haloXRatio = 0.50
+            case .yangmaiyong: haloXRatio = 0.55
+            case .kingspeak:   haloXRatio = 0.49
+            case .genyen:      haloXRatio = 0.49
+            default:           haloXRatio = 0.50
             }
-        }()
+            let haloCenter = CGPoint(x: size.width * haloXRatio, y: size.height * (profile.peakTopRatio + 0.08))
 
-        let daylightMix = min(1.0, max(0.0, fraction))
-        // Smooth nocturnal Nag-thang ("极夜黑唐 · 藻井描金") transition below 22% quota (or always-on in .brocadeWave)
-        let nightMix = min(1.0, max(0.0, (0.22 - daylightMix) / 0.22))
-        let nagMix = isNagStyle ? 1.0 : nightMix
-        let sunLightMix = min(1.0, max(0.0, (daylightMix - 0.08) / 0.72))
-        let lunarLightMix = min(1.0, max(0.0, (0.58 - daylightMix) / 0.48))
-        let lightBreath = 0.92 + 0.08 * sin(phase * 0.65)
-        let activeSnowBase: Double = isMirrorLake ? shoreNorm : (snowBaseNorm ?? 0.94)
-        let termCutNorm = min(activeSnowBase, max(effectivePeakTop, effectivePeakTop + max(0.08, activeSnowBase - effectivePeakTop) * daylightMix))
-        let reflBottom = reflBottomNorm ?? min(0.96, shoreNorm + (shoreNorm - effectivePeakTop))
-        let reflCutNorm = min(reflBottom, max(shoreNorm, reflBottom - max(0.08, reflBottom - shoreNorm) * daylightMix))
-        let terminatorStrength: Double = (daylightMix > 0.06 && daylightMix < 0.94)
-            ? min(1.0, (daylightMix - 0.06) / 0.14) * min(1.0, (0.94 - daylightMix) / 0.14)
-            : 0.0
+            // 1. Sacred Solar Mandala Halo (佛光同心日轮 — clean twin concentric gold rings, zero spiky clutter!)
+            if fraction > 0.18 {
+                let haloAlpha = min(1.0, (fraction - 0.18) / 0.82)
+                let breath = 0.94 + 0.06 * sin(phase * 0.55)
+                let outerR = size.width * 0.27
+                let innerR = size.width * 0.19
 
-        GeometryReader { geo in
-            let w = geo.size.width
-            let h = geo.size.height
-            let yOffset = h * yPushRatio
-            let minDim = min(w, h)
-            let fillSpan = max(w, h)
-            let haloX = min(w * 0.80, max(w * 0.20, w * 0.5 + (haloXRatio - 0.5) * fillSpan))
-            let haloCenter = CGPoint(x: haloX, y: h * CGFloat(effectivePeakTop + 0.105))
-            let haloUnitX: CGFloat = haloX / max(CGFloat(1), w)
-            let peakTopCG: CGFloat = CGFloat(effectivePeakTop)
-
-            ZStack {
-                // 1. Back Layer: Recessed Dunhuang/Tibetan Zaojing Caisson Ceiling Coffer + 3-Tier Bezier Ogee Lotus Mandala
-                Canvas { ctx, size in
-                    drawZaojingCaissonArchitecture(
-                        ctx: &ctx,
-                        size: size,
-                        isCircle: style.frameShape == .circle,
-                        sub: sub,
-                        daylightMix: daylightMix,
-                        nagMix: nagMix,
-                        phase: phase
-                    )
-                    drawThangkaZaojingMandala(
-                        ctx: &ctx,
-                        size: size,
-                        center: haloCenter,
-                        minDim: minDim,
-                        sub: sub,
-                        isPink: isPink,
-                        daylightMix: daylightMix,
-                        nagMix: nagMix,
-                        phase: phase
-                    )
-                }
-                .frame(width: w, height: h)
-                .allowsHitTesting(false)
-
-                // 2. Unlit / Shadowed V1 Mineral-Jewel or Pitch-Obsidian 24K Gold-Engraved Mountain Base
-                if isNagStyle {
-                    if let nightImg = artwork.night {
-                        Image(nsImage: nightImg)
-                            .resizable().aspectRatio(contentMode: .fill)
-                            .frame(width: w, height: h).offset(y: yOffset).clipped()
-                    }
-                } else {
-                    switch style.emptyStyle {
-                    case .frostedSnow:
-                        if let twImg = artwork.twilight {
-                            Image(nsImage: twImg)
-                                .resizable().aspectRatio(contentMode: .fill)
-                                .frame(width: w, height: h).offset(y: yOffset).clipped()
-                                .opacity(1.0 - 0.82 * nightMix)
-                        }
-                        if let nightImg = artwork.night, nightMix > 0.01 {
-                            Image(nsImage: nightImg)
-                                .resizable().aspectRatio(contentMode: .fill)
-                                .frame(width: w, height: h).offset(y: yOffset).clipped()
-                                .opacity(nightMix * 0.92)
-                        }
-
-                    case .obsidianVoid:
-                        if let voidImg = assets.voidSilhouette {
-                            Image(nsImage: voidImg)
-                                .resizable().aspectRatio(contentMode: .fill)
-                                .frame(width: w, height: h).offset(y: yOffset).clipped()
-                        }
-                        if let nightImg = artwork.night {
-                            Image(nsImage: nightImg)
-                                .resizable().aspectRatio(contentMode: .fill)
-                                .frame(width: w, height: h).offset(y: yOffset).clipped()
-                                .opacity(0.68)
-                        }
-
-                    case .hollowWire:
-                        // V1 Lapis/Malachite shadowed slopes dissolving cleanly into pitch-black 24K gold engraving below 22%
-                        if let twImg = artwork.twilight, nightMix < 0.98 {
-                            Image(nsImage: twImg)
-                                .resizable().aspectRatio(contentMode: .fill)
-                                .frame(width: w, height: h).offset(y: yOffset).clipped()
-                                .opacity(1.0 - nightMix * 0.96)
-                        }
-                        if let nightImg = artwork.night, nightMix > 0.01 {
-                            Image(nsImage: nightImg)
-                                .resizable().aspectRatio(contentMode: .fill)
-                                .frame(width: w, height: h).offset(y: yOffset).clipped()
-                                .opacity(nightMix)
-                        }
-                    }
-                }
-
-                // 3. Lit Daylight V1 Mineral-Jewel / Burnished 24K Gold-Leaf Peak (smooth alpenglow & mirror-lake mask!)
-                if let litImg = artwork.lit, fraction > 0.005 {
-                    Image(nsImage: litImg)
-                        .resizable().aspectRatio(contentMode: .fill)
-                        .frame(width: w, height: h).offset(y: yOffset).clipped()
-                        .mask(
-                            LinearGradient(
-                                gradient: Gradient(stops: warmStops),
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .frame(width: w, height: h)
-                        )
-                }
-
-                // 3.5. Dynamic Real-Time Optical Lighting Layer (masked to mountain alpha BEFORE blendMode!)
-                if let mtnMask = artwork.lit ?? artwork.twilight ?? artwork.night {
-                    let sunCore = isPink
-                        ? Color(red: 1.00, green: 0.70, blue: 0.68)
-                        : Color(red: 1.00, green: 0.85, blue: 0.42)
-                    let sunEdge = isPink
-                        ? Color(red: 0.98, green: 0.54, blue: 0.52)
-                        : Color(red: 0.98, green: 0.66, blue: 0.22)
-                    let styleGain: Double = isNagStyle ? 0.86 : (sub == .royalLapis ? 1.10 : 1.0)
-
-                    ZStack {
-                        // (A) Living Temple Sunlight Alpenglow Wash across the sunlit snow face
-                        if sunLightMix > 0.01 {
-                            RadialGradient(
-                                gradient: Gradient(stops: [
-                                    .init(color: sunCore.opacity(0.32 * sunLightMix * lightBreath * styleGain), location: 0.00),
-                                    .init(color: sunEdge.opacity(0.16 * sunLightMix * lightBreath * styleGain), location: 0.46),
-                                    .init(color: .clear, location: 1.00)
-                                ]),
-                                center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.04),
-                                startRadius: 2,
-                                endRadius: minDim * 0.56
-                            )
-                            .mask(
-                                LinearGradient(
-                                    gradient: Gradient(stops: warmStops),
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                        }
-
-                        // (B) Moving Alpenglow Terminator Scatter Band tracking exact quota sunlight boundary
-                        if terminatorStrength > 0.02 {
-                            LinearGradient(
-                                gradient: Gradient(stops: thangkaTerminatorStops(
-                                    center: termCutNorm,
-                                    isPink: isPink,
-                                    strength: (isNagStyle ? 0.20 : 0.26) * terminatorStrength * lightBreath
-                                )),
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-
-                            if isMirrorLake {
-                                LinearGradient(
-                                    gradient: Gradient(stops: thangkaTerminatorStops(
-                                        center: reflCutNorm,
-                                        isPink: isPink,
-                                        strength: (isNagStyle ? 0.13 : 0.17) * terminatorStrength * lightBreath
-                                    )),
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            }
-                        }
-
-                        // (C) Cool Silvery Lunar Grazing Light at Twilight & Deep Night
-                        if lunarLightMix > 0.01 && !isNagStyle {
-                            let moonBreath = 0.94 + 0.06 * cos(phase * 0.45)
-                            RadialGradient(
-                                gradient: Gradient(stops: [
-                                    .init(color: Color(red: 0.72, green: 0.84, blue: 1.00).opacity(0.22 * lunarLightMix * moonBreath), location: 0.00),
-                                    .init(color: Color(red: 0.42, green: 0.60, blue: 0.90).opacity(0.10 * lunarLightMix * moonBreath), location: 0.52),
-                                    .init(color: .clear, location: 1.00)
-                                ]),
-                                center: UnitPoint(x: 0.78, y: peakTopCG + 0.05),
-                                startRadius: 4,
-                                endRadius: minDim * 0.56
-                            )
-                        }
-                    }
-                    .frame(width: w, height: h)
-                    .mask(
-                        Image(nsImage: mtnMask)
-                            .resizable().aspectRatio(contentMode: .fill)
-                            .frame(width: w, height: h).offset(y: yOffset).clipped()
-                    )
-                    .blendMode(.screen)
-                    .allowsHitTesting(false)
-
-                    // (D) Additive Upper-Crest Burnished 24K Gold Summit Halo Wrap
-                    if sunLightMix > 0.01 {
-                        RadialGradient(
-                            gradient: Gradient(stops: [
-                                .init(color: pearlGold.opacity((isNagStyle ? 0.24 : 0.19) * sunLightMix * lightBreath), location: 0.00),
-                                .init(color: sunCore.opacity((isNagStyle ? 0.11 : 0.09) * sunLightMix * lightBreath), location: 0.48),
-                                .init(color: .clear, location: 1.00)
-                            ]),
-                            center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.01),
-                            startRadius: 1,
-                            endRadius: minDim * 0.30
-                        )
-                        .frame(width: w, height: h)
-                        .mask(
-                            LinearGradient(
-                                gradient: Gradient(stops: warmStops),
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .frame(width: w, height: h)
-                        )
-                        .mask(
-                            Image(nsImage: mtnMask)
-                                .resizable().aspectRatio(contentMode: .fill)
-                                .frame(width: w, height: h).offset(y: yOffset).clipped()
-                        )
-                        .blendMode(.plusLighter)
-                        .allowsHitTesting(false)
-                    }
-
-                    // (E) V1 Living 24K Mud-Gold Ridge Candlelight Shimmer (elevates gold filigree & Nag-thang engraving!)
-                    if let ridgeImg = assets.ridgeOutline {
-                        let ridgeStrength = (0.16 + 0.22 * nagMix + 0.14 * sunLightMix) * lightBreath
-                        LinearGradient(
-                            gradient: Gradient(stops: [
-                                .init(color: pearlGold.opacity(ridgeStrength), location: 0.00),
-                                .init(color: antiqueGold.opacity(ridgeStrength * 0.85), location: 0.55),
-                                .init(color: warmOchreGold.opacity(ridgeStrength * 0.45), location: 1.00)
-                            ]),
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        .frame(width: w, height: h)
-                        .mask(
-                            Image(nsImage: ridgeImg)
-                                .resizable().aspectRatio(contentMode: .fill)
-                                .frame(width: w, height: h).offset(y: yOffset).clipped()
-                        )
-                        .blendMode(.plusLighter)
-                        .allowsHitTesting(false)
-                    }
-                }
-
-                // 4. Foreground Layer: Curling Tibetan Sea Waves ("藏式卷浪 · 描金黑浪") + Optional Terminator
-                Canvas { ctx, size in
-                    let rect = CGRect(origin: .zero, size: size)
-
-                    if !isMirrorLake && style.peak != .genyen {
-                        // Grounded lower-valley depth framing bottom telemetry cleanly
-                        let valleyTint = isNagStyle
-                            ? obsidianLacquer
-                            : (sub == .royalLapis ? Color(red: 0.03, green: 0.09, blue: 0.18) : Color(red: 0.03, green: 0.11, blue: 0.15))
-                        ctx.fill(
-                            Path(rect),
-                            with: .linearGradient(
-                                Gradient(stops: [
-                                    .init(color: .clear, location: 0.78),
-                                    .init(color: valleyTint.opacity(0.38), location: 0.91),
-                                    .init(color: (isNagStyle ? obsidianLacquer : Color(red: 0.02, green: 0.06, blue: 0.12)).opacity(0.66), location: 1.00)
-                                ]),
-                                startPoint: CGPoint(x: size.width * 0.5, y: 0),
-                                endPoint: CGPoint(x: size.width * 0.5, y: size.height)
-                            )
-                        )
-
-                        drawThangkaBaseWaves(
-                            ctx: &ctx,
-                            size: size,
-                            sub: sub,
-                            daylightMix: daylightMix,
-                            nagMix: nagMix,
-                            phase: phase
-                        )
-                    }
-
-                    if style.showLightBlade && fraction > 0.015 && fraction < 0.985 {
-                        drawAlpenglowTerminator(
-                            ctx: &ctx,
-                            size: size,
-                            fraction: fraction,
-                            effectivePeakTop: effectivePeakTop,
-                            isMirrorLake: isMirrorLake,
-                            shoreNorm: shoreNorm,
-                            snowBaseNorm: snowBaseNorm,
-                            reflBottomNorm: reflBottomNorm,
-                            intensity: 0.22
-                        )
-                    }
-                }
-                .frame(width: w, height: h)
-                .allowsHitTesting(false)
-            }
-            .frame(width: w, height: h)
-            .clipped()
-        }
-    }
-
-    private func thangkaTerminatorStops(center: Double, isPink: Bool, strength: Double) -> [Gradient.Stop] {
-        let halfBand: CGFloat = 0.068
-        let c: CGFloat = CGFloat(min(0.96, max(0.04, center)))
-        let lo: CGFloat = max(0.0, c - halfBand)
-        let hi: CGFloat = min(1.0, c + halfBand)
-        let midLo: CGFloat = max(0.0, c - halfBand * 0.38)
-        let midHi: CGFloat = min(1.0, c + halfBand * 0.38)
-        let bandColor = isPink
-            ? Color(red: 1.00, green: 0.62, blue: 0.64)
-            : Color(red: 1.00, green: 0.76, blue: 0.30)
-        return [
-            .init(color: .clear, location: 0.0),
-            .init(color: .clear, location: lo),
-            .init(color: bandColor.opacity(strength * 0.55), location: midLo),
-            .init(color: pearlGold.opacity(strength), location: c),
-            .init(color: bandColor.opacity(strength * 0.45), location: midHi),
-            .init(color: .clear, location: hi),
-            .init(color: .clear, location: 1.0)
-        ]
-    }
-
-    // MARK: - Zaojing Caisson Ceiling Architecture ("敦煌/藏式藻井回纹方格 · 四角莲华华盖 · 璎珞流苏")
-    // Carefully keeps the top-center HeroTypographyOverlay zone (x in [0.22, 0.78], y < 0.30) open & tranquil!
-
-    private func drawZaojingCaissonArchitecture(
-        ctx: inout GraphicsContext,
-        size: CGSize,
-        isCircle: Bool,
-        sub: ThangkaSubStyle,
-        daylightMix: Double,
-        nagMix: Double,
-        phase: Double
-    ) {
-        let w = size.width
-        let h = size.height
-        let minDim = min(w, h)
-        let colorMix = 1.0 - nagMix
-        let goldBreath = 0.88 + 0.12 * sin(phase * 0.55)
-        let sway = CGFloat(sin(phase * 0.65)) * 1.4
-
-        let goldBright = antiqueGold.opacity((0.76 + 0.16 * nagMix) * goldBreath)
-        let goldFine = silkGold.opacity((0.52 + 0.24 * nagMix) * goldBreath)
-        let cofferFill: Color = {
-            if sub == .royalLapis {
-                return Color(red: 0.10, green: 0.20, blue: 0.42).opacity(0.42 * colorMix)
-            }
-            return tibetanCinnabar.opacity(0.46 * colorMix)
-        }()
-        let cofferLapisAccent = royalLapis.opacity(0.36 * colorMix)
-
-        if isCircle {
-            // Circular Zaojing ceiling ring + subtle upper pearl swags flanking top-center typography
-            let center = CGPoint(x: w * 0.5, y: h * 0.5)
-            let rOuter = minDim * 0.458
-            let rInner = minDim * 0.418
-
-            if colorMix > 0.04 {
-                var band = Path()
-                band.addArc(center: center, radius: (rOuter + rInner) * 0.5, startAngle: .degrees(196), endAngle: .degrees(344), clockwise: false)
-                ctx.stroke(band, with: .color(cofferFill), style: StrokeStyle(lineWidth: rOuter - rInner, lineCap: .butt))
-            }
-
-            // Concentric 24K gold ceiling rails framing upper vault
-            for r in [rOuter, rInner] {
-                var rail = Path()
-                rail.addArc(center: center, radius: r, startAngle: .degrees(172), endAngle: .degrees(368), clockwise: false)
-                ctx.stroke(rail, with: .color(goldFine), lineWidth: 0.72)
-            }
-
-            // Rhythmic radial key-fret spokes & pearl beads along flanking arcs (skipping direct top-center behind text)
-            let steps = 28
-            for i in 0..<steps {
-                let deg = 175.0 + Double(i) * (190.0 / Double(steps - 1))
-                if deg > 246.0 && deg < 294.0 { continue } // preserve open dark zenith behind "5h 92%"
-                let rad = deg * .pi / 180.0
-                let p0 = CGPoint(x: center.x + rInner * CGFloat(cos(rad)), y: center.y + rInner * CGFloat(sin(rad)))
-                let p1 = CGPoint(x: center.x + rOuter * CGFloat(cos(rad)), y: center.y + rOuter * CGFloat(sin(rad)))
-                var spoke = Path()
-                spoke.move(to: p0)
-                spoke.addLine(to: p1)
-                ctx.stroke(spoke, with: .color(goldBright.opacity(0.70)), lineWidth: 0.62)
-                if i % 2 == 0 {
-                    let rm = (rInner + rOuter) * 0.5
-                    let bp = CGPoint(x: center.x + rm * CGFloat(cos(rad)), y: center.y + rm * CGFloat(sin(rad)))
-                    ctx.fill(Path(ellipseIn: CGRect(x: bp.x - 1.0, y: bp.y - 1.0, width: 2.0, height: 2.0)), with: .color(pearlGold.opacity(0.78)))
-                }
-            }
-
-            // Flanking 24K gold pearl tassels at upper-left & upper-right vault shoulders
-            for side in [-1.0, 1.0] {
-                let anchorAng = (side < 0 ? 212.0 : 328.0) * .pi / 180.0
-                let anchor = CGPoint(
-                    x: center.x + rInner * CGFloat(cos(anchorAng)),
-                    y: center.y + rInner * CGFloat(sin(anchorAng))
-                )
-                drawZaojingPearlTassel(ctx: &ctx, anchor: anchor, length: minDim * 0.105, sway: sway * CGFloat(side), gold: goldBright, accent: tibetanCinnabar.opacity(0.80 * colorMix))
-            }
-            return
-        }
-
-        // Rectangular / Squircle / TallCard Recessed Zaojing Coffer Rails (Left & Right Vertical Pilasters)
-        let insetX: CGFloat = minDim * 0.036
-        let railW: CGFloat = minDim * 0.068
-        let yTop: CGFloat = h * 0.215
-        let yBot: CGFloat = h * 0.585
-
-        for side in [-1.0, 1.0] {
-            let xOuter = side < 0 ? insetX : (w - insetX)
-            let xInner = side < 0 ? (insetX + railW) : (w - insetX - railW)
-            let xLeft = min(xOuter, xInner)
-
-            // Recessed architectural pilaster bay fill (cinnabar lacquer in Gold Zaojing, royal lapis in Mandala, pure black in Nag-thang)
-            if colorMix > 0.03 {
-                let bayRect = CGRect(x: xLeft, y: yTop, width: railW, height: yBot - yTop)
                 ctx.fill(
-                    Path(bayRect),
-                    with: .linearGradient(
-                        Gradient(stops: [
-                            .init(color: cofferFill, location: 0.00),
-                            .init(color: cofferLapisAccent, location: 0.55),
-                            .init(color: .clear, location: 1.00)
+                    Path(rect),
+                    with: .radialGradient(
+                        Gradient(colors: isPink ? [
+                            Color(red: 1.00, green: 0.88, blue: 0.50).opacity(0.44 * haloAlpha * breath),
+                            Color(red: 0.94, green: 0.50, blue: 0.58).opacity(0.24 * haloAlpha * breath),
+                            .clear
+                        ] : [
+                            Color(red: 1.00, green: 0.86, blue: 0.46).opacity(0.42 * haloAlpha * breath),
+                            Color(red: 0.86, green: 0.42, blue: 0.18).opacity(0.18 * haloAlpha * breath),
+                            .clear
                         ]),
-                        startPoint: CGPoint(x: xLeft, y: yTop),
-                        endPoint: CGPoint(x: xLeft, y: yBot)
+                        center: haloCenter,
+                        startRadius: 4,
+                        endRadius: size.width * 0.44
                     )
                 )
+
+                // Clean concentric antique-gold mandala rings
+                let rings: [(CGFloat, CGFloat, Double)] = [
+                    (outerR, 0.95, 0.48),
+                    (innerR, 0.65, 0.34)
+                ]
+                for (r, lw, op) in rings {
+                    let ringRect = CGRect(x: haloCenter.x - r, y: haloCenter.y - r, width: r * 2, height: r * 2)
+                    ctx.stroke(Path(ellipseIn: ringRect), with: .color(antiqueGold.opacity(op * haloAlpha * breath)), lineWidth: lw)
+                }
             }
 
-            // Vertical outer & inner gold architectural framing rails
-            var railLines = Path()
-            railLines.move(to: CGPoint(x: xOuter, y: yTop))
-            railLines.addLine(to: CGPoint(x: xOuter, y: yBot))
-            railLines.move(to: CGPoint(x: xInner, y: yTop))
-            railLines.addLine(to: CGPoint(x: xInner, y: yBot))
-            ctx.stroke(
-                railLines,
-                with: .linearGradient(
-                    Gradient(stops: [
-                        .init(color: goldBright.opacity(0.88), location: 0.00),
-                        .init(color: goldFine.opacity(0.70), location: 0.62),
-                        .init(color: .clear, location: 1.00)
-                    ]),
-                    startPoint: CGPoint(x: xOuter, y: yTop),
-                    endPoint: CGPoint(x: xOuter, y: yBot)
-                ),
-                style: StrokeStyle(lineWidth: 0.80, lineCap: .round)
-            )
+            // 2. Two Poised Tibetan Auspicious Cloud Scrolls (藏式金线祥云) flanking upper sky corners
+            let cloudAlpha = 0.20 + fraction * 0.28
+            drawTibetanCloudScroll(ctx: &ctx, origin: CGPoint(x: size.width * 0.16, y: size.height * 0.36), scale: 0.76, flip: false, color: antiqueGold.opacity(cloudAlpha))
+            drawTibetanCloudScroll(ctx: &ctx, origin: CGPoint(x: size.width * 0.84, y: size.height * 0.39), scale: 0.70, flip: true, color: antiqueGold.opacity(cloudAlpha))
 
-            // Stepped Tibetan Key-Fret ("回字纹") geometry inside each vertical coffer pilaster
-            let stepCount = 4
-            let cellH = (yBot - yTop) / CGFloat(stepCount)
-            let inwardDir: CGFloat = (side < 0) ? 1.0 : -1.0
-            let fretPad = railW * 0.18
-            let xA = xOuter + inwardDir * fretPad
-            let xB = xInner - inwardDir * fretPad
-            let xM = (xA + xB) * 0.5
-
-            for k in 0..<stepCount {
-                let cy0 = yTop + CGFloat(k) * cellH + cellH * 0.10
-                let cy1 = yTop + CGFloat(k + 1) * cellH - cellH * 0.10
-                let cyM = (cy0 + cy1) * 0.5
-                let fade = max(0.18, 1.0 - Double(k) * 0.24)
-
-                var fret = Path()
-                fret.move(to: CGPoint(x: xA, y: cy0))
-                fret.addLine(to: CGPoint(x: xB, y: cy0))
-                fret.addLine(to: CGPoint(x: xB, y: cy1))
-                fret.addLine(to: CGPoint(x: xA, y: cy1))
-                fret.addLine(to: CGPoint(x: xA, y: cy0 + (cy1 - cy0) * 0.34))
-                fret.addLine(to: CGPoint(x: xM, y: cy0 + (cy1 - cy0) * 0.34))
-                fret.addLine(to: CGPoint(x: xM, y: cyM + (cy1 - cy0) * 0.16))
-                ctx.stroke(
-                    fret,
-                    with: .color(goldBright.opacity(0.78 * fade)),
-                    style: StrokeStyle(lineWidth: 0.72, lineCap: .square, lineJoin: .miter)
-                )
-            }
-
-            // Symmetrical Quartered Lotus Corner Canopies ("四角莲华华盖") tucked strictly into top-left & top-right corners
-            // (radius <= 0.135 * minDim guarantees total separation from top-center HeroTypographyOverlay!)
-            let cornerOrigin = CGPoint(x: side < 0 ? insetX : (w - insetX), y: insetX)
-            let canopyR = minDim * 0.138
-            let startDeg: Double = side < 0 ? 4.0 : 94.0
-            let endDeg: Double = side < 0 ? 86.0 : 176.0
-            let petalCount = 5
-            let stepDeg = (endDeg - startDeg) / Double(petalCount)
-
-            // Inner malachite/lapis canopy disc
-            if colorMix > 0.03 {
-                var disc = Path()
-                disc.move(to: cornerOrigin)
-                disc.addArc(center: cornerOrigin, radius: canopyR * 0.56, startAngle: .degrees(startDeg - 4), endAngle: .degrees(endDeg + 4), clockwise: false)
-                disc.closeSubpath()
-                let coreFill = (sub == .royalLapis)
-                    ? royalLapis.opacity(0.75 * colorMix)
-                    : mineralMalachite.opacity(0.78 * colorMix)
-                ctx.fill(disc, with: .color(coreFill))
-            }
-
-            // Sculpted canopy lotus petals radiating from the corner
-            for p in 0..<petalCount {
-                let a0 = (startDeg + Double(p) * stepDeg) * .pi / 180.0
-                let a1 = (startDeg + Double(p + 1) * stepDeg) * .pi / 180.0
-                let aMid = (a0 + a1) * 0.5
-                let petal = makeOgeeLotusPetal(
-                    center: cornerOrigin,
-                    rInner: canopyR * 0.44,
-                    rOuter: canopyR,
-                    angleStart: a0,
-                    angleEnd: a1,
-                    angleMid: aMid
-                )
-                if colorMix > 0.03 {
-                    let pColor: Color = {
-                        if sub == .royalLapis {
-                            return (p % 2 == 0) ? tibetanCinnabar.opacity(0.76 * colorMix) : royalLapis.opacity(0.84 * colorMix)
+            // 3. Unfilled Upper Mountain Zone (黑金唐卡 Nag-thang!)
+            switch style.emptyStyle {
+            case .frostedSnow:
+                ctx.drawLayer { layer in
+                    layer.clip(to: mountainPath)
+                    let slatePresence = min(1.0, fraction / 0.18)
+                    layer.fill(Path(rect), with: .color(Color(red: 0.05, green: 0.07, blue: 0.14).opacity(0.85)))
+                    if slatePresence > 0.01 {
+                        for (idx, f) in profile.facets.dropFirst().enumerated() {
+                            let c = (idx % 2 == 0) ? Color(red: 0.12, green: 0.17, blue: 0.28) : Color(red: 0.08, green: 0.12, blue: 0.22)
+                            layer.fill(facetPath(f.pts, in: size), with: .color(c.opacity(slatePresence)))
                         }
-                        return (p % 2 == 0) ? tibetanCinnabar.opacity(0.82 * colorMix) : mineralMalachite.opacity(0.78 * colorMix)
-                    }()
-                    ctx.fill(petal, with: .color(pColor))
+                    }
                 }
-                ctx.stroke(petal, with: .color(goldBright.opacity(0.88)), style: StrokeStyle(lineWidth: 0.72, lineJoin: .round))
+            case .obsidianVoid:
+                ctx.fill(mountainPath, with: .color(Color(red: 0.025, green: 0.025, blue: 0.042)))
+            case .hollowWire:
+                // Authentic Nag-thang (Black-Ground Gold-Line Thangka) deep ink hollow silhouette
+                ctx.fill(mountainPath, with: .color(Color(red: 0.025, green: 0.025, blue: 0.040).opacity(0.58 + (1.0 - fraction) * 0.34)))
             }
 
-            // Outer 24K gold scalloped pearl rim hugging the corner canopy
-            var rimArc = Path()
-            rimArc.addArc(center: cornerOrigin, radius: canopyR * 1.07, startAngle: .degrees(startDeg - 2), endAngle: .degrees(endDeg + 2), clockwise: false)
-            ctx.stroke(rimArc, with: .color(goldFine.opacity(0.85)), lineWidth: 0.68)
+            // 4. Filled Lower Mountain Zone: Clean V1 Mineral Pigment + 24K Gold-Leaf Planes (ZERO messy facet-border spiderweb!)
+            if fraction > 0.005 {
+                ctx.drawLayer { layer in
+                    layer.clip(to: mountainPath)
 
-            // Two delicate swaying 24K gold bead tassels ("璎珞珠帘") suspended beneath each corner canopy
-            let tasselAngles: [(Double, CGFloat)] = (side < 0)
-                ? [(66.0, minDim * 0.115), (36.0, minDim * 0.082)]
-                : [(114.0, minDim * 0.115), (144.0, minDim * 0.082)]
-            for (deg, len) in tasselAngles {
-                let rad = deg * .pi / 180.0
-                let anchor = CGPoint(
-                    x: cornerOrigin.x + canopyR * 1.07 * CGFloat(cos(rad)),
-                    y: cornerOrigin.y + canopyR * 1.07 * CGFloat(sin(rad))
-                )
-                drawZaojingPearlTassel(
-                    ctx: &ctx,
-                    anchor: anchor,
-                    length: len,
-                    sway: sway * CGFloat(side),
-                    gold: goldBright,
-                    accent: tibetanCinnabar.opacity(0.84 * colorMix)
-                )
-            }
-        }
-    }
-
-    private func drawZaojingPearlTassel(
-        ctx: inout GraphicsContext,
-        anchor: CGPoint,
-        length: CGFloat,
-        sway: CGFloat,
-        gold: Color,
-        accent: Color
-    ) {
-        let endPt = CGPoint(x: anchor.x + sway, y: anchor.y + length)
-        let ctrlPt = CGPoint(x: anchor.x + sway * 0.35, y: anchor.y + length * 0.55)
-        var cord = Path()
-        cord.move(to: anchor)
-        cord.addQuadCurve(to: endPt, control: ctrlPt)
-        ctx.stroke(cord, with: .color(gold.opacity(0.78)), style: StrokeStyle(lineWidth: 0.58, lineCap: .round))
-
-        // Tiny gold beads along the tassel cord
-        let beadFracs: [CGFloat] = [0.22, 0.46, 0.70, 0.96]
-        for (idx, t) in beadFracs.enumerated() {
-            let mt = 1.0 - t
-            let bx = mt * mt * anchor.x + 2.0 * mt * t * ctrlPt.x + t * t * endPt.x
-            let by = mt * mt * anchor.y + 2.0 * mt * t * ctrlPt.y + t * t * endPt.y
-            let r: CGFloat = (idx == beadFracs.count - 1) ? 1.55 : 0.95
-            ctx.fill(Path(ellipseIn: CGRect(x: bx - r, y: by - r, width: r * 2, height: r * 2)), with: .color(gold))
-        }
-        // Subtle cinnabar jewel bell droplet at the tassel tip (when polychrome)
-        let bellRect = CGRect(x: endPt.x - 1.3, y: endPt.y + 1.2, width: 2.6, height: 3.4)
-        ctx.fill(Path(ellipseIn: bellRect), with: .color(accent))
-        ctx.stroke(Path(ellipseIn: bellRect), with: .color(gold.opacity(0.85)), lineWidth: 0.45)
-    }
-
-    // MARK: - 3-Tier Bezier Ogee Lotus-Petal Zaojing Mandala ("三层仰莲藻井坛城")
-
-    private func makeOgeeLotusPetal(
-        center: CGPoint,
-        rInner: CGFloat,
-        rOuter: CGFloat,
-        angleStart: Double,
-        angleEnd: Double,
-        angleMid: Double
-    ) -> Path {
-        let halfSpan = (angleEnd - angleStart) * 0.5
-        let shoulderR = rInner + (rOuter - rInner) * 0.62
-        let shoulderSpread = halfSpan * 0.94
-        let tipPinch = halfSpan * 0.18
-
-        func pt(_ r: CGFloat, _ a: Double) -> CGPoint {
-            CGPoint(x: center.x + r * CGFloat(cos(a)), y: center.y + r * CGFloat(sin(a)))
-        }
-
-        var path = Path()
-        path.move(to: pt(rInner, angleStart))
-        path.addCurve(
-            to: pt(rOuter, angleMid),
-            control1: pt(shoulderR, angleMid - shoulderSpread),
-            control2: pt(rOuter * 0.92, angleMid - tipPinch)
-        )
-        path.addCurve(
-            to: pt(rInner, angleEnd),
-            control1: pt(rOuter * 0.92, angleMid + tipPinch),
-            control2: pt(shoulderR, angleMid + shoulderSpread)
-        )
-        path.closeSubpath()
-        return path
-    }
-
-    private func drawThangkaZaojingMandala(
-        ctx: inout GraphicsContext,
-        size: CGSize,
-        center: CGPoint,
-        minDim: CGFloat,
-        sub: ThangkaSubStyle,
-        isPink: Bool,
-        daylightMix: Double,
-        nagMix: Double,
-        phase: Double
-    ) {
-        let colorMix = 1.0 - nagMix
-        let breath = 0.92 + 0.08 * sin(phase * 0.55)
-        let outerR = minDim * 0.365
-        let slowRot = phase * 0.022
-
-        let goldLine = antiqueGold.opacity((0.86 * colorMix + 0.92 * nagMix) * breath)
-        let goldHair = silkGold.opacity((0.58 * colorMix + 0.68 * nagMix) * breath)
-
-        // 1. Sacred Solar Orb behind the Summit (radiates warmly with quota, hushed in Nag-thang)
-        let sunMix = min(1.0, max(0.0, (daylightMix - 0.14) / 0.72))
-        let orbR = outerR * 0.34
-        let coreCol = isPink
-            ? Color(red: 1.00, green: 0.72, blue: 0.70)
-            : Color(red: 1.00, green: 0.89, blue: 0.52)
-        let haloCol = isPink
-            ? Color(red: 0.96, green: 0.44, blue: 0.48)
-            : Color(red: 0.95, green: 0.64, blue: 0.20)
-
-        let orbAlpha = colorMix * (0.28 + 0.64 * sunMix) + nagMix * (0.08 + 0.24 * sunMix)
-        ctx.fill(
-            Path(ellipseIn: CGRect(x: center.x - outerR * 1.18, y: center.y - outerR * 1.18, width: outerR * 2.36, height: outerR * 2.36)),
-            with: .radialGradient(
-                Gradient(stops: [
-                    .init(color: coreCol.opacity(0.68 * orbAlpha * breath), location: 0.00),
-                    .init(color: haloCol.opacity(0.30 * orbAlpha * breath), location: 0.36),
-                    .init(color: .clear, location: 1.00)
-                ]),
-                center: center,
-                startRadius: 1,
-                endRadius: outerR * 1.18
-            )
-        )
-
-        // Inner sanctuary disc fill (deep obsidian in Nag-thang, luminous sunrise orb in Gold Zaojing, royal sapphire in Mandala)
-        let discRect = CGRect(x: center.x - orbR, y: center.y - orbR, width: orbR * 2, height: orbR * 2)
-        if colorMix > 0.03 {
-            let discColors: [Color] = (sub == .royalLapis)
-                ? [coreCol.opacity(0.55 * sunMix * colorMix + 0.12), royalLapis.opacity(0.84 * colorMix)]
-                : [pearlGold.opacity((0.38 + 0.56 * sunMix) * colorMix), haloCol.opacity((0.28 + 0.42 * sunMix) * colorMix)]
-            ctx.fill(
-                Path(ellipseIn: discRect),
-                with: .radialGradient(
-                    Gradient(colors: discColors),
-                    center: center,
-                    startRadius: 1,
-                    endRadius: orbR
-                )
-            )
-        } else {
-            ctx.fill(Path(ellipseIn: discRect), with: .color(obsidianLacquer.opacity(0.75)))
-        }
-
-        // 2. Three Concentric Staggered Tiers of Sculpted Ogee Lotus Petals (Outer -> Middle -> Inner for proper overlap!)
-        struct LotusTier {
-            let count: Int
-            let rInner: CGFloat
-            let rOuter: CGFloat
-            let angleOffset: Double
-            let fillGoldZaojing: Color
-            let fillRoyalLapis: Color
-            let strokeW: CGFloat
-        }
-
-        let tiers: [LotusTier] = [
-            // Tier 3 (Outermost crown — 20 malachite/lapis lotus petals)
-            LotusTier(
-                count: 20,
-                rInner: outerR * 0.68,
-                rOuter: outerR * 0.94,
-                angleOffset: slowRot * 0.5,
-                fillGoldZaojing: mineralMalachite.opacity(0.74 * colorMix),
-                fillRoyalLapis: royalLapis.opacity(0.78 * colorMix),
-                strokeW: 0.72
-            ),
-            // Tier 2 (Middle imperial ring — 16 rich Tibetan cinnabar lotus petals)
-            LotusTier(
-                count: 16,
-                rInner: outerR * 0.44,
-                rOuter: outerR * 0.71,
-                angleOffset: -slowRot * 0.35 + (.pi / 16.0),
-                fillGoldZaojing: tibetanCinnabar.opacity(0.84 * colorMix),
-                fillRoyalLapis: Color(red: 0.64, green: 0.19, blue: 0.22).opacity(0.78 * colorMix),
-                strokeW: 0.78
-            ),
-            // Tier 1 (Innermost jewel ring — 12 luminous turquoise/gold petals framing the summit orb)
-            LotusTier(
-                count: 12,
-                rInner: outerR * 0.27,
-                rOuter: outerR * 0.48,
-                angleOffset: slowRot * 0.25,
-                fillGoldZaojing: Color(red: 0.18, green: 0.54, blue: 0.52).opacity(0.84 * colorMix),
-                fillRoyalLapis: Color(red: 0.16, green: 0.36, blue: 0.64).opacity(0.84 * colorMix),
-                strokeW: 0.80
-            )
-        ]
-
-        // Softly attenuate petals that drift up into the top-center typography band so "5h 92%" stays crystal-clear
-        let textZoneBottomY = size.height * 0.275
-
-        for tier in tiers {
-            let step = (2.0 * .pi) / Double(tier.count)
-            let fillCol = (sub == .royalLapis) ? tier.fillRoyalLapis : tier.fillGoldZaojing
-            for i in 0..<tier.count {
-                let a0 = tier.angleOffset + Double(i) * step
-                let a1 = a0 + step
-                let aMid = (a0 + a1) * 0.5
-                let tipY = center.y + tier.rOuter * CGFloat(sin(aMid))
-                let tipX = center.x + tier.rOuter * CGFloat(cos(aMid))
-                let inTextBand = (tipY < textZoneBottomY) && (tipX > size.width * 0.22) && (tipX < size.width * 0.78)
-                let textClearFade: Double = inTextBand
-                    ? max(0.36, Double(tipY / max(1.0, textZoneBottomY)))
-                    : 1.0
-
-                let petal = makeOgeeLotusPetal(
-                    center: center,
-                    rInner: tier.rInner,
-                    rOuter: tier.rOuter,
-                    angleStart: a0,
-                    angleEnd: a1,
-                    angleMid: aMid
-                )
-
-                if colorMix > 0.03 {
-                    ctx.fill(petal, with: .color(fillCol.opacity(textClearFade)))
-                } else {
-                    ctx.fill(petal, with: .color(obsidianLacquer.opacity(0.60 * textClearFade)))
-                }
-
-                // Crisp 24K mud-gold contour outline
-                ctx.stroke(
-                    petal,
-                    with: .color(goldLine.opacity(textClearFade)),
-                    style: StrokeStyle(lineWidth: tier.strokeW, lineJoin: .round)
-                )
-
-                // Nested inner lotus vein arch (the hallmark of authentic painted Zaojing & black-gold Nag-thang!)
-                let innerVein = makeOgeeLotusPetal(
-                    center: center,
-                    rInner: tier.rInner + (tier.rOuter - tier.rInner) * 0.14,
-                    rOuter: tier.rInner + (tier.rOuter - tier.rInner) * 0.72,
-                    angleStart: a0 + step * 0.16,
-                    angleEnd: a1 - step * 0.16,
-                    angleMid: aMid
-                )
-                ctx.stroke(
-                    innerVein,
-                    with: .color(goldHair.opacity(0.82 * textClearFade)),
-                    style: StrokeStyle(lineWidth: 0.48, lineJoin: .round)
-                )
-            }
-
-            // Concentric gold divider ring anchoring each lotus tier
-            let ringRect = CGRect(x: center.x - tier.rInner, y: center.y - tier.rInner, width: tier.rInner * 2, height: tier.rInner * 2)
-            ctx.stroke(Path(ellipseIn: ringRect), with: .color(goldLine.opacity(0.84)), lineWidth: 0.76)
-        }
-
-        // 3. Outer Sacred 24K Mud-Gold Pearl-Bead Halo Ring ("联珠金环")
-        let ringRadii: [(CGFloat, CGFloat, Double)] = [
-            (outerR * 0.945, 0.86, 0.92),
-            (outerR * 1.005, 0.70, 0.76)
-        ]
-        for (rad, lw, op) in ringRadii {
-            let rr = CGRect(x: center.x - rad, y: center.y - rad, width: rad * 2, height: rad * 2)
-            ctx.stroke(Path(ellipseIn: rr), with: .color(goldLine.opacity(op)), lineWidth: lw)
-        }
-
-        let pearlCount = 48
-        let pearlR = outerR * 0.975
-        for i in 0..<pearlCount {
-            let ang = Double(i) * (2.0 * .pi / Double(pearlCount)) + slowRot * 0.25
-            let px = center.x + pearlR * CGFloat(cos(ang))
-            let py = center.y + pearlR * CGFloat(sin(ang))
-            let inTextBand = (py < textZoneBottomY) && (px > size.width * 0.22) && (px < size.width * 0.78)
-            let pFade: Double = inTextBand ? 0.48 : 1.0
-            let dotR: CGFloat = (i % 4 == 0) ? 1.25 : 0.82
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: px - dotR, y: py - dotR, width: dotR * 2, height: dotR * 2)),
-                with: .color(pearlGold.opacity(0.86 * pFade * breath))
-            )
-        }
-    }
-
-    // MARK: - Foreground Curling Tibetan Sea Waves ("藏式卷浪 · 描金黑浪")
-
-    private func drawThangkaBaseWaves(
-        ctx: inout GraphicsContext,
-        size: CGSize,
-        sub: ThangkaSubStyle,
-        daylightMix: Double,
-        nagMix: Double,
-        phase: Double
-    ) {
-        let colorMix = 1.0 - nagMix
-        let sway = CGFloat(sin(phase * 0.42)) * 1.8
-        let goldBreath = 0.86 + 0.14 * sin(phase * 0.65)
-        let goldStroke = antiqueGold.opacity((0.86 * colorMix + 0.92 * nagMix) * goldBreath)
-        let goldSecondary = silkGold.opacity((0.62 * colorMix + 0.72 * nagMix) * goldBreath)
-
-        let bodyFill: Color = {
-            if sub == .royalLapis {
-                return Color(red: 0.07, green: 0.19, blue: 0.36).opacity(0.88 * colorMix)
-            }
-            return Color(red: 0.08, green: 0.28, blue: 0.34).opacity(0.88 * colorMix)
-        }()
-        let foamHighlight = Color(red: 0.76, green: 0.89, blue: 0.84).opacity(0.52 * colorMix)
-
-        // Left & right symmetrical curling Tibetan corner wave scrolls (center stays calm & clear!)
-        for side in [-1.0, 1.0] {
-            func wpt(_ nx: CGFloat, _ ny: CGFloat) -> CGPoint {
-                let x = (side < 0) ? (size.width * nx + sway) : (size.width * (1.0 - nx) - sway)
-                return CGPoint(x: x, y: size.height * ny)
-            }
-
-            // Primary curling wave mass
-            var waveBody = Path()
-            waveBody.move(to: wpt(-0.02, 1.02))
-            waveBody.addLine(to: wpt(-0.02, 0.885))
-            waveBody.addCurve(to: wpt(0.145, 0.842), control1: wpt(0.035, 0.858), control2: wpt(0.098, 0.832))
-            waveBody.addCurve(to: wpt(0.190, 0.902), control1: wpt(0.196, 0.852), control2: wpt(0.208, 0.886))
-            waveBody.addCurve(to: wpt(0.135, 0.905), control1: wpt(0.172, 0.916), control2: wpt(0.148, 0.916))
-            waveBody.addCurve(to: wpt(0.320, 0.942), control1: wpt(0.205, 0.898), control2: wpt(0.268, 0.912))
-            waveBody.addCurve(to: wpt(0.415, 1.02), control1: wpt(0.370, 0.968), control2: wpt(0.398, 0.996))
-            waveBody.closeSubpath()
-
-            if colorMix > 0.03 {
-                ctx.fill(
-                    waveBody,
-                    with: .linearGradient(
-                        Gradient(colors: [bodyFill, Color(red: 0.03, green: 0.10, blue: 0.18).opacity(0.92 * colorMix)]),
-                        startPoint: CGPoint(x: size.width * 0.5, y: size.height * 0.84),
-                        endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+                    // Deep cinnabar-ochre (or lotus-coral rose for King's Peak) mineral underpainting
+                    layer.fill(
+                        Path(rect),
+                        with: .linearGradient(
+                            Gradient(colors: isPink ? [
+                                Color(red: 0.98, green: 0.84, blue: 0.44),
+                                Color(red: 0.88, green: 0.44, blue: 0.52),
+                                Color(red: 0.34, green: 0.18, blue: 0.34)
+                            ] : [
+                                Color(red: 0.96, green: 0.78, blue: 0.36),
+                                Color(red: 0.80, green: 0.34, blue: 0.18),
+                                Color(red: 0.44, green: 0.14, blue: 0.13)
+                            ]),
+                            startPoint: CGPoint(x: size.width * 0.5, y: size.height * profile.peakTopRatio),
+                            endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+                        )
                     )
+
+                    // Authentic V1 Thangka mineral pigment planes: 24K Gold, Cinnabar Red, Orpiment Amber, Malachite Green
+                    let thangkaPalette: [Color] = [
+                        Color(red: 0.99, green: 0.88, blue: 0.50), // 24K Gold Leaf Peak
+                        cinnabar,                                  // Mineral Cinnabar (朱砂)
+                        Color(red: 0.90, green: 0.58, blue: 0.20), // Orpiment Amber (雄黄)
+                        malachite,                                 // Malachite Green (石绿)
+                        Color(red: 0.95, green: 0.74, blue: 0.30), // Burnished Gold
+                        Color(red: 0.58, green: 0.18, blue: 0.16)  // Deep Lacquer Crimson
+                    ]
+                    for (idx, f) in profile.facets.dropFirst().enumerated() {
+                        let p = facetPath(f.pts, in: size)
+                        let col: Color
+                        if isMirrorLake && idx == 5 {
+                            col = (style.peak == .yangmaiyong)
+                                ? Color(red: 0.09, green: 0.27, blue: 0.36)
+                                : Color(red: 0.08, green: 0.22, blue: 0.42)
+                        } else if isMirrorLake && idx == 6 {
+                            col = Color(red: 0.94, green: 0.76, blue: 0.44).opacity(0.78)
+                        } else if style.peak == .genyen && idx == 5 {
+                            col = Color(red: 0.14, green: 0.46, blue: 0.32)
+                        } else if style.peak == .genyen && idx == 6 {
+                            col = Color(red: 0.07, green: 0.24, blue: 0.18)
+                        } else if isPink {
+                            switch idx {
+                            case 0: col = Color(red: 1.00, green: 0.88, blue: 0.48)
+                            case 1: col = Color(red: 0.92, green: 0.54, blue: 0.50)
+                            case 2: col = Color(red: 0.98, green: 0.70, blue: 0.76)
+                            case 3: col = Color(red: 0.96, green: 0.76, blue: 0.42)
+                            case 4: col = Color(red: 0.96, green: 0.62, blue: 0.70)
+                            case 5: col = Color(red: 0.24, green: 0.30, blue: 0.52)
+                            default: col = Color(red: 0.74, green: 0.32, blue: 0.36)
+                            }
+                        } else {
+                            col = thangkaPalette[idx % thangkaPalette.count]
+                        }
+                        layer.fill(p, with: .color(col.opacity(0.94)))
+                    }
+
+                    // Single clean row of subtle golden Tibetan base wave arcs (skipped on mirror lakes & Genyen meadow)
+                    if !isMirrorLake && style.peak != .genyen {
+                        drawThangkaBaseWaves(ctx: &layer, size: size, color: antiqueGold.opacity(0.36))
+                    }
+
+                    layer.blendMode = .destinationIn
+                    layer.fill(
+                        Path(rect),
+                        with: .linearGradient(
+                            Gradient(stops: warmStops),
+                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                            endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+                        )
+                    )
+                }
+            }
+
+            // 5. Single Razor-Clean 24K Gold-Ink Open Skyline Contour (zero stray side/bottom edges or intersecting interior wires!)
+            let goldLineAlpha = 0.68 + (1.0 - fraction) * 0.26
+            ctx.stroke(
+                skylinePath,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        antiqueGold.opacity(goldLineAlpha),
+                        burnishedGold.opacity(goldLineAlpha * 0.78),
+                        antiqueGold.opacity(goldLineAlpha * 0.56)
+                    ]),
+                    startPoint: CGPoint(x: size.width * 0.5, y: size.height * profile.peakTopRatio),
+                    endPoint: CGPoint(x: size.width * 0.5, y: size.height * 0.76)
+                ),
+                style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round)
+            )
+
+            // In contemplative low-quota Nag-thang (< 28%), whisper ONLY the primary summit arête spine fading softly down
+            let nightSpineMix = max(0.0, min(1.0, (0.28 - fraction) / 0.28))
+            if nightSpineMix > 0.02, let primaryRib = profile.ridgeLines.first, primaryRib.count >= 2 {
+                var rp = Path()
+                rp.move(to: CGPoint(x: primaryRib[0].0 * size.width, y: primaryRib[0].1 * size.height))
+                for pt in primaryRib.dropFirst() {
+                    rp.addLine(to: CGPoint(x: pt.0 * size.width, y: pt.1 * size.height))
+                }
+                let startY = CGFloat(primaryRib[0].1) * size.height
+                let endY = CGFloat(primaryRib[primaryRib.count - 1].1) * size.height
+                ctx.stroke(
+                    rp,
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            antiqueGold.opacity(0.54 * nightSpineMix),
+                            burnishedGold.opacity(0.24 * nightSpineMix),
+                            .clear
+                        ]),
+                        startPoint: CGPoint(x: size.width * 0.5, y: startY),
+                        endPoint: CGPoint(x: size.width * 0.5, y: max(startY + 4.0, endY))
+                    ),
+                    style: StrokeStyle(lineWidth: 0.90, lineCap: .round, lineJoin: .round)
                 )
-            } else {
-                ctx.fill(waveBody, with: .color(obsidianLacquer.opacity(0.92)))
             }
 
-            // Primary crest outline with inward Tibetan scroll spiral
-            var crest = Path()
-            crest.move(to: wpt(-0.01, 0.885))
-            crest.addCurve(to: wpt(0.145, 0.842), control1: wpt(0.035, 0.858), control2: wpt(0.098, 0.832))
-            crest.addCurve(to: wpt(0.190, 0.902), control1: wpt(0.196, 0.852), control2: wpt(0.208, 0.886))
-            crest.addCurve(to: wpt(0.138, 0.898), control1: wpt(0.172, 0.916), control2: wpt(0.146, 0.912))
-            crest.addCurve(to: wpt(0.155, 0.875), control1: wpt(0.132, 0.884), control2: wpt(0.144, 0.872))
-
-            // Secondary lower wave curl framing the corner base
-            var lowerCurl = Path()
-            lowerCurl.move(to: wpt(0.04, 0.945))
-            lowerCurl.addCurve(to: wpt(0.245, 0.920), control1: wpt(0.12, 0.908), control2: wpt(0.195, 0.892))
-            lowerCurl.addCurve(to: wpt(0.278, 0.960), control1: wpt(0.285, 0.934), control2: wpt(0.292, 0.952))
-            lowerCurl.addCurve(to: wpt(0.236, 0.958), control1: wpt(0.264, 0.970), control2: wpt(0.244, 0.968))
-
-            // Flowing inner water contour lines
-            var sweepA = Path()
-            sweepA.move(to: wpt(0.00, 0.968))
-            sweepA.addCurve(to: wpt(0.41, 0.990), control1: wpt(0.15, 0.948), control2: wpt(0.29, 0.982))
-
-            var sweepB = Path()
-            sweepB.move(to: wpt(0.02, 0.922))
-            sweepB.addCurve(to: wpt(0.14, 0.874), control1: wpt(0.06, 0.895), control2: wpt(0.10, 0.876))
-
-            if colorMix > 0.04 {
-                ctx.stroke(crest, with: .color(foamHighlight), style: StrokeStyle(lineWidth: 2.1, lineCap: .round, lineJoin: .round))
-            }
-            ctx.stroke(crest, with: .color(goldStroke), style: StrokeStyle(lineWidth: 0.95, lineCap: .round, lineJoin: .round))
-            ctx.stroke(lowerCurl, with: .color(goldStroke.opacity(0.88)), style: StrokeStyle(lineWidth: 0.78, lineCap: .round, lineJoin: .round))
-            ctx.stroke(sweepA, with: .color(goldSecondary), style: StrokeStyle(lineWidth: 0.62, lineCap: .round))
-            ctx.stroke(sweepB, with: .color(goldSecondary.opacity(0.75)), style: StrokeStyle(lineWidth: 0.56, lineCap: .round))
-
-            // Tiny stylized 24K gold water-spray beads above the wave curl
-            let sprayPts: [(CGFloat, CGFloat, CGFloat)] = [
-                (0.18, 0.832, 1.15),
-                (0.22, 0.862, 0.90),
-                (0.28, 0.898, 0.85)
-            ]
-            for (sx, sy, sr) in sprayPts {
-                let p = wpt(sx, sy)
-                ctx.fill(
-                    Path(ellipseIn: CGRect(x: p.x - sr, y: p.y - sr, width: sr * 2, height: sr * 2)),
-                    with: .color(pearlGold.opacity((0.68 * colorMix + 0.80 * nagMix) * goldBreath))
+            // 6. Optional Whisper-Subtle Horizontal Gold Terminator Line
+            if style.showLightBlade {
+                drawAlpenglowTerminator(
+                    ctx: &ctx,
+                    size: size,
+                    fraction: fraction,
+                    effectivePeakTop: profile.peakTopRatio,
+                    isMirrorLake: isMirrorLake,
+                    shoreNorm: shoreNorm,
+                    snowBaseNorm: snowBaseNorm,
+                    reflBottomNorm: reflBottomNorm,
+                    intensity: 0.26
                 )
             }
+        }
+    }
+
+    private func facetPath(_ pts: [(Double, Double)], in size: CGSize) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: pts[0].0 * size.width, y: pts[0].1 * size.height))
+        for pt in pts.dropFirst() {
+            p.addLine(to: CGPoint(x: pt.0 * size.width, y: pt.1 * size.height))
+        }
+        p.closeSubpath()
+        return p
+    }
+
+    private func drawTibetanCloudScroll(ctx: inout GraphicsContext, origin: CGPoint, scale: CGFloat, flip: Bool, color: Color) {
+        let sx: CGFloat = flip ? -scale : scale
+        let sy: CGFloat = scale
+        var p = Path()
+        p.move(to: CGPoint(x: origin.x - 18 * sx, y: origin.y + 4 * sy))
+        p.addCurve(
+            to: CGPoint(x: origin.x + 2 * sx, y: origin.y - 5 * sy),
+            control1: CGPoint(x: origin.x - 16 * sx, y: origin.y - 6 * sy),
+            control2: CGPoint(x: origin.x - 4 * sx, y: origin.y - 8 * sy)
+        )
+        p.addCurve(
+            to: CGPoint(x: origin.x + 18 * sx, y: origin.y + 2 * sy),
+            control1: CGPoint(x: origin.x + 10 * sx, y: origin.y - 3 * sy),
+            control2: CGPoint(x: origin.x + 16 * sx, y: origin.y - 2 * sy)
+        )
+        p.addCurve(
+            to: CGPoint(x: origin.x + 7 * sx, y: origin.y + 4 * sy),
+            control1: CGPoint(x: origin.x + 19 * sx, y: origin.y + 6 * sy),
+            control2: CGPoint(x: origin.x + 11 * sx, y: origin.y + 7 * sy)
+        )
+        ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: 0.85, lineCap: .round, lineJoin: .round))
+    }
+
+    private func drawThangkaBaseWaves(ctx: inout GraphicsContext, size: CGSize, color: Color) {
+        // Single serene row of Tibetan golden wave arcs, softly fading at bottom-center
+        let y = size.height * 0.945
+        let r: CGFloat = 15
+        let step: CGFloat = 26
+        var x: CGFloat = -6
+        while x < size.width + 20 {
+            let centerDist = abs(x - size.width * 0.5) / max(1.0, size.width * 0.5)
+            let fade = 0.42 + 0.58 * min(1.0, Double(centerDist) / 0.55)
+            var arc = Path()
+            arc.addArc(center: CGPoint(x: x, y: y + r), radius: r, startAngle: .degrees(208), endAngle: .degrees(332), clockwise: false)
+            ctx.stroke(arc, with: .color(color.opacity(fade)), style: StrokeStyle(lineWidth: 0.72, lineCap: .round))
+            x += step
         }
     }
 }
 
-// MARK: - Layer 2E: Edo Ukiyo-e Woodblock Print ("浮世绘 · 传统木版画")
-// Evolved directly from the 11 stylized flat-washed outline artworks:
-//   - Upper-sky horizontal Bokashi ("ぼかし") ink shading + Mulberry Washi paper fibers + Suyari-gasumi ("すやり霞") mist
-//   - Nishiki-e / Red-Fuji dawn vermilion-persimmon sunlight + Berō-ai Prussian blue shadows + crisp Sumi-e ink keyblock
-//   - Smooth dissolution below 28% quota into contemplative Ai-zuri-e ("蓝摺绘") monochrome Prussian-blue moonlit night
-//   - Hokusai Great Wave corner foam crests ("神奈川巨浪浪花") & carved vermilion Hanko artist seal ("落款红印 · 金山")
+// MARK: - Layer 2E: Edo Ukiyo-e Woodblock Print ("浮世绘 · 强笔触木版画")
+// Features:
+//   - Flow-Aligned Anisotropic Kuwahara painterly brushwork, horsehair bristle streaks, cherrywood mokume grain,
+//     carved Koma-giri slope hatching, dry-brush Kasure, and variable-width calligraphic Sumi-e keyblock outlines
+//   - Hand-brushed sky Bake Bokashi + subtle Mokume woodgrain + sculpted multi-lobed Suyari-gasumi woodblock clouds
+//   - Expressive calligraphic Hokusai Great Wave corner foam crests + sweeping Baren-suji rubbing sheen + Hanko seal
 
 struct UkiyoEMountainLayer: View {
     let style: WidgetStyleMix
@@ -4879,7 +3994,7 @@ struct UkiyoEMountainLayer: View {
     private let redFujiVermilion = Color(red: 0.88, green: 0.34, blue: 0.22)
     private let dawnApricot = Color(red: 0.96, green: 0.62, blue: 0.38)
     private let hankoVermilion = Color(red: 0.78, green: 0.21, blue: 0.16)
-    private let sumiInk = Color(red: 0.10, green: 0.13, blue: 0.17)
+    private let sumiInk = Color(red: 0.07, green: 0.10, blue: 0.15)
 
     var body: some View {
         let assets = MountainAssetRegistry.shared.assets(for: style.peak)
@@ -4946,7 +4061,7 @@ struct UkiyoEMountainLayer: View {
             let peakTopCG: CGFloat = CGFloat(effectivePeakTop)
 
             ZStack {
-                // 1. Back Layer: Woodblock Sky Bokashi Ink Wipe, Mulberry Washi Paper Grain & Suyari-gasumi Trailing Mist
+                // 1. Back Layer: Hand-Brushed Sky Bake Bokashi, Cherrywood Mokume Grain & Sculpted Suyari-gasumi Woodblock Clouds
                 Canvas { ctx, size in
                     drawUkiyoESkyBokashiAndMist(
                         ctx: &ctx,
@@ -5005,7 +4120,7 @@ struct UkiyoEMountainLayer: View {
                     }
                 }
 
-                // 3. Sunlit Nishiki-e / Red-Fuji Woodblock Mountain (smooth alpenglow & mirror-lake reveal!)
+                // 3. Sunlit Nishiki-e / Red-Fuji Painterly Woodblock Mountain (smooth alpenglow & mirror-lake reveal!)
                 if let litImg = artwork.lit, fraction > 0.005 {
                     Image(nsImage: litImg)
                         .resizable().aspectRatio(contentMode: .fill)
@@ -5028,12 +4143,11 @@ struct UkiyoEMountainLayer: View {
                     let sunEdge = redFujiVermilion
 
                     ZStack {
-                        // (A) Warm Persimmon-Vermilion Woodblock Dawn Glow across the sunlit summit
                         if sunLightMix > 0.01 {
                             RadialGradient(
                                 gradient: Gradient(stops: [
-                                    .init(color: sunCore.opacity(0.28 * sunLightMix * lightBreath), location: 0.00),
-                                    .init(color: sunEdge.opacity(0.15 * sunLightMix * lightBreath), location: 0.48),
+                                    .init(color: sunCore.opacity(0.24 * sunLightMix * lightBreath), location: 0.00),
+                                    .init(color: sunEdge.opacity(0.14 * sunLightMix * lightBreath), location: 0.48),
                                     .init(color: .clear, location: 1.00)
                                 ]),
                                 center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.05),
@@ -5049,12 +4163,11 @@ struct UkiyoEMountainLayer: View {
                             )
                         }
 
-                        // (B) Soft Woodblock Dawn Terminator Scatter Band
                         if terminatorStrength > 0.02 {
                             LinearGradient(
                                 gradient: Gradient(stops: ukiyoETerminatorStops(
                                     center: termCutNorm,
-                                    strength: 0.22 * terminatorStrength * lightBreath
+                                    strength: 0.20 * terminatorStrength * lightBreath
                                 )),
                                 startPoint: .top,
                                 endPoint: .bottom
@@ -5064,7 +4177,7 @@ struct UkiyoEMountainLayer: View {
                                 LinearGradient(
                                     gradient: Gradient(stops: ukiyoETerminatorStops(
                                         center: reflCutNorm,
-                                        strength: 0.14 * terminatorStrength * lightBreath
+                                        strength: 0.13 * terminatorStrength * lightBreath
                                     )),
                                     startPoint: .top,
                                     endPoint: .bottom
@@ -5072,13 +4185,12 @@ struct UkiyoEMountainLayer: View {
                             }
                         }
 
-                        // (C) Cool Silvery Ai-zuri-e Moonlight Glint across snowy facets at dusk/night
                         if lunarLightMix > 0.01 {
                             let moonBreath = 0.94 + 0.06 * cos(phase * 0.42)
                             RadialGradient(
                                 gradient: Gradient(stops: [
-                                    .init(color: Color(red: 0.76, green: 0.87, blue: 0.98).opacity(0.22 * lunarLightMix * moonBreath), location: 0.00),
-                                    .init(color: Color(red: 0.42, green: 0.62, blue: 0.84).opacity(0.10 * lunarLightMix * moonBreath), location: 0.52),
+                                    .init(color: Color(red: 0.76, green: 0.87, blue: 0.98).opacity(0.20 * lunarLightMix * moonBreath), location: 0.00),
+                                    .init(color: Color(red: 0.42, green: 0.62, blue: 0.84).opacity(0.09 * lunarLightMix * moonBreath), location: 0.52),
                                     .init(color: .clear, location: 1.00)
                                 ]),
                                 center: UnitPoint(x: 0.76, y: peakTopCG + 0.04),
@@ -5096,12 +4208,12 @@ struct UkiyoEMountainLayer: View {
                     .blendMode(.screen)
                     .allowsHitTesting(false)
 
-                    // (D) Subtle Washi-Ivory Summit Daylight Highlight
+                    // Subtle Washi-Ivory Summit Daylight Highlight
                     if sunLightMix > 0.01 {
                         RadialGradient(
                             gradient: Gradient(stops: [
-                                .init(color: washiIvory.opacity(0.15 * sunLightMix * lightBreath), location: 0.00),
-                                .init(color: dawnApricot.opacity(0.08 * sunLightMix * lightBreath), location: 0.48),
+                                .init(color: washiIvory.opacity(0.13 * sunLightMix * lightBreath), location: 0.00),
+                                .init(color: dawnApricot.opacity(0.07 * sunLightMix * lightBreath), location: 0.48),
                                 .init(color: .clear, location: 1.00)
                             ]),
                             center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.01),
@@ -5127,19 +4239,18 @@ struct UkiyoEMountainLayer: View {
                     }
                 }
 
-                // 4. Foreground Layer: Hokusai Great Wave Corner Crests ("神奈川巨浪浪花"), Washi Sheet Unifier, & Vermilion Hanko Seal
+                // 4. Foreground Layer: Expressive Calligraphic Hokusai Waves, Washi+Baren Sheet Texture & Vermilion Hanko Seal
                 Canvas { ctx, size in
                     let rect = CGRect(origin: .zero, size: size)
 
                     if !isMirrorLake && style.peak != .genyen {
-                        // Tranquil indigo-ink base darkening so bottom typography stays effortless to read
                         ctx.fill(
                             Path(rect),
                             with: .linearGradient(
                                 Gradient(stops: [
                                     .init(color: .clear, location: 0.78),
-                                    .init(color: beroAiDark.opacity(0.40), location: 0.91),
-                                    .init(color: Color(red: 0.04, green: 0.09, blue: 0.16).opacity(0.66), location: 1.00)
+                                    .init(color: beroAiDark.opacity(0.42), location: 0.91),
+                                    .init(color: Color(red: 0.04, green: 0.09, blue: 0.16).opacity(0.68), location: 1.00)
                                 ]),
                                 startPoint: CGPoint(x: size.width * 0.5, y: 0),
                                 endPoint: CGPoint(x: size.width * 0.5, y: size.height)
@@ -5155,8 +4266,8 @@ struct UkiyoEMountainLayer: View {
                         )
                     }
 
-                    // Delicate unifying Mulberry Washi paper horizontal tooth across full woodblock sheet
-                    drawWashiPaperGrain(ctx: &ctx, size: size, aiZuriMix: aiZuriMix)
+                    // Tactile Mulberry Washi paper fibers + sweeping Baren-suji hand-rubbing sheen across the whole print
+                    drawWashiAndBarenTexture(ctx: &ctx, size: size, aiZuriMix: aiZuriMix)
 
                     // Carved Vermilion Hanko Artist Stamp ("落款红印 · 金山") in lower-right corner
                     drawUkiyoEHankoSeal(
@@ -5206,7 +4317,7 @@ struct UkiyoEMountainLayer: View {
         ]
     }
 
-    // MARK: - Edo Woodblock Sky Bokashi Wipe & Suyari-gasumi ("すやり霞") Trailing Mist Clouds
+    // MARK: - Hand-Brushed Bake Sky Bokashi, Cherrywood Mokume Grain & Sculpted Edo Suyari-gasumi Clouds
 
     private func drawUkiyoESkyBokashiAndMist(
         ctx: inout GraphicsContext,
@@ -5220,7 +4331,7 @@ struct UkiyoEMountainLayer: View {
         let rect = CGRect(origin: .zero, size: size)
         let colorMix = 1.0 - aiZuriMix
 
-        // Subtle translucent zenith Bokashi ("ぼかし") hand-wiped woodblock ink gradient (keeps moon & stars visible!)
+        // 1. Translucent zenith Bokashi ("ぼかし") hand-wiped woodblock ink gradient (keeps real moon & stars crisp!)
         let zenithInk: Color = {
             if aiZuriMix > 0.65 {
                 return Color(red: 0.03, green: 0.09, blue: 0.18).opacity(0.32)
@@ -5237,9 +4348,9 @@ struct UkiyoEMountainLayer: View {
             with: .linearGradient(
                 Gradient(stops: [
                     .init(color: zenithInk, location: 0.00),
-                    .init(color: zenithInk.opacity(0.35), location: 0.18),
-                    .init(color: .clear, location: 0.36),
-                    .init(color: washiIvory.opacity(0.14 * colorMix * min(1.0, daylightMix * 1.3)), location: 0.56),
+                    .init(color: zenithInk.opacity(0.35), location: 0.19),
+                    .init(color: .clear, location: 0.38),
+                    .init(color: washiIvory.opacity(0.16 * colorMix * min(1.0, daylightMix * 1.3)), location: 0.56),
                     .init(color: .clear, location: 0.74)
                 ]),
                 startPoint: CGPoint(x: size.width * 0.5, y: 0),
@@ -5247,65 +4358,167 @@ struct UkiyoEMountainLayer: View {
             )
         )
 
-        // Stylized Edo Suyari-gasumi ("すやり霞") flat-ended horizontal cloud fingers flanking the mountain
-        // Positioned strictly in the mid-sky (y in [0.33, 0.50]) so HeroTypographyOverlay remains pristine!
-        let drift = CGFloat(sin(phase * 0.24)) * 4.0
-        let mistFill = colorMix > 0.25
-            ? washiIvory.opacity(0.20 * colorMix + 0.08 * aiZuriMix)
-            : Color(red: 0.52, green: 0.68, blue: 0.84).opacity(0.18)
-        let mistOutline = colorMix > 0.25
-            ? Color(red: 0.42, green: 0.36, blue: 0.30).opacity(0.16 * colorMix)
-            : Color(red: 0.20, green: 0.36, blue: 0.54).opacity(0.24)
+        // 2. Visible horizontal Bake horsehair-brush streaks & wavy Cherrywood Mokume grain in upper sky!
+        let streakCount = 18
+        for k in 0..<streakCount {
+            let t = Double(k) / Double(streakCount - 1)
+            let yBase = size.height * CGFloat(0.03 + t * 0.52)
+            let seed = Double(k * 53 + 17)
+            let isDarkSweep = (k % 3 == 0)
+            let sweepColor = isDarkSweep
+                ? zenithInk.opacity(0.24 * (1.0 - t * 0.65))
+                : washiIvory.opacity((0.065 * colorMix + 0.032 * aiZuriMix) * (0.45 + 0.55 * t))
 
-        struct GasumiBand {
-            let x0: CGFloat
-            let x1: CGFloat
-            let y: CGFloat
-            let thickness: CGFloat
-            let driftSign: CGFloat
+            var grain = Path()
+            let segs = 6
+            for s in 0...segs {
+                let fx = CGFloat(s) / CGFloat(segs)
+                let x = size.width * (-0.02 + fx * 1.04)
+                let wave = CGFloat(sin(Double(fx) * 5.2 + seed) * 2.2 + cos(Double(fx) * 9.8 + seed * 0.7) * 0.9)
+                let pt = CGPoint(x: x, y: yBase + wave)
+                if s == 0 { grain.move(to: pt) } else { grain.addLine(to: pt) }
+            }
+            ctx.stroke(
+                grain,
+                with: .color(sweepColor),
+                style: StrokeStyle(lineWidth: isDarkSweep ? 2.1 : 1.25, lineCap: .round)
+            )
         }
 
-        let bands: [GasumiBand] = [
-            GasumiBand(x0: -0.04, x1: 0.31, y: 0.355, thickness: 0.026, driftSign: 1.0),
-            GasumiBand(x0: 0.68, x1: 1.04, y: 0.390, thickness: 0.024, driftSign: -0.85),
-            GasumiBand(x0: 0.74, x1: 1.04, y: 0.468, thickness: 0.020, driftSign: -0.55)
-        ]
+        // 3. Sculpted Multi-Lobed Edo Suyari-gasumi ("すやり霞") Woodblock Trailing Clouds
+        // Hand-carved undulating cloud heads + flat woodblock bottom + calligraphic Sumi-e ink underline!
+        let drift = CGFloat(sin(phase * 0.22)) * 3.8
+        let cloudFill = colorMix > 0.25
+            ? washiIvory.opacity(0.32 * colorMix + 0.10 * aiZuriMix)
+            : Color(red: 0.56, green: 0.72, blue: 0.88).opacity(0.24)
+        let cloudTint = colorMix > 0.25
+            ? dawnApricot.opacity(0.16 * colorMix * min(1.0, daylightMix * 1.2))
+            : beroAiMid.opacity(0.24)
+        let cloudInk = sumiInk.opacity(0.32 * colorMix + 0.40 * aiZuriMix)
 
-        for band in bands {
-            let yMid = size.height * band.y
-            let hHalf = size.height * band.thickness * 0.5
-            let xStart = size.width * band.x0 + drift * band.driftSign
-            let xEnd = size.width * band.x1 + drift * band.driftSign
-            let barRect = CGRect(x: min(xStart, xEnd), y: yMid - hHalf, width: abs(xEnd - xStart), height: hHalf * 2)
-            let p = Path(roundedRect: barRect, cornerRadius: hHalf)
-            ctx.fill(p, with: .color(mistFill))
-            ctx.stroke(p, with: .color(mistOutline), lineWidth: 0.55)
-        }
+        // Left trailing woodblock cloud bank (flanking mid-sky cleanly below HeroTypographyOverlay)
+        drawCarvedGasumiCloud(
+            ctx: &ctx,
+            origin: CGPoint(x: size.width * (-0.03) + drift, y: size.height * 0.365),
+            width: size.width * 0.34,
+            height: size.height * 0.044,
+            fromRight: false,
+            fill: cloudFill,
+            tint: cloudTint,
+            ink: cloudInk
+        )
+        // Right upper woodblock cloud bank
+        drawCarvedGasumiCloud(
+            ctx: &ctx,
+            origin: CGPoint(x: size.width * 1.03 - drift * 0.85, y: size.height * 0.398),
+            width: size.width * 0.35,
+            height: size.height * 0.042,
+            fromRight: true,
+            fill: cloudFill,
+            tint: cloudTint,
+            ink: cloudInk
+        )
+        // Right lower slender mist wisp
+        drawCarvedGasumiCloud(
+            ctx: &ctx,
+            origin: CGPoint(x: size.width * 1.02 - drift * 0.55, y: size.height * 0.478),
+            width: size.width * 0.26,
+            height: size.height * 0.030,
+            fromRight: true,
+            fill: cloudFill.opacity(0.82),
+            tint: cloudTint.opacity(0.75),
+            ink: cloudInk.opacity(0.75)
+        )
     }
 
-    private func drawWashiPaperGrain(
+    private func drawCarvedGasumiCloud(
+        ctx: inout GraphicsContext,
+        origin: CGPoint,
+        width: CGFloat,
+        height: CGFloat,
+        fromRight: Bool,
+        fill: Color,
+        tint: Color,
+        ink: Color
+    ) {
+        let dir: CGFloat = fromRight ? -1.0 : 1.0
+        func pt(_ u: CGFloat, _ v: CGFloat) -> CGPoint {
+            CGPoint(x: origin.x + dir * width * u, y: origin.y + height * v)
+        }
+
+        // Authentic Hokusai / Hiroshige undulating multi-lobed woodblock cloud silhouette
+        var body = Path()
+        body.move(to: pt(0.00, 0.45))
+        body.addLine(to: pt(0.00, -0.35))
+        body.addCurve(to: pt(0.28, -0.58), control1: pt(0.10, -0.68), control2: pt(0.20, -0.68))
+        body.addCurve(to: pt(0.54, -0.30), control1: pt(0.37, -0.48), control2: pt(0.44, -0.64))
+        body.addCurve(to: pt(0.78, -0.18), control1: pt(0.64, -0.46), control2: pt(0.72, -0.38))
+        body.addCurve(to: pt(1.00, 0.16), control1: pt(0.88, -0.14), control2: pt(0.96, 0.02))
+        body.addCurve(to: pt(0.74, 0.42), control1: pt(0.94, 0.34), control2: pt(0.84, 0.44))
+        body.addCurve(to: pt(0.34, 0.34), control1: pt(0.58, 0.40), control2: pt(0.46, 0.48))
+        body.addCurve(to: pt(0.00, 0.45), control1: pt(0.20, 0.30), control2: pt(0.10, 0.45))
+        body.closeSubpath()
+
+        ctx.fill(
+            body,
+            with: .linearGradient(
+                Gradient(colors: [fill, tint]),
+                startPoint: pt(0.5, -0.6),
+                endPoint: pt(0.5, 0.5)
+            )
+        )
+
+        // Calligraphic Sumi-e brush underline along the sculpted cloud rim (carved keyblock feel!)
+        var topInk = Path()
+        topInk.move(to: pt(0.02, -0.34))
+        topInk.addCurve(to: pt(0.28, -0.58), control1: pt(0.10, -0.68), control2: pt(0.20, -0.68))
+        topInk.addCurve(to: pt(0.54, -0.30), control1: pt(0.37, -0.48), control2: pt(0.44, -0.64))
+        topInk.addCurve(to: pt(1.00, 0.16), control1: pt(0.68, -0.42), control2: pt(0.92, -0.10))
+        ctx.stroke(topInk, with: .color(ink.opacity(0.65)), style: StrokeStyle(lineWidth: 0.72, lineCap: .round))
+
+        var botInk = Path()
+        botInk.move(to: pt(0.96, 0.22))
+        botInk.addCurve(to: pt(0.34, 0.34), control1: pt(0.78, 0.45), control2: pt(0.50, 0.46))
+        botInk.addCurve(to: pt(0.02, 0.44), control1: pt(0.20, 0.30), control2: pt(0.10, 0.44))
+        ctx.stroke(botInk, with: .color(ink), style: StrokeStyle(lineWidth: 1.05, lineCap: .round))
+    }
+
+    private func drawWashiAndBarenTexture(
         ctx: inout GraphicsContext,
         size: CGSize,
         aiZuriMix: Double
     ) {
-        // Deterministic subtle horizontal handmade mulberry-paper ("和纸") fibers
-        let lineCount = 26
-        let tint = aiZuriMix > 0.5
-            ? Color(red: 0.72, green: 0.84, blue: 0.96).opacity(0.032)
-            : washiIvory.opacity(0.042)
+        // 1. Handmade Echizen Mulberry Washi ("越前和纸") directional paper fibers
+        let lineCount = 34
+        let fiberTint = aiZuriMix > 0.5
+            ? Color(red: 0.74, green: 0.86, blue: 0.98).opacity(0.045)
+            : washiIvory.opacity(0.058)
         for i in 0..<lineCount {
             let seed = Double(i * 37 + 13)
             let y = size.height * CGFloat((Double(i) + 0.5) / Double(lineCount))
-            let x0 = size.width * CGFloat(0.04 + 0.16 * (sin(seed) * 0.5 + 0.5))
-            let segW = size.width * CGFloat(0.28 + 0.48 * (cos(seed * 1.37) * 0.5 + 0.5))
+            let x0 = size.width * CGFloat(0.03 + 0.18 * (sin(seed) * 0.5 + 0.5))
+            let segW = size.width * CGFloat(0.26 + 0.52 * (cos(seed * 1.37) * 0.5 + 0.5))
             var fiber = Path()
             fiber.move(to: CGPoint(x: x0, y: y))
-            fiber.addLine(to: CGPoint(x: min(size.width * 0.96, x0 + segW), y: y + CGFloat(sin(seed * 2.1)) * 0.6))
-            ctx.stroke(fiber, with: .color(tint), lineWidth: 0.5)
+            fiber.addLine(to: CGPoint(x: min(size.width * 0.97, x0 + segW), y: y + CGFloat(sin(seed * 2.1)) * 0.75))
+            ctx.stroke(fiber, with: .color(fiberTint), lineWidth: (i % 4 == 0) ? 0.75 : 0.48)
+        }
+
+        // 2. Whisper-subtle sweeping Baren-suji ("馬連摺り") hand-rubbing arcs across the upper half
+        let barenTint = aiZuriMix > 0.5
+            ? Color(red: 0.60, green: 0.78, blue: 0.96).opacity(0.028)
+            : washiIvory.opacity(0.034)
+        for k in 0..<4 {
+            let cx = size.width * CGFloat(0.22 + Double(k) * 0.20)
+            let cy = size.height * CGFloat(0.24 + Double(k % 2) * 0.14)
+            let rad = min(size.width, size.height) * CGFloat(0.22 + Double(k % 3) * 0.05)
+            var arc = Path()
+            arc.addArc(center: CGPoint(x: cx, y: cy), radius: rad, startAngle: .degrees(200 + Double(k) * 14), endAngle: .degrees(315 + Double(k) * 10), clockwise: false)
+            ctx.stroke(arc, with: .color(barenTint), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
         }
     }
 
-    // MARK: - Hokusai Great Wave Corner Foam Crests ("神奈川巨浪浪花")
+    // MARK: - Expressive Calligraphic Hokusai Great Wave Corner Foam Crests ("神奈川巨浪浪花")
 
     private func drawHokusaiCornerWaves(
         ctx: inout GraphicsContext,
@@ -5315,11 +4528,11 @@ struct UkiyoEMountainLayer: View {
         phase: Double
     ) {
         let sway = CGFloat(sin(phase * 0.46)) * 2.0
-        let foamCol = washiIvory.opacity(0.92 - 0.14 * aiZuriMix)
-        let inkCol = sumiInk.opacity(0.84)
-        let deepBlue = beroAiDark.opacity(0.94)
-        let midBlue = beroAiMid.opacity(0.88 - 0.12 * aiZuriMix)
-        let foamAccent = Color(red: 0.72, green: 0.84, blue: 0.90).opacity(0.68)
+        let foamCol = washiIvory.opacity(0.94 - 0.12 * aiZuriMix)
+        let inkCol = sumiInk.opacity(0.90)
+        let deepBlue = beroAiDark.opacity(0.95)
+        let midBlue = beroAiMid.opacity(0.90 - 0.10 * aiZuriMix)
+        let foamAccent = Color(red: 0.76, green: 0.87, blue: 0.92).opacity(0.74)
 
         for side in [-1.0, 1.0] {
             let isLeft = (side < 0)
@@ -5328,15 +4541,14 @@ struct UkiyoEMountainLayer: View {
                 return CGPoint(x: x, y: size.height * ny)
             }
 
-            // Sweeping Berō-ai Prussian blue wave swell
-            let crestPeakY: CGFloat = isLeft ? 0.835 : 0.858
+            let crestPeakY: CGFloat = isLeft ? 0.832 : 0.855
             var swell = Path()
             swell.move(to: wpt(-0.02, 1.02))
-            swell.addLine(to: wpt(-0.02, 0.885))
-            swell.addCurve(to: wpt(0.165, crestPeakY), control1: wpt(0.045, 0.855), control2: wpt(0.112, crestPeakY - 0.010))
-            swell.addCurve(to: wpt(0.245, 0.915), control1: wpt(0.220, crestPeakY + 0.015), control2: wpt(0.250, 0.878))
-            swell.addCurve(to: wpt(0.395, 0.972), control1: wpt(0.285, 0.948), control2: wpt(0.345, 0.955))
-            swell.addLine(to: wpt(0.430, 1.02))
+            swell.addLine(to: wpt(-0.02, 0.884))
+            swell.addCurve(to: wpt(0.165, crestPeakY), control1: wpt(0.045, 0.854), control2: wpt(0.112, crestPeakY - 0.010))
+            swell.addCurve(to: wpt(0.248, 0.914), control1: wpt(0.222, crestPeakY + 0.015), control2: wpt(0.252, 0.878))
+            swell.addCurve(to: wpt(0.398, 0.972), control1: wpt(0.288, 0.948), control2: wpt(0.348, 0.955))
+            swell.addLine(to: wpt(0.432, 1.02))
             swell.closeSubpath()
 
             ctx.fill(
@@ -5347,55 +4559,53 @@ struct UkiyoEMountainLayer: View {
                     endPoint: CGPoint(x: size.width * 0.5, y: size.height)
                 )
             )
-            ctx.stroke(swell, with: .color(inkCol), style: StrokeStyle(lineWidth: 0.95, lineJoin: .round))
+            // Bold hand-carved calligraphic Sumi-e wave ridge contour
+            ctx.stroke(swell, with: .color(inkCol), style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round))
 
-            // Nested inner Berō-ai & pale-foam woodblock striation bands inside the wave body
-            for k in 0..<3 {
-                let off = CGFloat(k) * 0.028
+            // Brisk layered horsehair-brush Prussian-blue & pale-foam woodblock striation ribs inside the swell
+            for k in 0..<4 {
+                let off = CGFloat(k) * 0.024
                 var stria = Path()
-                stria.move(to: wpt(0.00, 0.915 + off))
+                stria.move(to: wpt(-0.01, 0.908 + off))
                 stria.addCurve(
-                    to: wpt(0.26 - off * 0.8, 0.955 + off * 0.6),
-                    control1: wpt(0.09, 0.885 + off),
-                    control2: wpt(0.18, 0.915 + off * 0.8)
+                    to: wpt(0.29 - off * 0.85, 0.954 + off * 0.55),
+                    control1: wpt(0.09, 0.878 + off),
+                    control2: wpt(0.19, 0.912 + off * 0.78)
                 )
                 ctx.stroke(
                     stria,
-                    with: .color(k == 1 ? foamAccent : inkCol.opacity(0.68)),
-                    style: StrokeStyle(lineWidth: k == 1 ? 1.15 : 0.72, lineCap: .round)
+                    with: .color(k % 2 == 1 ? foamAccent : inkCol.opacity(0.76)),
+                    style: StrokeStyle(lineWidth: k % 2 == 1 ? 1.30 : 0.90, lineCap: .round)
                 )
             }
 
-            // Iconic Hokusai curling white foam cap with claw-like tendrils ("爪状浪花")
+            // Iconic Hokusai curling white foam cap with sharp claw-like woodcut tendrils ("爪状浪花")
             var foamCap = Path()
-            foamCap.move(to: wpt(0.055, crestPeakY + 0.032))
-            foamCap.addCurve(to: wpt(0.165, crestPeakY - 0.006), control1: wpt(0.095, crestPeakY + 0.004), control2: wpt(0.132, crestPeakY - 0.012))
-            // Claw 1
-            foamCap.addCurve(to: wpt(0.228, crestPeakY + 0.018), control1: wpt(0.198, crestPeakY - 0.006), control2: wpt(0.224, crestPeakY + 0.002))
-            foamCap.addCurve(to: wpt(0.194, crestPeakY + 0.036), control1: wpt(0.220, crestPeakY + 0.030), control2: wpt(0.205, crestPeakY + 0.032))
-            // Claw 2
-            foamCap.addCurve(to: wpt(0.246, crestPeakY + 0.062), control1: wpt(0.222, crestPeakY + 0.038), control2: wpt(0.244, crestPeakY + 0.048))
-            foamCap.addCurve(to: wpt(0.182, crestPeakY + 0.066), control1: wpt(0.226, crestPeakY + 0.072), control2: wpt(0.200, crestPeakY + 0.072))
-            // Tuck back into wave ridge
-            foamCap.addCurve(to: wpt(0.055, crestPeakY + 0.032), control1: wpt(0.140, crestPeakY + 0.042), control2: wpt(0.095, crestPeakY + 0.038))
+            foamCap.move(to: wpt(0.052, crestPeakY + 0.032))
+            foamCap.addCurve(to: wpt(0.166, crestPeakY - 0.008), control1: wpt(0.095, crestPeakY + 0.003), control2: wpt(0.132, crestPeakY - 0.014))
+            foamCap.addCurve(to: wpt(0.232, crestPeakY + 0.018), control1: wpt(0.200, crestPeakY - 0.006), control2: wpt(0.228, crestPeakY + 0.002))
+            foamCap.addCurve(to: wpt(0.194, crestPeakY + 0.036), control1: wpt(0.222, crestPeakY + 0.031), control2: wpt(0.206, crestPeakY + 0.032))
+            foamCap.addCurve(to: wpt(0.250, crestPeakY + 0.064), control1: wpt(0.224, crestPeakY + 0.038), control2: wpt(0.248, crestPeakY + 0.048))
+            foamCap.addCurve(to: wpt(0.180, crestPeakY + 0.068), control1: wpt(0.228, crestPeakY + 0.074), control2: wpt(0.200, crestPeakY + 0.074))
+            foamCap.addCurve(to: wpt(0.052, crestPeakY + 0.032), control1: wpt(0.138, crestPeakY + 0.042), control2: wpt(0.094, crestPeakY + 0.038))
             foamCap.closeSubpath()
 
             ctx.fill(foamCap, with: .color(foamCol))
-            ctx.stroke(foamCap, with: .color(inkCol), style: StrokeStyle(lineWidth: 0.78, lineCap: .round, lineJoin: .round))
+            ctx.stroke(foamCap, with: .color(inkCol), style: StrokeStyle(lineWidth: 1.05, lineCap: .round, lineJoin: .round))
 
-            // Scattered Hokusai white-foam spray beads leaping off the crest
+            // Scattered woodcut spray droplets leaping off the claw tips
             let droplets: [(CGFloat, CGFloat, CGFloat)] = [
-                (0.222, crestPeakY - 0.018, 1.35),
-                (0.258, crestPeakY + 0.006, 1.05),
-                (0.278, crestPeakY + 0.036, 0.90),
-                (0.190, crestPeakY - 0.028, 0.95),
-                (0.296, crestPeakY + 0.074, 0.85)
+                (0.224, crestPeakY - 0.018, 1.45),
+                (0.262, crestPeakY + 0.006, 1.15),
+                (0.282, crestPeakY + 0.036, 0.95),
+                (0.190, crestPeakY - 0.028, 1.00),
+                (0.300, crestPeakY + 0.074, 0.90)
             ]
             for (dx, dy, dr) in droplets {
                 let p = wpt(dx, dy)
                 let bead = CGRect(x: p.x - dr, y: p.y - dr, width: dr * 2, height: dr * 2)
                 ctx.fill(Path(ellipseIn: bead), with: .color(foamCol))
-                ctx.stroke(Path(ellipseIn: bead), with: .color(inkCol.opacity(0.60)), lineWidth: 0.35)
+                ctx.stroke(Path(ellipseIn: bead), with: .color(inkCol.opacity(0.72)), lineWidth: 0.45)
             }
         }
     }
@@ -5420,34 +4630,29 @@ struct UkiyoEMountainLayer: View {
             width: sealSize,
             height: sealSize
         )
-        let sealOpacity = 0.86 - 0.22 * aiZuriMix
+        let sealOpacity = 0.88 - 0.22 * aiZuriMix
         let sealPath = Path(roundedRect: rect, cornerRadius: 2.2)
 
-        // Vermilion woodblock ink stamp body
         ctx.fill(sealPath, with: .color(hankoVermilion.opacity(sealOpacity)))
-        ctx.stroke(sealPath, with: .color(Color(red: 0.48, green: 0.10, blue: 0.08).opacity(0.65 * sealOpacity)), lineWidth: 0.65)
+        ctx.stroke(sealPath, with: .color(Color(red: 0.48, green: 0.10, blue: 0.08).opacity(0.70 * sealOpacity)), lineWidth: 0.70)
 
-        // Inner carved white seal border
         let inner = rect.insetBy(dx: 1.9, dy: 1.9)
         ctx.stroke(
             Path(roundedRect: inner, cornerRadius: 1.0),
-            with: .color(washiIvory.opacity(0.84 * sealOpacity)),
-            lineWidth: 0.68
+            with: .color(washiIvory.opacity(0.86 * sealOpacity)),
+            lineWidth: 0.72
         )
 
-        // Stylized carved Tensho seal-script geometry ("山" crest + twin gold-beam bars evoking "金山")
         let u = inner.width
         let x0 = inner.minX
         let y0 = inner.minY
         var glyph = Path()
-        // Upper "山" (Mountain) seal strokes
         glyph.move(to: CGPoint(x: x0 + u * 0.50, y: y0 + u * 0.16))
         glyph.addLine(to: CGPoint(x: x0 + u * 0.50, y: y0 + u * 0.54))
         glyph.move(to: CGPoint(x: x0 + u * 0.24, y: y0 + u * 0.28))
         glyph.addLine(to: CGPoint(x: x0 + u * 0.24, y: y0 + u * 0.54))
         glyph.addLine(to: CGPoint(x: x0 + u * 0.76, y: y0 + u * 0.54))
         glyph.addLine(to: CGPoint(x: x0 + u * 0.76, y: y0 + u * 0.28))
-        // Lower "金" horizontal seal bars
         glyph.move(to: CGPoint(x: x0 + u * 0.22, y: y0 + u * 0.70))
         glyph.addLine(to: CGPoint(x: x0 + u * 0.78, y: y0 + u * 0.70))
         glyph.move(to: CGPoint(x: x0 + u * 0.30, y: y0 + u * 0.84))
@@ -5455,8 +4660,8 @@ struct UkiyoEMountainLayer: View {
 
         ctx.stroke(
             glyph,
-            with: .color(washiIvory.opacity(0.88 * sealOpacity)),
-            style: StrokeStyle(lineWidth: 0.85, lineCap: .square, lineJoin: .miter)
+            with: .color(washiIvory.opacity(0.90 * sealOpacity)),
+            style: StrokeStyle(lineWidth: 0.88, lineCap: .square, lineJoin: .miter)
         )
     }
 }
@@ -6739,7 +5944,7 @@ private func lunarSkyPosition(
 
     let profile = FamousPeakGeometryCatalog.profile(for: style.peak)
     let photoYPush: Double
-    if style.renderStyle == .cinematicPhoto || style.renderStyle == .thangka || style.renderStyle == .ukiyoE {
+    if style.renderStyle == .cinematicPhoto || style.renderStyle == .ukiyoE {
         let metaTop = MountainAssetRegistry.shared.assets(for: style.peak).peakTopNormalized
         photoYPush = (shape == .tallCard) ? 0.14 : (metaTop < 0.275 ? 0.08 : 0.0)
     } else {
