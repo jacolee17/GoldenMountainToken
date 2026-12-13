@@ -3684,7 +3684,7 @@ struct LiquidGlassMountainLayer: View {
 // Restored directly from V1 mineral-pigment geometric Thangka while surgically removing overlapping
 // facet borders, dense intersecting interior ridge polylines, spiky mandala spokes, and redundant wave rows.
 
-private func thangkaVerticalShift(peakTopRatio: Double, frameShape: DialFrameShape) -> Double {
+private func thangkaVerticalShift(peakTopRatio: Double, frameShape: FrameShapeStyle) -> Double {
     let targetMinTop: Double
     switch frameShape {
     case .circle:   targetMinTop = 0.455
@@ -3694,7 +3694,7 @@ private func thangkaVerticalShift(peakTopRatio: Double, frameShape: DialFrameSha
     return max(0.0, min(0.18, targetMinTop - peakTopRatio))
 }
 
-private func ukiyoEVerticalShift(peakTopNormalized: Double, frameShape: DialFrameShape) -> Double {
+private func ukiyoEVerticalShift(peakTopNormalized: Double, frameShape: FrameShapeStyle) -> Double {
     let targetMinTop: Double
     switch frameShape {
     case .circle:   targetMinTop = 0.390
@@ -3920,9 +3920,9 @@ struct ThangkaMountainLayer: View {
             let nightSpineMix = max(0.0, min(1.0, (0.28 - fraction) / 0.28))
             if nightSpineMix > 0.02, let primaryRib = profile.ridgeLines.first, primaryRib.count >= 2 {
                 var rp = Path()
-                rp.move(to: CGPoint(x: primaryRib[0].0 * size.width, y: primaryRib[0].1 * size.height + yShift))
+                rp.move(to: CGPoint(x: CGFloat(primaryRib[0].0) * size.width, y: CGFloat(primaryRib[0].1) * size.height + yShift))
                 for pt in primaryRib.dropFirst() {
-                    rp.addLine(to: CGPoint(x: pt.0 * size.width, y: pt.1 * size.height + yShift))
+                    rp.addLine(to: CGPoint(x: CGFloat(pt.0) * size.width, y: CGFloat(pt.1) * size.height + yShift))
                 }
                 let startY = CGFloat(primaryRib[0].1) * size.height + yShift
                 let endY = CGFloat(primaryRib[primaryRib.count - 1].1) * size.height + yShift
@@ -3960,9 +3960,9 @@ struct ThangkaMountainLayer: View {
 
     private func facetPath(_ pts: [(Double, Double)], in size: CGSize, yShift: CGFloat) -> Path {
         var p = Path()
-        p.move(to: CGPoint(x: pts[0].0 * size.width, y: pts[0].1 * size.height + yShift))
+        p.move(to: CGPoint(x: CGFloat(pts[0].0) * size.width, y: CGFloat(pts[0].1) * size.height + yShift))
         for pt in pts.dropFirst() {
-            p.addLine(to: CGPoint(x: pt.0 * size.width, y: pt.1 * size.height + yShift))
+            p.addLine(to: CGPoint(x: CGFloat(pt.0) * size.width, y: CGFloat(pt.1) * size.height + yShift))
         }
         p.closeSubpath()
         return p
