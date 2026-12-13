@@ -262,6 +262,8 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
     case liquidGlass = "liquid_glass"
     case thangka = "thangka"
     case ukiyoE = "ukiyo_e"
+    case inkWash = "ink_wash"
+    case gongbi = "gongbi"
 
     var id: String { rawValue }
 
@@ -269,10 +271,12 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .sculptedGlass:   return L10n.pick(zh: "雕塑", zhHant: "雕塑", en: "Sculpt")
         case .cinematicPhoto:  return L10n.pick(zh: "实景", zhHant: "實景", en: "Photo")
-        case .easternShanShui: return L10n.pick(zh: "版画", zhHant: "版畫", en: "Ink")
+        case .easternShanShui: return L10n.pick(zh: "版画", zhHant: "版畫", en: "Print")
         case .liquidGlass:     return L10n.pick(zh: "玻璃", zhHant: "玻璃", en: "Glass")
         case .thangka:         return L10n.pick(zh: "唐卡", zhHant: "唐卡", en: "Thangka")
         case .ukiyoE:          return L10n.pick(zh: "浮世绘", zhHant: "浮世繪", en: "Ukiyo-e")
+        case .inkWash:         return L10n.pick(zh: "水墨", zhHant: "水墨", en: "Ink")
+        case .gongbi:          return L10n.pick(zh: "工笔", zhHant: "工筆", en: "Gongbi")
         }
     }
 }
@@ -332,6 +336,8 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
     case liquidGlassD   = "liquid_glass_d"
     case thangkaE       = "thangka_e"
     case ukiyoEF        = "ukiyo_e_f"
+    case inkWashG       = "ink_wash_g"
+    case gongbiH        = "gongbi_h"
 
     var id: String { rawValue }
 
@@ -339,10 +345,12 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .glassMountainA: return L10n.pick(zh: "A 雕塑", zhHant: "A 雕塑", en: "A Sculpt")
         case .meiliPortholeB: return L10n.pick(zh: "B 写实", zhHant: "B 寫實", en: "B Photo")
-        case .shanShuiC:      return L10n.pick(zh: "C 山水", zhHant: "C 山水", en: "C Ink")
+        case .shanShuiC:      return L10n.pick(zh: "C 山水", zhHant: "C 山水", en: "C Print")
         case .liquidGlassD:   return L10n.pick(zh: "D 玻璃", zhHant: "D 玻璃", en: "D Glass")
         case .thangkaE:       return L10n.pick(zh: "E 唐卡", zhHant: "E 唐卡", en: "E Thangka")
         case .ukiyoEF:        return L10n.pick(zh: "F 浮世绘", zhHant: "F 浮世繪", en: "F Ukiyo-e")
+        case .inkWashG:       return L10n.pick(zh: "G 水墨", zhHant: "G 水墨", en: "G Ink")
+        case .gongbiH:        return L10n.pick(zh: "H 工笔", zhHant: "H 工筆", en: "H Gongbi")
         }
     }
 
@@ -354,6 +362,8 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         case .liquidGlassD:   return "D"
         case .thangkaE:       return "E"
         case .ukiyoEF:        return "F"
+        case .inkWashG:       return "G"
+        case .gongbiH:        return "H"
         }
     }
 
@@ -364,7 +374,9 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         case .shanShuiC:      return .liquidGlassD
         case .liquidGlassD:   return .thangkaE
         case .thangkaE:       return .ukiyoEF
-        case .ukiyoEF:        return .glassMountainA
+        case .ukiyoEF:        return .inkWashG
+        case .inkWashG:       return .gongbiH
+        case .gongbiH:        return .glassMountainA
         }
     }
 }
@@ -504,6 +516,32 @@ struct WidgetStyleMix: Codable, Equatable {
                 peak: peak ?? .meili,
                 frameShape: .squircle,
                 renderStyle: .ukiyoE,
+                emptyStyle: .frostedSnow,
+                celestialStyle: .sunAndMoon,
+                glassOpacity: glassOpacity,
+                glassRefraction: glassRefraction,
+                glassDarkness: glassDarkness,
+                showLightBlade: showLightBlade,
+                thangkaStyle: thangkaStyle
+            )
+        case .inkWashG:
+            return WidgetStyleMix(
+                peak: peak ?? .meili,
+                frameShape: .squircle,
+                renderStyle: .inkWash,
+                emptyStyle: .frostedSnow,
+                celestialStyle: .sunAndMoon,
+                glassOpacity: glassOpacity,
+                glassRefraction: glassRefraction,
+                glassDarkness: glassDarkness,
+                showLightBlade: showLightBlade,
+                thangkaStyle: thangkaStyle
+            )
+        case .gongbiH:
+            return WidgetStyleMix(
+                peak: peak ?? .meili,
+                frameShape: .tallCard,
+                renderStyle: .gongbi,
                 emptyStyle: .frostedSnow,
                 celestialStyle: .sunAndMoon,
                 glassOpacity: glassOpacity,

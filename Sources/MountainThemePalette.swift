@@ -105,6 +105,20 @@ struct MountainSkinTokens {
                     dawn:  RGBColor(r: 0.125, g: 0.315, b: 0.465),
                     level: daylight
                 )
+            case .inkWash:
+                return RGBColor.daylight3RGB(
+                    night: RGBColor(r: 0.048, g: 0.060, b: 0.084),
+                    dusk:  RGBColor(r: 0.155, g: 0.165, b: 0.210),
+                    dawn:  RGBColor(r: 0.165, g: 0.180, b: 0.215),
+                    level: daylight
+                )
+            case .gongbi:
+                return RGBColor.daylight3RGB(
+                    night: RGBColor(r: 0.045, g: 0.085, b: 0.135),
+                    dusk:  RGBColor(r: 0.195, g: 0.215, b: 0.285),
+                    dawn:  RGBColor(r: 0.135, g: 0.245, b: 0.305),
+                    level: daylight
+                )
             }
         }
         switch style.renderStyle {
@@ -151,6 +165,22 @@ struct MountainSkinTokens {
                 night: RGBColor(r: 0.050, g: 0.125, b: 0.235),
                 dusk:  RGBColor(r: 0.785, g: 0.425, b: 0.345),
                 dawn:  RGBColor(r: 0.105, g: 0.295, b: 0.445),
+                level: daylight
+            )
+        case .inkWash:
+            // Traditional Chinese Ran-Tian ("染天衬雪") pine-soot ink zenith wash -> crisp Hero legibility!
+            return RGBColor.daylight3RGB(
+                night: RGBColor(r: 0.048, g: 0.062, b: 0.084),
+                dusk:  RGBColor(r: 0.145, g: 0.175, b: 0.215),
+                dawn:  RGBColor(r: 0.155, g: 0.185, b: 0.215),
+                level: daylight
+            )
+        case .gongbi:
+            // Imperial Song Dynasty Gongbi silk-celadon & lapis-teal zenith -> Deep Lapis Night
+            return RGBColor.daylight3RGB(
+                night: RGBColor(r: 0.042, g: 0.092, b: 0.135),
+                dusk:  RGBColor(r: 0.165, g: 0.235, b: 0.285),
+                dawn:  RGBColor(r: 0.125, g: 0.258, b: 0.298),
                 level: daylight
             )
         }
@@ -204,6 +234,20 @@ struct MountainSkinTokens {
                     dawn:  RGBColor(r: 0.895, g: 0.855, b: 0.785),
                     level: daylight
                 )
+            case .inkWash:
+                return RGBColor.daylight3RGB(
+                    night: RGBColor(r: 0.105, g: 0.132, b: 0.175),
+                    dusk:  RGBColor(r: 0.700, g: 0.655, b: 0.665),
+                    dawn:  RGBColor(r: 0.845, g: 0.800, b: 0.785),
+                    level: daylight
+                )
+            case .gongbi:
+                return RGBColor.daylight3RGB(
+                    night: RGBColor(r: 0.095, g: 0.170, b: 0.235),
+                    dusk:  RGBColor(r: 0.825, g: 0.685, b: 0.650),
+                    dawn:  RGBColor(r: 0.875, g: 0.795, b: 0.735),
+                    level: daylight
+                )
             }
         }
         switch style.renderStyle {
@@ -249,6 +293,22 @@ struct MountainSkinTokens {
                 night: RGBColor(r: 0.095, g: 0.215, b: 0.355),
                 dusk:  RGBColor(r: 0.945, g: 0.725, b: 0.515),
                 dawn:  RGBColor(r: 0.885, g: 0.870, b: 0.770),
+                level: daylight
+            )
+        case .inkWash:
+            // Warm Aged Raw Xuan Paper ("生宣留白") mid-sky -> Jiangnan Misty Gray -> Pine-Soot Night
+            return RGBColor.daylight3RGB(
+                night: RGBColor(r: 0.105, g: 0.138, b: 0.178),
+                dusk:  RGBColor(r: 0.680, g: 0.675, b: 0.650),
+                dawn:  RGBColor(r: 0.835, g: 0.815, b: 0.760),
+                level: daylight
+            )
+        case .gongbi:
+            // Warm Antique Song Imperial Silk ("古熟绢") mid-sky -> Celadon-Ochre Dusk -> Lapis Silk Night
+            return RGBColor.daylight3RGB(
+                night: RGBColor(r: 0.095, g: 0.180, b: 0.235),
+                dusk:  RGBColor(r: 0.795, g: 0.715, b: 0.585),
+                dawn:  RGBColor(r: 0.865, g: 0.810, b: 0.685),
                 level: daylight
             )
         }
@@ -302,6 +362,20 @@ struct MountainSkinTokens {
                     dawn:  RGBColor(r: 0.945, g: 0.675, b: 0.615),
                     level: daylight
                 )
+            case .inkWash:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.160, g: 0.195, b: 0.250),
+                    dusk:  RGBColor(r: 0.815, g: 0.720, b: 0.705),
+                    dawn:  RGBColor(r: 0.935, g: 0.745, b: 0.700),
+                    level: daylight
+                )
+            case .gongbi:
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.145, g: 0.245, b: 0.315),
+                    dusk:  RGBColor(r: 0.915, g: 0.695, b: 0.645),
+                    dawn:  RGBColor(r: 0.955, g: 0.715, b: 0.645),
+                    level: daylight
+                )
             }
         }
         switch style.renderStyle {
@@ -349,6 +423,22 @@ struct MountainSkinTokens {
                 dawn:  RGBColor(r: 0.950, g: 0.640, b: 0.480),
                 level: daylight
             )
+        case .inkWash:
+            // Warm Xuan-Gold Dawn Horizon -> Soft Ink-Mist Dusk -> Pine-Soot Lunar Mist
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.160, g: 0.200, b: 0.255),
+                dusk:  RGBColor(r: 0.785, g: 0.740, b: 0.655),
+                dawn:  RGBColor(r: 0.925, g: 0.795, b: 0.595),
+                level: daylight
+            )
+        case .gongbi:
+            // Imperial 24K Mud-Gold Dawn Horizon -> Ochre-Silk Dusk -> Deep Celadon-Lapis Mist
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.145, g: 0.255, b: 0.315),
+                dusk:  RGBColor(r: 0.905, g: 0.685, b: 0.475),
+                dawn:  RGBColor(r: 0.955, g: 0.750, b: 0.455),
+                level: daylight
+            )
         }
     }
 
@@ -371,8 +461,8 @@ struct MountainSkinTokens {
 
     /// Luminous, background-adaptive tint for "5h" / "1w" prefix tags.
     /// - On Pure Liquid Glass: high-luminance crystal glass tint so "5h" / "1w" stays bright and crisp beside the hero numeral.
-    /// - On Sculpted Glass, Photo, Shan-Shui, Thangka, and Ukiyo-e: dynamically samples the upper sky directly behind the typography
-    ///   (`skyTopRGB` -> `skyMidRGB` at y ≈ 0.18), lifts Rec.709 luminance for reliable legibility, preserves & enriches the
+    /// - On Sculpted Glass, Photo, Shan-Shui, Thangka, Ukiyo-e, Ink-Wash, and Gongbi: dynamically samples the upper sky directly behind
+    ///   the typography (`skyTopRGB` -> `skyMidRGB` at y ≈ 0.18), lifts Rec.709 luminance for reliable legibility, preserves & enriches the
     ///   sky hue, and blends a subtle touch of the active alpenglow/moonlight highlight.
     var deepPrefixTint: Color {
         if style.renderStyle == .liquidGlass {
@@ -501,6 +591,20 @@ struct MountainSkinTokens {
                 dawn:  RGBColor(r: 0.085, g: 0.175, b: 0.255, a: 0.95),
                 level: daylight
             )
+        case .inkWash:
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.048, g: 0.058, b: 0.072, a: 0.97),
+                dusk:  RGBColor(r: 0.105, g: 0.118, b: 0.135, a: 0.96),
+                dawn:  RGBColor(r: 0.118, g: 0.128, b: 0.140, a: 0.95),
+                level: daylight
+            )
+        case .gongbi:
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.038, g: 0.082, b: 0.112, a: 0.97),
+                dusk:  RGBColor(r: 0.098, g: 0.145, b: 0.175, a: 0.96),
+                dawn:  RGBColor(r: 0.086, g: 0.162, b: 0.184, a: 0.95),
+                level: daylight
+            )
         }
     }
 
@@ -552,6 +656,20 @@ struct MountainSkinTokens {
                 dawn:  RGBColor(r: 0.135, g: 0.155, b: 0.155, a: 0.96),
                 level: daylight
             )
+        case .inkWash:
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.032, g: 0.038, b: 0.048, a: 0.98),
+                dusk:  RGBColor(r: 0.088, g: 0.094, b: 0.102, a: 0.97),
+                dawn:  RGBColor(r: 0.125, g: 0.118, b: 0.102, a: 0.96),
+                level: daylight
+            )
+        case .gongbi:
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.026, g: 0.058, b: 0.082, a: 0.98),
+                dusk:  RGBColor(r: 0.118, g: 0.122, b: 0.112, a: 0.97),
+                dawn:  RGBColor(r: 0.135, g: 0.148, b: 0.118, a: 0.96),
+                level: daylight
+            )
         }
     }
 
@@ -563,6 +681,8 @@ struct MountainSkinTokens {
         case .liquidGlass:     return Color.white.opacity(0.075)
         case .thangka:         return Color(red: 0.96, green: 0.80, blue: 0.38).opacity(0.07)
         case .ukiyoE:          return Color(red: 0.94, green: 0.89, blue: 0.78).opacity(0.075)
+        case .inkWash:         return Color(red: 0.93, green: 0.91, blue: 0.86).opacity(0.072)
+        case .gongbi:          return Color(red: 0.94, green: 0.86, blue: 0.64).opacity(0.076)
         }
     }
 
@@ -576,6 +696,14 @@ struct MountainSkinTokens {
 
     var isUkiyoE: Bool {
         style.renderStyle == .ukiyoE
+    }
+
+    var isInkWash: Bool {
+        style.renderStyle == .inkWash
+    }
+
+    var isGongbi: Bool {
+        style.renderStyle == .gongbi
     }
 
     var thangkaStyle: ThangkaSubStyle {
@@ -605,6 +733,8 @@ struct PeakPhotoAssets {
     let ridgeOutline: NSImage?
     let thangkaBase: NSImage?
     let ukiyoeBase: NSImage?
+    let inkwashBase: NSImage?
+    let gongbiBase: NSImage?
     let peakTopNormalized: Double
 }
 
@@ -615,12 +745,23 @@ struct UkiyoEArtworkSet {
     let peakTopNormalized: Double
 }
 
-private struct PreparedUkiyoEBase {
+enum StylizedArtKind: Hashable {
+    case ukiyoE
+    case inkWash
+    case gongbi
+}
+
+private struct ArtCacheKey: Hashable {
+    let peak: FamousMountainPeak
+    let kind: StylizedArtKind
+}
+
+private struct PreparedStylizedBase {
     let w: Int
     let h: Int
-    let rawRGB: [Float]          // 3 floats per pixel (un-premultiplied Nano Banana Hokusai fractal base)
+    let rawRGB: [Float]          // 3 floats per pixel (un-premultiplied Nano Banana RGBA base)
     let alpha: [UInt8]           // 1 byte per pixel
-    let peakTopNormalized: Double // exact alpha-measured summit height of this _ukiyoe.png
+    let peakTopNormalized: Double // exact alpha-measured summit height of this artwork
 }
 
 final class MountainAssetRegistry {
@@ -630,10 +771,10 @@ final class MountainAssetRegistry {
     private var cache: [FamousMountainPeak: PeakPhotoAssets] = [:]
     private var metaMap: [String: Double] = [:]
 
-    // Cached Hokusai-Fractal Ukiyo-e Woodblock Print renders (LRU-capped)
-    private var ukiyoECache: [FamousMountainPeak: UkiyoEArtworkSet] = [:]
-    private var ukiyoELRU: [FamousMountainPeak] = []
-    private let maxStyleCacheEntries = 6
+    // Cached zero-blur optical re-light renders for Ukiyo-e, Ink-Wash, and Song Gongbi (LRU-capped)
+    private var artCache: [ArtCacheKey: UkiyoEArtworkSet] = [:]
+    private var artLRU: [ArtCacheKey] = []
+    private let maxStyleCacheEntries = 10
 
     private init() {
         let candidates: [String] = [
@@ -669,34 +810,54 @@ final class MountainAssetRegistry {
             ridgeOutline: NSImage(contentsOfFile: "\(baseDir)/\(id)_ridge.png"),
             thangkaBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_thangka.png"),
             ukiyoeBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_ukiyoe.png"),
+            inkwashBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_inkwash.png"),
+            gongbiBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_gongbi.png"),
             peakTopNormalized: metaMap[id] ?? 0.35
         )
         cache[peak] = loaded
         return loaded
     }
 
-    /// Returns cached Hokusai-Fractal Ukiyo-e Woodblock Print renders (Golden-Apricot Dawn Alpenglow,
-    /// Cool Hokusai Twilight Shadow, and Ai-zuri-e Monochrome Prussian-Blue Moonlit Night) synthesized
-    /// directly from each peak's dedicated Nano Banana fractal woodblock base with zero blur so every
-    /// recursive wave claw and Sumi-e ink outline stays razor-crisp.
+    /// Returns cached Hokusai-Fractal Ukiyo-e Woodblock Print renders (Dawn / Twilight / Ai-zuri-e Night).
     func ukiyoEArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
-        if let hit = ukiyoECache[peak] {
-            if let idx = ukiyoELRU.firstIndex(of: peak) {
-                ukiyoELRU.remove(at: idx)
+        stylizedArtwork(for: peak, kind: .ukiyoE)
+    }
+
+    /// Returns cached Chinese Xieyi Ink-Wash ("水墨风 · 泼墨破金") renders (Gold-Ink Dawn / Misty Ink / Pine-Soot Night).
+    func inkWashArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
+        stylizedArtwork(for: peak, kind: .inkWash)
+    }
+
+    /// Returns cached Imperial Song Gongbi ("工笔画 · 青绿金碧") renders (Mud-Gold Dawn / Azurite Twilight / Lapis Silk Night).
+    func gongbiArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
+        stylizedArtwork(for: peak, kind: .gongbi)
+    }
+
+    private func stylizedArtwork(for peak: FamousMountainPeak, kind: StylizedArtKind) -> UkiyoEArtworkSet {
+        let key = ArtCacheKey(peak: peak, kind: kind)
+        if let hit = artCache[key] {
+            if let idx = artLRU.firstIndex(of: key) {
+                artLRU.remove(at: idx)
             }
-            ukiyoELRU.append(peak)
+            artLRU.append(key)
             return hit
         }
 
         let photo = assets(for: peak)
-        guard let baseImage = photo.ukiyoeBase ?? photo.thangkaBase ?? photo.golden,
-              let prepared = Self.prepareUkiyoEBase(
+        let primaryBase: NSImage?
+        switch kind {
+        case .ukiyoE:  primaryBase = photo.ukiyoeBase
+        case .inkWash: primaryBase = photo.inkwashBase
+        case .gongbi:  primaryBase = photo.gongbiBase
+        }
+        guard let baseImage = primaryBase ?? photo.thangkaBase ?? photo.golden,
+              let prepared = Self.prepareStylizedBase(
                 baseImage,
                 targetDim: 640,
                 fallbackTop: photo.peakTopNormalized
               ) else {
             return UkiyoEArtworkSet(
-                lit: photo.ukiyoeBase ?? photo.golden,
+                lit: primaryBase ?? photo.golden,
                 twilight: photo.cold,
                 night: photo.cold,
                 peakTopNormalized: photo.peakTopNormalized
@@ -708,24 +869,27 @@ final class MountainAssetRegistry {
         let isMirrorLake = (mirrorMetrics != nil)
         let shoreNorm = Float(mirrorMetrics?.shoreNorm ?? 0.654)
 
-        let litImg = Self.relightUkiyoEBase(
+        let litImg = Self.relightStylizedBase(
             source: prepared,
+            kind: kind,
             isPink: isPink,
             isMirrorLake: isMirrorLake,
             shoreNorm: shoreNorm,
             mode: 0
         ) ?? baseImage
 
-        let twilightImg = Self.relightUkiyoEBase(
+        let twilightImg = Self.relightStylizedBase(
             source: prepared,
+            kind: kind,
             isPink: isPink,
             isMirrorLake: isMirrorLake,
             shoreNorm: shoreNorm,
             mode: 1
         ) ?? photo.cold
 
-        let nightImg = Self.relightUkiyoEBase(
+        let nightImg = Self.relightStylizedBase(
             source: prepared,
+            kind: kind,
             isPink: isPink,
             isMirrorLake: isMirrorLake,
             shoreNorm: shoreNorm,
@@ -738,16 +902,16 @@ final class MountainAssetRegistry {
             night: nightImg,
             peakTopNormalized: prepared.peakTopNormalized
         )
-        ukiyoECache[peak] = built
-        ukiyoELRU.append(peak)
-        while ukiyoELRU.count > maxStyleCacheEntries {
-            let evicted = ukiyoELRU.removeFirst()
-            ukiyoECache.removeValue(forKey: evicted)
+        artCache[key] = built
+        artLRU.append(key)
+        while artLRU.count > maxStyleCacheEntries {
+            let evicted = artLRU.removeFirst()
+            artCache.removeValue(forKey: evicted)
         }
         return built
     }
 
-    // MARK: - Hokusai-Fractal Ukiyo-e Zero-Blur Optical Re-Lighting Engine
+    // MARK: - Zero-Blur Optical Re-Lighting Engine (Ukiyo-e / Ink-Wash / Song Gongbi)
 
     @inline(__always)
     private static func clampf(_ x: Float, _ lo: Float, _ hi: Float) -> Float {
@@ -785,13 +949,13 @@ final class MountainAssetRegistry {
         return NSImage(cgImage: outCG, size: NSSize(width: w, height: h))
     }
 
-    /// Decodes a peak's dedicated Nano Banana Hokusai-fractal RGBA cutout at crisp Retina resolution
+    /// Decodes a peak's dedicated Nano Banana RGBA cutout at crisp Retina resolution
     /// and measures its exact alpha summit height once per peak for framing & optical re-lighting.
-    private static func prepareUkiyoEBase(
+    private static func prepareStylizedBase(
         _ image: NSImage,
         targetDim: Int,
         fallbackTop: Double
-    ) -> PreparedUkiyoEBase? {
+    ) -> PreparedStylizedBase? {
         guard let cgImg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         let w = targetDim
         let h = targetDim
@@ -854,7 +1018,7 @@ final class MountainAssetRegistry {
             ? min(0.55, max(0.15, Double(detectedTopRow) / Double(h)))
             : fallbackTop
 
-        return PreparedUkiyoEBase(
+        return PreparedStylizedBase(
             w: w,
             h: h,
             rawRGB: rawRGB,
@@ -863,13 +1027,9 @@ final class MountainAssetRegistry {
         )
     }
 
-    /// Zero-blur crisp re-lighting tailored to Nano Banana Hokusai-Fractal woodblock art:
-    /// mode 0 = Golden-Apricot / Lotus-Coral Dawn Alpenglow bathing sunlit snow & curling fractal foam
-    ///          while keeping Berō-ai Prussian-blue wave troughs and Sumi-e ink outlines crisp;
-    /// mode 1 = Cool Hokusai Twilight Shadow below the sunlight terminator;
-    /// mode 2 = Authentic Ai-zuri-e (蓝摺绘) Monochrome Prussian-Blue Moonlit Night.
-    private static func relightUkiyoEBase(
-        source: PreparedUkiyoEBase,
+    private static func relightStylizedBase(
+        source: PreparedStylizedBase,
+        kind: StylizedArtKind,
         isPink: Bool,
         isMirrorLake: Bool,
         shoreNorm: Float,
@@ -883,12 +1043,13 @@ final class MountainAssetRegistry {
         source.rawRGB.withUnsafeBufferPointer { rawRGBPtr in
             source.alpha.withUnsafeBufferPointer { aPtr in
                 outBytes.withUnsafeMutableBufferPointer { outPtr in
-                    Self.runUkiyoERelightLoop(
+                    Self.runStylizedRelightLoop(
                         rawRGBPtr: rawRGBPtr,
                         aPtr: aPtr,
                         outPtr: outPtr,
                         w: w,
                         h: h,
+                        kind: kind,
                         isPink: isPink,
                         isMirrorLake: isMirrorLake,
                         shoreNorm: shoreNorm,
@@ -901,18 +1062,20 @@ final class MountainAssetRegistry {
         return makePremultipliedNSImage(bytes: outBytes, w: w, h: h)
     }
 
-    private static func runUkiyoERelightLoop(
+    private static func runStylizedRelightLoop(
         rawRGBPtr: UnsafeBufferPointer<Float>,
         aPtr: UnsafeBufferPointer<UInt8>,
         outPtr: UnsafeMutableBufferPointer<UInt8>,
         w: Int,
         h: Int,
+        kind: StylizedArtKind,
         isPink: Bool,
         isMirrorLake: Bool,
         shoreNorm: Float,
         mode: Int
     ) {
         let invH: Float = 1.0 / Float(h)
+        let grainAmp: Float = (kind == .inkWash) ? 0.025 : (kind == .gongbi ? 0.016 : 0.022)
 
         for y in 0..<h {
             let ny = Float(y) * invH
@@ -930,86 +1093,200 @@ final class MountainAssetRegistry {
                 let b = rawRGBPtr[p3 + 2]
                 let lum = 0.299 * r + 0.587 * g + 0.114 * b
                 let blueDom = b - r
-                // Protects crisp dark Sumi-e ink outlines in every lighting mode
                 let inkDark = 1.0 - smoothstepf(0.14, 0.34, lum)
 
-                // Whisper-subtle deterministic Echizen Washi paper micro-tooth (±1.1%)
+                // Whisper-subtle deterministic paper / silk micro-tooth (Washi / Raw Xuan / Imperial Silk)
                 var h1 = UInt32(x) &* 374761393 &+ uy
                 h1 = (h1 ^ (h1 >> 13)) &* 1274126177
-                let washi = (Float((h1 >> 24) & 0xFF) / 255.0 - 0.5) * 0.022
+                let paperGrain = (Float((h1 >> 24) & 0xFF) / 255.0 - 0.5) * grainAmp
 
                 var outR = r
                 var outG = g
                 var outB = b
 
-                if mode == 0 {
-                    // === MODE 0: GOLDEN-APRICOT SUNRISE ALPENGLOW ON HOKUSAI FRACTAL PEAK & FOAM ===
-                    let isReflectionZone = isMirrorLake && ny > shoreNorm
-                    let isSnowFoam = isReflectionZone
-                        ? smoothstepf(0.42, 0.80, lum) * (1.0 - smoothstepf(0.14, 0.32, blueDom))
-                        : smoothstepf(0.56, 0.88, lum) * (1.0 - smoothstepf(0.10, 0.28, blueDom))
-                    let isMidLight = smoothstepf(0.32, 0.68, lum) * (1.0 - smoothstepf(0.14, 0.34, blueDom))
+                switch kind {
+                case .ukiyoE:
+                    if mode == 0 {
+                        let isReflectionZone = isMirrorLake && ny > shoreNorm
+                        let isSnowFoam = isReflectionZone
+                            ? smoothstepf(0.42, 0.80, lum) * (1.0 - smoothstepf(0.14, 0.32, blueDom))
+                            : smoothstepf(0.56, 0.88, lum) * (1.0 - smoothstepf(0.10, 0.28, blueDom))
+                        let isMidLight = smoothstepf(0.32, 0.68, lum) * (1.0 - smoothstepf(0.14, 0.34, blueDom))
 
-                    let heightWarm: Float
-                    if isMirrorLake {
-                        if ny <= shoreNorm {
-                            heightWarm = (1.0 - smoothstepf(shoreNorm - 0.06, shoreNorm + 0.01, ny)) * 0.96
+                        let heightWarm: Float
+                        if isMirrorLake {
+                            if ny <= shoreNorm {
+                                heightWarm = (1.0 - smoothstepf(shoreNorm - 0.06, shoreNorm + 0.01, ny)) * 0.96
+                            } else {
+                                heightWarm = smoothstepf(shoreNorm, shoreNorm + 0.09, ny)
+                                    * (1.0 - smoothstepf(0.84, 0.97, ny)) * 0.88
+                            }
                         } else {
-                            heightWarm = smoothstepf(shoreNorm, shoreNorm + 0.09, ny)
-                                * (1.0 - smoothstepf(0.84, 0.97, ny)) * 0.88
+                            heightWarm = (1.0 - smoothstepf(0.54, 0.86, ny)) * 0.92 + 0.22
                         }
+
+                        let sunW = clampf((isSnowFoam * 0.74 + isMidLight * 0.28) * heightWarm * (1.0 - inkDark), 0.0, 0.84)
+                        if isPink {
+                            outR = lerpf(outR, clampf(lerpf(0.96, 1.00, lum), 0.0, 1.0), sunW)
+                            outG = lerpf(outG, clampf(lerpf(0.62, 0.82, lum), 0.0, 1.0), sunW)
+                            outB = lerpf(outB, clampf(lerpf(0.60, 0.78, lum), 0.0, 1.0), sunW)
+                        } else {
+                            outR = lerpf(outR, clampf(lerpf(0.95, 1.00, lum), 0.0, 1.0), sunW)
+                            outG = lerpf(outG, clampf(lerpf(0.64, 0.86, lum), 0.0, 1.0), sunW)
+                            outB = lerpf(outB, clampf(lerpf(0.34, 0.56, lum), 0.0, 1.0), sunW)
+                        }
+                        let isWave = smoothstepf(0.06, 0.24, blueDom) * (1.0 - smoothstepf(0.55, 0.80, lum))
+                        outR = lerpf(outR, outR * 0.86, isWave * 0.45)
+                        outG = lerpf(outG, outG * 0.94, isWave * 0.45)
+                        outB = lerpf(outB, clampf(outB * 1.06 + 0.02, 0.0, 1.0), isWave * 0.45)
+                    } else if mode == 1 {
+                        let coolT = 1.0 - inkDark * 0.60
+                        outR = lerpf(outR, outR * 0.72 + 0.03, coolT * 0.65)
+                        outG = lerpf(outG, outG * 0.83 + 0.04, coolT * 0.65)
+                        outB = lerpf(outB, clampf(outB * 0.96 + 0.07, 0.0, 1.0), coolT * 0.65)
                     } else {
-                        heightWarm = (1.0 - smoothstepf(0.54, 0.86, ny)) * 0.92 + 0.22
+                        let t = clampf(pow(lum, Float(1.04)), 0.0, 1.0)
+                        if t > 0.58 {
+                            let u = (t - 0.58) / 0.42
+                            outR = lerpf(0.30, 0.84, u)
+                            outG = lerpf(0.46, 0.90, u)
+                            outB = lerpf(0.64, 0.95, u)
+                        } else if t > 0.20 {
+                            let u = (t - 0.20) / 0.38
+                            outR = lerpf(0.065, 0.30, u)
+                            outG = lerpf(0.145, 0.46, u)
+                            outB = lerpf(0.275, 0.64, u)
+                        } else {
+                            let u = t / 0.20
+                            outR = lerpf(0.025, 0.065, u)
+                            outG = lerpf(0.058, 0.145, u)
+                            outB = lerpf(0.130, 0.275, u)
+                        }
                     }
 
-                    let sunW = clampf((isSnowFoam * 0.74 + isMidLight * 0.28) * heightWarm * (1.0 - inkDark), 0.0, 0.84)
-                    if isPink {
-                        // Lotus-coral sunrise glow on King's Peak
-                        outR = lerpf(outR, clampf(lerpf(0.96, 1.00, lum), 0.0, 1.0), sunW)
-                        outG = lerpf(outG, clampf(lerpf(0.62, 0.82, lum), 0.0, 1.0), sunW)
-                        outB = lerpf(outB, clampf(lerpf(0.60, 0.78, lum), 0.0, 1.0), sunW)
+                case .inkWash:
+                    // === CHINESE XIEYI INK-WASH (水墨风 · 泼墨破金 / 烟岚淡墨 / 松烟月夜) ===
+                    if mode == 0 {
+                        // Poetic Teng-huang cream-gold alpenglow kissing sunlit snow while keeping Jiaomo ink velvety black!
+                        let isRefl = isMirrorLake && ny > shoreNorm
+                        let isSnow = isRefl ? smoothstepf(0.46, 0.86, lum) : smoothstepf(0.54, 0.90, lum)
+                        let isMid = smoothstepf(0.28, 0.68, lum)
+                        let heightWarm: Float
+                        if isMirrorLake {
+                            if ny <= shoreNorm {
+                                heightWarm = (1.0 - smoothstepf(shoreNorm - 0.07, shoreNorm + 0.01, ny)) * 0.96
+                            } else {
+                                heightWarm = smoothstepf(shoreNorm, shoreNorm + 0.08, ny)
+                                    * (1.0 - smoothstepf(0.84, 0.98, ny)) * 0.82
+                            }
+                        } else {
+                            heightWarm = (1.0 - smoothstepf(0.56, 0.88, ny)) * 0.92 + 0.20
+                        }
+                        let goldW = clampf((isSnow * 0.62 + isMid * 0.22) * heightWarm * (1.0 - inkDark), 0.0, 0.66)
+                        if isPink {
+                            outR = lerpf(outR, clampf(lerpf(0.96, 1.00, lum), 0.0, 1.0), goldW)
+                            outG = lerpf(outG, clampf(lerpf(0.70, 0.86, lum), 0.0, 1.0), goldW)
+                            outB = lerpf(outB, clampf(lerpf(0.68, 0.82, lum), 0.0, 1.0), goldW)
+                        } else {
+                            outR = lerpf(outR, clampf(lerpf(0.96, 1.00, lum), 0.0, 1.0), goldW)
+                            outG = lerpf(outG, clampf(lerpf(0.75, 0.90, lum), 0.0, 1.0), goldW)
+                            outB = lerpf(outB, clampf(lerpf(0.44, 0.64, lum), 0.0, 1.0), goldW)
+                        }
+                        // Warm aged raw Xuan-paper undertone
+                        outR = clampf(outR * 1.01, 0.0, 1.0)
+                        outB = clampf(outB * 0.96, 0.0, 1.0)
+                    } else if mode == 1 {
+                        // Cool Jiangnan misty ink shadow below sunlight terminator
+                        let coolT = 1.0 - inkDark * 0.55
+                        outR = lerpf(outR, outR * 0.80 + 0.03, coolT * 0.60)
+                        outG = lerpf(outG, outG * 0.86 + 0.04, coolT * 0.60)
+                        outB = lerpf(outB, clampf(outB * 0.95 + 0.06, 0.0, 1.0), coolT * 0.60)
                     } else {
-                        // Warm Edo Golden-Apricot / Persimmon-Gold Dawn Light (日照金山 × 浮世绘晨光)
-                        outR = lerpf(outR, clampf(lerpf(0.95, 1.00, lum), 0.0, 1.0), sunW)
-                        outG = lerpf(outG, clampf(lerpf(0.64, 0.86, lum), 0.0, 1.0), sunW)
-                        outB = lerpf(outB, clampf(lerpf(0.34, 0.56, lum), 0.0, 1.0), sunW)
+                        // Contemplative Moonlit Pine-Soot Ink Night ("松烟月夜")
+                        let t = clampf(pow(lum, Float(1.10)), 0.0, 1.0)
+                        if t > 0.58 {
+                            let u = (t - 0.58) / 0.42
+                            outR = lerpf(0.26, 0.78, u)
+                            outG = lerpf(0.32, 0.83, u)
+                            outB = lerpf(0.40, 0.88, u)
+                        } else if t > 0.20 {
+                            let u = (t - 0.20) / 0.38
+                            outR = lerpf(0.060, 0.26, u)
+                            outG = lerpf(0.080, 0.32, u)
+                            outB = lerpf(0.115, 0.40, u)
+                        } else {
+                            let u = t / 0.20
+                            outR = lerpf(0.025, 0.060, u)
+                            outG = lerpf(0.032, 0.080, u)
+                            outB = lerpf(0.048, 0.115, u)
+                        }
                     }
 
-                    // Gently deepen Berō-ai Prussian-blue wave troughs for crisp sunlit woodblock contrast
-                    let isWave = smoothstepf(0.06, 0.24, blueDom) * (1.0 - smoothstepf(0.55, 0.80, lum))
-                    outR = lerpf(outR, outR * 0.86, isWave * 0.45)
-                    outG = lerpf(outG, outG * 0.94, isWave * 0.45)
-                    outB = lerpf(outB, clampf(outB * 1.06 + 0.02, 0.0, 1.0), isWave * 0.45)
-                } else if mode == 1 {
-                    // === MODE 1: COOL HOKUSAI TWILIGHT SHADOW (Shadowed portion below sunlight terminator) ===
-                    let coolT = 1.0 - inkDark * 0.60
-                    outR = lerpf(outR, outR * 0.72 + 0.03, coolT * 0.65)
-                    outG = lerpf(outG, outG * 0.83 + 0.04, coolT * 0.65)
-                    outB = lerpf(outB, clampf(outB * 0.96 + 0.07, 0.0, 1.0), coolT * 0.65)
-                } else {
-                    // === MODE 2: AUTHENTIC AI-ZURI-E (蓝摺绘 · 普鲁士蓝单色月夜版画) ===
-                    let t = clampf(pow(lum, Float(1.04)), 0.0, 1.0)
-                    if t > 0.58 {
-                        let u = (t - 0.58) / 0.42
-                        outR = lerpf(0.30, 0.84, u)
-                        outG = lerpf(0.46, 0.90, u)
-                        outB = lerpf(0.64, 0.95, u)
-                    } else if t > 0.20 {
-                        let u = (t - 0.20) / 0.38
-                        outR = lerpf(0.065, 0.30, u)
-                        outG = lerpf(0.145, 0.46, u)
-                        outB = lerpf(0.275, 0.64, u)
+                case .gongbi:
+                    // === IMPERIAL SONG GONGBI (工笔画 · 金碧日照 / 青绿暮色 / 深青绢夜) ===
+                    let mineralCool = max(b - r, g - r)
+                    if mode == 0 {
+                        // Imperial 24K Mud-Gold Sunrise warming clam-shell snow & ochre while keeping Malachite & Azurite jewel-vivid!
+                        let isRefl = isMirrorLake && ny > shoreNorm
+                        let isSnow = (isRefl ? smoothstepf(0.44, 0.84, lum) : smoothstepf(0.56, 0.88, lum))
+                            * (1.0 - smoothstepf(0.08, 0.24, mineralCool))
+                        let isOchre = smoothstepf(0.04, 0.22, r - b) * smoothstepf(0.28, 0.72, lum)
+                        let heightWarm: Float
+                        if isMirrorLake {
+                            if ny <= shoreNorm {
+                                heightWarm = (1.0 - smoothstepf(shoreNorm - 0.06, shoreNorm + 0.01, ny)) * 0.96
+                            } else {
+                                heightWarm = smoothstepf(shoreNorm, shoreNorm + 0.09, ny)
+                                    * (1.0 - smoothstepf(0.84, 0.97, ny)) * 0.88
+                            }
+                        } else {
+                            heightWarm = (1.0 - smoothstepf(0.56, 0.88, ny)) * 0.92 + 0.24
+                        }
+                        let sunW = clampf((isSnow * 0.74 + isOchre * 0.34) * heightWarm * (1.0 - inkDark), 0.0, 0.82)
+                        if isPink {
+                            outR = lerpf(outR, clampf(lerpf(0.96, 1.00, lum), 0.0, 1.0), sunW)
+                            outG = lerpf(outG, clampf(lerpf(0.64, 0.84, lum), 0.0, 1.0), sunW)
+                            outB = lerpf(outB, clampf(lerpf(0.60, 0.78, lum), 0.0, 1.0), sunW)
+                        } else {
+                            outR = lerpf(outR, clampf(lerpf(0.96, 1.00, lum), 0.0, 1.0), sunW)
+                            outG = lerpf(outG, clampf(lerpf(0.68, 0.88, lum), 0.0, 1.0), sunW)
+                            outB = lerpf(outB, clampf(lerpf(0.32, 0.54, lum), 0.0, 1.0), sunW)
+                        }
+                        let isMineral = smoothstepf(0.05, 0.22, mineralCool) * (1.0 - inkDark)
+                        outR = lerpf(outR, outR * 0.90, isMineral * 0.38)
+                        outG = lerpf(outG, clampf(outG * 1.05 + 0.01, 0.0, 1.0), isMineral * 0.38)
+                        outB = lerpf(outB, clampf(outB * 1.06 + 0.01, 0.0, 1.0), isMineral * 0.38)
+                    } else if mode == 1 {
+                        let coolT = 1.0 - inkDark * 0.55
+                        outR = lerpf(outR, outR * 0.70 + 0.02, coolT * 0.62)
+                        outG = lerpf(outG, outG * 0.86 + 0.04, coolT * 0.62)
+                        outB = lerpf(outB, clampf(outB * 0.98 + 0.06, 0.0, 1.0), coolT * 0.62)
                     } else {
-                        let u = t / 0.20
-                        outR = lerpf(0.025, 0.065, u)
-                        outG = lerpf(0.058, 0.145, u)
-                        outB = lerpf(0.130, 0.275, u)
+                        let t = clampf(pow(lum, Float(1.06)), 0.0, 1.0)
+                        let gKeep = smoothstepf(0.02, 0.16, g - r) * 0.45
+                        if t > 0.58 {
+                            let u = (t - 0.58) / 0.42
+                            outR = lerpf(0.24, 0.80, u)
+                            outG = lerpf(0.42, 0.88, u)
+                            outB = lerpf(0.54, 0.92, u)
+                        } else if t > 0.20 {
+                            let u = (t - 0.20) / 0.38
+                            outR = lerpf(0.055, 0.24, u)
+                            outG = lerpf(0.145, 0.42, u)
+                            outB = lerpf(0.220, 0.54, u)
+                        } else {
+                            let u = t / 0.20
+                            outR = lerpf(0.022, 0.055, u)
+                            outG = lerpf(0.062, 0.145, u)
+                            outB = lerpf(0.105, 0.220, u)
+                        }
+                        outG = clampf(outG + gKeep * 0.06, 0.0, 1.0)
                     }
                 }
 
-                outR = clampf(outR + washi, 0.0, 1.0)
-                outG = clampf(outG + washi * 0.94, 0.0, 1.0)
-                outB = clampf(outB + washi * 0.78, 0.0, 1.0)
+                outR = clampf(outR + paperGrain, 0.0, 1.0)
+                outG = clampf(outG + paperGrain * 0.95, 0.0, 1.0)
+                outB = clampf(outB + paperGrain * 0.82, 0.0, 1.0)
 
                 let aF = Float(aByte) / 255.0
                 let o = i * 4
