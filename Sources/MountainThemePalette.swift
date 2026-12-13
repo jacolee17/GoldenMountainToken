@@ -70,10 +70,13 @@ struct MountainSkinTokens {
                     level: daylight
                 )
             case .easternShanShui:
+                // Monet Impressionism × Translucent Liquid Glass: luminous lavender-rose sky glaze letting native glass refraction breathe through!
+                let g = glassDensity
+                let d = glassDarkness
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.036, g: 0.042, b: 0.068),
-                    dusk:  RGBColor(r: 0.175, g: 0.200, b: 0.268),
-                    dawn:  RGBColor(r: 0.155, g: 0.228, b: 0.298),
+                    night: RGBColor(r: 0.068, g: 0.078, b: 0.175, a: 0.34 + 0.36 * g + 0.20 * d),
+                    dusk:  RGBColor(r: 0.245, g: 0.240, b: 0.425, a: 0.38 + 0.34 * g + 0.16 * d),
+                    dawn:  RGBColor(r: 0.265, g: 0.345, b: 0.565, a: 0.40 + 0.34 * g + 0.14 * d),
                     level: daylight
                 )
             case .liquidGlass:
@@ -130,11 +133,13 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .easternShanShui:
-            // Reduction Woodcut Relief Print ("套色减版木刻"): Prussian-Pine Woodblock Ink Zenith -> Midnight Engraving
+            // Monet Impressionism × Liquid Glass ("莫奈印象 × 流动玻璃"): Periwinkle-Cerulean Zenith -> Cobalt-Violet Dusk -> Giverny Nocturne
+            let g = glassDensity
+            let d = glassDarkness
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.032, g: 0.044, b: 0.062),
-                dusk:  RGBColor(r: 0.145, g: 0.215, b: 0.268),
-                dawn:  RGBColor(r: 0.128, g: 0.238, b: 0.295),
+                night: RGBColor(r: 0.055, g: 0.078, b: 0.175, a: 0.34 + 0.36 * g + 0.20 * d),
+                dusk:  RGBColor(r: 0.205, g: 0.255, b: 0.445, a: 0.38 + 0.34 * g + 0.16 * d),
+                dawn:  RGBColor(r: 0.215, g: 0.365, b: 0.595, a: 0.40 + 0.34 * g + 0.14 * d),
                 level: daylight
             )
         case .liquidGlass:
@@ -201,10 +206,12 @@ struct MountainSkinTokens {
                     level: daylight
                 )
             case .easternShanShui:
+                let g = glassDensity
+                let d = glassDarkness
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.078, g: 0.094, b: 0.138),
-                    dusk:  RGBColor(r: 0.705, g: 0.635, b: 0.645),
-                    dawn:  RGBColor(r: 0.905, g: 0.848, b: 0.818),
+                    night: RGBColor(r: 0.105, g: 0.115, b: 0.235, a: 0.28 + 0.36 * g + 0.20 * d),
+                    dusk:  RGBColor(r: 0.745, g: 0.585, b: 0.725, a: 0.32 + 0.36 * g + 0.14 * d),
+                    dawn:  RGBColor(r: 0.875, g: 0.785, b: 0.865, a: 0.34 + 0.36 * g + 0.12 * d),
                     level: daylight
                 )
             case .liquidGlass:
@@ -261,11 +268,13 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .easternShanShui:
-            // Warm Hand-Pulled Rag Printmaking Paper Mid-Sky -> Slate Twilight -> Charcoal Engraving Night
+            // Translucent Monet Lavender-Mist Glass Mid-Sky -> Rose-Violet Dusk -> Periwinkle Night
+            let g = glassDensity
+            let d = glassDarkness
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.072, g: 0.098, b: 0.132),
-                dusk:  RGBColor(r: 0.640, g: 0.655, b: 0.650),
-                dawn:  RGBColor(r: 0.895, g: 0.862, b: 0.785),
+                night: RGBColor(r: 0.095, g: 0.125, b: 0.245, a: 0.28 + 0.36 * g + 0.20 * d),
+                dusk:  RGBColor(r: 0.685, g: 0.615, b: 0.745, a: 0.32 + 0.36 * g + 0.14 * d),
+                dawn:  RGBColor(r: 0.835, g: 0.805, b: 0.875, a: 0.34 + 0.36 * g + 0.12 * d),
                 level: daylight
             )
         case .liquidGlass:
@@ -331,10 +340,12 @@ struct MountainSkinTokens {
                     level: daylight
                 )
             case .easternShanShui:
+                let g = glassDensity
+                let d = glassDarkness
                 return RGBColor.daylight3(
-                    night: RGBColor(r: 0.120, g: 0.150, b: 0.208),
-                    dusk:  RGBColor(r: 0.865, g: 0.645, b: 0.615),
-                    dawn:  RGBColor(r: 0.945, g: 0.705, b: 0.645),
+                    night: RGBColor(r: 0.155, g: 0.170, b: 0.305, a: 0.32 + 0.36 * g + 0.20 * d),
+                    dusk:  RGBColor(r: 0.945, g: 0.675, b: 0.715, a: 0.36 + 0.34 * g + 0.14 * d),
+                    dawn:  RGBColor(r: 0.985, g: 0.765, b: 0.735, a: 0.38 + 0.34 * g + 0.12 * d),
                     level: daylight
                 )
             case .liquidGlass:
@@ -391,11 +402,13 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .easternShanShui:
-            // Burnt-Ochre Reduction Woodcut Dawn Horizon -> Terracotta Dusk -> Lunar Slate Engraving
+            // Impression, Sunrise Peach-Gold Horizon -> Mauve-Apricot Dusk -> Silver-Periwinkle Nocturne
+            let g = glassDensity
+            let d = glassDarkness
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.115, g: 0.155, b: 0.205),
-                dusk:  RGBColor(r: 0.815, g: 0.665, b: 0.545),
-                dawn:  RGBColor(r: 0.935, g: 0.725, b: 0.495),
+                night: RGBColor(r: 0.145, g: 0.185, b: 0.315, a: 0.32 + 0.36 * g + 0.20 * d),
+                dusk:  RGBColor(r: 0.925, g: 0.695, b: 0.635, a: 0.36 + 0.34 * g + 0.14 * d),
+                dawn:  RGBColor(r: 0.985, g: 0.785, b: 0.595, a: 0.38 + 0.34 * g + 0.12 * d),
                 level: daylight
             )
         case .liquidGlass:
@@ -467,7 +480,7 @@ struct MountainSkinTokens {
 
     /// Luminous, background-adaptive tint for "5h" / "1w" prefix tags.
     /// - On Pure Liquid Glass: high-luminance crystal glass tint so "5h" / "1w" stays bright and crisp beside the hero numeral.
-    /// - On Photo, Woodcut Print, Thangka, Ukiyo-e, Ink-Wash, Gongbi, and Bauhaus: dynamically samples the upper sky directly behind
+    /// - On Photo, Monet × Glass, Thangka, Ukiyo-e, Ink-Wash, Gongbi, and Bauhaus: dynamically samples the upper sky directly behind
     ///   the typography (`skyTopRGB` -> `skyMidRGB` at y ≈ 0.18), lifts Rec.709 luminance for reliable legibility, preserves & enriches the
     ///   sky hue, and blends a subtle touch of the active alpenglow/moonlight highlight.
     var deepPrefixTint: Color {
@@ -547,7 +560,7 @@ struct MountainSkinTokens {
     }
 
     var panelBgTop: Color {
-        if isPinkAlpenglow && style.renderStyle != .liquidGlass {
+        if isPinkAlpenglow && !usesGlassSurface {
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.05, g: 0.05, b: 0.11, a: 0.96),
                 dusk:  RGBColor(r: 0.16, g: 0.11, b: 0.22, a: 0.95),
@@ -564,10 +577,12 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .easternShanShui:
+            // Translucent Monet Lavender-Indigo Liquid Glass HUD veil (matches widget glass seamlessly!)
+            let veil = pow(glassDarkness, 0.92)
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.036, g: 0.050, b: 0.068, a: 0.97),
-                dusk:  RGBColor(r: 0.095, g: 0.135, b: 0.165, a: 0.96),
-                dawn:  RGBColor(r: 0.092, g: 0.155, b: 0.188, a: 0.95),
+                night: RGBColor(r: 0.045, g: 0.055, b: 0.135, a: 0.14 + 0.46 * veil),
+                dusk:  RGBColor(r: 0.115, g: 0.110, b: 0.225, a: 0.14 + 0.44 * veil),
+                dawn:  RGBColor(r: 0.105, g: 0.145, b: 0.265, a: 0.14 + 0.42 * veil),
                 level: daylight
             )
         case .liquidGlass:
@@ -615,7 +630,7 @@ struct MountainSkinTokens {
     }
 
     var panelBgBottom: Color {
-        if isPinkAlpenglow && style.renderStyle != .liquidGlass {
+        if isPinkAlpenglow && !usesGlassSurface {
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.03, g: 0.03, b: 0.06, a: 0.97),
                 dusk:  RGBColor(r: 0.20, g: 0.11, b: 0.17, a: 0.97),
@@ -632,10 +647,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .easternShanShui:
+            let veil = pow(glassDarkness, 0.92)
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.025, g: 0.036, b: 0.050, a: 0.98),
-                dusk:  RGBColor(r: 0.125, g: 0.105, b: 0.115, a: 0.97),
-                dawn:  RGBColor(r: 0.185, g: 0.128, b: 0.095, a: 0.96),
+                night: RGBColor(r: 0.032, g: 0.042, b: 0.105, a: 0.16 + 0.52 * veil),
+                dusk:  RGBColor(r: 0.155, g: 0.105, b: 0.185, a: 0.16 + 0.50 * veil),
+                dawn:  RGBColor(r: 0.185, g: 0.125, b: 0.175, a: 0.16 + 0.48 * veil),
                 level: daylight
             )
         case .liquidGlass:
@@ -682,7 +698,7 @@ struct MountainSkinTokens {
     var cardSurface: Color {
         switch style.renderStyle {
         case .cinematicPhoto:  return Color.white.opacity(0.065)
-        case .easternShanShui: return Color(red: 0.95, green: 0.90, blue: 0.80).opacity(0.075)
+        case .easternShanShui: return Color(red: 0.94, green: 0.90, blue: 0.98).opacity(0.085)
         case .liquidGlass:     return Color.white.opacity(0.075)
         case .thangka:         return Color(red: 0.96, green: 0.80, blue: 0.38).opacity(0.07)
         case .ukiyoE:          return Color(red: 0.94, green: 0.89, blue: 0.78).opacity(0.075)
@@ -696,8 +712,13 @@ struct MountainSkinTokens {
         style.renderStyle == .liquidGlass
     }
 
-    var isWoodcut: Bool {
+    var isMonet: Bool {
         style.renderStyle == .easternShanShui
+    }
+
+    /// True for styles that mount native macOS Liquid Glass lens refraction + analytical SDF optical rims (C Glass & B Monet × Glass).
+    var usesGlassSurface: Bool {
+        style.renderStyle == .liquidGlass || style.renderStyle == .easternShanShui
     }
 
     var isThangka: Bool {
@@ -749,7 +770,7 @@ struct PeakPhotoAssets {
     let ukiyoeBase: NSImage?
     let inkwashBase: NSImage?
     let gongbiBase: NSImage?
-    let woodcutBase: NSImage?
+    let monetBase: NSImage?
     let bauhausBase: NSImage?
     let peakTopNormalized: Double
 }
@@ -765,7 +786,7 @@ enum StylizedArtKind: Hashable {
     case ukiyoE
     case inkWash
     case gongbi
-    case woodcut
+    case monet
     case bauhaus
 }
 
@@ -789,7 +810,7 @@ final class MountainAssetRegistry {
     private var cache: [FamousMountainPeak: PeakPhotoAssets] = [:]
     private var metaMap: [String: Double] = [:]
 
-    // Cached zero-blur optical re-light renders for Ukiyo-e, Ink-Wash, Gongbi, Reduction Woodcut & Bauhaus (LRU-capped)
+    // Cached zero-blur optical re-light renders for Ukiyo-e, Ink-Wash, Gongbi, Monet × Glass & Bauhaus (LRU-capped)
     private var artCache: [ArtCacheKey: UkiyoEArtworkSet] = [:]
     private var artLRU: [ArtCacheKey] = []
     private let maxStyleCacheEntries = 14
@@ -830,7 +851,7 @@ final class MountainAssetRegistry {
             ukiyoeBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_ukiyoe.png"),
             inkwashBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_inkwash.png"),
             gongbiBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_gongbi.png"),
-            woodcutBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_woodcut.png"),
+            monetBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_monet.png"),
             bauhausBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_bauhaus.png"),
             peakTopNormalized: metaMap[id] ?? 0.35
         )
@@ -853,12 +874,12 @@ final class MountainAssetRegistry {
         stylizedArtwork(for: peak, kind: .gongbi)
     }
 
-    /// Returns cached Reduction Woodcut Relief Print ("套色减版木刻") renders (Ochre Dawn / Slate Twilight / Rockwell Kent Chiaroscuro Night).
-    func woodcutArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
-        stylizedArtwork(for: peak, kind: .woodcut)
+    /// Returns cached Claude Monet Impressionist oil ("莫奈印象 × 玻璃") renders (Rose-Gold Dawn / Violet Twilight / Giverny Moonlight).
+    func monetArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
+        stylizedArtwork(for: peak, kind: .monet)
     }
 
-    /// Returns cached 1923 Weimar/Dessau Bauhaus Geometric Poster ("包豪斯") renders (Weimar Dawn / Dessau Dusk / Midnight Blueprint).
+    /// Returns cached Constructivist-Cubist Bauhaus ("包豪斯") renders (Weimar Dawn / Dessau Dusk / Midnight Blueprint).
     func bauhausArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
         stylizedArtwork(for: peak, kind: .bauhaus)
     }
@@ -879,7 +900,7 @@ final class MountainAssetRegistry {
         case .ukiyoE:  primaryBase = photo.ukiyoeBase
         case .inkWash: primaryBase = photo.inkwashBase
         case .gongbi:  primaryBase = photo.gongbiBase
-        case .woodcut: primaryBase = photo.woodcutBase
+        case .monet:   primaryBase = photo.monetBase
         case .bauhaus: primaryBase = photo.bauhausBase
         }
         guard let baseImage = primaryBase ?? photo.thangkaBase ?? photo.golden,
@@ -1315,63 +1336,68 @@ final class MountainAssetRegistry {
                         outG = clampf(outG + gKeep * 0.06, 0.0, 1.0)
                     }
 
-                case .woodcut:
-                    // === REDUCTION WOODCUT / LINOCUT RELIEF PRINT (套色减版木刻 / 绝版木刻 / Rockwell Kent 极夜黑白木刻) ===
+                case .monet:
+                    // === CLAUDE MONET IMPRESSIONISM × LIQUID GLASS (莫奈印象 · 玫瑰晨曦 / 丁香暮色 / 吉维尼月夜) ===
                     if mode == 0 {
-                        // Crisp warm burnt-ochre & carved rag-paper dawn catchlight while preserving deep pine-black relief blocks!
+                        // En plein air Impression, Sunrise / Mont Kolsaas Dawn: warm rose-gold & apricot sunlight
+                        // kissing snow impasto while keeping cobalt-violet & viridian-teal shadows singing!
                         let isRefl = isMirrorLake && ny > shoreNorm
-                        let isCarvedHighlight = isRefl ? smoothstepf(0.44, 0.84, lum) : smoothstepf(0.54, 0.88, lum)
-                        let isWarmBlock = smoothstepf(0.06, 0.28, r - b) * smoothstepf(0.24, 0.78, lum)
+                        let isSunlitImpasto = isRefl ? smoothstepf(0.46, 0.86, lum) : smoothstepf(0.54, 0.90, lum)
+                        let isWarmTache = smoothstepf(0.04, 0.24, r - b) * smoothstepf(0.32, 0.84, lum)
                         let heightWarm: Float
                         if isMirrorLake {
                             if ny <= shoreNorm {
                                 heightWarm = (1.0 - smoothstepf(shoreNorm - 0.06, shoreNorm + 0.01, ny)) * 0.96
                             } else {
                                 heightWarm = smoothstepf(shoreNorm, shoreNorm + 0.08, ny)
-                                    * (1.0 - smoothstepf(0.84, 0.97, ny)) * 0.88
+                                    * (1.0 - smoothstepf(0.86, 0.98, ny)) * 0.88
                             }
                         } else {
-                            heightWarm = (1.0 - smoothstepf(0.58, 0.90, ny)) * 0.92 + 0.22
+                            heightWarm = (1.0 - smoothstepf(0.58, 0.92, ny)) * 0.90 + 0.22
                         }
-                        let sunW = clampf((isCarvedHighlight * 0.56 + isWarmBlock * 0.32) * heightWarm * (1.0 - inkDark), 0.0, 0.68)
+                        let sunW = clampf((isSunlitImpasto * 0.44 + isWarmTache * 0.30) * heightWarm, 0.0, 0.54)
                         if isPink {
-                            outR = lerpf(outR, clampf(lerpf(0.95, 1.00, lum), 0.0, 1.0), sunW)
-                            outG = lerpf(outG, clampf(lerpf(0.62, 0.85, lum), 0.0, 1.0), sunW)
-                            outB = lerpf(outB, clampf(lerpf(0.58, 0.80, lum), 0.0, 1.0), sunW)
+                            outR = lerpf(outR, clampf(lerpf(0.98, 1.00, lum), 0.0, 1.0), sunW)
+                            outG = lerpf(outG, clampf(lerpf(0.72, 0.87, lum), 0.0, 1.0), sunW)
+                            outB = lerpf(outB, clampf(lerpf(0.74, 0.88, lum), 0.0, 1.0), sunW)
                         } else {
-                            outR = lerpf(outR, clampf(lerpf(0.95, 1.00, lum), 0.0, 1.0), sunW)
-                            outG = lerpf(outG, clampf(lerpf(0.66, 0.88, lum), 0.0, 1.0), sunW)
-                            outB = lerpf(outB, clampf(lerpf(0.36, 0.60, lum), 0.0, 1.0), sunW)
+                            outR = lerpf(outR, clampf(lerpf(0.98, 1.00, lum), 0.0, 1.0), sunW)
+                            outG = lerpf(outG, clampf(lerpf(0.74, 0.90, lum), 0.0, 1.0), sunW)
+                            outB = lerpf(outB, clampf(lerpf(0.54, 0.76, lum), 0.0, 1.0), sunW)
                         }
-                        // Crisp dark woodblock ink contrast preservation
-                        outR = lerpf(outR, outR * 0.88, inkDark * 0.45)
-                        outG = lerpf(outG, outG * 0.92, inkDark * 0.45)
-                        outB = lerpf(outB, outB * 0.96, inkDark * 0.45)
+                        // Monet chromatic shadow vibrancy (ultramarine / lavender-violet / viridian — NEVER muddy black!)
+                        let isCoolShadow = smoothstepf(0.02, 0.20, b - r) * (1.0 - smoothstepf(0.62, 0.88, lum))
+                        outR = lerpf(outR, clampf(outR * 0.96 + 0.025, 0.0, 1.0), isCoolShadow * 0.36)
+                        outG = lerpf(outG, clampf(outG * 0.97 + 0.012, 0.0, 1.0), isCoolShadow * 0.36)
+                        outB = lerpf(outB, clampf(outB * 1.08 + 0.035, 0.0, 1.0), isCoolShadow * 0.36)
                     } else if mode == 1 {
-                        // Cool Alpine Slate-Teal carved woodblock twilight below sunlit terminator
-                        let coolT = 1.0 - inkDark * 0.65
-                        outR = lerpf(outR, outR * 0.62 + 0.03, coolT * 0.72)
-                        outG = lerpf(outG, outG * 0.82 + 0.05, coolT * 0.72)
-                        outB = lerpf(outB, clampf(outB * 0.96 + 0.08, 0.0, 1.0), coolT * 0.72)
+                        // Dreamy Rouen Cathedral Cobalt-Violet & Periwinkle Impressionist Twilight below terminator
+                        let softT: Float = 0.68
+                        outR = lerpf(outR, clampf(outR * 0.72 + 0.085, 0.0, 1.0), softT)
+                        outG = lerpf(outG, clampf(outG * 0.74 + 0.070, 0.0, 1.0), softT)
+                        outB = lerpf(outB, clampf(outB * 0.94 + 0.145, 0.0, 1.0), softT)
                     } else {
-                        // Stark Dramatic Rockwell Kent Chiaroscuro Monochrome Wood Engraving ("极夜黑白木刻")
-                        let t = clampf(pow(lum, Float(1.12)), 0.0, 1.0)
+                        // Poetic Giverny Moonlit Nocturne ("吉维尼月夜") — French Ultramarine, Cobalt-Violet & Silver-Lavender!
+                        let t = clampf(pow(lum, Float(1.06)), 0.0, 1.0)
+                        let tealKeep = smoothstepf(0.02, 0.16, g - r) * 0.38
                         if t > 0.60 {
                             let u = (t - 0.60) / 0.40
-                            outR = lerpf(0.30, 0.82, u)
-                            outG = lerpf(0.42, 0.88, u)
-                            outB = lerpf(0.52, 0.93, u)
+                            outR = lerpf(0.32, 0.76, u)
+                            outG = lerpf(0.38, 0.81, u)
+                            outB = lerpf(0.62, 0.94, u)
                         } else if t > 0.22 {
                             let u = (t - 0.22) / 0.38
-                            outR = lerpf(0.052, 0.30, u)
-                            outG = lerpf(0.115, 0.42, u)
-                            outB = lerpf(0.175, 0.52, u)
+                            outR = lerpf(0.095, 0.32, u)
+                            outG = lerpf(0.120, 0.38, u)
+                            outB = lerpf(0.285, 0.62, u)
                         } else {
                             let u = t / 0.22
-                            outR = lerpf(0.018, 0.052, u)
-                            outG = lerpf(0.030, 0.115, u)
-                            outB = lerpf(0.048, 0.175, u)
+                            outR = lerpf(0.042, 0.095, u)
+                            outG = lerpf(0.052, 0.120, u)
+                            outB = lerpf(0.145, 0.285, u)
                         }
+                        outG = clampf(outG + tealKeep * 0.08, 0.0, 1.0)
+                        outB = clampf(outB + tealKeep * 0.05, 0.0, 1.0)
                     }
 
                 case .bauhaus:
