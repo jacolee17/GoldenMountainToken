@@ -11,7 +11,7 @@ private typealias ViewState<Value> = SwiftUI.State<Value>
 // Supports ANY combination of:
 //   11 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga / Jambeyang / King's Peak / Chomo Lonzo / Tsho Shurima / Zhudong Co / Mt. Genyen)
 // × 3 Frame Shapes (Squircle / Circle / Tall Card)
-// × 7 Render Styles (Cinematic Photo / Eastern Shan-Shui / Pure Liquid Glass / Tibetan Thangka / Ukiyo-e / Chinese Ink-Wash / Song Gongbi)
+// × 8 Render Styles (Cinematic Photo / Reduction Woodcut Print / Pure Liquid Glass / Tibetan Thangka / Ukiyo-e / Chinese Ink-Wash / Song Gongbi / Bauhaus)
 // × 3 Empty Upper Styles (Frosted Snow / Hollow Wireframe / Obsidian Void)
 // × 3 Celestial Accents (Starry Sky / Sun & Moon / Minimal)
 // × 2 Hero Metrics (5H Sprint / 1W Weekly)
@@ -97,10 +97,8 @@ struct ComposableMountainWidgetView: View {
             switch style.renderStyle {
             case .cinematicPhoto:
                 return false
-            case .liquidGlass, .thangka, .ukiyoE, .inkWash, .gongbi:
+            case .liquidGlass, .thangka, .ukiyoE, .inkWash, .gongbi, .easternShanShui, .bauhaus:
                 return fraction > 0.005
-            case .easternShanShui:
-                return true
             }
         }()
         if drawsClouds || drawsGlassLightPour || drawsAnimatedMountain {
@@ -134,9 +132,15 @@ struct ComposableMountainWidgetView: View {
                 lunarPhaseOverride: lunarPhaseOverride
             )
 
-            // 2. Mountain Mask + Sunlight Fill Layer (Photo / Liquid Glass / Thangka / Ukiyo-e / Ink-Wash / Song Gongbi / Vector!)
+            // 2. Mountain Mask + Sunlight Fill Layer (Photo / Reduction Woodcut / Liquid Glass / Thangka / Ukiyo-e / Ink-Wash / Song Gongbi / Bauhaus!)
             if widget.style.renderStyle == .cinematicPhoto {
                 PhotorealisticMountainLayer(
+                    style: widget.style,
+                    fraction: frac,
+                    phase: phase
+                )
+            } else if widget.style.renderStyle == .easternShanShui {
+                WoodcutPrintMountainLayer(
                     style: widget.style,
                     fraction: frac,
                     phase: phase
@@ -173,6 +177,12 @@ struct ComposableMountainWidgetView: View {
                     fraction: frac,
                     phase: phase
                 )
+            } else if widget.style.renderStyle == .bauhaus {
+                BauhausMountainLayer(
+                    style: widget.style,
+                    fraction: frac,
+                    phase: phase
+                )
             } else {
                 VectorMountainLayer(
                     style: widget.style,
@@ -204,13 +214,15 @@ struct ComposableMountainWidgetView: View {
         let isUkiyoE = tokens.isUkiyoE
         let isInkWash = tokens.isInkWash
         let isGongbi = tokens.isGongbi
+        let isWoodcut = tokens.isWoodcut
+        let isBauhaus = tokens.isBauhaus
         let thangkaGold = Color(red: 0.94, green: 0.78, blue: 0.38)
         let thangkaOuterCols: [Color] = [
             thangkaGold.opacity(0.75),
             Color(red: 0.72, green: 0.48, blue: 0.18).opacity(0.45),
             thangkaGold.opacity(0.72)
         ]
-        // Sheer, translucent ("通透") luminous hairline rims for Ukiyo-e, Ink-Wash & Gongbi
+        // Sheer, translucent ("通透") luminous hairline rims for Ukiyo-e, Ink-Wash, Gongbi, Woodcut & Bauhaus
         let ukiyoEOuterCols: [Color] = [
             Color(red: 0.96, green: 0.93, blue: 0.86).opacity(0.34),
             Color.white.opacity(0.08),
@@ -229,6 +241,18 @@ struct ComposableMountainWidgetView: View {
             Color(red: 0.34, green: 0.68, blue: 0.64).opacity(0.28),
             Color(red: 0.94, green: 0.84, blue: 0.56).opacity(0.20)
         ]
+        let woodcutOuterCols: [Color] = [
+            Color(red: 0.95, green: 0.91, blue: 0.83).opacity(0.36),
+            Color.white.opacity(0.08),
+            Color(red: 0.84, green: 0.48, blue: 0.24).opacity(frac < 0.08 ? 0.16 : 0.30),
+            Color(red: 0.38, green: 0.58, blue: 0.68).opacity(0.18)
+        ]
+        let bauhausOuterCols: [Color] = [
+            Color(red: 0.96, green: 0.93, blue: 0.86).opacity(0.38),
+            Color.white.opacity(0.08),
+            tokens.primaryAccent.opacity(frac < 0.08 ? 0.24 : 0.30),
+            Color(red: 0.18, green: 0.44, blue: 0.78).opacity(0.24)
+        ]
         let innerBorderCols: [Color] = isThangka
             ? [thangkaGold.opacity(0.38), thangkaGold.opacity(0.32)]
             : [Color.clear]
@@ -239,8 +263,11 @@ struct ComposableMountainWidgetView: View {
             if isUkiyoE { return ukiyoEOuterCols }
             if isInkWash { return inkWashOuterCols }
             if isGongbi { return gongbiOuterCols }
+            if isWoodcut { return woodcutOuterCols }
+            if isBauhaus { return bauhausOuterCols }
             return nil
         }()
+        let isSheerArtRim = isUkiyoE || isWoodcut || isBauhaus
 
         let foregroundContent = ZStack {
             if let fixed = staticPhase {
@@ -342,7 +369,7 @@ struct ComposableMountainWidgetView: View {
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.8 : (isUkiyoE ? 1.10 : (isGongbi ? 1.20 : (isInkWash ? 1.05 : 2.1)))
+                            lineWidth: isThangka ? 1.8 : (isSheerArtRim ? 1.10 : (isGongbi ? 1.20 : (isInkWash ? 1.05 : 2.1)))
                         )
                     )
                     .overlay(
@@ -370,7 +397,7 @@ struct ComposableMountainWidgetView: View {
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.6 : (isUkiyoE ? 1.05 : (isGongbi ? 1.15 : (isInkWash ? 1.00 : 1.25)))
+                            lineWidth: isThangka ? 1.6 : (isSheerArtRim ? 1.05 : (isGongbi ? 1.15 : (isInkWash ? 1.00 : 1.25)))
                         )
                     )
                     .overlay(
@@ -398,7 +425,7 @@ struct ComposableMountainWidgetView: View {
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.6 : (isUkiyoE ? 0.95 : (isGongbi ? 1.05 : (isInkWash ? 0.90 : 0.95)))
+                            lineWidth: isThangka ? 1.6 : (isSheerArtRim ? 0.95 : (isGongbi ? 1.05 : (isInkWash ? 0.90 : 0.95)))
                         )
                     )
                     .overlay(
@@ -515,7 +542,7 @@ struct SkyAndCelestialLayer: View {
                 // Warm alpenglow aura behind summit when balance > 35%
                 if fraction > 0.35 {
                     let baseAura = min(1.0, (fraction - 0.35) / 0.65)
-                    let auraAlpha = baseAura * (tokens.isInkWash ? 0.22 : 0.62)
+                    let auraAlpha = baseAura * (tokens.isInkWash ? 0.22 : (tokens.isBauhaus ? 0.36 : 0.62))
                     let center = CGPoint(x: size.width * (tokens.isPinkAlpenglow ? 0.49 : 0.50), y: size.height * 0.50)
                     let auraColors: [Color] = tokens.isInkWash
                         ? (tokens.isPinkAlpenglow
@@ -601,7 +628,7 @@ struct SkyAndCelestialLayer: View {
                 } else {
                     // Luminous Rising Alpine Sun behind summit when >55% (warm corona + feathered limb, zero flat gray disc)
                     if fraction > 0.55 {
-                        let sunScale: Double = tokens.isInkWash ? 0.42 : ((tokens.isUkiyoE || tokens.isGongbi) ? 0.56 : 1.0)
+                        let sunScale: Double = tokens.isInkWash ? 0.42 : ((tokens.isUkiyoE || tokens.isGongbi || tokens.isWoodcut || tokens.isBauhaus) ? 0.56 : 1.0)
                         drawRisingAlpineSun(
                             ctx: &ctx,
                             size: size,
@@ -5338,6 +5365,792 @@ struct GongbiMountainLayer: View {
     }
 }
 
+// MARK: - Layer 2H: Hand-Carved Reduction Woodcut & Linocut Relief Print ("版画 · 套色减版木刻")
+// Features:
+//   - Dedicated Nano Banana 4-Color Reduction Woodcut / Yunnan Jueban Muke artworks (<peak>_woodcut.png)
+//   - Zero-blur optical re-lighting: Burnt-Ochre Dawn / Alpine Slate-Teal Twilight / Rockwell Kent Chiaroscuro Night
+//   - Real-time mountain-alpha-masked optical sunrise wash, moving carved relief terminator (mirrored on lakes),
+//     silvery wood-engraving moonlight sheen, subtle brayer ink woodgrain, and hand-carved relief printmaker's mark
+
+struct WoodcutPrintMountainLayer: View {
+    let style: WidgetStyleMix
+    let fraction: Double
+    let phase: Double
+
+    private let pineBlockInk = Color(red: 0.08, green: 0.11, blue: 0.14)
+    private let ragPaperCream = Color(red: 0.96, green: 0.92, blue: 0.84)
+    private let burntOchre = Color(red: 0.92, green: 0.56, blue: 0.28)
+    private let roseTerracotta = Color(red: 0.94, green: 0.58, blue: 0.52)
+    private let slateTeal = Color(red: 0.22, green: 0.39, blue: 0.46)
+
+    var body: some View {
+        let artwork = MountainAssetRegistry.shared.woodcutArtwork(for: style.peak)
+        let isPink = style.peak.isPinkAlpenglow
+
+        let yPushRatio = ukiyoEVerticalShift(peakTopNormalized: artwork.peakTopNormalized, frameShape: style.frameShape)
+        let effectivePeakTop = min(0.65, artwork.peakTopNormalized + yPushRatio)
+        let mirrorMetrics = style.peak.mirrorLakeMetrics
+        let isMirrorLake = (mirrorMetrics != nil)
+        let shoreNorm = min(0.95, (mirrorMetrics?.shoreNorm ?? 0.654) + yPushRatio)
+        let rawSnowBase = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
+        let snowBaseNorm: Double? = rawSnowBase.map { min(isMirrorLake ? shoreNorm : 0.96, $0 + yPushRatio) }
+        let reflBottomNorm: Double? = mirrorMetrics?.reflBottomNorm.map { min(0.99, $0 + yPushRatio) }
+
+        let warmStops = alpenglowMaskStops(
+            fraction: fraction,
+            effectivePeakTop: effectivePeakTop,
+            isMirrorLake: isMirrorLake,
+            shoreNorm: shoreNorm,
+            snowBaseNorm: snowBaseNorm,
+            reflBottomNorm: reflBottomNorm,
+            inverted: false
+        )
+
+        let haloXRatio: CGFloat = {
+            switch style.peak {
+            case .meili:       return 0.505
+            case .gongga:      return 0.500
+            case .everest:     return 0.519
+            case .fuji:        return 0.533
+            case .matterhorn:  return 0.474
+            case .genyen:      return 0.480
+            case .yangmaiyong: return 0.530
+            case .kingspeak:   return 0.500
+            case .chomolonzo:  return 0.500
+            case .cuoxuerenma: return 0.520
+            case .zhudongco:   return 0.761
+            }
+        }()
+
+        let daylightMix = min(1.0, max(0.0, fraction))
+        let woodNightMix = min(1.0, max(0.0, (0.28 - daylightMix) / 0.28))
+        let sunLightMix = min(1.0, max(0.0, (daylightMix - 0.08) / 0.72))
+        let lunarLightMix = min(1.0, max(0.0, (0.55 - daylightMix) / 0.45))
+        let lightBreath = 0.94 + 0.06 * sin(phase * 0.48)
+        let activeSnowBase: Double = isMirrorLake ? shoreNorm : (snowBaseNorm ?? 0.94)
+        let termCutNorm = min(activeSnowBase, max(effectivePeakTop, effectivePeakTop + max(0.08, activeSnowBase - effectivePeakTop) * daylightMix))
+        let reflBottom = reflBottomNorm ?? min(0.96, shoreNorm + (shoreNorm - effectivePeakTop))
+        let reflCutNorm = min(reflBottom, max(shoreNorm, reflBottom - max(0.08, reflBottom - shoreNorm) * daylightMix))
+        let terminatorStrength: Double = (daylightMix > 0.06 && daylightMix < 0.94)
+            ? min(1.0, (daylightMix - 0.06) / 0.14) * min(1.0, (0.94 - daylightMix) / 0.14)
+            : 0.0
+
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let yOffset = h * yPushRatio
+            let minDim = min(w, h)
+            let fillSpan = max(w, h)
+            let haloX = min(w * 0.80, max(w * 0.20, w * 0.5 + (haloXRatio - 0.5) * fillSpan))
+            let haloUnitX: CGFloat = haloX / max(CGFloat(1), w)
+            let peakTopCG: CGFloat = CGFloat(effectivePeakTop)
+
+            ZStack {
+                // 1. Back Layer: Hand-Pulled Brayer Ink Zenith & Subtle Horizontal Woodgrain Texture
+                Canvas { ctx, size in
+                    drawWoodcutSky(
+                        ctx: &ctx,
+                        size: size,
+                        daylightMix: daylightMix,
+                        woodNightMix: woodNightMix
+                    )
+                }
+                .frame(width: w, height: h)
+                .allowsHitTesting(false)
+
+                // 2. Shadowed Slate-Teal Woodblock & Dramatic Rockwell Kent Monochrome Night Engraving Base
+                switch style.emptyStyle {
+                case .frostedSnow:
+                    if let twImg = artwork.twilight {
+                        Image(nsImage: twImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                            .opacity(1.0 - 0.65 * woodNightMix)
+                    }
+                    if let nightImg = artwork.night, woodNightMix > 0.01 {
+                        Image(nsImage: nightImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                            .opacity(woodNightMix * 0.90)
+                    }
+
+                case .obsidianVoid:
+                    if let nightImg = artwork.night {
+                        Image(nsImage: nightImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                            .brightness(-0.18)
+                            .contrast(1.18)
+                    }
+
+                case .hollowWire:
+                    // Stark high-contrast carved black-and-white wood-engraving key block in unlit zone
+                    if let nightImg = artwork.night {
+                        Image(nsImage: nightImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                            .contrast(1.12)
+                    }
+                }
+
+                // 3. Sunlit Reduction Woodcut Layer ("套色减版木刻日照" — mirrored cleanly on alpine lakes!)
+                if let litImg = artwork.lit, fraction > 0.005 {
+                    Image(nsImage: litImg)
+                        .resizable().aspectRatio(contentMode: .fill)
+                        .frame(width: w, height: h).offset(y: yOffset).clipped()
+                        .mask(
+                            LinearGradient(
+                                gradient: Gradient(stops: warmStops),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(width: w, height: h)
+                        )
+                }
+
+                // 3.5. Real-Time Mountain-Alpha-Masked Optical Ochre Sunrise, Carved Terminator & Engraving Moonlight
+                if let mtnMask = artwork.lit ?? artwork.twilight ?? artwork.night {
+                    let sunCore = isPink ? roseTerracotta : burntOchre
+                    let sunEdge = isPink
+                        ? Color(red: 0.88, green: 0.44, blue: 0.46)
+                        : Color(red: 0.82, green: 0.42, blue: 0.18)
+
+                    ZStack {
+                        if sunLightMix > 0.01 {
+                            RadialGradient(
+                                gradient: Gradient(stops: [
+                                    .init(color: sunCore.opacity(0.24 * sunLightMix * lightBreath), location: 0.00),
+                                    .init(color: sunEdge.opacity(0.11 * sunLightMix * lightBreath), location: 0.48),
+                                    .init(color: .clear, location: 1.00)
+                                ]),
+                                center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.03),
+                                startRadius: 2,
+                                endRadius: minDim * 0.56
+                            )
+                            .mask(
+                                LinearGradient(
+                                    gradient: Gradient(stops: warmStops),
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                        }
+
+                        if terminatorStrength > 0.02 {
+                            LinearGradient(
+                                gradient: Gradient(stops: woodcutTerminatorStops(
+                                    center: termCutNorm,
+                                    strength: 0.22 * terminatorStrength * lightBreath,
+                                    isPink: isPink
+                                )),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+
+                            if isMirrorLake {
+                                LinearGradient(
+                                    gradient: Gradient(stops: woodcutTerminatorStops(
+                                        center: reflCutNorm,
+                                        strength: 0.15 * terminatorStrength * lightBreath,
+                                        isPink: isPink
+                                    )),
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            }
+                        }
+
+                        if lunarLightMix > 0.01 {
+                            let moonBreath = 0.94 + 0.06 * cos(phase * 0.40)
+                            RadialGradient(
+                                gradient: Gradient(stops: [
+                                    .init(color: Color(red: 0.80, green: 0.88, blue: 0.95).opacity(0.24 * lunarLightMix * moonBreath), location: 0.00),
+                                    .init(color: slateTeal.opacity(0.12 * lunarLightMix * moonBreath), location: 0.52),
+                                    .init(color: .clear, location: 1.00)
+                                ]),
+                                center: UnitPoint(x: 0.74, y: peakTopCG + 0.04),
+                                startRadius: 4,
+                                endRadius: minDim * 0.60
+                            )
+                        }
+                    }
+                    .frame(width: w, height: h)
+                    .mask(
+                        Image(nsImage: mtnMask)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                    )
+                    .blendMode(.screen)
+                    .allowsHitTesting(false)
+
+                    // Crisp Carved Rag-Paper Summit Catchlight
+                    if sunLightMix > 0.01 {
+                        RadialGradient(
+                            gradient: Gradient(stops: [
+                                .init(color: ragPaperCream.opacity(0.17 * sunLightMix * lightBreath), location: 0.00),
+                                .init(color: sunCore.opacity(0.08 * sunLightMix * lightBreath), location: 0.48),
+                                .init(color: .clear, location: 1.00)
+                            ]),
+                            center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.01),
+                            startRadius: 1,
+                            endRadius: minDim * 0.26
+                        )
+                        .frame(width: w, height: h)
+                        .mask(
+                            LinearGradient(
+                                gradient: Gradient(stops: warmStops),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(width: w, height: h)
+                        )
+                        .mask(
+                            Image(nsImage: mtnMask)
+                                .resizable().aspectRatio(contentMode: .fill)
+                                .frame(width: w, height: h).offset(y: yOffset).clipped()
+                        )
+                        .blendMode(.plusLighter)
+                        .allowsHitTesting(false)
+                    }
+                }
+
+                // 4. Foreground Layer: Subtle Grounding, Hand-Pulled Woodblock Grain & Carved Printmaker's Mark
+                Canvas { ctx, size in
+                    let rect = CGRect(origin: .zero, size: size)
+                    ctx.fill(
+                        Path(rect),
+                        with: .linearGradient(
+                            Gradient(stops: [
+                                .init(color: .clear, location: 0.88),
+                                .init(color: pineBlockInk.opacity(0.28), location: 1.00)
+                            ]),
+                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                            endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+                        )
+                    )
+
+                    drawWoodblockGrain(ctx: &ctx, size: size, woodNightMix: woodNightMix)
+                    drawPrintmakerMark(ctx: &ctx, size: size, isCircle: style.frameShape == .circle, woodNightMix: woodNightMix)
+
+                    if style.showLightBlade && fraction > 0.015 && fraction < 0.985 {
+                        drawAlpenglowTerminator(
+                            ctx: &ctx,
+                            size: size,
+                            fraction: fraction,
+                            effectivePeakTop: effectivePeakTop,
+                            isMirrorLake: isMirrorLake,
+                            shoreNorm: shoreNorm,
+                            snowBaseNorm: snowBaseNorm,
+                            reflBottomNorm: reflBottomNorm,
+                            intensity: 0.21
+                        )
+                    }
+                }
+                .frame(width: w, height: h)
+                .allowsHitTesting(false)
+            }
+            .frame(width: w, height: h)
+            .clipped()
+        }
+    }
+
+    private func woodcutTerminatorStops(center: Double, strength: Double, isPink: Bool) -> [Gradient.Stop] {
+        let halfBand: CGFloat = 0.064
+        let c: CGFloat = CGFloat(min(0.96, max(0.04, center)))
+        let lo: CGFloat = max(0.0, c - halfBand)
+        let hi: CGFloat = min(1.0, c + halfBand)
+        let midLo: CGFloat = max(0.0, c - halfBand * 0.35)
+        let midHi: CGFloat = min(1.0, c + halfBand * 0.35)
+        let warmHue = isPink ? roseTerracotta : burntOchre
+        return [
+            .init(color: .clear, location: 0.0),
+            .init(color: .clear, location: lo),
+            .init(color: warmHue.opacity(strength * 0.65), location: midLo),
+            .init(color: ragPaperCream.opacity(strength), location: c),
+            .init(color: warmHue.opacity(strength * 0.42), location: midHi),
+            .init(color: .clear, location: hi),
+            .init(color: .clear, location: 1.0)
+        ]
+    }
+
+    private func drawWoodcutSky(
+        ctx: inout GraphicsContext,
+        size: CGSize,
+        daylightMix: Double,
+        woodNightMix: Double
+    ) {
+        let rect = CGRect(origin: .zero, size: size)
+        let dayMix = 1.0 - woodNightMix
+        let zenithInk = pineBlockInk.opacity(0.28 * dayMix + 0.26 * woodNightMix)
+        ctx.fill(
+            Path(rect),
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: zenithInk, location: 0.00),
+                    .init(color: zenithInk.opacity(0.28), location: 0.20),
+                    .init(color: .clear, location: 0.38),
+                    .init(color: ragPaperCream.opacity(0.18 * dayMix * min(1.0, daylightMix * 1.25)), location: 0.54),
+                    .init(color: .clear, location: 0.72)
+                ]),
+                startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+            )
+        )
+    }
+
+    /// Subtle horizontal carved woodblock grain lines (木味肌理)
+    private func drawWoodblockGrain(ctx: inout GraphicsContext, size: CGSize, woodNightMix: Double) {
+        let count = 26
+        let tint = woodNightMix > 0.5
+            ? Color(red: 0.72, green: 0.84, blue: 0.92).opacity(0.026)
+            : ragPaperCream.opacity(0.036)
+        for i in 0..<count {
+            let seed = Double(i * 53 + 11)
+            let y = size.height * CGFloat((Double(i) + 0.5) / Double(count))
+            let x0 = size.width * CGFloat(0.02 + 0.14 * (sin(seed) * 0.5 + 0.5))
+            let segW = size.width * CGFloat(0.32 + 0.52 * (cos(seed * 1.17) * 0.5 + 0.5))
+            var fiber = Path()
+            fiber.move(to: CGPoint(x: x0, y: y))
+            fiber.addLine(to: CGPoint(x: min(size.width * 0.98, x0 + segW), y: y))
+            ctx.stroke(fiber, with: .color(tint), lineWidth: 0.50)
+        }
+    }
+
+    /// Minimalist hand-carved relief printmaker's chop ("木刻版印") in lower-right corner
+    private func drawPrintmakerMark(
+        ctx: inout GraphicsContext,
+        size: CGSize,
+        isCircle: Bool,
+        woodNightMix: Double
+    ) {
+        let minDim = min(size.width, size.height)
+        let s = max(11.0, min(14.0, minDim * 0.052))
+        let center: CGPoint = isCircle
+            ? CGPoint(x: size.width * 0.790, y: size.height * 0.780)
+            : CGPoint(x: size.width - s * 0.95 - 10.0, y: size.height - s * 0.95 - 10.0)
+        let rect = CGRect(x: center.x - s * 0.5, y: center.y - s * 0.5, width: s, height: s)
+        let op = 0.80 - 0.22 * woodNightMix
+        let stampFill = woodNightMix > 0.5 ? slateTeal.opacity(op) : burntOchre.opacity(op)
+        let outer = Path(roundedRect: rect, cornerRadius: 1.6)
+        ctx.fill(outer, with: .color(stampFill))
+        ctx.stroke(outer, with: .color(pineBlockInk.opacity(0.55 * op)), lineWidth: 0.65)
+
+        let inner = rect.insetBy(dx: 2.0, dy: 2.0)
+        var peakCut = Path()
+        peakCut.move(to: CGPoint(x: inner.minX, y: inner.maxY))
+        peakCut.addLine(to: CGPoint(x: inner.midX, y: inner.minY + 0.6))
+        peakCut.addLine(to: CGPoint(x: inner.maxX, y: inner.maxY))
+        peakCut.move(to: CGPoint(x: inner.midX, y: inner.minY + 0.6))
+        peakCut.addLine(to: CGPoint(x: inner.midX, y: inner.maxY))
+        ctx.stroke(
+            peakCut,
+            with: .color(ragPaperCream.opacity(0.92 * op)),
+            style: StrokeStyle(lineWidth: 0.95, lineCap: .square, lineJoin: .miter)
+        )
+    }
+}
+
+// MARK: - Layer 2I: 1923 Weimar / Dessau Bauhaus Geometric Modernist Poster ("包豪斯 · 几何现代主义")
+// Features:
+//   - Dedicated Nano Banana Weimar/Dessau Bauhaus geometric poster artworks (<peak>_bauhaus.png)
+//   - Zero-blur optical re-lighting: Weimar Primary Dawn / Dessau Cobalt Twilight / Nocturnal Blueprint Night
+//   - Subtle translucent Bauhaus architectural sky geometry (quarter-circle arc + drafting crosshairs),
+//     real-time mountain-alpha-masked modernist sun prism, crisp architectural terminator, 275g matte poster grain,
+//     and iconic micro Bauhaus Primary Triad Mark (Red Circle + Yellow Triangle + Cobalt Square)
+
+struct BauhausMountainLayer: View {
+    let style: WidgetStyleMix
+    let fraction: Double
+    let phase: Double
+
+    private let bauhausRed = Color(red: 0.83, green: 0.24, blue: 0.18)
+    private let bauhausYellow = Color(red: 0.91, green: 0.68, blue: 0.16)
+    private let bauhausCobalt = Color(red: 0.12, green: 0.31, blue: 0.55)
+    private let bauhausBlack = Color(red: 0.09, green: 0.10, blue: 0.12)
+    private let archivalCream = Color(red: 0.95, green: 0.93, blue: 0.88)
+
+    var body: some View {
+        let artwork = MountainAssetRegistry.shared.bauhausArtwork(for: style.peak)
+        let isPink = style.peak.isPinkAlpenglow
+
+        let yPushRatio = ukiyoEVerticalShift(peakTopNormalized: artwork.peakTopNormalized, frameShape: style.frameShape)
+        let effectivePeakTop = min(0.65, artwork.peakTopNormalized + yPushRatio)
+        let mirrorMetrics = style.peak.mirrorLakeMetrics
+        let isMirrorLake = (mirrorMetrics != nil)
+        let shoreNorm = min(0.95, (mirrorMetrics?.shoreNorm ?? 0.654) + yPushRatio)
+        let rawSnowBase = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
+        let snowBaseNorm: Double? = rawSnowBase.map { min(isMirrorLake ? shoreNorm : 0.96, $0 + yPushRatio) }
+        let reflBottomNorm: Double? = mirrorMetrics?.reflBottomNorm.map { min(0.99, $0 + yPushRatio) }
+
+        let warmStops = alpenglowMaskStops(
+            fraction: fraction,
+            effectivePeakTop: effectivePeakTop,
+            isMirrorLake: isMirrorLake,
+            shoreNorm: shoreNorm,
+            snowBaseNorm: snowBaseNorm,
+            reflBottomNorm: reflBottomNorm,
+            inverted: false
+        )
+
+        let haloXRatio: CGFloat = {
+            switch style.peak {
+            case .meili:       return 0.505
+            case .gongga:      return 0.500
+            case .everest:     return 0.519
+            case .fuji:        return 0.533
+            case .matterhorn:  return 0.474
+            case .genyen:      return 0.480
+            case .yangmaiyong: return 0.530
+            case .kingspeak:   return 0.500
+            case .chomolonzo:  return 0.500
+            case .cuoxuerenma: return 0.520
+            case .zhudongco:   return 0.761
+            }
+        }()
+
+        let daylightMix = min(1.0, max(0.0, fraction))
+        let nightBlueprintMix = min(1.0, max(0.0, (0.28 - daylightMix) / 0.28))
+        let sunLightMix = min(1.0, max(0.0, (daylightMix - 0.08) / 0.72))
+        let lunarLightMix = min(1.0, max(0.0, (0.55 - daylightMix) / 0.45))
+        let lightBreath = 0.95 + 0.05 * sin(phase * 0.44)
+        let activeSnowBase: Double = isMirrorLake ? shoreNorm : (snowBaseNorm ?? 0.94)
+        let termCutNorm = min(activeSnowBase, max(effectivePeakTop, effectivePeakTop + max(0.08, activeSnowBase - effectivePeakTop) * daylightMix))
+        let reflBottom = reflBottomNorm ?? min(0.96, shoreNorm + (shoreNorm - effectivePeakTop))
+        let reflCutNorm = min(reflBottom, max(shoreNorm, reflBottom - max(0.08, reflBottom - shoreNorm) * daylightMix))
+        let terminatorStrength: Double = (daylightMix > 0.06 && daylightMix < 0.94)
+            ? min(1.0, (daylightMix - 0.06) / 0.14) * min(1.0, (0.94 - daylightMix) / 0.14)
+            : 0.0
+
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let yOffset = h * yPushRatio
+            let minDim = min(w, h)
+            let fillSpan = max(w, h)
+            let haloX = min(w * 0.80, max(w * 0.20, w * 0.5 + (haloXRatio - 0.5) * fillSpan))
+            let haloUnitX: CGFloat = haloX / max(CGFloat(1), w)
+            let peakTopCG: CGFloat = CGFloat(effectivePeakTop)
+
+            ZStack {
+                // 1. Back Layer: Minimalist Weimar Bauhaus Sky Construction (Subtle Geometric Solar Arc & Drafting Grid)
+                Canvas { ctx, size in
+                    drawBauhausSky(
+                        ctx: &ctx,
+                        size: size,
+                        daylightMix: daylightMix,
+                        nightBlueprintMix: nightBlueprintMix,
+                        haloX: haloX,
+                        peakTopY: size.height * peakTopCG
+                    )
+                }
+                .frame(width: w, height: h)
+                .allowsHitTesting(false)
+
+                // 2. Shadowed Dessau Twilight & Nocturnal Blueprint Base
+                switch style.emptyStyle {
+                case .frostedSnow:
+                    if let twImg = artwork.twilight {
+                        Image(nsImage: twImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                            .opacity(1.0 - 0.68 * nightBlueprintMix)
+                    }
+                    if let nightImg = artwork.night, nightBlueprintMix > 0.01 {
+                        Image(nsImage: nightImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                            .opacity(nightBlueprintMix * 0.92)
+                    }
+
+                case .obsidianVoid:
+                    if let nightImg = artwork.night {
+                        Image(nsImage: nightImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                            .brightness(-0.18)
+                            .contrast(1.16)
+                    }
+
+                case .hollowWire:
+                    if let twImg = artwork.twilight, nightBlueprintMix < 0.98 {
+                        Image(nsImage: twImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                            .opacity(1.0 - nightBlueprintMix * 0.90)
+                    }
+                    if let nightImg = artwork.night, nightBlueprintMix > 0.01 {
+                        Image(nsImage: nightImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                            .opacity(nightBlueprintMix)
+                    }
+                }
+
+                // 3. Sunlit Weimar Exhibition Primary Geometry Layer (mirrored cleanly on lakes!)
+                if let litImg = artwork.lit, fraction > 0.005 {
+                    Image(nsImage: litImg)
+                        .resizable().aspectRatio(contentMode: .fill)
+                        .frame(width: w, height: h).offset(y: yOffset).clipped()
+                        .mask(
+                            LinearGradient(
+                                gradient: Gradient(stops: warmStops),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(width: w, height: h)
+                        )
+                }
+
+                // 3.5. Real-Time Mountain-Alpha-Masked Modernist Light Prism, Crisp Terminator & Cobalt Moonlight
+                if let mtnMask = artwork.lit ?? artwork.twilight ?? artwork.night {
+                    let sunCore = isPink
+                        ? Color(red: 1.00, green: 0.78, blue: 0.74)
+                        : bauhausYellow
+                    let sunEdge = isPink ? bauhausRed : Color(red: 0.92, green: 0.44, blue: 0.24)
+
+                    ZStack {
+                        if sunLightMix > 0.01 {
+                            RadialGradient(
+                                gradient: Gradient(stops: [
+                                    .init(color: sunCore.opacity(0.20 * sunLightMix * lightBreath), location: 0.00),
+                                    .init(color: sunEdge.opacity(0.08 * sunLightMix * lightBreath), location: 0.48),
+                                    .init(color: .clear, location: 1.00)
+                                ]),
+                                center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.03),
+                                startRadius: 2,
+                                endRadius: minDim * 0.56
+                            )
+                            .mask(
+                                LinearGradient(
+                                    gradient: Gradient(stops: warmStops),
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                        }
+
+                        if terminatorStrength > 0.02 {
+                            LinearGradient(
+                                gradient: Gradient(stops: bauhausTerminatorStops(
+                                    center: termCutNorm,
+                                    strength: 0.20 * terminatorStrength * lightBreath
+                                )),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+
+                            if isMirrorLake {
+                                LinearGradient(
+                                    gradient: Gradient(stops: bauhausTerminatorStops(
+                                        center: reflCutNorm,
+                                        strength: 0.14 * terminatorStrength * lightBreath
+                                    )),
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            }
+                        }
+
+                        if lunarLightMix > 0.01 {
+                            let moonBreath = 0.95 + 0.05 * cos(phase * 0.40)
+                            RadialGradient(
+                                gradient: Gradient(stops: [
+                                    .init(color: Color(red: 0.72, green: 0.84, blue: 0.98).opacity(0.22 * lunarLightMix * moonBreath), location: 0.00),
+                                    .init(color: bauhausCobalt.opacity(0.14 * lunarLightMix * moonBreath), location: 0.52),
+                                    .init(color: .clear, location: 1.00)
+                                ]),
+                                center: UnitPoint(x: 0.74, y: peakTopCG + 0.04),
+                                startRadius: 4,
+                                endRadius: minDim * 0.60
+                            )
+                        }
+                    }
+                    .frame(width: w, height: h)
+                    .mask(
+                        Image(nsImage: mtnMask)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                    )
+                    .blendMode(.screen)
+                    .allowsHitTesting(false)
+
+                    // Crisp Archival Ivory Apex Catchlight
+                    if sunLightMix > 0.01 {
+                        RadialGradient(
+                            gradient: Gradient(stops: [
+                                .init(color: archivalCream.opacity(0.15 * sunLightMix * lightBreath), location: 0.00),
+                                .init(color: bauhausYellow.opacity(0.06 * sunLightMix * lightBreath), location: 0.46),
+                                .init(color: .clear, location: 1.00)
+                            ]),
+                            center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.01),
+                            startRadius: 1,
+                            endRadius: minDim * 0.25
+                        )
+                        .frame(width: w, height: h)
+                        .mask(
+                            LinearGradient(
+                                gradient: Gradient(stops: warmStops),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(width: w, height: h)
+                        )
+                        .mask(
+                            Image(nsImage: mtnMask)
+                                .resizable().aspectRatio(contentMode: .fill)
+                                .frame(width: w, height: h).offset(y: yOffset).clipped()
+                        )
+                        .blendMode(.plusLighter)
+                        .allowsHitTesting(false)
+                    }
+                }
+
+                // 4. Foreground Layer: Subtle Grounding, 275g Matte Poster Grid & Iconic Bauhaus Primary Triad Mark
+                Canvas { ctx, size in
+                    let rect = CGRect(origin: .zero, size: size)
+                    ctx.fill(
+                        Path(rect),
+                        with: .linearGradient(
+                            Gradient(stops: [
+                                .init(color: .clear, location: 0.90),
+                                .init(color: bauhausBlack.opacity(0.22), location: 1.00)
+                            ]),
+                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                            endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+                        )
+                    )
+
+                    drawBauhausTriadMark(
+                        ctx: &ctx,
+                        size: size,
+                        isCircle: style.frameShape == .circle,
+                        nightBlueprintMix: nightBlueprintMix
+                    )
+
+                    if style.showLightBlade && fraction > 0.015 && fraction < 0.985 {
+                        drawAlpenglowTerminator(
+                            ctx: &ctx,
+                            size: size,
+                            fraction: fraction,
+                            effectivePeakTop: effectivePeakTop,
+                            isMirrorLake: isMirrorLake,
+                            shoreNorm: shoreNorm,
+                            snowBaseNorm: snowBaseNorm,
+                            reflBottomNorm: reflBottomNorm,
+                            intensity: 0.20
+                        )
+                    }
+                }
+                .frame(width: w, height: h)
+                .allowsHitTesting(false)
+            }
+            .frame(width: w, height: h)
+            .clipped()
+        }
+    }
+
+    private func bauhausTerminatorStops(center: Double, strength: Double) -> [Gradient.Stop] {
+        let halfBand: CGFloat = 0.056
+        let c: CGFloat = CGFloat(min(0.96, max(0.04, center)))
+        let lo: CGFloat = max(0.0, c - halfBand)
+        let hi: CGFloat = min(1.0, c + halfBand)
+        let midLo: CGFloat = max(0.0, c - halfBand * 0.34)
+        let midHi: CGFloat = min(1.0, c + halfBand * 0.34)
+        return [
+            .init(color: .clear, location: 0.0),
+            .init(color: .clear, location: lo),
+            .init(color: bauhausYellow.opacity(strength * 0.65), location: midLo),
+            .init(color: archivalCream.opacity(strength), location: c),
+            .init(color: bauhausRed.opacity(strength * 0.36), location: midHi),
+            .init(color: .clear, location: hi),
+            .init(color: .clear, location: 1.0)
+        ]
+    }
+
+    /// Subtle Weimar/Dessau geometric sky drafting lines & luminous Bauhaus solar semicircle behind summit
+    private func drawBauhausSky(
+        ctx: inout GraphicsContext,
+        size: CGSize,
+        daylightMix: Double,
+        nightBlueprintMix: Double,
+        haloX: CGFloat,
+        peakTopY: CGFloat
+    ) {
+        let dayMix = 1.0 - nightBlueprintMix
+        let minDim = min(size.width, size.height)
+
+        // Subtle architectural drafting crosshairs & golden-ratio rule lines (Dessau Blueprint grid)
+        let gridCol = nightBlueprintMix > 0.5
+            ? Color(red: 0.45, green: 0.68, blue: 0.96).opacity(0.09)
+            : bauhausBlack.opacity(0.055 * dayMix + 0.03)
+        var grid = Path()
+        let vLineX = size.width * 0.618
+        let hLineY = max(size.height * 0.36, peakTopY + minDim * 0.02)
+        grid.move(to: CGPoint(x: vLineX, y: size.height * 0.28))
+        grid.addLine(to: CGPoint(x: vLineX, y: size.height * 0.62))
+        grid.move(to: CGPoint(x: size.width * 0.08, y: hLineY))
+        grid.addLine(to: CGPoint(x: size.width * 0.92, y: hLineY))
+        ctx.stroke(grid, with: .color(gridCol), lineWidth: 0.65)
+
+        // Iconic translucent Bauhaus geometric sun disc / concentric arc rising behind peak at >38%
+        if daylightMix > 0.38 {
+            let sunT = min(1.0, (daylightMix - 0.38) / 0.52)
+            let r = minDim * CGFloat(0.145 + 0.035 * sunT)
+            let center = CGPoint(x: haloX, y: peakTopY + r * 0.22)
+            let discRect = CGRect(x: center.x - r, y: center.y - r, width: r * 2.0, height: r * 2.0)
+            ctx.fill(
+                Path(ellipseIn: discRect),
+                with: .color(bauhausRed.opacity(0.24 * sunT))
+            )
+            let outerR = r * 1.24
+            let outerRect = CGRect(x: center.x - outerR, y: center.y - outerR, width: outerR * 2.0, height: outerR * 2.0)
+            ctx.stroke(
+                Path(ellipseIn: outerRect),
+                with: .color(bauhausYellow.opacity(0.28 * sunT)),
+                lineWidth: 1.0
+            )
+        }
+    }
+
+    /// Iconic micro Bauhaus Primary Triad Mark (Red Circle + Yellow Triangle + Cobalt Square) in lower-right corner
+    private func drawBauhausTriadMark(
+        ctx: inout GraphicsContext,
+        size: CGSize,
+        isCircle: Bool,
+        nightBlueprintMix: Double
+    ) {
+        let minDim = min(size.width, size.height)
+        let u = max(4.2, min(5.4, minDim * 0.020))
+        let gap: CGFloat = 2.0
+        let totalW = u * 3.0 + gap * 2.0
+        let anchorX: CGFloat = isCircle
+            ? size.width * 0.785 - totalW * 0.5
+            : size.width - totalW - 11.0
+        let anchorY: CGFloat = isCircle
+            ? size.height * 0.790 - u * 0.5
+            : size.height - u - 10.5
+        let op = 0.86 - 0.24 * nightBlueprintMix
+
+        // 1. Bauhaus Red Circle
+        let cRect = CGRect(x: anchorX, y: anchorY, width: u, height: u)
+        ctx.fill(Path(ellipseIn: cRect), with: .color(bauhausRed.opacity(op)))
+
+        // 2. Bauhaus Yellow Equilateral Triangle
+        let tx = anchorX + u + gap
+        var tri = Path()
+        tri.move(to: CGPoint(x: tx + u * 0.5, y: anchorY))
+        tri.addLine(to: CGPoint(x: tx + u, y: anchorY + u))
+        tri.addLine(to: CGPoint(x: tx, y: anchorY + u))
+        tri.closeSubpath()
+        ctx.fill(tri, with: .color(bauhausYellow.opacity(op)))
+
+        // 3. Bauhaus Cobalt Square
+        let sx = tx + u + gap
+        let sRect = CGRect(x: sx, y: anchorY, width: u, height: u)
+        ctx.fill(Path(sRect), with: .color(bauhausCobalt.opacity(op)))
+    }
+}
+
 // MARK: - Layer 3: Light-Fused Liquid Glass + Vibrancy Hero Typography
 // Window tag ("5h" / "1w") shines as bright crystal on Liquid Glass and adapts harmonically to the upper sky hue in rendered modes!
 
@@ -6630,6 +7443,14 @@ private func lunarSkyPosition(
         photoYPush = ukiyoEVerticalShift(peakTopNormalized: artTop, frameShape: shape)
     } else if style.renderStyle == .gongbi {
         let artTop = MountainAssetRegistry.shared.gongbiArtwork(for: style.peak).peakTopNormalized
+        ukiyoEAlphaTop = artTop
+        photoYPush = ukiyoEVerticalShift(peakTopNormalized: artTop, frameShape: shape)
+    } else if style.renderStyle == .easternShanShui {
+        let artTop = MountainAssetRegistry.shared.woodcutArtwork(for: style.peak).peakTopNormalized
+        ukiyoEAlphaTop = artTop
+        photoYPush = ukiyoEVerticalShift(peakTopNormalized: artTop, frameShape: shape)
+    } else if style.renderStyle == .bauhaus {
+        let artTop = MountainAssetRegistry.shared.bauhausArtwork(for: style.peak).peakTopNormalized
         ukiyoEAlphaTop = artTop
         photoYPush = ukiyoEVerticalShift(peakTopNormalized: artTop, frameShape: shape)
     } else if style.renderStyle == .thangka {

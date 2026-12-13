@@ -263,6 +263,7 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
     case ukiyoE = "ukiyo_e"
     case inkWash = "ink_wash"
     case gongbi = "gongbi"
+    case bauhaus = "bauhaus"
 
     var id: String { rawValue }
 
@@ -275,6 +276,7 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
         case .ukiyoE:          return L10n.pick(zh: "浮世绘", zhHant: "浮世繪", en: "Ukiyo-e")
         case .inkWash:         return L10n.pick(zh: "水墨", zhHant: "水墨", en: "Ink")
         case .gongbi:          return L10n.pick(zh: "工笔", zhHant: "工筆", en: "Gongbi")
+        case .bauhaus:         return L10n.pick(zh: "包豪斯", zhHant: "包浩斯", en: "Bauhaus")
         }
     }
 }
@@ -335,18 +337,20 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
     case ukiyoEF        = "ukiyo_e_f"
     case inkWashG       = "ink_wash_g"
     case gongbiH        = "gongbi_h"
+    case bauhausH       = "bauhaus_h"
 
     var id: String { rawValue }
 
     var shortBadge: String {
         switch self {
         case .meiliPortholeB: return L10n.pick(zh: "A 实景", zhHant: "A 實景", en: "A Photo")
-        case .shanShuiC:      return L10n.pick(zh: "B 山水", zhHant: "B 山水", en: "B Print")
+        case .shanShuiC:      return L10n.pick(zh: "B 版画", zhHant: "B 版畫", en: "B Print")
         case .liquidGlassD:   return L10n.pick(zh: "C 玻璃", zhHant: "C 玻璃", en: "C Glass")
         case .thangkaE:       return L10n.pick(zh: "D 唐卡", zhHant: "D 唐卡", en: "D Thangka")
         case .ukiyoEF:        return L10n.pick(zh: "E 浮世绘", zhHant: "E 浮世繪", en: "E Ukiyo-e")
         case .inkWashG:       return L10n.pick(zh: "F 水墨", zhHant: "F 水墨", en: "F Ink")
         case .gongbiH:        return L10n.pick(zh: "G 工笔", zhHant: "G 工筆", en: "G Gongbi")
+        case .bauhausH:       return L10n.pick(zh: "H 包豪斯", zhHant: "H 包浩斯", en: "H Bauhaus")
         }
     }
 
@@ -359,6 +363,7 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         case .ukiyoEF:        return "E"
         case .inkWashG:       return "F"
         case .gongbiH:        return "G"
+        case .bauhausH:       return "H"
         }
     }
 
@@ -370,7 +375,8 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         case .thangkaE:       return .ukiyoEF
         case .ukiyoEF:        return .inkWashG
         case .inkWashG:       return .gongbiH
-        case .gongbiH:        return .meiliPortholeB
+        case .gongbiH:        return .bauhausH
+        case .bauhausH:       return .meiliPortholeB
         }
     }
 }
@@ -458,7 +464,7 @@ struct WidgetStyleMix: Codable, Equatable {
                 peak: peak ?? .meili,
                 frameShape: .tallCard,
                 renderStyle: .easternShanShui,
-                emptyStyle: .hollowWire,
+                emptyStyle: .frostedSnow,
                 celestialStyle: .sunAndMoon,
                 glassOpacity: glassOpacity,
                 glassRefraction: glassRefraction,
@@ -523,6 +529,19 @@ struct WidgetStyleMix: Codable, Equatable {
                 peak: peak ?? .meili,
                 frameShape: .tallCard,
                 renderStyle: .gongbi,
+                emptyStyle: .frostedSnow,
+                celestialStyle: .sunAndMoon,
+                glassOpacity: glassOpacity,
+                glassRefraction: glassRefraction,
+                glassDarkness: glassDarkness,
+                showLightBlade: showLightBlade,
+                thangkaStyle: thangkaStyle
+            )
+        case .bauhausH:
+            return WidgetStyleMix(
+                peak: peak ?? .meili,
+                frameShape: .squircle,
+                renderStyle: .bauhaus,
                 emptyStyle: .frostedSnow,
                 celestialStyle: .sunAndMoon,
                 glassOpacity: glassOpacity,
