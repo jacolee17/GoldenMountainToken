@@ -92,29 +92,12 @@ struct MountainSkinTokens {
                     level: daylight
                 )
             case .thangka:
-                switch style.thangkaStyle {
-                case .karmaGadri:
-                    return RGBColor.daylight3RGB(
-                        night: RGBColor(r: 0.018, g: 0.022, b: 0.042),
-                        dusk:  RGBColor(r: 0.068, g: 0.110, b: 0.275),
-                        dawn:  RGBColor(r: 0.085, g: 0.165, b: 0.365),
-                        level: daylight
-                    )
-                case .royalLapis:
-                    return RGBColor.daylight3RGB(
-                        night: RGBColor(r: 0.016, g: 0.020, b: 0.040),
-                        dusk:  RGBColor(r: 0.048, g: 0.080, b: 0.225),
-                        dawn:  RGBColor(r: 0.055, g: 0.115, b: 0.305),
-                        level: daylight
-                    )
-                case .brocadeWave:
-                    return RGBColor.daylight3RGB(
-                        night: RGBColor(r: 0.012, g: 0.014, b: 0.022),
-                        dusk:  RGBColor(r: 0.018, g: 0.020, b: 0.032),
-                        dawn:  RGBColor(r: 0.024, g: 0.026, b: 0.042),
-                        level: daylight
-                    )
-                }
+                return RGBColor.daylight3RGB(
+                    night: RGBColor(r: 0.03, g: 0.025, b: 0.045),
+                    dusk:  RGBColor(r: 0.12, g: 0.12, b: 0.26),
+                    dawn:  RGBColor(r: 0.14, g: 0.20, b: 0.40),
+                    level: daylight
+                )
             case .ukiyoE:
                 return RGBColor.daylight3RGB(
                     night: RGBColor(r: 0.052, g: 0.115, b: 0.215),
@@ -156,32 +139,12 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .thangka:
-            switch style.thangkaStyle {
-            case .karmaGadri:
-                // 1. 藻井金唐 · 盛彩重金: Deep ceremonial Tibetan temple lapis dome -> pitch-obsidian Nag-thang night
-                return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.016, g: 0.020, b: 0.036),
-                    dusk:  RGBColor(r: 0.055, g: 0.105, b: 0.255),
-                    dawn:  RGBColor(r: 0.068, g: 0.148, b: 0.335),
-                    level: daylight
-                )
-            case .royalLapis:
-                // 2. 坛城青金 · 暮色宝盖: Ultra-deep royal sapphire-lapis Zaojing zenith
-                return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.014, g: 0.018, b: 0.034),
-                    dusk:  RGBColor(r: 0.042, g: 0.078, b: 0.215),
-                    dawn:  RGBColor(r: 0.048, g: 0.112, b: 0.295),
-                    level: daylight
-                )
-            case .brocadeWave:
-                // 3. 描金黑唐 · 极夜藻井: Pure pitch-obsidian monastery lacquer ground (黑地描金)
-                return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.010, g: 0.012, b: 0.018),
-                    dusk:  RGBColor(r: 0.015, g: 0.018, b: 0.028),
-                    dawn:  RGBColor(r: 0.020, g: 0.024, b: 0.038),
-                    level: daylight
-                )
-            }
+            return RGBColor.daylight3RGB(
+                night: RGBColor(r: 0.025, g: 0.025, b: 0.040),
+                dusk:  RGBColor(r: 0.07, g: 0.11, b: 0.24),
+                dawn:  RGBColor(r: 0.08, g: 0.16, b: 0.36),
+                level: daylight
+            )
         case .ukiyoE:
             // Edo Woodblock Bokashi Sky: Berō-ai Prussian Blue zenith -> Persimmon Dusk -> Ai-zuri-e Indigo Night
             return RGBColor.daylight3RGB(
@@ -228,29 +191,12 @@ struct MountainSkinTokens {
                     level: daylight
                 )
             case .thangka:
-                switch style.thangkaStyle {
-                case .karmaGadri:
-                    return RGBColor.daylight3RGB(
-                        night: RGBColor(r: 0.024, g: 0.028, b: 0.055),
-                        dusk:  RGBColor(r: 0.145, g: 0.175, b: 0.355),
-                        dawn:  RGBColor(r: 0.195, g: 0.280, b: 0.470),
-                        level: daylight
-                    )
-                case .royalLapis:
-                    return RGBColor.daylight3RGB(
-                        night: RGBColor(r: 0.020, g: 0.024, b: 0.048),
-                        dusk:  RGBColor(r: 0.110, g: 0.145, b: 0.315),
-                        dawn:  RGBColor(r: 0.145, g: 0.215, b: 0.415),
-                        level: daylight
-                    )
-                case .brocadeWave:
-                    return RGBColor.daylight3RGB(
-                        night: RGBColor(r: 0.015, g: 0.017, b: 0.028),
-                        dusk:  RGBColor(r: 0.024, g: 0.026, b: 0.042),
-                        dawn:  RGBColor(r: 0.036, g: 0.038, b: 0.058),
-                        level: daylight
-                    )
-                }
+                return RGBColor.daylight3RGB(
+                    night: RGBColor(r: 0.045, g: 0.035, b: 0.06),
+                    dusk:  RGBColor(r: 0.22, g: 0.14, b: 0.28),
+                    dawn:  RGBColor(r: 0.26, g: 0.24, b: 0.44),
+                    level: daylight
+                )
             case .ukiyoE:
                 return RGBColor.daylight3RGB(
                     night: RGBColor(r: 0.095, g: 0.195, b: 0.325),
@@ -291,32 +237,12 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .thangka:
-            switch style.thangkaStyle {
-            case .karmaGadri:
-                // Deep ceremonial cobalt-lapis Zaojing mid-dome contrasting with polychrome lotus petals
-                return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.022, g: 0.026, b: 0.048),
-                    dusk:  RGBColor(r: 0.105, g: 0.175, b: 0.345),
-                    dawn:  RGBColor(r: 0.145, g: 0.265, b: 0.445),
-                    level: daylight
-                )
-            case .royalLapis:
-                // Regal deep temple sapphire mid-dome
-                return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.018, g: 0.022, b: 0.044),
-                    dusk:  RGBColor(r: 0.085, g: 0.135, b: 0.300),
-                    dawn:  RGBColor(r: 0.105, g: 0.195, b: 0.385),
-                    level: daylight
-                )
-            case .brocadeWave:
-                // Pure pitch-obsidian lacquer mid-field (黑地描金)
-                return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.014, g: 0.016, b: 0.024),
-                    dusk:  RGBColor(r: 0.022, g: 0.025, b: 0.038),
-                    dawn:  RGBColor(r: 0.034, g: 0.036, b: 0.052),
-                    level: daylight
-                )
-            }
+            return RGBColor.daylight3RGB(
+                night: RGBColor(r: 0.035, g: 0.032, b: 0.052),
+                dusk:  RGBColor(r: 0.15, g: 0.13, b: 0.26),
+                dawn:  RGBColor(r: 0.12, g: 0.28, b: 0.44),
+                level: daylight
+            )
         case .ukiyoE:
             // Classic Hiroshige/Hokusai warm Washi Cream mid-sky -> Persimmon Apricot Dusk -> Ai-zuri-e Indigo Night
             return RGBColor.daylight3RGB(
@@ -363,29 +289,12 @@ struct MountainSkinTokens {
                     level: daylight
                 )
             case .thangka:
-                switch style.thangkaStyle {
-                case .karmaGadri:
-                    return RGBColor.daylight3(
-                        night: RGBColor(r: 0.032, g: 0.034, b: 0.062),
-                        dusk:  RGBColor(r: 0.420, g: 0.255, b: 0.325),
-                        dawn:  RGBColor(r: 0.725, g: 0.505, b: 0.465),
-                        level: daylight
-                    )
-                case .royalLapis:
-                    return RGBColor.daylight3(
-                        night: RGBColor(r: 0.028, g: 0.030, b: 0.056),
-                        dusk:  RGBColor(r: 0.345, g: 0.215, b: 0.285),
-                        dawn:  RGBColor(r: 0.615, g: 0.425, b: 0.405),
-                        level: daylight
-                    )
-                case .brocadeWave:
-                    return RGBColor.daylight3(
-                        night: RGBColor(r: 0.018, g: 0.020, b: 0.030),
-                        dusk:  RGBColor(r: 0.048, g: 0.038, b: 0.045),
-                        dawn:  RGBColor(r: 0.095, g: 0.068, b: 0.065),
-                        level: daylight
-                    )
-                }
+                return RGBColor.daylight3(
+                    night: RGBColor(r: 0.055, g: 0.04, b: 0.065),
+                    dusk:  RGBColor(r: 0.46, g: 0.20, b: 0.28),
+                    dawn:  RGBColor(r: 0.86, g: 0.56, b: 0.50),
+                    level: daylight
+                )
             case .ukiyoE:
                 return RGBColor.daylight3(
                     night: RGBColor(r: 0.155, g: 0.285, b: 0.415),
@@ -426,32 +335,12 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .thangka:
-            switch style.thangkaStyle {
-            case .karmaGadri:
-                // Warm antique-gold temple horizon below deep Zaojing lapis dome
-                return RGBColor.daylight3(
-                    night: RGBColor(r: 0.028, g: 0.032, b: 0.056),
-                    dusk:  RGBColor(r: 0.425, g: 0.285, b: 0.225),
-                    dawn:  RGBColor(r: 0.745, g: 0.555, b: 0.305),
-                    level: daylight
-                )
-            case .royalLapis:
-                // Solemn burnished ochre-gold twilight horizon
-                return RGBColor.daylight3(
-                    night: RGBColor(r: 0.024, g: 0.028, b: 0.050),
-                    dusk:  RGBColor(r: 0.365, g: 0.245, b: 0.205),
-                    dawn:  RGBColor(r: 0.635, g: 0.475, b: 0.265),
-                    level: daylight
-                )
-            case .brocadeWave:
-                // Subtle warm mud-gold breath rising along pitch-black lacquer horizon
-                return RGBColor.daylight3(
-                    night: RGBColor(r: 0.016, g: 0.018, b: 0.028),
-                    dusk:  RGBColor(r: 0.048, g: 0.042, b: 0.035),
-                    dawn:  RGBColor(r: 0.098, g: 0.078, b: 0.045),
-                    level: daylight
-                )
-            }
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.045, g: 0.038, b: 0.055),
+                dusk:  RGBColor(r: 0.36, g: 0.18, b: 0.18),
+                dawn:  RGBColor(r: 0.82, g: 0.56, b: 0.26),
+                level: daylight
+            )
         case .ukiyoE:
             // Dawn Persimmon-Vermilion Bokashi Horizon -> Golden Washi Dusk -> Ai-zuri-e Mist
             return RGBColor.daylight3(
@@ -599,29 +488,12 @@ struct MountainSkinTokens {
             let veil = pow(glassDarkness, 0.92)
             return Color(.sRGB, red: 0.022, green: 0.032, blue: 0.056, opacity: 0.005 + 0.50 * veil)
         case .thangka:
-            switch style.thangkaStyle {
-            case .karmaGadri:
-                return RGBColor.daylight3(
-                    night: RGBColor(r: 0.024, g: 0.028, b: 0.052, a: 0.97),
-                    dusk:  RGBColor(r: 0.068, g: 0.105, b: 0.235, a: 0.96),
-                    dawn:  RGBColor(r: 0.082, g: 0.145, b: 0.295, a: 0.95),
-                    level: daylight
-                )
-            case .royalLapis:
-                return RGBColor.daylight3(
-                    night: RGBColor(r: 0.020, g: 0.024, b: 0.048, a: 0.97),
-                    dusk:  RGBColor(r: 0.052, g: 0.082, b: 0.205, a: 0.96),
-                    dawn:  RGBColor(r: 0.060, g: 0.112, b: 0.260, a: 0.95),
-                    level: daylight
-                )
-            case .brocadeWave:
-                return RGBColor.daylight3(
-                    night: RGBColor(r: 0.016, g: 0.018, b: 0.026, a: 0.98),
-                    dusk:  RGBColor(r: 0.022, g: 0.024, b: 0.036, a: 0.97),
-                    dawn:  RGBColor(r: 0.028, g: 0.030, b: 0.045, a: 0.96),
-                    level: daylight
-                )
-            }
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.03, g: 0.03, b: 0.05, a: 0.97),
+                dusk:  RGBColor(r: 0.10, g: 0.11, b: 0.21, a: 0.96),
+                dawn:  RGBColor(r: 0.11, g: 0.16, b: 0.29, a: 0.95),
+                level: daylight
+            )
         case .ukiyoE:
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.045, g: 0.095, b: 0.165, a: 0.97),
@@ -667,29 +539,12 @@ struct MountainSkinTokens {
             let veil = pow(glassDarkness, 0.92)
             return Color(.sRGB, red: 0.014, green: 0.022, blue: 0.042, opacity: 0.005 + 0.60 * veil)
         case .thangka:
-            switch style.thangkaStyle {
-            case .karmaGadri:
-                return RGBColor.daylight3(
-                    night: RGBColor(r: 0.018, g: 0.020, b: 0.038, a: 0.98),
-                    dusk:  RGBColor(r: 0.085, g: 0.095, b: 0.175, a: 0.96),
-                    dawn:  RGBColor(r: 0.140, g: 0.120, b: 0.145, a: 0.95),
-                    level: daylight
-                )
-            case .royalLapis:
-                return RGBColor.daylight3(
-                    night: RGBColor(r: 0.016, g: 0.018, b: 0.034, a: 0.98),
-                    dusk:  RGBColor(r: 0.055, g: 0.075, b: 0.155, a: 0.97),
-                    dawn:  RGBColor(r: 0.085, g: 0.105, b: 0.185, a: 0.96),
-                    level: daylight
-                )
-            case .brocadeWave:
-                return RGBColor.daylight3(
-                    night: RGBColor(r: 0.012, g: 0.014, b: 0.020, a: 0.98),
-                    dusk:  RGBColor(r: 0.020, g: 0.022, b: 0.030, a: 0.98),
-                    dawn:  RGBColor(r: 0.032, g: 0.028, b: 0.030, a: 0.97),
-                    level: daylight
-                )
-            }
+            return RGBColor.daylight3(
+                night: RGBColor(r: 0.02, g: 0.02, b: 0.03, a: 0.98),
+                dusk:  RGBColor(r: 0.22, g: 0.10, b: 0.10, a: 0.96),
+                dawn:  RGBColor(r: 0.28, g: 0.12, b: 0.09, a: 0.95),
+                level: daylight
+            )
         case .ukiyoE:
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.032, g: 0.068, b: 0.125, a: 0.98),
@@ -752,29 +607,24 @@ struct PeakPhotoAssets {
     let peakTopNormalized: Double
 }
 
-struct ThangkaArtworkSet {
-    let lit: NSImage?
-    let twilight: NSImage?
-    let night: NSImage?
-}
-
 struct UkiyoEArtworkSet {
     let lit: NSImage?
     let twilight: NSImage?
     let night: NSImage?
 }
 
-private struct ThangkaCacheKey: Hashable {
-    let peak: FamousMountainPeak
-    let subStyle: ThangkaSubStyle
-}
-
-private struct PreparedThangkaBase {
+private struct PreparedUkiyoEBase {
     let w: Int
     let h: Int
-    let rgb: [Float]      // 3 floats per pixel (un-premultiplied crisp stylized base)
+    let rawRGB: [Float]   // 3 floats per pixel (un-premultiplied base)
+    let rawLum: [Float]   // 1 float per pixel
+    let brRGB: [Float]    // 3 floats per pixel (flow-aligned Anisotropic Kuwahara painterly brushed RGB)
+    let brLum: [Float]    // 1 float per pixel (brushed luminance for speckle-free calligraphic edges)
+    let tx: [Float]       // 1 float per pixel (structure-tensor local ridge/slope tangent X)
+    let ty: [Float]       // 1 float per pixel (structure-tensor local ridge/slope tangent Y)
+    let coh: [Float]      // 1 float per pixel (local stroke coherence 0..1)
+    let gmag: [Float]     // 1 float per pixel (edge gradient magnitude on brushed luminance)
     let alpha: [UInt8]    // 1 byte per pixel
-    let lum: [Float]      // 1 float per pixel (Rec.601 luminance)
     let skyY: [Int]       // 1 int per column (exact alpha mountain skyline)
 }
 
@@ -785,14 +635,10 @@ final class MountainAssetRegistry {
     private var cache: [FamousMountainPeak: PeakPhotoAssets] = [:]
     private var metaMap: [String: Double] = [:]
 
-    // Cached Zaojing Thangka & Edo Ukiyo-e re-lit renders derived from dedicated stylized base art (LRU-capped)
-    private var thangkaCache: [ThangkaCacheKey: ThangkaArtworkSet] = [:]
-    private var thangkaLRU: [ThangkaCacheKey] = []
+    // Cached Edo Ukiyo-e Woodblock Print renders with flow-guided painterly brushwork (LRU-capped)
     private var ukiyoECache: [FamousMountainPeak: UkiyoEArtworkSet] = [:]
     private var ukiyoELRU: [FamousMountainPeak] = []
     private let maxStyleCacheEntries = 6
-    private var lastPreparedPeak: FamousMountainPeak?
-    private var lastPreparedBase: PreparedThangkaBase?
 
     private init() {
         let candidates: [String] = [
@@ -833,78 +679,10 @@ final class MountainAssetRegistry {
         return loaded
     }
 
-    private func preparedStylizedBase(for peak: FamousMountainPeak, photo: PeakPhotoAssets) -> PreparedThangkaBase? {
-        if lastPreparedPeak == peak, let existing = lastPreparedBase {
-            return existing
-        }
-        guard let baseImage = photo.thangkaBase ?? photo.golden else { return nil }
-        let prepared = Self.prepareBase(baseImage, targetDim: 576)
-        lastPreparedPeak = peak
-        lastPreparedBase = prepared
-        return prepared
-    }
-
-    /// Returns cached Zaojing Thangka × V1 Mineral-Jewel / Obsidian 24K Gold-Engraved renders
-    /// derived cleanly with zero blur from each peak's dedicated `<peak>_thangka.png` base.
-    func thangkaArtwork(for peak: FamousMountainPeak, subStyle: ThangkaSubStyle) -> ThangkaArtworkSet {
-        let key = ThangkaCacheKey(peak: peak, subStyle: subStyle)
-        if let hit = thangkaCache[key] {
-            if let idx = thangkaLRU.firstIndex(of: key) {
-                thangkaLRU.remove(at: idx)
-            }
-            thangkaLRU.append(key)
-            return hit
-        }
-
-        let photo = assets(for: peak)
-        guard let prepared = preparedStylizedBase(for: peak, photo: photo) else {
-            return ThangkaArtworkSet(lit: photo.golden, twilight: photo.cold, night: photo.cold)
-        }
-
-        let isPink = peak.isPinkAlpenglow
-        let mirrorMetrics = peak.mirrorLakeMetrics
-        let isMirrorLake = (mirrorMetrics != nil)
-        let shoreNorm = Float(mirrorMetrics?.shoreNorm ?? 0.654)
-
-        let litImg = Self.relightThangkaBase(
-            source: prepared,
-            isPink: isPink,
-            isMirrorLake: isMirrorLake,
-            shoreNorm: shoreNorm,
-            subStyle: subStyle,
-            mode: 0
-        ) ?? photo.thangkaBase ?? photo.golden
-
-        let twilightImg = Self.relightThangkaBase(
-            source: prepared,
-            isPink: isPink,
-            isMirrorLake: isMirrorLake,
-            shoreNorm: shoreNorm,
-            subStyle: subStyle,
-            mode: 1
-        ) ?? photo.cold
-
-        let nightImg = Self.relightThangkaBase(
-            source: prepared,
-            isPink: isPink,
-            isMirrorLake: isMirrorLake,
-            shoreNorm: shoreNorm,
-            subStyle: subStyle,
-            mode: 2
-        ) ?? photo.cold
-
-        let built = ThangkaArtworkSet(lit: litImg, twilight: twilightImg, night: nightImg)
-        thangkaCache[key] = built
-        thangkaLRU.append(key)
-        while thangkaLRU.count > maxStyleCacheEntries {
-            let evicted = thangkaLRU.removeFirst()
-            thangkaCache.removeValue(forKey: evicted)
-        }
-        return built
-    }
-
-    /// Returns cached Edo Ukiyo-e Woodblock Print renders (Dawn Nishiki-e / Red-Fuji, Twilight,
-    /// and Ai-zuri-e Prussian-Blue Moonlit Night) with crisp Sumi-e ink keyblock lines & Washi paper fiber.
+    /// Returns cached Edo Ukiyo-e Woodblock Print renders (Nishiki-e / Red-Fuji Dawn, Twilight,
+    /// and Ai-zuri-e Monochrome Prussian-Blue Moonlit Night) synthesized via Flow-Aligned Anisotropic
+    /// Kuwahara painterly brushwork, horsehair bristle streaks, cherrywood mokume woodgrain, carved
+    /// slope hatching, dry-brush kasure, and variable-width calligraphic Sumi-e keyblock outlines.
     func ukiyoEArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
         if let hit = ukiyoECache[peak] {
             if let idx = ukiyoELRU.firstIndex(of: peak) {
@@ -915,7 +693,8 @@ final class MountainAssetRegistry {
         }
 
         let photo = assets(for: peak)
-        guard let prepared = preparedStylizedBase(for: peak, photo: photo) else {
+        guard let baseImage = photo.thangkaBase ?? photo.golden,
+              let prepared = Self.prepareUkiyoEBase(baseImage, targetDim: 512) else {
             return UkiyoEArtworkSet(lit: photo.golden, twilight: photo.cold, night: photo.cold)
         }
 
@@ -962,7 +741,7 @@ final class MountainAssetRegistry {
         return built
     }
 
-    // MARK: - Zero-Blur Stylized Base Re-Lighting Engine (Zaojing Thangka & Edo Ukiyo-e)
+    // MARK: - Edo Ukiyo-e Flow-Guided Painterly Brushwork & Woodblock Print Engine
 
     @inline(__always)
     private static func clampf(_ x: Float, _ lo: Float, _ hi: Float) -> Float {
@@ -978,6 +757,38 @@ final class MountainAssetRegistry {
     private static func smoothstepf(_ e0: Float, _ e1: Float, _ x: Float) -> Float {
         let t = clampf((x - e0) / (e1 - e0), 0.0, 1.0)
         return t * t * (3.0 - 2.0 * t)
+    }
+
+    @inline(__always)
+    private static func hash2f(_ ix: Int, _ iy: Int) -> Float {
+        let ux = UInt32(bitPattern: Int32(truncatingIfNeeded: ix))
+        let uy = UInt32(bitPattern: Int32(truncatingIfNeeded: iy))
+        var h = ux &* 374761393 &+ uy &* 668265263
+        h = (h ^ (h >> 13)) &* 1274126177
+        h = h ^ (h >> 16)
+        return Float(h & 0xFFFF) / 65535.0
+    }
+
+    @inline(__always)
+    private static func vnoise2f(_ x: Float, _ y: Float) -> Float {
+        let fx0 = floor(x)
+        let fy0 = floor(y)
+        let ix = Int(fx0)
+        let iy = Int(fy0)
+        let fx = x - fx0
+        let fy = y - fy0
+        let ux = fx * fx * (3.0 - 2.0 * fx)
+        let uy = fy * fy * (3.0 - 2.0 * fy)
+        let a = hash2f(ix, iy)
+        let b = hash2f(ix + 1, iy)
+        let c = hash2f(ix, iy + 1)
+        let d = hash2f(ix + 1, iy + 1)
+        return lerpf(lerpf(a, b, ux), lerpf(c, d, ux), uy)
+    }
+
+    @inline(__always)
+    private static func fbm2f(_ x: Float, _ y: Float) -> Float {
+        0.65 * vnoise2f(x, y) + 0.35 * vnoise2f(x * 2.09 + 11.3, y * 2.09 + 7.1)
     }
 
     private static func makePremultipliedNSImage(bytes: [UInt8], w: Int, h: Int) -> NSImage? {
@@ -1000,7 +811,9 @@ final class MountainAssetRegistry {
         return NSImage(cgImage: outCG, size: NSSize(width: w, height: h))
     }
 
-    private static func prepareBase(_ image: NSImage, targetDim: Int) -> PreparedThangkaBase? {
+    /// Precomputes Structure Tensor tangent flow `(tx, ty)`, coherence, and Flow-Aligned Anisotropic
+    /// Kuwahara painterly brush flattening ONCE per peak (512×512) and shares across Dawn / Dusk / Night.
+    private static func prepareUkiyoEBase(_ image: NSImage, targetDim: Int) -> PreparedUkiyoEBase? {
         guard let cgImg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         let w = targetDim
         let h = targetDim
@@ -1025,14 +838,14 @@ final class MountainAssetRegistry {
         }
         guard drawn else { return nil }
 
-        var rgb = [Float](repeating: 0, count: n * 3)
+        var rawRGB = [Float](repeating: 0, count: n * 3)
+        var rawLum = [Float](repeating: 0, count: n)
         var alpha = [UInt8](repeating: 0, count: n)
-        var lum = [Float](repeating: 0, count: n)
 
         raw.withUnsafeBufferPointer { rPtr in
-            rgb.withUnsafeMutableBufferPointer { rgbPtr in
-                alpha.withUnsafeMutableBufferPointer { alPtr in
-                    lum.withUnsafeMutableBufferPointer { lPtr in
+            rawRGB.withUnsafeMutableBufferPointer { rgbPtr in
+                rawLum.withUnsafeMutableBufferPointer { lPtr in
+                    alpha.withUnsafeMutableBufferPointer { alPtr in
                         for i in 0..<n {
                             let o = i * 4
                             let aByte = rPtr[o + 3]
@@ -1067,251 +880,251 @@ final class MountainAssetRegistry {
             }
         }
 
-        return PreparedThangkaBase(w: w, h: h, rgb: rgb, alpha: alpha, lum: lum, skyY: skyY)
-    }
-
-    /// Re-lights a crisp stylized base into V1 Mineral-Jewel Thangka & Obsidian 24K Gold Engraving:
-    /// mode 0 = Lit (V1 Jewel or Gold-Leaf Black-Gold), mode 1 = Temple Lapis Twilight, mode 2 = Pitch-Obsidian Nag-thang (黑地描金).
-    private static func relightThangkaBase(
-        source: PreparedThangkaBase,
-        isPink: Bool,
-        isMirrorLake: Bool,
-        shoreNorm: Float,
-        subStyle: ThangkaSubStyle,
-        mode: Int
-    ) -> NSImage? {
-        let w = source.w
-        let h = source.h
-        let n = w * h
-        let styleIdx: Int = (subStyle == .royalLapis) ? 1 : ((subStyle == .brocadeWave) ? 2 : 0)
-
-        var outBytes = [UInt8](repeating: 0, count: n * 4)
-
-        source.rgb.withUnsafeBufferPointer { rgbPtr in
-            source.alpha.withUnsafeBufferPointer { aPtr in
-                source.lum.withUnsafeBufferPointer { lumPtr in
-                    source.skyY.withUnsafeBufferPointer { skyPtr in
-                        outBytes.withUnsafeMutableBufferPointer { outPtr in
-                            Self.runRelightLoop(
-                                rgbPtr: rgbPtr,
-                                aPtr: aPtr,
-                                lumPtr: lumPtr,
-                                skyPtr: skyPtr,
-                                outPtr: outPtr,
-                                w: w,
-                                h: h,
-                                isPink: isPink,
-                                isMirrorLake: isMirrorLake,
-                                shoreNorm: shoreNorm,
-                                styleIdx: styleIdx,
-                                mode: mode
-                            )
+        // Step 1: Structure Tensor (Sobel + separable 5-tap smoothing) for local ridge/slope flow
+        var jxx = [Float](repeating: 0, count: n)
+        var jxy = [Float](repeating: 0, count: n)
+        var jyy = [Float](repeating: 0, count: n)
+        rawLum.withUnsafeBufferPointer { lPtr in
+            alpha.withUnsafeBufferPointer { alPtr in
+                jxx.withUnsafeMutableBufferPointer { xxPtr in
+                    jxy.withUnsafeMutableBufferPointer { xyPtr in
+                        jyy.withUnsafeMutableBufferPointer { yyPtr in
+                            for y in 1..<(h - 1) {
+                                let rb = y * w
+                                for x in 1..<(w - 1) {
+                                    let i = rb + x
+                                    if alPtr[i] < 4 { continue }
+                                    let gx = (lPtr[i + 1] - lPtr[i - 1]) * 0.5
+                                        + (lPtr[i - w + 1] - lPtr[i - w - 1]) * 0.25
+                                        + (lPtr[i + w + 1] - lPtr[i + w - 1]) * 0.25
+                                    let gy = (lPtr[i + w] - lPtr[i - w]) * 0.5
+                                        + (lPtr[i + w - 1] - lPtr[i - w - 1]) * 0.25
+                                        + (lPtr[i + w + 1] - lPtr[i - w + 1]) * 0.25
+                                    xxPtr[i] = gx * gx
+                                    xyPtr[i] = gx * gy
+                                    yyPtr[i] = gy * gy
+                                }
+                            }
                         }
                     }
                 }
             }
         }
 
-        return makePremultipliedNSImage(bytes: outBytes, w: w, h: h)
-    }
-
-    private static func runRelightLoop(
-        rgbPtr: UnsafeBufferPointer<Float>,
-        aPtr: UnsafeBufferPointer<UInt8>,
-        lumPtr: UnsafeBufferPointer<Float>,
-        skyPtr: UnsafeBufferPointer<Int>,
-        outPtr: UnsafeMutableBufferPointer<UInt8>,
-        w: Int,
-        h: Int,
-        isPink: Bool,
-        isMirrorLake: Bool,
-        shoreNorm: Float,
-        styleIdx: Int,
-        mode: Int
-    ) {
-        let invH: Float = 1.0 / Float(h)
-
-        for y in 0..<h {
-            let ny = Float(y) * invH
-            let heightFade: Float = 1.0 - smoothstepf(0.84, 0.96, ny)
-            let rowBase = y * w
-
-            for x in 0..<w {
-                let i = rowBase + x
-                let aByte = aPtr[i]
-                if aByte < 2 { continue }
-
-                let p3 = i * 3
-                let r = rgbPtr[p3 + 0]
-                let g = rgbPtr[p3 + 1]
-                let b = rgbPtr[p3 + 2]
-                let lum = lumPtr[i]
-                let warmth = r - b
-                let greenness = g - max(r, b)
-
-                // 3-source V1 Thangka contour detector (gold lines + dark ink ridge seams + geometric facet edges)
-                // so EVERY mountain ridge and foothill contour gleams in burnished 24K mud-gold filigree!
-                var filigreeLine: Float = 0.0
-                if x >= 2 && x < w - 2 && y >= 2 && y < h - 2 {
-                    let lL1 = lumPtr[rowBase + x - 1]
-                    let lR1 = lumPtr[rowBase + x + 1]
-                    let lU1 = lumPtr[(y - 1) * w + x]
-                    let lD1 = lumPtr[(y + 1) * w + x]
-                    let lL2 = lumPtr[rowBase + x - 2]
-                    let lR2 = lumPtr[rowBase + x + 2]
-                    let lU2 = lumPtr[(y - 2) * w + x]
-                    let lD2 = lumPtr[(y + 2) * w + x]
-
-                    let isGold = smoothstepf(0.12, 0.30, warmth)
-                        * smoothstepf(0.03, 0.16, g - b)
-                        * smoothstepf(0.28, 0.56, lum)
-                    let ridgeHi = max(min(lum - lL2, lum - lR2), min(lum - lU2, lum - lD2))
-                    let goldStroke = isGold * smoothstepf(0.045, 0.16, ridgeHi)
-
-                    let ridgeLo1 = max(min(lL1 - lum, lR1 - lum), min(lU1 - lum, lD1 - lum))
-                    let ridgeLo2 = max(min(lL2 - lum, lR2 - lum), min(lU2 - lum, lD2 - lum))
-                    let inkStroke = smoothstepf(0.055, 0.18, max(ridgeLo1, ridgeLo2 * 0.85))
-
-                    let gx = lR1 - lL1
-                    let gy = lD1 - lU1
-                    let grad = sqrt(gx * gx + gy * gy)
-                    let facetEdge = smoothstepf(0.18, 0.44, grad) * 0.72
-
-                    filigreeLine = clampf(max(max(goldStroke, inkStroke * 0.92), facetEdge), 0.0, 1.0)
-                }
-
-                var outR = r
-                var outG = g
-                var outB = b
-
-                if mode == 2 || (styleIdx == 2 && mode == 1) {
-                    // === PURE PITCH-OBSIDIAN LACQUER + 24K MUD-GOLD ENGRAVING (极夜黑唐 · 藻井描金) ===
-                    let relief = clampf(pow(lum, Float(1.55)), 0.0, 1.0)
-                    outR = lerpf(0.012, 0.048, relief)
-                    outG = lerpf(0.015, 0.058, relief)
-                    outB = lerpf(0.024, 0.086, relief)
-
-                    let lakeAtten: Float = (isMirrorLake && ny > shoreNorm) ? 0.55 : 1.0
-                    let goldInk = clampf(filigreeLine * 0.90, 0.0, 0.92) * lakeAtten
-                    outR = lerpf(outR, 0.98, goldInk)
-                    outG = lerpf(outG, 0.82, goldInk)
-                    outB = lerpf(outB, 0.40, goldInk)
-                } else if styleIdx == 2 && mode == 0 {
-                    // === 描金黑唐 LIT STATE: Pitch-Black Lacquer Mountain + Glowing Burnished 24K Gold-Leaf Sunlit Facets ===
-                    let relief = clampf(pow(lum, Float(1.40)), 0.0, 1.0)
-                    outR = lerpf(0.014, 0.065, relief)
-                    outG = lerpf(0.018, 0.075, relief)
-                    outB = lerpf(0.030, 0.110, relief)
-
-                    let goldFace = smoothstepf(0.10, 0.30, warmth) * smoothstepf(0.42, 0.80, lum)
-                    outR = lerpf(outR, lerpf(0.76, 1.00, lum), goldFace * 0.88)
-                    outG = lerpf(outG, lerpf(0.56, 0.86, lum), goldFace * 0.88)
-                    outB = lerpf(outB, lerpf(0.18, 0.44, lum), goldFace * 0.88)
-
-                    let lakeAtten: Float = (isMirrorLake && ny > shoreNorm) ? 0.60 : 1.0
-                    let goldInk = clampf(filigreeLine * 0.92, 0.0, 0.94) * lakeAtten
-                    outR = lerpf(outR, 1.00, goldInk)
-                    outG = lerpf(outG, 0.84, goldInk)
-                    outB = lerpf(outB, 0.42, goldInk)
-                } else if mode == 0 {
-                    // === MODE 0: V1 MINERAL JEWEL THANGKA (藻井金唐 / 坛城青金) ===
-                    let royal: Float = (styleIdx == 1) ? 1.0 : 0.0
-                    let sh = 1.0 - smoothstepf(0.20, 0.64, lum)
-                    let hiWarm = smoothstepf(0.08, 0.28, warmth) * smoothstepf(0.38, 0.85, lum)
-                    let redCrag = smoothstepf(0.12, 0.28, r - g) * smoothstepf(0.16, 0.34, warmth)
-
-                    // Deepen shadows into solemn Tibetan temple lapis-sapphire (distinct from airy Ukiyo-e)
-                    outR = lerpf(outR, outR * lerpf(0.76, 0.64, royal), sh * 0.65)
-                    outG = lerpf(outG, outG * lerpf(0.80, 0.72, royal), sh * 0.58)
-                    outB = lerpf(outB, clampf(outB * lerpf(1.06, 1.14, royal) + 0.04, 0.0, 1.0), sh * 0.55)
-
-                    // Enrich sunlit crests into burnished V1 24K mud-gold leaf (or lotus-coral gold for Chomolonzo)
-                    if isPink {
-                        outR = lerpf(outR, clampf(r * 1.05, 0.0, 1.0), hiWarm * 0.50)
-                        outG = lerpf(outG, clampf(g * 0.88, 0.0, 1.0), hiWarm * 0.50)
-                        outB = lerpf(outB, clampf(b * 1.15 + 0.12, 0.0, 1.0), hiWarm * 0.50)
-                    } else {
-                        outR = lerpf(outR, clampf(r * 1.06 + 0.02, 0.0, 1.0), hiWarm * 0.58)
-                        outG = lerpf(outG, clampf(g * 0.94, 0.0, 1.0), hiWarm * 0.42)
-                        outB = lerpf(outB, b * 0.72, hiWarm * 0.58)
-                    }
-
-                    // Deepen Tibetan cinnabar crimson rock spur richness (朱砂藏红)
-                    outR = lerpf(outR, clampf(r * 1.12, 0.0, 1.0), redCrag * 0.55)
-                    outG = lerpf(outG, g * 0.82, redCrag * 0.55)
-                    outB = lerpf(outB, b * 0.78, redCrag * 0.55)
-
-                    // Signature V1 24K Gold-Ink Filigree along ALL major facet outlines!
-                    let fili = filigreeLine * ((isMirrorLake && ny > shoreNorm) ? 0.30 : 0.46)
-                    outR = lerpf(outR, 0.99, fili)
-                    outG = lerpf(outG, 0.84, fili)
-                    outB = lerpf(outB, 0.42, fili)
-                } else {
-                    // === MODE 1: SOLEMN TEMPLE LAPIS TWILIGHT + 24K GOLD FILIGREE (坛城青金 · 暮色) ===
-                    let t = clampf(pow(lum, Float(1.02)), 0.0, 1.0)
-                    if t > 0.62 {
-                        let u = (t - 0.62) / 0.38
-                        outR = lerpf(0.32, 0.78, u)
-                        outG = lerpf(0.48, 0.84, u)
-                        outB = lerpf(0.72, 0.94, u)
-                    } else if t > 0.22 {
-                        let u = (t - 0.22) / 0.40
-                        outR = lerpf(0.08, 0.32, u)
-                        outG = lerpf(0.16, 0.48, u)
-                        outB = lerpf(0.36, 0.72, u)
-                    } else {
-                        let u = t / 0.22
-                        outR = lerpf(0.030, 0.08, u)
-                        outG = lerpf(0.055, 0.16, u)
-                        outB = lerpf(0.160, 0.36, u)
-                    }
-
-                    let gKeep = smoothstepf(0.01, 0.14, greenness) * (1.0 - smoothstepf(0.60, 0.84, lum)) * 0.42
-                    outR = lerpf(outR, r * 0.45, gKeep)
-                    outG = lerpf(outG, g * 0.66, gKeep)
-                    outB = lerpf(outB, clampf(b * 1.08 + 0.06, 0.0, 1.0), gKeep)
-
-                    // Gleaming 24K antique-gold contour filigree
-                    let fili = filigreeLine * ((isMirrorLake && ny > shoreNorm) ? 0.35 : 0.56)
-                    outR = lerpf(outR, 0.98, fili)
-                    outG = lerpf(outG, 0.82, fili)
-                    outB = lerpf(outB, 0.40, fili)
-                }
-
-                // Crisp pixel-exact 24K Mud-Gold Skyline Rim
-                let sy = skyPtr[x]
-                if sy < h - 4 {
-                    let dy = Float(y - sy)
-                    if dy >= 0.0 && dy < 4.5 {
-                        let syL = (x > 1) ? skyPtr[x - 2] : sy
-                        let syR = (x < w - 2) ? skyPtr[x + 2] : sy
-                        let slope = abs(Float(syR - syL)) * 0.25
-                        let baseThick: Float = (mode == 2 || styleIdx == 2) ? 2.2 : 1.9
-                        let thickness = baseThick * sqrt(1.0 + slope * slope)
-                        if dy < thickness {
-                            let rim = clampf((1.0 - dy / thickness) * 1.15, 0.0, 1.0) * heightFade * 0.92
-                            outR = lerpf(outR, 1.00, rim)
-                            outG = lerpf(outG, 0.84, rim)
-                            outB = lerpf(outB, 0.40, rim)
+        var txx = [Float](repeating: 0, count: n)
+        var txy = [Float](repeating: 0, count: n)
+        var tyy = [Float](repeating: 0, count: n)
+        jxx.withUnsafeBufferPointer { xxIn in
+            jxy.withUnsafeBufferPointer { xyIn in
+                jyy.withUnsafeBufferPointer { yyIn in
+                    txx.withUnsafeMutableBufferPointer { xxOut in
+                        txy.withUnsafeMutableBufferPointer { xyOut in
+                            tyy.withUnsafeMutableBufferPointer { yyOut in
+                                for y in 0..<h {
+                                    let rb = y * w
+                                    for x in 2..<(w - 2) {
+                                        let i = rb + x
+                                        xxOut[i] = (xxIn[i - 2] + xxIn[i - 1] + xxIn[i] + xxIn[i + 1] + xxIn[i + 2]) * 0.2
+                                        xyOut[i] = (xyIn[i - 2] + xyIn[i - 1] + xyIn[i] + xyIn[i + 1] + xyIn[i + 2]) * 0.2
+                                        yyOut[i] = (yyIn[i - 2] + yyIn[i - 1] + yyIn[i] + yyIn[i + 1] + yyIn[i + 2]) * 0.2
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-
-                // Write premultiplied RGBA matching CGImageAlphaInfo.premultipliedLast
-                let aF = Float(aByte) / 255.0
-                let o = i * 4
-                outPtr[o + 0] = UInt8(clampf(outR * aF * 255.0 + 0.5, 0.0, 255.0))
-                outPtr[o + 1] = UInt8(clampf(outG * aF * 255.0 + 0.5, 0.0, 255.0))
-                outPtr[o + 2] = UInt8(clampf(outB * aF * 255.0 + 0.5, 0.0, 255.0))
-                outPtr[o + 3] = aByte
             }
         }
+
+        var tx = [Float](repeating: 1.0, count: n)
+        var ty = [Float](repeating: 0.0, count: n)
+        var coh = [Float](repeating: 0.0, count: n)
+        txx.withUnsafeBufferPointer { xxIn in
+            txy.withUnsafeBufferPointer { xyIn in
+                tyy.withUnsafeBufferPointer { yyIn in
+                    alpha.withUnsafeBufferPointer { alPtr in
+                        tx.withUnsafeMutableBufferPointer { txOut in
+                            ty.withUnsafeMutableBufferPointer { tyOut in
+                                coh.withUnsafeMutableBufferPointer { cOut in
+                                    let w2 = w * 2
+                                    for y in 2..<(h - 2) {
+                                        let rb = y * w
+                                        for x in 2..<(w - 2) {
+                                            let i = rb + x
+                                            if alPtr[i] < 4 { continue }
+                                            let sx = (xxIn[i - w2] + xxIn[i - w] + xxIn[i] + xxIn[i + w] + xxIn[i + w2]) * 0.2
+                                            let sxy = (xyIn[i - w2] + xyIn[i - w] + xyIn[i] + xyIn[i + w] + xyIn[i + w2]) * 0.2
+                                            let sy = (yyIn[i - w2] + yyIn[i - w] + yyIn[i] + yyIn[i + w] + yyIn[i + w2]) * 0.2
+                                            let diff = sx - sy
+                                            let disc = sqrt(diff * diff + 4.0 * sxy * sxy)
+                                            let l1 = 0.5 * (sx + sy + disc)
+                                            let l2 = 0.5 * (sx + sy - disc)
+                                            let vx = l2 - sy
+                                            let vy = sxy
+                                            let vlen = sqrt(vx * vx + vy * vy)
+                                            if vlen < 1e-6 {
+                                                txOut[i] = 1.0
+                                                tyOut[i] = 0.0
+                                                cOut[i] = 0.0
+                                            } else {
+                                                txOut[i] = vx / vlen
+                                                tyOut[i] = vy / vlen
+                                                cOut[i] = (l1 + l2 > 1e-6) ? clampf((l1 - l2) / (l1 + l2), 0.0, 1.0) : 0.0
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Step 2: Flow-Aligned Anisotropic Kuwahara Painterly Brush Flattening (Kyprianidis 2010)
+        // Flattens interior pigments into bold directional woodblock strokes while sharpening mountain ridges!
+        var brRGB = [Float](repeating: 0, count: n * 3)
+        var brLum = [Float](repeating: 0, count: n)
+        rawRGB.withUnsafeBufferPointer { rgbPtr in
+            rawLum.withUnsafeBufferPointer { lPtr in
+                alpha.withUnsafeBufferPointer { alPtr in
+                    tx.withUnsafeBufferPointer { txPtr in
+                        ty.withUnsafeBufferPointer { tyPtr in
+                            brRGB.withUnsafeMutableBufferPointer { brPtr in
+                                brLum.withUnsafeMutableBufferPointer { blPtr in
+                                    for y in 0..<h {
+                                        let rb = y * w
+                                        for x in 0..<w {
+                                            let i = rb + x
+                                            if alPtr[i] < 2 { continue }
+                                            let fx = Float(x)
+                                            let fy = Float(y)
+                                            let ltx = txPtr[i]
+                                            let lty = tyPtr[i]
+                                            let lnx = -lty
+                                            let lny = ltx
+
+                                            var mR0: Float = 0, mG0: Float = 0, mB0: Float = 0, mL0: Float = 0, mL20: Float = 0, wS0: Float = 0
+                                            var mR1: Float = 0, mG1: Float = 0, mB1: Float = 0, mL1: Float = 0, mL21: Float = 0, wS1: Float = 0
+
+                                            var dt = -4
+                                            while dt <= 4 {
+                                                let dtf = Float(dt) * 1.05
+                                                let wt: Float = 1.0 / (1.0 + 0.06 * dtf * dtf)
+                                                let bx = fx + ltx * dtf
+                                                let by = fy + lty * dtf
+                                                for dn in 0...2 {
+                                                    let dnf = Float(dn) * 1.15
+                                                    let sx0 = Int((bx - lnx * dnf).rounded())
+                                                    let sy0 = Int((by - lny * dnf).rounded())
+                                                    if sx0 >= 0 && sx0 < w && sy0 >= 0 && sy0 < h {
+                                                        let j = sy0 * w + sx0
+                                                        if alPtr[j] >= 32 {
+                                                            let j3 = j * 3
+                                                            let lv = lPtr[j]
+                                                            mR0 += rgbPtr[j3] * wt
+                                                            mG0 += rgbPtr[j3 + 1] * wt
+                                                            mB0 += rgbPtr[j3 + 2] * wt
+                                                            mL0 += lv * wt
+                                                            mL20 += lv * lv * wt
+                                                            wS0 += wt
+                                                        }
+                                                    }
+                                                    let sx1 = Int((bx + lnx * dnf).rounded())
+                                                    let sy1 = Int((by + lny * dnf).rounded())
+                                                    if sx1 >= 0 && sx1 < w && sy1 >= 0 && sy1 < h {
+                                                        let j = sy1 * w + sx1
+                                                        if alPtr[j] >= 32 {
+                                                            let j3 = j * 3
+                                                            let lv = lPtr[j]
+                                                            mR1 += rgbPtr[j3] * wt
+                                                            mG1 += rgbPtr[j3 + 1] * wt
+                                                            mB1 += rgbPtr[j3 + 2] * wt
+                                                            mL1 += lv * wt
+                                                            mL21 += lv * lv * wt
+                                                            wS1 += wt
+                                                        }
+                                                    }
+                                                }
+                                                dt += 2
+                                            }
+
+                                            let p3 = i * 3
+                                            var bestR = rgbPtr[p3]
+                                            var bestG = rgbPtr[p3 + 1]
+                                            var bestB = rgbPtr[p3 + 2]
+                                            if wS0 > 0.5 && wS1 > 0.5 {
+                                                let mean0 = mL0 / wS0
+                                                let mean1 = mL1 / wS1
+                                                let v0 = max(Float(0.0), mL20 / wS0 - mean0 * mean0)
+                                                let v1 = max(Float(0.0), mL21 / wS1 - mean1 * mean1)
+                                                let w0: Float = 1.0 / (0.00025 + v0 * v0 * 420.0)
+                                                let w1: Float = 1.0 / (0.00025 + v1 * v1 * 420.0)
+                                                let inv = 1.0 / (w0 + w1)
+                                                bestR = ((mR0 / wS0) * w0 + (mR1 / wS1) * w1) * inv
+                                                bestG = ((mG0 / wS0) * w0 + (mG1 / wS1) * w1) * inv
+                                                bestB = ((mB0 / wS0) * w0 + (mB1 / wS1) * w1) * inv
+                                            }
+                                            let fr = lerpf(rgbPtr[p3], bestR, 0.88)
+                                            let fg = lerpf(rgbPtr[p3 + 1], bestG, 0.88)
+                                            let fb = lerpf(rgbPtr[p3 + 2], bestB, 0.88)
+                                            brPtr[p3] = fr
+                                            brPtr[p3 + 1] = fg
+                                            brPtr[p3 + 2] = fb
+                                            blPtr[i] = 0.299 * fr + 0.587 * fg + 0.114 * fb
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Step 3: Clean speckle-free edge magnitude computed on the brush-flattened luminance
+        var gmag = [Float](repeating: 0, count: n)
+        brLum.withUnsafeBufferPointer { blPtr in
+            alpha.withUnsafeBufferPointer { alPtr in
+                gmag.withUnsafeMutableBufferPointer { gmPtr in
+                    for y in 1..<(h - 1) {
+                        let rb = y * w
+                        for x in 1..<(w - 1) {
+                            let i = rb + x
+                            if alPtr[i] < 4 { continue }
+                            let gx = (blPtr[i + 1] - blPtr[i - 1]) * 0.5
+                                + (blPtr[i - w + 1] - blPtr[i - w - 1]) * 0.25
+                                + (blPtr[i + w + 1] - blPtr[i + w - 1]) * 0.25
+                            let gy = (blPtr[i + w] - blPtr[i - w]) * 0.5
+                                + (blPtr[i + w - 1] - blPtr[i - w - 1]) * 0.25
+                                + (blPtr[i + w + 1] - blPtr[i - w + 1]) * 0.25
+                            gmPtr[i] = sqrt(gx * gx + gy * gy)
+                        }
+                    }
+                }
+            }
+        }
+
+        return PreparedUkiyoEBase(
+            w: w,
+            h: h,
+            rawRGB: rawRGB,
+            rawLum: rawLum,
+            brRGB: brRGB,
+            brLum: brLum,
+            tx: tx,
+            ty: ty,
+            coh: coh,
+            gmag: gmag,
+            alpha: alpha,
+            skyY: skyY
+        )
     }
 
-    /// Re-lights a crisp stylized base into authentic Edo Ukiyo-e Woodblock Print (浮世绘版画):
-    /// mode 0 = Nishiki-e / Red-Fuji Dawn, mode 1 = Indigo Bokashi Twilight, mode 2 = Ai-zuri-e Monochrome Indigo Night (蓝摺绘).
+    /// Re-lights a flow-brushed stylized base into authentic Edo Ukiyo-e Woodblock Print (浮世绘版画):
+    /// mode 0 = Nishiki-e / Red-Fuji Dawn, mode 1 = Indigo Bokashi Twilight, mode 2 = Ai-zuri-e Monochrome Night (蓝摺绘).
     private static func relightUkiyoEBase(
-        source: PreparedThangkaBase,
+        source: PreparedUkiyoEBase,
         isPink: Bool,
         isFuji: Bool,
         isMirrorLake: Bool,
@@ -1323,25 +1136,43 @@ final class MountainAssetRegistry {
         let n = w * h
         var outBytes = [UInt8](repeating: 0, count: n * 4)
 
-        source.rgb.withUnsafeBufferPointer { rgbPtr in
-            source.alpha.withUnsafeBufferPointer { aPtr in
-                source.lum.withUnsafeBufferPointer { lumPtr in
-                    source.skyY.withUnsafeBufferPointer { skyPtr in
-                        outBytes.withUnsafeMutableBufferPointer { outPtr in
-                            Self.runUkiyoERelightLoop(
-                                rgbPtr: rgbPtr,
-                                aPtr: aPtr,
-                                lumPtr: lumPtr,
-                                skyPtr: skyPtr,
-                                outPtr: outPtr,
-                                w: w,
-                                h: h,
-                                isPink: isPink,
-                                isFuji: isFuji,
-                                isMirrorLake: isMirrorLake,
-                                shoreNorm: shoreNorm,
-                                mode: mode
-                            )
+        source.rawRGB.withUnsafeBufferPointer { rawRGBPtr in
+            source.rawLum.withUnsafeBufferPointer { rawLumPtr in
+                source.brRGB.withUnsafeBufferPointer { brRGBPtr in
+                    source.brLum.withUnsafeBufferPointer { brLumPtr in
+                        source.tx.withUnsafeBufferPointer { txPtr in
+                            source.ty.withUnsafeBufferPointer { tyPtr in
+                                source.coh.withUnsafeBufferPointer { cohPtr in
+                                    source.gmag.withUnsafeBufferPointer { gmPtr in
+                                        source.alpha.withUnsafeBufferPointer { aPtr in
+                                            source.skyY.withUnsafeBufferPointer { skyPtr in
+                                                outBytes.withUnsafeMutableBufferPointer { outPtr in
+                                                    Self.runUkiyoERelightLoop(
+                                                        rawRGBPtr: rawRGBPtr,
+                                                        rawLumPtr: rawLumPtr,
+                                                        brRGBPtr: brRGBPtr,
+                                                        brLumPtr: brLumPtr,
+                                                        txPtr: txPtr,
+                                                        tyPtr: tyPtr,
+                                                        cohPtr: cohPtr,
+                                                        gmPtr: gmPtr,
+                                                        aPtr: aPtr,
+                                                        skyPtr: skyPtr,
+                                                        outPtr: outPtr,
+                                                        w: w,
+                                                        h: h,
+                                                        isPink: isPink,
+                                                        isFuji: isFuji,
+                                                        isMirrorLake: isMirrorLake,
+                                                        shoreNorm: shoreNorm,
+                                                        mode: mode
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1352,9 +1183,15 @@ final class MountainAssetRegistry {
     }
 
     private static func runUkiyoERelightLoop(
-        rgbPtr: UnsafeBufferPointer<Float>,
+        rawRGBPtr: UnsafeBufferPointer<Float>,
+        rawLumPtr: UnsafeBufferPointer<Float>,
+        brRGBPtr: UnsafeBufferPointer<Float>,
+        brLumPtr: UnsafeBufferPointer<Float>,
+        txPtr: UnsafeBufferPointer<Float>,
+        tyPtr: UnsafeBufferPointer<Float>,
+        cohPtr: UnsafeBufferPointer<Float>,
+        gmPtr: UnsafeBufferPointer<Float>,
         aPtr: UnsafeBufferPointer<UInt8>,
-        lumPtr: UnsafeBufferPointer<Float>,
         skyPtr: UnsafeBufferPointer<Int>,
         outPtr: UnsafeMutableBufferPointer<UInt8>,
         w: Int,
@@ -1370,6 +1207,7 @@ final class MountainAssetRegistry {
         for y in 0..<h {
             let ny = Float(y) * invH
             let rowBase = y * w
+            let fy = Float(y)
 
             for x in 0..<w {
                 let i = rowBase + x
@@ -1377,151 +1215,219 @@ final class MountainAssetRegistry {
                 if aByte < 2 { continue }
 
                 let p3 = i * 3
-                let r = rgbPtr[p3 + 0]
-                let g = rgbPtr[p3 + 1]
-                let b = rgbPtr[p3 + 2]
-                let lum = lumPtr[i]
+                let r = brRGBPtr[p3 + 0]
+                let g = brRGBPtr[p3 + 1]
+                let b = brRGBPtr[p3 + 2]
+                let l = brLumPtr[i]
+                let rawR = rawRGBPtr[p3 + 0]
+                let rawG = rawRGBPtr[p3 + 1]
+                let rawB = rawRGBPtr[p3 + 2]
+                let rawL = rawLumPtr[i]
+
                 let warmth = r - b
                 let greenness = g - max(r, b)
                 let blueness = b - r
 
-                // Detect crisp contour outlines (converting gilded edges & dark seams into Sumi-e woodblock keyblock ink lines!)
-                var sumiLine: Float = 0.0
-                if x >= 1 && x < w - 1 && y >= 1 && y < h - 1 {
-                    let lL = lumPtr[rowBase + x - 1]
-                    let lR = lumPtr[rowBase + x + 1]
-                    let lU = lumPtr[(y - 1) * w + x]
-                    let lD = lumPtr[(y + 1) * w + x]
-                    let grad = sqrt((lR - lL) * (lR - lL) + (lD - lU) * (lD - lU))
-                    let isGoldLine = smoothstepf(0.18, 0.36, warmth)
-                        * smoothstepf(0.06, 0.20, g - b)
-                        * smoothstepf(0.04, 0.14, max(min(lum - lL, lum - lR), min(lum - lU, lum - lD)))
-                    let darkValley = smoothstepf(0.05, 0.16, max(min(lL - lum, lR - lum), min(lU - lum, lD - lum)))
-                    sumiLine = clampf(
-                        smoothstepf(0.24, 0.58, grad) * 0.42 + darkValley * 0.65 + isGoldLine * 0.55,
-                        0.0,
-                        0.78
-                    )
+                let fx = Float(x)
+                let ltx = txPtr[i]
+                let lty = tyPtr[i]
+                let lcoh = cohPtr[i]
+
+                // A. Directional Horsehair Brush Bristle Strokes (毛笔/刷毛笔触) flowing along mountain slopes
+                let uFlow = fx * ltx + fy * lty
+                let vPerp = -fx * lty + fy * ltx
+                let bristleCoarse = fbm2f(uFlow * 0.036, vPerp * 0.24)
+                let bristleFine = vnoise2f(uFlow * 0.075 + 13.7, vPerp * 0.48 + 4.1)
+                let brushStroke = ((bristleCoarse * 0.68 + bristleFine * 0.32) - 0.5) * (0.145 + 0.115 * lcoh)
+
+                // B. Cherrywood Mokume Plank Woodgrain (木目摺り) & Mulberry Washi Paper Tooth
+                let woodWarp = fbm2f(fx * 0.010, fy * 0.028) * 4.2
+                let mokumeWave = sin(fy * 0.30 + woodWarp + sin(fx * 0.018) * 1.5) * 0.5 + 0.5
+                let woodGrain = (smoothstepf(0.58, 0.94, mokumeWave) - 0.34) * 0.078
+                let washi = (vnoise2f(fx * 0.10, fy * 0.58) - 0.5) * 0.048
+
+                // C. Carved Woodblock Koma-giri Slope Hatching (刀法皴笔) on shadowed ridges & foothills
+                let hatchWave = sin(vPerp * 0.56 + fbm2f(fx * 0.045, fy * 0.045) * 2.6)
+                let hatchMask = smoothstepf(0.54, 0.88, hatchWave)
+                    * smoothstepf(0.16, 0.54, lcoh)
+                    * (1.0 - smoothstepf(0.50, 0.72, l))
+                    * smoothstepf(0.06, 0.24, l)
+                let hatchDash = smoothstepf(0.24, 0.64, vnoise2f(uFlow * 0.055 + 3.0, vPerp * 0.22))
+                let lakeAtten: Float = (isMirrorLake && ny > shoreNorm) ? 0.35 : 1.0
+                let carvedHatch = hatchMask * hatchDash * 0.34 * lakeAtten
+
+                // Dry-brush Kasure (飞白亮笔) catchlights along crisp sunlit snow crests
+                let kasureHi = smoothstepf(0.68, 0.92, bristleCoarse)
+                    * smoothstepf(0.32, 0.72, lcoh)
+                    * smoothstepf(0.54, 0.86, l) * 0.095
+
+                // D. Expressive Variable-Width Calligraphic Sumi-e Keyblock Lines (肥痩抑揚の墨線主版)
+                var sumiInk: Float = 0.0
+                var pigmentPool: Float = 0.0
+                if x >= 2 && x < w - 2 && y >= 2 && y < h - 2 {
+                    let bL1 = brLumPtr[rowBase + x - 1], bR1 = brLumPtr[rowBase + x + 1]
+                    let bU1 = brLumPtr[(y - 1) * w + x], bD1 = brLumPtr[(y + 1) * w + x]
+                    let bL2 = brLumPtr[rowBase + x - 2], bR2 = brLumPtr[rowBase + x + 2]
+                    let bU2 = brLumPtr[(y - 2) * w + x], bD2 = brLumPtr[(y + 2) * w + x]
+                    let rL1 = rawLumPtr[rowBase + x - 1], rR1 = rawLumPtr[rowBase + x + 1]
+                    let rU1 = rawLumPtr[(y - 1) * w + x], rD1 = rawLumPtr[(y + 1) * w + x]
+                    let rL2 = rawLumPtr[rowBase + x - 2], rR2 = rawLumPtr[rowBase + x + 2]
+                    let rU2 = rawLumPtr[(y - 2) * w + x], rD2 = rawLumPtr[(y + 2) * w + x]
+
+                    let gm = gmPtr[i]
+                    let val1 = max(min(bL1 - l, bR1 - l), min(bU1 - l, bD1 - l))
+                    let val2 = max(min(bL2 - l, bR2 - l), min(bU2 - l, bD2 - l))
+
+                    // Convert ALL legacy gilded lines in base artwork cleanly into bold Sumi-e black ink!
+                    let rawWarmth = rawR - rawB
+                    let ridgeHi1 = max(min(rawL - rL1, rawL - rR1), min(rawL - rU1, rawL - rD1))
+                    let ridgeHi2 = max(min(rawL - rL2, rawL - rR2), min(rawL - rU2, rawL - rD2))
+                    let goldToInk = smoothstepf(0.10, 0.28, rawWarmth)
+                        * smoothstepf(0.02, 0.15, rawG - rawB)
+                        * smoothstepf(0.025, 0.11, max(ridgeHi1, ridgeHi2))
+
+                    // Calligraphic brush pressure swell & dry-brush kasure micro-texture
+                    let press = 0.58 + 0.66 * fbm2f(uFlow * 0.028 + 7.3, vPerp * 0.028 + 2.1)
+                    let kasureBreak = lerpf(0.72, 1.0, smoothstepf(0.16, 0.52, bristleCoarse))
+
+                    let edgeCore = smoothstepf(0.12, 0.38, gm) * 0.80
+                    let valleyCore = smoothstepf(0.030, 0.12, max(val1, val2 * 0.92)) * 0.96
+                    sumiInk = clampf((max(edgeCore, valleyCore) + goldToInk * 0.88) * press * kasureBreak, 0.0, 0.96)
+
+                    // Water-based Mokuhanga pigment edge pooling right beside ink boundaries
+                    pigmentPool = smoothstepf(0.09, 0.28, gm) * (1.0 - sumiInk) * 0.16
                 }
 
-                // Subtle deterministic Japanese Mulberry Washi paper fiber weave (±2.0%)
-                var h1 = UInt32(truncatingIfNeeded: x) &* 374761393 &+ UInt32(truncatingIfNeeded: y) &* 668265263
-                h1 = (h1 ^ (h1 >> 13)) &* 1274126177
-                let noiseF = (Float((h1 >> 24) & 0xFF) / 255.0 - 0.5) * 0.036
-                let fiberF = sin(Float(y) * 0.85 + sin(Float(x) * 0.12)) * 0.008
-                let washi = noiseF + fiberF
+                // E. Stepped 4.5-Plate Woodblock Tonal Separation (版画分色套印感)
+                let qL = floor(l * 4.5 + 0.5) / 4.5
+                let plateShift = (qL - l) * 0.40
 
-                var outR = r
-                var outG = g
-                var outB = b
+                var outR = clampf(r + plateShift * 0.92, 0.0, 1.0) * (1.0 - pigmentPool)
+                var outG = clampf(g + plateShift * 0.92, 0.0, 1.0) * (1.0 - pigmentPool * 0.92)
+                var outB = clampf(b + plateShift * 0.92, 0.0, 1.0) * (1.0 - pigmentPool * 0.80)
 
                 if mode == 0 {
-                    // === MODE 0: EDO UKIYO-E NISHIKI-E (赤富士朱丹 + ベロ藍普鲁士蓝 + 青磁松绿 + 墨线) ===
-                    let isSun = smoothstepf(0.10, 0.34, warmth) * smoothstepf(0.32, 0.74, lum)
-                    let isSnow = (1.0 - smoothstepf(0.06, 0.22, abs(r - b))) * smoothstepf(0.68, 0.90, lum)
-                    let isCool = smoothstepf(0.02, 0.20, blueness)
-                    let isGreen = smoothstepf(0.01, 0.14, greenness)
+                    // === MODE 0: EDO NISHIKI-E / RED-FUJI DAWN WITH EXPRESSIVE WOODBLOCK BRUSHWORK ===
+                    let isSun = smoothstepf(0.07, 0.28, warmth) * smoothstepf(0.28, 0.72, l)
+                    let isSnow = (1.0 - smoothstepf(0.05, 0.22, abs(r - b))) * smoothstepf(0.62, 0.86, l)
+                    let isCool = smoothstepf(0.02, 0.18, blueness)
+                    let isGreen = smoothstepf(0.01, 0.13, greenness)
 
-                    let vermStrength: Float = isFuji ? 0.78 : (isPink ? 0.68 : 0.62)
-                    let sunR = clampf(lerpf(0.76, 0.96, lum), 0.0, 1.0)
-                    let sunG = isPink ? clampf(lerpf(0.38, 0.72, lum), 0.0, 1.0) : clampf(lerpf(0.32, 0.64, lum), 0.0, 1.0)
-                    let sunB = isPink ? clampf(lerpf(0.42, 0.68, lum), 0.0, 1.0) : clampf(lerpf(0.20, 0.44, lum), 0.0, 1.0)
+                    let vermStrength: Float = isFuji ? 0.86 : (isPink ? 0.72 : 0.68)
+                    let sunR = clampf(lerpf(0.78, 0.97, l), 0.0, 1.0)
+                    let sunG = isPink ? clampf(lerpf(0.38, 0.72, l), 0.0, 1.0) : clampf(lerpf(0.29, 0.60, l), 0.0, 1.0)
+                    let sunB = isPink ? clampf(lerpf(0.42, 0.68, l), 0.0, 1.0) : clampf(lerpf(0.16, 0.38, l), 0.0, 1.0)
                     outR = lerpf(outR, sunR, isSun * vermStrength)
                     outG = lerpf(outG, sunG, isSun * vermStrength)
                     outB = lerpf(outB, sunB, isSun * vermStrength)
 
-                    // Iconic Red-Fuji (赤富士) terracotta-vermilion volcanic cone wash
-                    if isFuji && ny > 0.38 && ny < 0.72 {
-                        let coneBlue = smoothstepf(0.04, 0.22, blueness) * (1.0 - smoothstepf(0.55, 0.76, lum))
-                        let rf = coneBlue * (1.0 - smoothstepf(0.62, 0.72, ny)) * 0.72
-                        outR = lerpf(outR, lerpf(0.54, 0.78, lum), rf)
-                        outG = lerpf(outG, lerpf(0.24, 0.38, lum), rf)
-                        outB = lerpf(outB, lerpf(0.20, 0.30, lum), rf)
+                    // Authentic Red-Fuji (赤富士) warm roasted-terracotta volcanic cone (zero purple cast!)
+                    if isFuji && ny > 0.36 && ny < 0.74 {
+                        let coneBlue = smoothstepf(0.03, 0.20, blueness) * (1.0 - smoothstepf(0.54, 0.76, l))
+                        let rf = coneBlue * (1.0 - smoothstepf(0.60, 0.74, ny)) * 0.88
+                        outR = lerpf(outR, lerpf(0.58, 0.84, l), rf)
+                        outG = lerpf(outG, lerpf(0.20, 0.34, l), rf)
+                        outB = lerpf(outB, lerpf(0.12, 0.20, l), rf)
                     }
 
-                    // Berō-ai Prussian Blue (ベロ藍) shadows
-                    let beroR = lerpf(0.09, 0.36, lum)
-                    let beroG = lerpf(0.22, 0.54, lum)
-                    let beroB = lerpf(0.34, 0.68, lum)
-                    outR = lerpf(outR, beroR, isCool * 0.48)
-                    outG = lerpf(outG, beroG, isCool * 0.48)
-                    outB = lerpf(outB, beroB, isCool * 0.48)
+                    // Berō-ai Prussian Blue (ベロ藍) shadows (attenuated on Fuji red cone so cone stays pure vermilion)
+                    let coolGain: Float = (isFuji && ny > 0.36 && ny < 0.68) ? 0.14 : 0.56
+                    outR = lerpf(outR, lerpf(0.06, 0.32, l), isCool * coolGain)
+                    outG = lerpf(outG, lerpf(0.19, 0.50, l), isCool * coolGain)
+                    outB = lerpf(outB, lerpf(0.33, 0.68, l), isCool * coolGain)
 
                     // Woodblock mineral pine-verdigris foothills
-                    outR = lerpf(outR, r * 0.94 + 0.02, isGreen * 0.45)
-                    outG = lerpf(outG, g * 0.88 + 0.02, isGreen * 0.45)
-                    outB = lerpf(outB, b * 0.92 + 0.03, isGreen * 0.45)
+                    outR = lerpf(outR, r * 0.86 + 0.02, isGreen * 0.52)
+                    outG = lerpf(outG, g * 0.88 + 0.02, isGreen * 0.52)
+                    outB = lerpf(outB, b * 0.88 + 0.03, isGreen * 0.52)
 
                     // Warm chalky Washi cream snow highlights
-                    outR = lerpf(outR, 0.95, isSnow * 0.35)
-                    outG = lerpf(outG, 0.93, isSnow * 0.35)
-                    outB = lerpf(outB, 0.86, isSnow * 0.35)
+                    outR = lerpf(outR, 0.96, isSnow * 0.44)
+                    outG = lerpf(outG, 0.93, isSnow * 0.44)
+                    outB = lerpf(outB, 0.83, isSnow * 0.44)
 
-                    let ink = sumiLine * ((isMirrorLake && ny > shoreNorm) ? 0.38 : 0.72)
-                    outR = lerpf(outR, 0.10, ink)
-                    outG = lerpf(outG, 0.14, ink)
-                    outB = lerpf(outB, 0.20, ink)
+                    // Carved woodblock indigo slope hatching
+                    outR = lerpf(outR, 0.07, carvedHatch)
+                    outG = lerpf(outG, 0.14, carvedHatch)
+                    outB = lerpf(outB, 0.26, carvedHatch)
+
+                    // Bold calligraphic Sumi-e keyblock outlines
+                    let ink = sumiInk * ((isMirrorLake && ny > shoreNorm) ? 0.48 : 0.90)
+                    outR = lerpf(outR, 0.06, ink)
+                    outG = lerpf(outG, 0.09, ink)
+                    outB = lerpf(outB, 0.14, ink)
                 } else if mode == 1 {
-                    // === MODE 1: UKIYO-E TWILIGHT (淡蓝摺暮色 + 墨线) ===
-                    let t = clampf(pow(lum, Float(0.92)), 0.0, 1.0)
-                    outR = lerpf(0.11, 0.86, t * t * 0.45 + t * 0.55)
-                    outG = lerpf(0.20, 0.90, t * t * 0.35 + t * 0.65)
-                    outB = lerpf(0.32, 0.92, t * t * 0.22 + t * 0.78)
-                    let gKeep = smoothstepf(0.01, 0.14, greenness) * (1.0 - smoothstepf(0.60, 0.85, lum)) * 0.45
-                    outR = lerpf(outR, r * 0.50, gKeep)
+                    // === MODE 1: UKIYO-E INDIGO BOKASHI TWILIGHT + BOLD SUMI BRUSHWORK ===
+                    let t = clampf(pow(l, Float(0.92)), 0.0, 1.0)
+                    outR = lerpf(0.10, 0.88, t * t * 0.45 + t * 0.55)
+                    outG = lerpf(0.19, 0.91, t * t * 0.35 + t * 0.65)
+                    outB = lerpf(0.31, 0.93, t * t * 0.22 + t * 0.78)
+                    let gKeep = smoothstepf(0.01, 0.14, greenness) * (1.0 - smoothstepf(0.58, 0.84, l)) * 0.46
+                    outR = lerpf(outR, r * 0.48, gKeep)
                     outG = lerpf(outG, g * 0.68, gKeep)
-                    outB = lerpf(outB, b * 0.88 + 0.05, gKeep)
+                    outB = lerpf(outB, clampf(b * 0.88 + 0.05, 0.0, 1.0), gKeep)
 
-                    let ink = sumiLine * 0.75
-                    outR = lerpf(outR, 0.07, ink)
-                    outG = lerpf(outG, 0.12, ink)
-                    outB = lerpf(outB, 0.21, ink)
+                    outR = lerpf(outR, 0.05, carvedHatch * 1.05)
+                    outG = lerpf(outG, 0.11, carvedHatch * 1.05)
+                    outB = lerpf(outB, 0.22, carvedHatch * 1.05)
+
+                    let ink = sumiInk * ((isMirrorLake && ny > shoreNorm) ? 0.52 : 0.90)
+                    outR = lerpf(outR, 0.05, ink)
+                    outG = lerpf(outG, 0.09, ink)
+                    outB = lerpf(outB, 0.17, ink)
                 } else {
-                    // === MODE 2: AUTHENTIC AI-ZURI-E (蓝摺绘 · 普鲁士蓝单色月夜版画) ===
-                    let t = clampf(pow(lum, Float(0.98)), 0.0, 1.0)
-                    if t > 0.58 {
-                        let u = (t - 0.58) / 0.42
-                        outR = lerpf(0.36, 0.86, u)
-                        outG = lerpf(0.51, 0.91, u)
-                        outB = lerpf(0.66, 0.95, u)
-                    } else if t > 0.22 {
-                        let u = (t - 0.22) / 0.36
-                        outR = lerpf(0.095, 0.36, u)
-                        outG = lerpf(0.185, 0.51, u)
-                        outB = lerpf(0.305, 0.66, u)
+                    // === MODE 2: AUTHENTIC AI-ZURI-E (蓝摺绘 · 普鲁士蓝单色月夜木版画) ===
+                    let t = clampf(pow(l, Float(0.96)), 0.0, 1.0)
+                    if t > 0.56 {
+                        let u = (t - 0.56) / 0.44
+                        outR = lerpf(0.32, 0.90, u)
+                        outG = lerpf(0.49, 0.93, u)
+                        outB = lerpf(0.66, 0.96, u)
+                    } else if t > 0.20 {
+                        let u = (t - 0.20) / 0.36
+                        outR = lerpf(0.080, 0.32, u)
+                        outG = lerpf(0.170, 0.49, u)
+                        outB = lerpf(0.300, 0.66, u)
                     } else {
-                        let u = t / 0.22
-                        outR = lerpf(0.045, 0.095, u)
-                        outG = lerpf(0.095, 0.185, u)
-                        outB = lerpf(0.175, 0.305, u)
+                        let u = t / 0.20
+                        outR = lerpf(0.035, 0.080, u)
+                        outG = lerpf(0.080, 0.170, u)
+                        outB = lerpf(0.160, 0.300, u)
                     }
-                    let ink = sumiLine * 0.85
-                    outR = lerpf(outR, 0.04, ink)
-                    outG = lerpf(outG, 0.08, ink)
-                    outB = lerpf(outB, 0.16, ink)
+                    outR = lerpf(outR, 0.035, carvedHatch * 1.15)
+                    outG = lerpf(outG, 0.085, carvedHatch * 1.15)
+                    outB = lerpf(outB, 0.180, carvedHatch * 1.15)
+
+                    let ink = sumiInk * ((isMirrorLake && ny > shoreNorm) ? 0.55 : 0.94)
+                    outR = lerpf(outR, 0.025, ink)
+                    outG = lerpf(outG, 0.055, ink)
+                    outB = lerpf(outB, 0.125, ink)
                 }
 
-                // Crisp Sumi-e woodblock keyblock skyline border
+                // Expressive variable-width calligraphic Sumi-e mountain skyline contour (肥痩山脊主墨线)
                 let sy = skyPtr[x]
                 if sy < h - 4 {
                     let dy = Float(y - sy)
-                    if dy >= 0.0 && dy < 3.0 {
-                        let syL = (x > 1) ? skyPtr[x - 2] : sy
-                        let syR = (x < w - 2) ? skyPtr[x + 2] : sy
-                        let slope = abs(Float(syR - syL)) * 0.25
-                        let thick = 1.55 * sqrt(1.0 + slope * slope)
+                    if dy >= 0.0 && dy < 5.5 {
+                        let syL = (x > 2) ? skyPtr[x - 3] : sy
+                        let syR = (x < w - 3) ? skyPtr[x + 3] : sy
+                        let slope = abs(Float(syR - syL)) / 6.0
+                        let brushSwell = 0.72 + 0.56 * sin(fx * 0.085 + fbm2f(fx * 0.04, 1.0) * 3.0)
+                        let thick = (2.15 * brushSwell) * sqrt(1.0 + slope * slope)
                         if dy < thick {
-                            let tRim = (1.0 - dy / thick) * 0.78
-                            outR = lerpf(outR, 0.06, tRim)
-                            outG = lerpf(outG, 0.10, tRim)
-                            outB = lerpf(outB, 0.18, tRim)
+                            let tRim = clampf((1.0 - dy / thick) * 1.45, 0.0, 1.0) * 0.95
+                            outR = lerpf(outR, 0.04, tRim)
+                            outG = lerpf(outG, 0.07, tRim)
+                            outB = lerpf(outB, 0.13, tRim)
                         }
                     }
                 }
 
-                outR = clampf(outR + washi, 0.0, 1.0)
-                outG = clampf(outG + washi * 0.92, 0.0, 1.0)
-                outB = clampf(outB + washi * 0.72, 0.0, 1.0)
+                // Combine tactile horsehair brush streaks + mokume woodgrain + washi tooth + kasure catchlights
+                let tex = brushStroke + woodGrain + washi + kasureHi
+                outR = clampf(outR + tex, 0.0, 1.0)
+                outG = clampf(outG + tex * 0.94, 0.0, 1.0)
+                outB = clampf(outB + tex * 0.80, 0.0, 1.0)
 
                 let aF = Float(aByte) / 255.0
                 let o = i * 4
