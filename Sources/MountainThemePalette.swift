@@ -100,9 +100,9 @@ struct MountainSkinTokens {
                 )
             case .inkWash:
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.048, g: 0.054, b: 0.074),
-                    dusk:  RGBColor(r: 0.210, g: 0.215, b: 0.240),
-                    dawn:  RGBColor(r: 0.222, g: 0.236, b: 0.252),
+                    night: RGBColor(r: 0.048, g: 0.054, b: 0.072),
+                    dusk:  RGBColor(r: 0.215, g: 0.220, b: 0.242),
+                    dawn:  RGBColor(r: 0.235, g: 0.248, b: 0.260),
                     level: daylight
                 )
             case .gongbi:
@@ -154,11 +154,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .inkWash:
-            // Classical Song Ran-Tian ("染天留白") airy smoky celadon-ink zenith -> crisp Hero legibility!
+            // Abstract Da-Xieyi Ran-Tian ("大写意染天留白") airy smoky ink zenith -> crisp Hero legibility!
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.048, g: 0.056, b: 0.072),
-                dusk:  RGBColor(r: 0.205, g: 0.222, b: 0.235),
-                dawn:  RGBColor(r: 0.218, g: 0.242, b: 0.248),
+                night: RGBColor(r: 0.046, g: 0.054, b: 0.070),
+                dusk:  RGBColor(r: 0.212, g: 0.228, b: 0.240),
+                dawn:  RGBColor(r: 0.235, g: 0.252, b: 0.258),
                 level: daylight
             )
         case .gongbi:
@@ -215,9 +215,9 @@ struct MountainSkinTokens {
                 )
             case .inkWash:
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.098, g: 0.118, b: 0.155),
-                    dusk:  RGBColor(r: 0.775, g: 0.745, b: 0.740),
-                    dawn:  RGBColor(r: 0.895, g: 0.865, b: 0.842),
+                    night: RGBColor(r: 0.092, g: 0.112, b: 0.148),
+                    dusk:  RGBColor(r: 0.815, g: 0.790, b: 0.782),
+                    dawn:  RGBColor(r: 0.935, g: 0.915, b: 0.898),
                     level: daylight
                 )
             case .gongbi:
@@ -268,11 +268,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .inkWash:
-            // Bright Aged Raw Xuan Paper ("生宣留白") mid-sky -> Jiangnan Misty Gray -> Pine-Soot Night
+            // Seamless luminous Raw Xuan Paper ("生宣大留白") mid-sky -> Jiangnan Misty Gray -> Pine-Soot Night
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.095, g: 0.118, b: 0.152),
-                dusk:  RGBColor(r: 0.765, g: 0.755, b: 0.720),
-                dawn:  RGBColor(r: 0.892, g: 0.875, b: 0.828),
+                night: RGBColor(r: 0.092, g: 0.114, b: 0.148),
+                dusk:  RGBColor(r: 0.810, g: 0.802, b: 0.775),
+                dawn:  RGBColor(r: 0.935, g: 0.922, b: 0.888),
                 level: daylight
             )
         case .gongbi:
@@ -329,9 +329,9 @@ struct MountainSkinTokens {
                 )
             case .inkWash:
                 return RGBColor.daylight3(
-                    night: RGBColor(r: 0.152, g: 0.180, b: 0.230),
-                    dusk:  RGBColor(r: 0.855, g: 0.785, b: 0.765),
-                    dawn:  RGBColor(r: 0.945, g: 0.815, b: 0.775),
+                    night: RGBColor(r: 0.145, g: 0.172, b: 0.222),
+                    dusk:  RGBColor(r: 0.885, g: 0.835, b: 0.818),
+                    dawn:  RGBColor(r: 0.958, g: 0.885, b: 0.858),
                     level: daylight
                 )
             case .gongbi:
@@ -384,9 +384,9 @@ struct MountainSkinTokens {
         case .inkWash:
             // Poetic Qianjiang ("浅绛淡金") Warm Xuan Horizon -> Misty Ink Dusk -> Pine-Soot Lunar Mist
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.150, g: 0.182, b: 0.228),
-                dusk:  RGBColor(r: 0.845, g: 0.810, b: 0.745),
-                dawn:  RGBColor(r: 0.935, g: 0.858, b: 0.725),
+                night: RGBColor(r: 0.145, g: 0.175, b: 0.222),
+                dusk:  RGBColor(r: 0.880, g: 0.855, b: 0.805),
+                dawn:  RGBColor(r: 0.955, g: 0.915, b: 0.835),
                 level: daylight
             )
         case .gongbi:
@@ -1145,23 +1145,23 @@ final class MountainAssetRegistry {
                         outG = lerpf(outG, outG * 0.88 + 0.035, coolT * 0.56)
                         outB = lerpf(outB, clampf(outB * 0.95 + 0.055, 0.0, 1.0), coolT * 0.56)
                     } else {
-                        // Contemplative Moonlit Pine-Soot Ink Night ("松烟月夜")
-                        let t = clampf(pow(lum, Float(1.10)), 0.0, 1.0)
+                        // Contemplative Moonlit Pine-Soot Ink Night ("松烟月夜" — vast Liubai glows softly as misty silver-indigo!)
+                        let t = clampf(pow(lum, Float(1.18)), 0.0, 1.0)
                         if t > 0.58 {
                             let u = (t - 0.58) / 0.42
-                            outR = lerpf(0.26, 0.78, u)
-                            outG = lerpf(0.32, 0.83, u)
-                            outB = lerpf(0.40, 0.88, u)
+                            outR = lerpf(0.20, 0.54, u)
+                            outG = lerpf(0.25, 0.60, u)
+                            outB = lerpf(0.33, 0.68, u)
                         } else if t > 0.20 {
                             let u = (t - 0.20) / 0.38
-                            outR = lerpf(0.060, 0.26, u)
-                            outG = lerpf(0.080, 0.32, u)
-                            outB = lerpf(0.115, 0.40, u)
+                            outR = lerpf(0.052, 0.20, u)
+                            outG = lerpf(0.070, 0.25, u)
+                            outB = lerpf(0.102, 0.33, u)
                         } else {
                             let u = t / 0.20
-                            outR = lerpf(0.025, 0.060, u)
-                            outG = lerpf(0.032, 0.080, u)
-                            outB = lerpf(0.048, 0.115, u)
+                            outR = lerpf(0.022, 0.052, u)
+                            outG = lerpf(0.028, 0.070, u)
+                            outB = lerpf(0.044, 0.102, u)
                         }
                     }
 
