@@ -62,13 +62,6 @@ struct MountainSkinTokens {
     var skyTopRGB: RGBColor {
         if isPinkAlpenglow {
             switch style.renderStyle {
-            case .sculptedGlass:
-                return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.04, g: 0.045, b: 0.10),
-                    dusk:  RGBColor(r: 0.18, g: 0.20, b: 0.38),
-                    dawn:  RGBColor(r: 0.24, g: 0.33, b: 0.56),
-                    level: daylight
-                )
             case .cinematicPhoto:
                 return RGBColor.daylight3RGB(
                     night: RGBColor(r: 0.04, g: 0.045, b: 0.10),
@@ -107,9 +100,9 @@ struct MountainSkinTokens {
                 )
             case .inkWash:
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.048, g: 0.060, b: 0.084),
-                    dusk:  RGBColor(r: 0.155, g: 0.165, b: 0.210),
-                    dawn:  RGBColor(r: 0.165, g: 0.180, b: 0.215),
+                    night: RGBColor(r: 0.048, g: 0.054, b: 0.074),
+                    dusk:  RGBColor(r: 0.210, g: 0.215, b: 0.240),
+                    dawn:  RGBColor(r: 0.222, g: 0.236, b: 0.252),
                     level: daylight
                 )
             case .gongbi:
@@ -122,13 +115,6 @@ struct MountainSkinTokens {
             }
         }
         switch style.renderStyle {
-        case .sculptedGlass:
-            return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.03, g: 0.05, b: 0.09),
-                dusk:  RGBColor(r: 0.20, g: 0.22, b: 0.36),
-                dawn:  RGBColor(r: 0.06, g: 0.22, b: 0.42),
-                level: daylight
-            )
         case .cinematicPhoto:
             return RGBColor.daylight3RGB(
                 night: RGBColor(r: 0.02, g: 0.04, b: 0.08),
@@ -168,11 +154,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .inkWash:
-            // Traditional Chinese Ran-Tian ("染天衬雪") pine-soot ink zenith wash -> crisp Hero legibility!
+            // Classical Song Ran-Tian ("染天留白") airy smoky celadon-ink zenith -> crisp Hero legibility!
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.048, g: 0.062, b: 0.084),
-                dusk:  RGBColor(r: 0.145, g: 0.175, b: 0.215),
-                dawn:  RGBColor(r: 0.155, g: 0.185, b: 0.215),
+                night: RGBColor(r: 0.048, g: 0.056, b: 0.072),
+                dusk:  RGBColor(r: 0.205, g: 0.222, b: 0.235),
+                dawn:  RGBColor(r: 0.218, g: 0.242, b: 0.248),
                 level: daylight
             )
         case .gongbi:
@@ -191,13 +177,6 @@ struct MountainSkinTokens {
     var skyMidRGB: RGBColor {
         if isPinkAlpenglow {
             switch style.renderStyle {
-            case .sculptedGlass:
-                return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.07, g: 0.075, b: 0.15),
-                    dusk:  RGBColor(r: 0.38, g: 0.30, b: 0.48),
-                    dawn:  RGBColor(r: 0.54, g: 0.50, b: 0.68),
-                    level: daylight
-                )
             case .cinematicPhoto:
                 return RGBColor.daylight3RGB(
                     night: RGBColor(r: 0.065, g: 0.07, b: 0.14),
@@ -236,9 +215,9 @@ struct MountainSkinTokens {
                 )
             case .inkWash:
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.105, g: 0.132, b: 0.175),
-                    dusk:  RGBColor(r: 0.700, g: 0.655, b: 0.665),
-                    dawn:  RGBColor(r: 0.845, g: 0.800, b: 0.785),
+                    night: RGBColor(r: 0.098, g: 0.118, b: 0.155),
+                    dusk:  RGBColor(r: 0.775, g: 0.745, b: 0.740),
+                    dawn:  RGBColor(r: 0.895, g: 0.865, b: 0.842),
                     level: daylight
                 )
             case .gongbi:
@@ -251,13 +230,6 @@ struct MountainSkinTokens {
             }
         }
         switch style.renderStyle {
-        case .sculptedGlass:
-            return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.06, g: 0.09, b: 0.16),
-                dusk:  RGBColor(r: 0.29, g: 0.26, b: 0.40),
-                dawn:  RGBColor(r: 0.35, g: 0.49, b: 0.61),
-                level: daylight
-            )
         case .cinematicPhoto:
             return RGBColor.daylight3RGB(
                 night: RGBColor(r: 0.05, g: 0.08, b: 0.14),
@@ -296,11 +268,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .inkWash:
-            // Warm Aged Raw Xuan Paper ("生宣留白") mid-sky -> Jiangnan Misty Gray -> Pine-Soot Night
+            // Bright Aged Raw Xuan Paper ("生宣留白") mid-sky -> Jiangnan Misty Gray -> Pine-Soot Night
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.105, g: 0.138, b: 0.178),
-                dusk:  RGBColor(r: 0.680, g: 0.675, b: 0.650),
-                dawn:  RGBColor(r: 0.835, g: 0.815, b: 0.760),
+                night: RGBColor(r: 0.095, g: 0.118, b: 0.152),
+                dusk:  RGBColor(r: 0.765, g: 0.755, b: 0.720),
+                dawn:  RGBColor(r: 0.892, g: 0.875, b: 0.828),
                 level: daylight
             )
         case .gongbi:
@@ -319,13 +291,6 @@ struct MountainSkinTokens {
     var skyHorizon: Color {
         if isPinkAlpenglow {
             switch style.renderStyle {
-            case .sculptedGlass:
-                return RGBColor.daylight3(
-                    night: RGBColor(r: 0.12, g: 0.10, b: 0.20),
-                    dusk:  RGBColor(r: 0.70, g: 0.48, b: 0.56),
-                    dawn:  RGBColor(r: 0.88, g: 0.69, b: 0.72),
-                    level: daylight
-                )
             case .cinematicPhoto:
                 return RGBColor.daylight3(
                     night: RGBColor(r: 0.10, g: 0.09, b: 0.18),
@@ -364,9 +329,9 @@ struct MountainSkinTokens {
                 )
             case .inkWash:
                 return RGBColor.daylight3(
-                    night: RGBColor(r: 0.160, g: 0.195, b: 0.250),
-                    dusk:  RGBColor(r: 0.815, g: 0.720, b: 0.705),
-                    dawn:  RGBColor(r: 0.935, g: 0.745, b: 0.700),
+                    night: RGBColor(r: 0.152, g: 0.180, b: 0.230),
+                    dusk:  RGBColor(r: 0.855, g: 0.785, b: 0.765),
+                    dawn:  RGBColor(r: 0.945, g: 0.815, b: 0.775),
                     level: daylight
                 )
             case .gongbi:
@@ -379,13 +344,6 @@ struct MountainSkinTokens {
             }
         }
         switch style.renderStyle {
-        case .sculptedGlass:
-            return RGBColor.daylight3(
-                night: RGBColor(r: 0.09, g: 0.13, b: 0.22),
-                dusk:  RGBColor(r: 0.42, g: 0.33, b: 0.38),
-                dawn:  RGBColor(r: 0.94, g: 0.78, b: 0.56),
-                level: daylight
-            )
         case .cinematicPhoto:
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.07, g: 0.11, b: 0.18),
@@ -424,11 +382,11 @@ struct MountainSkinTokens {
                 level: daylight
             )
         case .inkWash:
-            // Warm Xuan-Gold Dawn Horizon -> Soft Ink-Mist Dusk -> Pine-Soot Lunar Mist
+            // Poetic Qianjiang ("浅绛淡金") Warm Xuan Horizon -> Misty Ink Dusk -> Pine-Soot Lunar Mist
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.160, g: 0.200, b: 0.255),
-                dusk:  RGBColor(r: 0.785, g: 0.740, b: 0.655),
-                dawn:  RGBColor(r: 0.925, g: 0.795, b: 0.595),
+                night: RGBColor(r: 0.150, g: 0.182, b: 0.228),
+                dusk:  RGBColor(r: 0.845, g: 0.810, b: 0.745),
+                dawn:  RGBColor(r: 0.935, g: 0.858, b: 0.725),
                 level: daylight
             )
         case .gongbi:
@@ -461,7 +419,7 @@ struct MountainSkinTokens {
 
     /// Luminous, background-adaptive tint for "5h" / "1w" prefix tags.
     /// - On Pure Liquid Glass: high-luminance crystal glass tint so "5h" / "1w" stays bright and crisp beside the hero numeral.
-    /// - On Sculpted Glass, Photo, Shan-Shui, Thangka, Ukiyo-e, Ink-Wash, and Gongbi: dynamically samples the upper sky directly behind
+    /// - On Photo, Shan-Shui, Thangka, Ukiyo-e, Ink-Wash, and Gongbi: dynamically samples the upper sky directly behind
     ///   the typography (`skyTopRGB` -> `skyMidRGB` at y ≈ 0.18), lifts Rec.709 luminance for reliable legibility, preserves & enriches the
     ///   sky hue, and blends a subtle touch of the active alpenglow/moonlight highlight.
     var deepPrefixTint: Color {
@@ -550,13 +508,6 @@ struct MountainSkinTokens {
             )
         }
         switch style.renderStyle {
-        case .sculptedGlass:
-            return RGBColor.daylight3(
-                night: RGBColor(r: 0.05, g: 0.07, b: 0.12, a: 0.94),
-                dusk:  RGBColor(r: 0.14, g: 0.14, b: 0.24, a: 0.94),
-                dawn:  RGBColor(r: 0.10, g: 0.18, b: 0.30, a: 0.93),
-                level: daylight
-            )
         case .cinematicPhoto:
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.04, g: 0.05, b: 0.09, a: 0.96),
@@ -618,13 +569,6 @@ struct MountainSkinTokens {
             )
         }
         switch style.renderStyle {
-        case .sculptedGlass:
-            return RGBColor.daylight3(
-                night: RGBColor(r: 0.03, g: 0.04, b: 0.07, a: 0.96),
-                dusk:  RGBColor(r: 0.16, g: 0.13, b: 0.19, a: 0.96),
-                dawn:  RGBColor(r: 0.24, g: 0.18, b: 0.14, a: 0.95),
-                level: daylight
-            )
         case .cinematicPhoto:
             return RGBColor.daylight3(
                 night: RGBColor(r: 0.02, g: 0.03, b: 0.05, a: 0.97),
@@ -675,7 +619,6 @@ struct MountainSkinTokens {
 
     var cardSurface: Color {
         switch style.renderStyle {
-        case .sculptedGlass:   return Color.white.opacity(0.085)
         case .cinematicPhoto:  return Color.white.opacity(0.065)
         case .easternShanShui: return Color.white.opacity(0.075)
         case .liquidGlass:     return Color.white.opacity(0.075)
@@ -1165,42 +1108,42 @@ final class MountainAssetRegistry {
                     }
 
                 case .inkWash:
-                    // === CHINESE XIEYI INK-WASH (水墨风 · 泼墨破金 / 烟岚淡墨 / 松烟月夜) ===
+                    // === CLASSICAL CHINESE SHAN-SHUI INK-WASH (中国传统水墨山水 · 浅绛淡金 / 烟岚淡墨 / 松烟月夜) ===
                     if mode == 0 {
-                        // Poetic Teng-huang cream-gold alpenglow kissing sunlit snow while keeping Jiaomo ink velvety black!
+                        // Subtle poetic Qianjiang ("浅绛淡金") dawn glaze kissing sunlit ridges while keeping 80%+ pure Song/Yuan Shuimo ink character!
                         let isRefl = isMirrorLake && ny > shoreNorm
-                        let isSnow = isRefl ? smoothstepf(0.46, 0.86, lum) : smoothstepf(0.54, 0.90, lum)
-                        let isMid = smoothstepf(0.28, 0.68, lum)
+                        let isSnow = isRefl ? smoothstepf(0.46, 0.86, lum) : smoothstepf(0.56, 0.90, lum)
+                        let isMid = smoothstepf(0.30, 0.68, lum)
                         let heightWarm: Float
                         if isMirrorLake {
                             if ny <= shoreNorm {
-                                heightWarm = (1.0 - smoothstepf(shoreNorm - 0.07, shoreNorm + 0.01, ny)) * 0.96
+                                heightWarm = (1.0 - smoothstepf(shoreNorm - 0.07, shoreNorm + 0.01, ny)) * 0.95
                             } else {
                                 heightWarm = smoothstepf(shoreNorm, shoreNorm + 0.08, ny)
-                                    * (1.0 - smoothstepf(0.84, 0.98, ny)) * 0.82
+                                    * (1.0 - smoothstepf(0.84, 0.98, ny)) * 0.78
                             }
                         } else {
-                            heightWarm = (1.0 - smoothstepf(0.56, 0.88, ny)) * 0.92 + 0.20
+                            heightWarm = (1.0 - smoothstepf(0.56, 0.88, ny)) * 0.90 + 0.16
                         }
-                        let goldW = clampf((isSnow * 0.62 + isMid * 0.22) * heightWarm * (1.0 - inkDark), 0.0, 0.66)
+                        let goldW = clampf((isSnow * 0.42 + isMid * 0.15) * heightWarm * (1.0 - inkDark), 0.0, 0.44)
                         if isPink {
-                            outR = lerpf(outR, clampf(lerpf(0.96, 1.00, lum), 0.0, 1.0), goldW)
-                            outG = lerpf(outG, clampf(lerpf(0.70, 0.86, lum), 0.0, 1.0), goldW)
-                            outB = lerpf(outB, clampf(lerpf(0.68, 0.82, lum), 0.0, 1.0), goldW)
+                            outR = lerpf(outR, clampf(lerpf(0.96, 0.99, lum), 0.0, 1.0), goldW)
+                            outG = lerpf(outG, clampf(lerpf(0.76, 0.89, lum), 0.0, 1.0), goldW)
+                            outB = lerpf(outB, clampf(lerpf(0.74, 0.86, lum), 0.0, 1.0), goldW)
                         } else {
-                            outR = lerpf(outR, clampf(lerpf(0.96, 1.00, lum), 0.0, 1.0), goldW)
-                            outG = lerpf(outG, clampf(lerpf(0.75, 0.90, lum), 0.0, 1.0), goldW)
-                            outB = lerpf(outB, clampf(lerpf(0.44, 0.64, lum), 0.0, 1.0), goldW)
+                            outR = lerpf(outR, clampf(lerpf(0.95, 0.99, lum), 0.0, 1.0), goldW)
+                            outG = lerpf(outG, clampf(lerpf(0.81, 0.92, lum), 0.0, 1.0), goldW)
+                            outB = lerpf(outB, clampf(lerpf(0.58, 0.76, lum), 0.0, 1.0), goldW)
                         }
-                        // Warm aged raw Xuan-paper undertone
-                        outR = clampf(outR * 1.01, 0.0, 1.0)
-                        outB = clampf(outB * 0.96, 0.0, 1.0)
+                        // Whisper of aged raw Xuan-paper warmth
+                        outR = clampf(outR * 1.008, 0.0, 1.0)
+                        outB = clampf(outB * 0.975, 0.0, 1.0)
                     } else if mode == 1 {
                         // Cool Jiangnan misty ink shadow below sunlight terminator
-                        let coolT = 1.0 - inkDark * 0.55
-                        outR = lerpf(outR, outR * 0.80 + 0.03, coolT * 0.60)
-                        outG = lerpf(outG, outG * 0.86 + 0.04, coolT * 0.60)
-                        outB = lerpf(outB, clampf(outB * 0.95 + 0.06, 0.0, 1.0), coolT * 0.60)
+                        let coolT = 1.0 - inkDark * 0.52
+                        outR = lerpf(outR, outR * 0.83 + 0.025, coolT * 0.56)
+                        outG = lerpf(outG, outG * 0.88 + 0.035, coolT * 0.56)
+                        outB = lerpf(outB, clampf(outB * 0.95 + 0.055, 0.0, 1.0), coolT * 0.56)
                     } else {
                         // Contemplative Moonlit Pine-Soot Ink Night ("松烟月夜")
                         let t = clampf(pow(lum, Float(1.10)), 0.0, 1.0)

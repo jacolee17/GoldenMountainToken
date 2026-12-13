@@ -256,7 +256,6 @@ enum FrameShapeStyle: String, Codable, CaseIterable, Identifiable {
 }
 
 enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
-    case sculptedGlass = "sculpted_glass"
     case cinematicPhoto = "cinematic_photo"
     case easternShanShui = "eastern_shanshui"
     case liquidGlass = "liquid_glass"
@@ -269,7 +268,6 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .sculptedGlass:   return L10n.pick(zh: "雕塑", zhHant: "雕塑", en: "Sculpt")
         case .cinematicPhoto:  return L10n.pick(zh: "实景", zhHant: "實景", en: "Photo")
         case .easternShanShui: return L10n.pick(zh: "版画", zhHant: "版畫", en: "Print")
         case .liquidGlass:     return L10n.pick(zh: "玻璃", zhHant: "玻璃", en: "Glass")
@@ -330,7 +328,6 @@ enum CelestialAccentStyle: String, Codable, CaseIterable, Identifiable {
 }
 
 enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
-    case glassMountainA = "glass_mountain_a"
     case meiliPortholeB = "meili_porthole_b"
     case shanShuiC      = "shan_shui_c"
     case liquidGlassD   = "liquid_glass_d"
@@ -343,40 +340,37 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
 
     var shortBadge: String {
         switch self {
-        case .glassMountainA: return L10n.pick(zh: "A 雕塑", zhHant: "A 雕塑", en: "A Sculpt")
-        case .meiliPortholeB: return L10n.pick(zh: "B 写实", zhHant: "B 寫實", en: "B Photo")
-        case .shanShuiC:      return L10n.pick(zh: "C 山水", zhHant: "C 山水", en: "C Print")
-        case .liquidGlassD:   return L10n.pick(zh: "D 玻璃", zhHant: "D 玻璃", en: "D Glass")
-        case .thangkaE:       return L10n.pick(zh: "E 唐卡", zhHant: "E 唐卡", en: "E Thangka")
-        case .ukiyoEF:        return L10n.pick(zh: "F 浮世绘", zhHant: "F 浮世繪", en: "F Ukiyo-e")
-        case .inkWashG:       return L10n.pick(zh: "G 水墨", zhHant: "G 水墨", en: "G Ink")
-        case .gongbiH:        return L10n.pick(zh: "H 工笔", zhHant: "H 工筆", en: "H Gongbi")
+        case .meiliPortholeB: return L10n.pick(zh: "A 实景", zhHant: "A 實景", en: "A Photo")
+        case .shanShuiC:      return L10n.pick(zh: "B 山水", zhHant: "B 山水", en: "B Print")
+        case .liquidGlassD:   return L10n.pick(zh: "C 玻璃", zhHant: "C 玻璃", en: "C Glass")
+        case .thangkaE:       return L10n.pick(zh: "D 唐卡", zhHant: "D 唐卡", en: "D Thangka")
+        case .ukiyoEF:        return L10n.pick(zh: "E 浮世绘", zhHant: "E 浮世繪", en: "E Ukiyo-e")
+        case .inkWashG:       return L10n.pick(zh: "F 水墨", zhHant: "F 水墨", en: "F Ink")
+        case .gongbiH:        return L10n.pick(zh: "G 工笔", zhHant: "G 工筆", en: "G Gongbi")
         }
     }
 
     var shortCode: String {
         switch self {
-        case .glassMountainA: return "A"
-        case .meiliPortholeB: return "B"
-        case .shanShuiC:      return "C"
-        case .liquidGlassD:   return "D"
-        case .thangkaE:       return "E"
-        case .ukiyoEF:        return "F"
-        case .inkWashG:       return "G"
-        case .gongbiH:        return "H"
+        case .meiliPortholeB: return "A"
+        case .shanShuiC:      return "B"
+        case .liquidGlassD:   return "C"
+        case .thangkaE:       return "D"
+        case .ukiyoEF:        return "E"
+        case .inkWashG:       return "F"
+        case .gongbiH:        return "G"
         }
     }
 
     var next: DialVisualTheme {
         switch self {
-        case .glassMountainA: return .meiliPortholeB
         case .meiliPortholeB: return .shanShuiC
         case .shanShuiC:      return .liquidGlassD
         case .liquidGlassD:   return .thangkaE
         case .thangkaE:       return .ukiyoEF
         case .ukiyoEF:        return .inkWashG
         case .inkWashG:       return .gongbiH
-        case .gongbiH:        return .glassMountainA
+        case .gongbiH:        return .meiliPortholeB
         }
     }
 }
@@ -446,19 +440,6 @@ struct WidgetStyleMix: Codable, Equatable {
         thangkaStyle: ThangkaSubStyle = .karmaGadri
     ) -> WidgetStyleMix {
         switch theme {
-        case .glassMountainA:
-            return WidgetStyleMix(
-                peak: peak ?? .meili,
-                frameShape: .squircle,
-                renderStyle: .sculptedGlass,
-                emptyStyle: .frostedSnow,
-                celestialStyle: .starrySky,
-                glassOpacity: glassOpacity,
-                glassRefraction: glassRefraction,
-                glassDarkness: glassDarkness,
-                showLightBlade: showLightBlade,
-                thangkaStyle: thangkaStyle
-            )
         case .meiliPortholeB:
             return WidgetStyleMix(
                 peak: peak ?? .meili,

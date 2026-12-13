@@ -382,7 +382,7 @@ enum PreviewRenderer {
             WidgetInstanceConfig(id: "w-fuji", selectedGroupId: "gemini", primaryWindow: .oneWeek, style: WidgetStyleMix(peak: .fuji, frameShape: .squircle, renderStyle: .cinematicPhoto, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon)),
             WidgetInstanceConfig(id: "w-everest", selectedGroupId: "gemini", primaryWindow: .fiveHour, style: .preset(.meiliPortholeB, peak: .everest)),
             WidgetInstanceConfig(id: "w-matterhorn", selectedGroupId: "gemini", primaryWindow: .oneWeek, style: WidgetStyleMix(peak: .matterhorn, frameShape: .tallCard, renderStyle: .cinematicPhoto, emptyStyle: .hollowWire, celestialStyle: .sunAndMoon)),
-            WidgetInstanceConfig(id: "w-gongga", selectedGroupId: "gemini", primaryWindow: .fiveHour, style: .preset(.glassMountainA, peak: .gongga))
+            WidgetInstanceConfig(id: "w-gongga", selectedGroupId: "gemini", primaryWindow: .fiveHour, style: .preset(.inkWashG, peak: .gongga))
         ]
         let hub5 = TelemetryHub(previewSnapshot: snap100, widgets: fiveWidgets)
         let gallery5 = ZStack {
