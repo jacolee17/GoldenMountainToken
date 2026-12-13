@@ -11,7 +11,7 @@ private typealias ViewState<Value> = SwiftUI.State<Value>
 // Supports ANY combination of:
 //   11 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga / Jambeyang / King's Peak / Chomo Lonzo / Tsho Shurima / Zhudong Co / Mt. Genyen)
 // × 3 Frame Shapes (Squircle / Circle / Tall Card)
-// × 5 Render Styles (Sculpted Glass / Cinematic Photo / Eastern Shan-Shui / Pure Liquid Glass / Tibetan Thangka)
+// × 7 Render Styles (Cinematic Photo / Eastern Shan-Shui / Pure Liquid Glass / Tibetan Thangka / Ukiyo-e / Chinese Ink-Wash / Song Gongbi)
 // × 3 Empty Upper Styles (Frosted Snow / Hollow Wireframe / Obsidian Void)
 // × 3 Celestial Accents (Starry Sky / Sun & Moon / Minimal)
 // × 2 Hero Metrics (5H Sprint / 1W Weekly)
@@ -99,7 +99,7 @@ struct ComposableMountainWidgetView: View {
                 return false
             case .liquidGlass, .thangka, .ukiyoE, .inkWash, .gongbi:
                 return fraction > 0.005
-            case .sculptedGlass, .easternShanShui:
+            case .easternShanShui:
                 return true
             }
         }()
@@ -210,35 +210,30 @@ struct ComposableMountainWidgetView: View {
             Color(red: 0.72, green: 0.48, blue: 0.18).opacity(0.45),
             thangkaGold.opacity(0.72)
         ]
+        // Sheer, translucent ("通透") luminous hairline rims for Ukiyo-e, Ink-Wash & Gongbi
         let ukiyoEOuterCols: [Color] = [
-            Color(red: 0.16, green: 0.20, blue: 0.26).opacity(0.88),
-            Color(red: 0.10, green: 0.14, blue: 0.20).opacity(0.92),
-            Color(red: 0.22, green: 0.24, blue: 0.28).opacity(0.85)
+            Color(red: 0.96, green: 0.93, blue: 0.86).opacity(0.34),
+            Color.white.opacity(0.08),
+            tokens.primaryAccent.opacity(frac < 0.08 ? 0.24 : 0.30),
+            Color(red: 0.62, green: 0.78, blue: 0.92).opacity(0.14)
         ]
         let inkWashOuterCols: [Color] = [
-            Color(red: 0.14, green: 0.15, blue: 0.17).opacity(0.86),
-            Color(red: 0.24, green: 0.25, blue: 0.26).opacity(0.68),
-            Color(red: 0.12, green: 0.13, blue: 0.15).opacity(0.88)
+            Color(red: 0.96, green: 0.95, blue: 0.91).opacity(0.32),
+            Color.white.opacity(0.08),
+            Color(red: 0.82, green: 0.84, blue: 0.85).opacity(0.18),
+            Color.white.opacity(0.10)
         ]
         let gongbiOuterCols: [Color] = [
-            Color(red: 0.88, green: 0.76, blue: 0.44).opacity(0.72),
-            Color(red: 0.18, green: 0.44, blue: 0.46).opacity(0.62),
-            Color(red: 0.86, green: 0.72, blue: 0.40).opacity(0.70)
+            Color(red: 0.94, green: 0.84, blue: 0.56).opacity(0.42),
+            Color.white.opacity(0.10),
+            Color(red: 0.34, green: 0.68, blue: 0.64).opacity(0.28),
+            Color(red: 0.94, green: 0.84, blue: 0.56).opacity(0.20)
         ]
-        let innerBorderCols: [Color] = {
-            if isThangka {
-                return [thangkaGold.opacity(0.38), thangkaGold.opacity(0.32)]
-            } else if isUkiyoE {
-                return [Color(red: 0.94, green: 0.90, blue: 0.80).opacity(0.24), Color(red: 0.14, green: 0.24, blue: 0.36).opacity(0.26)]
-            } else if isInkWash {
-                return [Color(red: 0.92, green: 0.90, blue: 0.84).opacity(0.26), Color(red: 0.46, green: 0.48, blue: 0.50).opacity(0.20)]
-            } else if isGongbi {
-                return [Color(red: 0.94, green: 0.82, blue: 0.48).opacity(0.38), Color(red: 0.22, green: 0.54, blue: 0.50).opacity(0.30)]
-            }
-            return [Color.clear]
-        }()
-        let innerBorderW: CGFloat = isThangka ? 0.70 : (isGongbi ? 0.68 : (isUkiyoE ? 0.65 : (isInkWash ? 0.58 : 0.0)))
-        let innerBorderInset: CGFloat = (isUkiyoE || isInkWash) ? 3.0 : (isGongbi ? 3.8 : 4.5)
+        let innerBorderCols: [Color] = isThangka
+            ? [thangkaGold.opacity(0.38), thangkaGold.opacity(0.32)]
+            : [Color.clear]
+        let innerBorderW: CGFloat = isThangka ? 0.70 : 0.0
+        let innerBorderInset: CGFloat = 4.5
         let customOuterCols: [Color]? = {
             if isThangka { return thangkaOuterCols }
             if isUkiyoE { return ukiyoEOuterCols }
@@ -347,7 +342,7 @@ struct ComposableMountainWidgetView: View {
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.8 : (isUkiyoE ? 2.2 : (isGongbi ? 1.75 : (isInkWash ? 1.85 : 2.1)))
+                            lineWidth: isThangka ? 1.8 : (isUkiyoE ? 1.10 : (isGongbi ? 1.20 : (isInkWash ? 1.05 : 2.1)))
                         )
                     )
                     .overlay(
@@ -375,7 +370,7 @@ struct ComposableMountainWidgetView: View {
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.6 : (isUkiyoE ? 2.2 : (isGongbi ? 1.65 : (isInkWash ? 1.85 : 1.25)))
+                            lineWidth: isThangka ? 1.6 : (isUkiyoE ? 1.05 : (isGongbi ? 1.15 : (isInkWash ? 1.00 : 1.25)))
                         )
                     )
                     .overlay(
@@ -403,7 +398,7 @@ struct ComposableMountainWidgetView: View {
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isThangka ? 1.6 : (isUkiyoE ? 2.0 : (isGongbi ? 1.60 : (isInkWash ? 1.75 : 0.95)))
+                            lineWidth: isThangka ? 1.6 : (isUkiyoE ? 0.95 : (isGongbi ? 1.05 : (isInkWash ? 0.90 : 0.95)))
                         )
                     )
                     .overlay(
@@ -519,19 +514,32 @@ struct SkyAndCelestialLayer: View {
 
                 // Warm alpenglow aura behind summit when balance > 35%
                 if fraction > 0.35 {
-                    let auraAlpha = min(1.0, (fraction - 0.35) / 0.65) * 0.62
+                    let baseAura = min(1.0, (fraction - 0.35) / 0.65)
+                    let auraAlpha = baseAura * (tokens.isInkWash ? 0.22 : 0.62)
                     let center = CGPoint(x: size.width * (tokens.isPinkAlpenglow ? 0.49 : 0.50), y: size.height * 0.50)
-                    let auraColors: [Color] = tokens.isPinkAlpenglow
-                        ? [
-                            Color(red: 1.0, green: 0.84, blue: 0.78).opacity(auraAlpha),
-                            Color(red: 0.98, green: 0.56, blue: 0.66).opacity(auraAlpha * 0.38),
-                            .clear
-                        ]
-                        : [
-                            Color(red: 1.0, green: 0.89, blue: 0.62).opacity(auraAlpha),
-                            Color(red: 1.0, green: 0.68, blue: 0.30).opacity(auraAlpha * 0.32),
-                            .clear
-                        ]
+                    let auraColors: [Color] = tokens.isInkWash
+                        ? (tokens.isPinkAlpenglow
+                            ? [
+                                Color(red: 0.99, green: 0.92, blue: 0.88).opacity(auraAlpha),
+                                Color(red: 0.94, green: 0.76, blue: 0.74).opacity(auraAlpha * 0.40),
+                                .clear
+                            ]
+                            : [
+                                Color(red: 0.99, green: 0.95, blue: 0.85).opacity(auraAlpha),
+                                Color(red: 0.94, green: 0.85, blue: 0.68).opacity(auraAlpha * 0.36),
+                                .clear
+                            ])
+                        : (tokens.isPinkAlpenglow
+                            ? [
+                                Color(red: 1.0, green: 0.84, blue: 0.78).opacity(auraAlpha),
+                                Color(red: 0.98, green: 0.56, blue: 0.66).opacity(auraAlpha * 0.38),
+                                .clear
+                            ]
+                            : [
+                                Color(red: 1.0, green: 0.89, blue: 0.62).opacity(auraAlpha),
+                                Color(red: 1.0, green: 0.68, blue: 0.30).opacity(auraAlpha * 0.32),
+                                .clear
+                            ])
                     ctx.fill(
                         Path(rect),
                         with: .radialGradient(
@@ -593,7 +601,7 @@ struct SkyAndCelestialLayer: View {
                 } else {
                     // Luminous Rising Alpine Sun behind summit when >55% (warm corona + feathered limb, zero flat gray disc)
                     if fraction > 0.55 {
-                        let sunScale: Double = (tokens.isUkiyoE || tokens.isInkWash || tokens.isGongbi) ? 0.56 : 1.0
+                        let sunScale: Double = tokens.isInkWash ? 0.42 : ((tokens.isUkiyoE || tokens.isGongbi) ? 0.56 : 1.0)
                         drawRisingAlpineSun(
                             ctx: &ctx,
                             size: size,
@@ -4563,13 +4571,14 @@ struct InkWashMountainLayer: View {
             let peakTopCG: CGFloat = CGFloat(effectivePeakTop)
 
             ZStack {
-                // 1. Back Layer: Traditional Ran-Tian ("染天衬雪") Smoky Ink Zenith & Raw Xuan Horizon Mist
+                // 1. Back Layer: Classical Song Ran-Tian ("染天留白") Smoky Ink Zenith & Drifting Xuan Cloud Mist
                 Canvas { ctx, size in
                     drawInkWashSky(
                         ctx: &ctx,
                         size: size,
                         daylightMix: daylightMix,
-                        nightInkMix: nightInkMix
+                        nightInkMix: nightInkMix,
+                        phase: phase
                     )
                 }
                 .frame(width: w, height: h)
@@ -4615,7 +4624,7 @@ struct InkWashMountainLayer: View {
                     }
                 }
 
-                // 3. Sunlit Gold-on-Ink Alpenglow Layer ("泼墨破金" — mirrored cleanly on alpine lakes!)
+                // 3. Sunlit Qianjiang Ink-Wash Alpenglow Layer ("浅绛淡金" — mirrored cleanly on Song ink lakes!)
                 if let litImg = artwork.lit, fraction > 0.005 {
                     Image(nsImage: litImg)
                         .resizable().aspectRatio(contentMode: .fill)
@@ -4630,26 +4639,26 @@ struct InkWashMountainLayer: View {
                         )
                 }
 
-                // 3.5. Real-Time Mountain-Alpha-Masked Optical Sunlight, Terminator Mist & Moonlight
+                // 3.5. Real-Time Mountain-Alpha-Masked Optical Qianjiang Sunlight, Terminator Mist & Moonlight
                 if let mtnMask = artwork.lit ?? artwork.twilight ?? artwork.night {
                     let sunCore = isPink
-                        ? Color(red: 1.00, green: 0.78, blue: 0.72)
+                        ? Color(red: 1.00, green: 0.82, blue: 0.78)
                         : tengHuangGold
                     let sunEdge = isPink
-                        ? Color(red: 0.92, green: 0.56, blue: 0.58)
+                        ? Color(red: 0.92, green: 0.62, blue: 0.62)
                         : ochreMist
 
                     ZStack {
                         if sunLightMix > 0.01 {
                             RadialGradient(
                                 gradient: Gradient(stops: [
-                                    .init(color: sunCore.opacity(0.24 * sunLightMix * lightBreath), location: 0.00),
-                                    .init(color: sunEdge.opacity(0.12 * sunLightMix * lightBreath), location: 0.48),
+                                    .init(color: sunCore.opacity(0.18 * sunLightMix * lightBreath), location: 0.00),
+                                    .init(color: sunEdge.opacity(0.09 * sunLightMix * lightBreath), location: 0.48),
                                     .init(color: .clear, location: 1.00)
                                 ]),
                                 center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.03),
                                 startRadius: 2,
-                                endRadius: minDim * 0.58
+                                endRadius: minDim * 0.56
                             )
                             .mask(
                                 LinearGradient(
@@ -4664,7 +4673,7 @@ struct InkWashMountainLayer: View {
                             LinearGradient(
                                 gradient: Gradient(stops: inkTerminatorStops(
                                     center: termCutNorm,
-                                    strength: 0.21 * terminatorStrength * lightBreath
+                                    strength: 0.17 * terminatorStrength * lightBreath
                                 )),
                                 startPoint: .top,
                                 endPoint: .bottom
@@ -4674,7 +4683,7 @@ struct InkWashMountainLayer: View {
                                 LinearGradient(
                                     gradient: Gradient(stops: inkTerminatorStops(
                                         center: reflCutNorm,
-                                        strength: 0.14 * terminatorStrength * lightBreath
+                                        strength: 0.12 * terminatorStrength * lightBreath
                                     )),
                                     startPoint: .top,
                                     endPoint: .bottom
@@ -4709,13 +4718,13 @@ struct InkWashMountainLayer: View {
                     if sunLightMix > 0.01 {
                         RadialGradient(
                             gradient: Gradient(stops: [
-                                .init(color: xuanIvory.opacity(0.16 * sunLightMix * lightBreath), location: 0.00),
-                                .init(color: tengHuangGold.opacity(0.08 * sunLightMix * lightBreath), location: 0.48),
+                                .init(color: xuanIvory.opacity(0.13 * sunLightMix * lightBreath), location: 0.00),
+                                .init(color: tengHuangGold.opacity(0.06 * sunLightMix * lightBreath), location: 0.48),
                                 .init(color: .clear, location: 1.00)
                             ]),
                             center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.01),
                             startRadius: 1,
-                            endRadius: minDim * 0.28
+                            endRadius: minDim * 0.26
                         )
                         .frame(width: w, height: h)
                         .mask(
@@ -4743,8 +4752,8 @@ struct InkWashMountainLayer: View {
                         Path(rect),
                         with: .linearGradient(
                             Gradient(stops: [
-                                .init(color: .clear, location: 0.88),
-                                .init(color: Color(red: 0.04, green: 0.05, blue: 0.07).opacity(0.28), location: 1.00)
+                                .init(color: .clear, location: 0.89),
+                                .init(color: Color(red: 0.05, green: 0.06, blue: 0.07).opacity(0.22), location: 1.00)
                             ]),
                             startPoint: CGPoint(x: size.width * 0.5, y: 0),
                             endPoint: CGPoint(x: size.width * 0.5, y: size.height)
@@ -4764,7 +4773,7 @@ struct InkWashMountainLayer: View {
                             shoreNorm: shoreNorm,
                             snowBaseNorm: snowBaseNorm,
                             reflBottomNorm: reflBottomNorm,
-                            intensity: 0.19
+                            intensity: 0.16
                         )
                     }
                 }
@@ -4786,9 +4795,9 @@ struct InkWashMountainLayer: View {
         return [
             .init(color: .clear, location: 0.0),
             .init(color: .clear, location: lo),
-            .init(color: tengHuangGold.opacity(strength * 0.60), location: midLo),
+            .init(color: tengHuangGold.opacity(strength * 0.56), location: midLo),
             .init(color: xuanIvory.opacity(strength), location: c),
-            .init(color: ochreMist.opacity(strength * 0.42), location: midHi),
+            .init(color: ochreMist.opacity(strength * 0.38), location: midHi),
             .init(color: .clear, location: hi),
             .init(color: .clear, location: 1.0)
         ]
@@ -4798,25 +4807,55 @@ struct InkWashMountainLayer: View {
         ctx: inout GraphicsContext,
         size: CGSize,
         daylightMix: Double,
-        nightInkMix: Double
+        nightInkMix: Double,
+        phase: Double
     ) {
         let rect = CGRect(origin: .zero, size: size)
         let dayMix = 1.0 - nightInkMix
-        let zenithInk = pineSootInk.opacity(0.32 * dayMix + 0.28 * nightInkMix)
+        // Soft Song Ran-Tian smoky ink wash at zenith fading swiftly into bright aged Xuan-paper Liubai
+        let zenithInk = pineSootInk.opacity(0.24 * dayMix + 0.28 * nightInkMix)
         ctx.fill(
             Path(rect),
             with: .linearGradient(
                 Gradient(stops: [
                     .init(color: zenithInk, location: 0.00),
-                    .init(color: zenithInk.opacity(0.30), location: 0.22),
-                    .init(color: .clear, location: 0.42),
-                    .init(color: xuanIvory.opacity(0.20 * dayMix * min(1.0, daylightMix * 1.3)), location: 0.56),
+                    .init(color: zenithInk.opacity(0.26), location: 0.20),
+                    .init(color: .clear, location: 0.38),
+                    .init(color: xuanIvory.opacity(0.26 * dayMix * min(1.0, daylightMix * 1.25 + 0.25)), location: 0.54),
                     .init(color: .clear, location: 0.74)
                 ]),
                 startPoint: CGPoint(x: size.width * 0.5, y: 0),
                 endPoint: CGPoint(x: size.width * 0.5, y: size.height)
             )
         )
+
+        // Two gossamer horizontal drifting Song ink-mist ribbons ("留白云岚") gliding gently behind the ridges
+        let mistTint = nightInkMix > 0.5
+            ? Color(red: 0.62, green: 0.70, blue: 0.80)
+            : xuanIvory
+        let mistVis = 0.14 * dayMix + 0.06 * nightInkMix
+        for idx in 0..<2 {
+            let dir: Double = (idx == 0) ? 1.0 : -1.0
+            let driftX = CGFloat(sin(phase * (0.14 + Double(idx) * 0.05) * dir + Double(idx) * 1.9) * 0.08) * size.width
+            let cy = size.height * CGFloat(0.41 + Double(idx) * 0.12)
+            let cx = size.width * CGFloat(0.38 + Double(idx) * 0.24) + driftX
+            let rx = size.width * CGFloat(0.42 + Double(idx) * 0.10)
+            let ry = size.height * CGFloat(0.065 + Double(idx) * 0.02)
+            let veilRect = CGRect(x: cx - rx, y: cy - ry, width: rx * 2.0, height: ry * 2.0)
+            ctx.fill(
+                Path(ellipseIn: veilRect),
+                with: .radialGradient(
+                    Gradient(stops: [
+                        .init(color: mistTint.opacity(mistVis * (idx == 0 ? 1.0 : 0.78)), location: 0.00),
+                        .init(color: mistTint.opacity(mistVis * 0.35), location: 0.55),
+                        .init(color: .clear, location: 1.00)
+                    ]),
+                    center: CGPoint(x: cx, y: cy),
+                    startRadius: 2,
+                    endRadius: rx
+                )
+            )
+        }
     }
 
     private func drawXuanPaperGrain(ctx: inout GraphicsContext, size: CGSize, nightInkMix: Double) {

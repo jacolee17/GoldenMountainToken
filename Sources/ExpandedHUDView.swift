@@ -151,26 +151,29 @@ struct ExpandedMountainHUDView: View {
                             ]
                         } else if tokens.isUkiyoE {
                             return [
-                                Color(red: 0.16, green: 0.20, blue: 0.26).opacity(0.88),
-                                Color(red: 0.10, green: 0.14, blue: 0.20).opacity(0.92),
-                                Color(red: 0.22, green: 0.24, blue: 0.28).opacity(0.85)
+                                Color(red: 0.96, green: 0.93, blue: 0.86).opacity(0.32),
+                                Color.white.opacity(0.08),
+                                tokens.primaryAccent.opacity(daylight < 0.08 ? 0.24 : 0.28),
+                                Color(red: 0.62, green: 0.78, blue: 0.92).opacity(0.14)
                             ]
                         } else if tokens.isInkWash {
                             return [
-                                Color(red: 0.14, green: 0.15, blue: 0.17).opacity(0.86),
-                                Color(red: 0.24, green: 0.25, blue: 0.26).opacity(0.68),
-                                Color(red: 0.12, green: 0.13, blue: 0.15).opacity(0.88)
+                                Color(red: 0.95, green: 0.94, blue: 0.90).opacity(0.30),
+                                Color.white.opacity(0.08),
+                                Color(red: 0.82, green: 0.84, blue: 0.85).opacity(0.18),
+                                Color.white.opacity(0.09)
                             ]
                         } else if tokens.isGongbi {
                             return [
-                                Color(red: 0.88, green: 0.76, blue: 0.44).opacity(0.66),
-                                Color(red: 0.18, green: 0.44, blue: 0.46).opacity(0.58),
-                                Color(red: 0.86, green: 0.72, blue: 0.40).opacity(0.64)
+                                Color(red: 0.94, green: 0.84, blue: 0.56).opacity(0.38),
+                                Color.white.opacity(0.10),
+                                Color(red: 0.34, green: 0.68, blue: 0.64).opacity(0.26),
+                                Color(red: 0.94, green: 0.84, blue: 0.56).opacity(0.18)
                             ]
                         }
                         return [Color.white.opacity(0.24), tokens.primaryAccent.opacity(0.32), Color.white.opacity(0.08)]
                     }()
-                    let hudOuterW: CGFloat = tokens.isThangka ? 1.50 : (tokens.isUkiyoE ? 1.85 : (tokens.isGongbi ? 1.50 : (tokens.isInkWash ? 1.60 : 1.05)))
+                    let hudOuterW: CGFloat = tokens.isThangka ? 1.50 : (tokens.isUkiyoE ? 1.00 : (tokens.isGongbi ? 1.10 : (tokens.isInkWash ? 1.00 : 1.05)))
                     panelShape.strokeBorder(
                         LinearGradient(
                             colors: hudOuterColors,
@@ -186,48 +189,6 @@ struct ExpandedMountainHUDView: View {
                         .strokeBorder(
                             Color(red: 0.94, green: 0.78, blue: 0.38).opacity(0.34),
                             lineWidth: 0.70
-                        )
-                } else if tokens.isUkiyoE {
-                    RoundedRectangle(cornerRadius: max(12, tokens.panelCornerRadius - 3), style: .continuous)
-                        .inset(by: 3)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color(red: 0.94, green: 0.90, blue: 0.80).opacity(0.22),
-                                    Color(red: 0.14, green: 0.24, blue: 0.36).opacity(0.24)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.65
-                        )
-                } else if tokens.isInkWash {
-                    RoundedRectangle(cornerRadius: max(12, tokens.panelCornerRadius - 3), style: .continuous)
-                        .inset(by: 3)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color(red: 0.92, green: 0.90, blue: 0.84).opacity(0.24),
-                                    Color(red: 0.46, green: 0.48, blue: 0.50).opacity(0.18)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.58
-                        )
-                } else if tokens.isGongbi {
-                    RoundedRectangle(cornerRadius: max(12, tokens.panelCornerRadius - 4), style: .continuous)
-                        .inset(by: 3.8)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color(red: 0.94, green: 0.82, blue: 0.48).opacity(0.34),
-                                    Color(red: 0.22, green: 0.54, blue: 0.50).opacity(0.26)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.66
                         )
                 }
             }
