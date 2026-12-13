@@ -879,7 +879,7 @@ final class MountainAssetRegistry {
         stylizedArtwork(for: peak, kind: .monet)
     }
 
-    /// Returns cached Constructivist-Cubist Bauhaus ("包豪斯") renders (Weimar Dawn / Dessau Dusk / Midnight Blueprint).
+    /// Returns cached non-figurative Constructivist-Cubist Bauhaus ("包豪斯") renders (Weimar Dawn / Dessau Dusk / Midnight Blueprint).
     func bauhausArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
         stylizedArtwork(for: peak, kind: .bauhaus)
     }
@@ -918,7 +918,7 @@ final class MountainAssetRegistry {
         }
 
         let isPink = peak.isPinkAlpenglow
-        let mirrorMetrics = peak.mirrorLakeMetrics
+        let mirrorMetrics = (kind == .bauhaus) ? peak.bauhausMirrorLakeMetrics : peak.mirrorLakeMetrics
         let isMirrorLake = (mirrorMetrics != nil)
         let shoreNorm = Float(mirrorMetrics?.shoreNorm ?? 0.654)
 
@@ -1478,3 +1478,22 @@ final class MountainAssetRegistry {
         }
     }
 }
+
+extension FamousMountainPeak {
+    /// Pixel-verified horizontal Constructivist bar & reflection extents for the 4 non-figurative abstract Bauhaus lake peaks.
+    var bauhausMirrorLakeMetrics: PeakMirrorLakeMetrics? {
+        switch self {
+        case .yangmaiyong:
+            return PeakMirrorLakeMetrics(shoreNorm: 0.634, snowBaseNorm: nil, reflBottomNorm: 0.945)
+        case .chomolonzo:
+            return PeakMirrorLakeMetrics(shoreNorm: 0.606, snowBaseNorm: 0.595, reflBottomNorm: 0.915)
+        case .cuoxuerenma:
+            return PeakMirrorLakeMetrics(shoreNorm: 0.611, snowBaseNorm: 0.598, reflBottomNorm: 0.905)
+        case .zhudongco:
+            return PeakMirrorLakeMetrics(shoreNorm: 0.690, snowBaseNorm: 0.678, reflBottomNorm: 0.990)
+        default:
+            return nil
+        }
+    }
+}
+

@@ -5864,9 +5864,9 @@ struct BauhausMountainLayer: View {
 
         let yPushRatio = ukiyoEVerticalShift(peakTopNormalized: artwork.peakTopNormalized, frameShape: style.frameShape)
         let effectivePeakTop = min(0.65, artwork.peakTopNormalized + yPushRatio)
-        let mirrorMetrics = style.peak.mirrorLakeMetrics
+        let mirrorMetrics = style.peak.bauhausMirrorLakeMetrics
         let isMirrorLake = (mirrorMetrics != nil)
-        let shoreNorm = min(0.95, (mirrorMetrics?.shoreNorm ?? 0.654) + yPushRatio)
+        let shoreNorm = min(0.95, (mirrorMetrics?.shoreNorm ?? 0.634) + yPushRatio)
         let rawSnowBase = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
         let snowBaseNorm: Double? = rawSnowBase.map { min(isMirrorLake ? shoreNorm : 0.96, $0 + yPushRatio) }
         let reflBottomNorm: Double? = mirrorMetrics?.reflBottomNorm.map { min(0.99, $0 + yPushRatio) }
@@ -5883,17 +5883,17 @@ struct BauhausMountainLayer: View {
 
         let haloXRatio: CGFloat = {
             switch style.peak {
-            case .meili:       return 0.505
+            case .meili:       return 0.520
             case .gongga:      return 0.500
-            case .everest:     return 0.519
-            case .fuji:        return 0.533
-            case .matterhorn:  return 0.474
-            case .genyen:      return 0.480
-            case .yangmaiyong: return 0.530
+            case .everest:     return 0.500
+            case .fuji:        return 0.500
+            case .matterhorn:  return 0.635
+            case .genyen:      return 0.510
+            case .yangmaiyong: return 0.500
             case .kingspeak:   return 0.500
             case .chomolonzo:  return 0.500
-            case .cuoxuerenma: return 0.520
-            case .zhudongco:   return 0.761
+            case .cuoxuerenma: return 0.512
+            case .zhudongco:   return 0.749
             }
         }()
 
