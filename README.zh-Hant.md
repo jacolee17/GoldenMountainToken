@@ -2,23 +2,39 @@
 
 [简体中文](README.md) | **繁體中文** | [English](README.en.md)
 
-一款純原生 **Swift 6 + SwiftUI + AppKit** 打造的 macOS 桌面級 **AI Agent 算力餘額小工具**（支援 **Antigravity / Claude Code / Codex / Grok / WorkBuddy** 多平台統一接入與一鍵切換）。
+一款純原生 **Swift 6 + SwiftUI + AppKit** 打造的 macOS 桌面級 **AI Agent 算力餘額藝術小工具**（支援 **Antigravity / Claude Code / Codex / Grok / WorkBuddy** 多平台統一接入、每座山峰獨立綁定與一鍵切換）。
 
-將 AI 額度（`5H` 衝刺配額 / `1W` 週總額度）映射為雪山的日照進程：**100% 滿額時呈「日照金山」晨光，隨額度消耗金色日照線沿山脊緩緩退去，0% 耗盡時化作星空下的極夜空山輪廓**。
+將 AI 額度（`5H` 衝刺配額 / `1W` 週總額度）映射為雪山的真實晝夜光影進程：**100% 滿額時呈「日照金山」晨光，隨額度消耗金色日照線沿山脊與鏡湖倒影緩緩退去，0% 耗盡時化作真實天文月相與星空下的極夜空山**。
 
 ---
 
-## 視覺預覽
+## 視覺畫廊
 
-### 波擁措視角 · 央邁勇（實景日照 / 暮光 / 極夜輪廓 / 藏式唐卡）
-![Boyongcuo Jambeyang](docs/previews/gallery_yangmaiyong_boyongcuo.png)
+### 八大藝術畫風 × 十一座世界名峰（A 實景 → H 琉璃莫內）
+![8 Curated Art Styles](docs/previews/gallery_8_art_styles.png)
 
-### macOS 26/27 原生硬體液態玻璃（0% 極透 ↔ 100% 磨砂無跳變平滑漸變）
-![Native macOS Liquid Glass](docs/previews/gallery_D_glass_opacity.png)
+### 琉璃莫內（折射 / 反射 / 通透）× 齊白石寫意水墨晝夜光影 × 真實天文月相
+![Optical Glass & Qi Baishi Showcase](docs/previews/gallery_optics_showcase.png)
 
-### 十一座世界名峰 × 藏式唐卡 / 雕塑玻璃 / 東方山水混搭
-![Famous Peaks Mix](docs/previews/gallery_5_famous_peaks_mix.png)
-![Tibetan Thangka Preset](docs/previews/gallery_preset_E_thangka.png)
+### 十一座世界名峰全景（含國王峰專屬粉調日照、聖湖對稱倒影與格聶孤松）
+![11 World-Famous Peaks](docs/previews/gallery_11_famous_peaks.png)
+
+---
+
+## 八大藝術畫風（A–H 預設 × 自由混搭）
+
+| 編號與畫風 | 視覺與光學特性 |
+|---|---|
+| **`A 實景`** | 4 層像素對齊 RGBA 寫實雪山素材（`golden` / `cold` / `void` / `ridge`），真實日照分界線、聖湖對稱倒影、國王峰專屬粉金日照與格聶一棵樹前景過渡。 |
+| **`B 莫內`** | 莫內印象派筆觸（吉維尼 / 魯昂色調）疊加 macOS 原生硬體液態玻璃，呈現柔和紫藍暮光與印象派清晨透光氛圍。 |
+| **`C 玻璃`** | 純原生 macOS 26/27 **控制中心風格深色通透液態玻璃**（`NSGlassEffectView` `.clear ↔ .regular` 無跳變連續插值，macOS 14–15 自動降級），支援 **磨砂霧度 / 折射稜鏡 / 深色基底** 三維精調、多混合模式 **Vibrant 玻璃刻痕山脊**，以及旭日彎月厚玻璃體內漫反射與邊緣稜鏡折射。 |
+| **`D 唐卡`** | 噶瑪嘎孜（Karma Gadri）藏式重彩礦物顏料繪畫，內建 **3 大流派一鍵切換**：`藻井金唐`（盛彩藻井曼陀羅 + 礦彩青綠藏紅點睛）、`壇城青金`（深青金石寶蓋 + 24K 描金）、`描金黑唐`（黑曜漆面金線黑唐）。 |
+| **`E 浮世繪`** | 葛飾北齋分形浪濤 × 江戶木版畫（貝洛藍天頂、柿紅漸層 `Bokashi`、通透細框與和紙肌理），疊加即時日出與月夜光效。 |
+| **`F 水墨`** | **齊白石《山水十二條屏》/《借山圖》寫意風格**：花青、赭石、硃砂大塊平塗，配金石焦墨飛白、大點苔、粗筆松樹、宣紙大留白與極簡漁舟/孤松，並採用保色晝夜光影（松煙月夜仍留花青冷韻與克制暗硃砂）與豎式朱文閒章。 |
+| **`G 工筆`** | 宋代青綠金碧工筆古熟絹山水：石青石綠礦彩、24K 泥金晨光與古絹質感。 |
+| **`H 琉璃莫內`** | 晚期莫內極繁印象派筆觸融合 **逐像素吹製琉璃光學引擎**：凸面筆觸微透鏡法線、Snell/Cauchy R/G/B 色散折射、Beer-Lambert 高通透彩色玻璃透射（彩色內部低至 `0.38` 透明透出桌面桌布，高光稜線抬升至 `0.98`）、全晝夜三態內部全反射（TIR）彩光焦散、雙反向彎曲鏡面 Fresnel 反光與即時三通道色散光斑。 |
+
+> 所有畫風均支援與 **3 種外框**（圓角方塊 / 圓形視窗 / 豎版畫卡）、**3 種空山形態**（冷霜暗雪 / 鏤空山骨 / 黑曜剪影）、**3 種天象**（高原星空 / 旭日彎月 / 純淨無擾）自由混搭。
 
 ---
 
@@ -26,14 +42,14 @@
 
 | 維度 | 說明 |
 |---|---|
-| **多語言適配（简体 / 繁體 / English）** | 內建完整**簡體中文、繁體中文與英文**介面（[`Localization.swift`](Sources/Localization.swift)）：預設自動跟隨 macOS 系統語言，支援在展開面板底部或頂部選單列即時切換 **自動 / 简体 / 繁體 / EN**（無需重啟），同時支援 `--lang zh\|zh-Hant\|en` 啟動參數與三語安裝腳本。 |
-| **多 Agent 平台自由切換** | 內建 **`AGENT PLATFORM`** 展開面板切換列 + **macOS 頂部選單列切換子選單**，支援 **全部 / Antigravity (AGY) / Claude Code / Codex / Grok / WorkBuddy**，附即時綠點狀態指示；支援桌面多座山峰各自綁定不同 Agent 池。 |
-| **一鍵無痛接入（0-Token）** | 點擊面板或選單列中的 **「一鍵接入」**（[`connect-agents.py`](Scripts/connect-agents.py)），自動掃描本機已安裝的 `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLI，無損掛接 `statusLine` 橋接（不覆蓋使用者原有自訂 `statusLine`，自動建立 `.gmt.bak` 備份），並自動繼承 macOS 系統代理（`scutil --proxy`）。 |
-| **11 座世界名峰** | **梅里雪山**（卡瓦格博 `6740m`）、**富士山**（`3776m`）、**珠穆朗瑪**（北坡 `8849m`）、**馬特洪峰**（`4478m`）、**貢嘎雪山**（二層山東坡 `7556m`）、**央邁勇**（波擁措 `5958m`）、**國王峰**（普拉喜瓊 `6530m` · 專屬粉調日照金山）、**珠穆朗卓**（措學仁瑪三峰鏡湖 `7804m`）、**措學仁瑪**（喜馬拉雅東坡 100° 全景鏡湖 `4980m`）、**珠東措**（珠峰東坡康雄壁 + 洛子峰鏡湖 `8848m`）、**格聶神山**（澤巴一棵樹三穹古冰帽 `6175m`）——每座均配備 4 層像素對齊 RGBA 寫實素材與手繪多面體向量山脊。 |
-| **5 套精選預設 × 4 維混搭** | `A 雕塑玻璃` / `B 寫實實景` / `C 東方山水` / `D 純液態玻璃`（原生 `NSGlassEffectView` `.clear ↔ .regular` 連續插值，macOS 14–15 自動優雅降級）/ `E 藏式唐卡`（滿額金唐 → 0% 黑金唐卡）。支援外框、畫風、空山、天象四維自由混搭。 |
-| **macOS 14–27+ 原生相容** | 繞過 macOS 27 SDK `@State` 巨集外掛限制，無需完整版 Xcode、僅憑獨立 Command Line Tools 即可編譯；內建原生優先拖曳兜底，解決 macOS 27 `NSHostingView` 無法拖曳問題。 |
-| **零馬賽克解析級陰影** | 採用 64-bit 解析 SDF + `erfc` 雙層高斯核 + IGN 亞像素抖動快取陰影，徹底消除 SwiftUI 透明視窗降採樣陰影馬賽克與色帶，且在 0% 純液態玻璃下內部完全透明零發灰。 |
-| **工程控制論狀態機** | 內建「快煞慢鬆」非對稱阻尼控制律（`QuotaEngine.swift`），按 Provider 獨立判定新鮮度，單一 Agent 閒置不會連累其他山峰休眠。 |
+| **11 座世界名峰 · 111 張精製 RGBA 素材** | **梅里雪山**（卡瓦格博 `6740m`）、**富士山**（`3776m`）、**珠穆朗瑪**（北坡 `8849m`）、**馬特洪峰**（`4478m`）、**貢嘎雪山**（蜀山之王 `7556m`）、**央邁勇**（波擁措 `5958m`）、**國王峰**（普拉喜瓊 `6530m` · 專屬粉調日照金山）、**珠穆朗卓**（措學仁瑪三峰鏡湖 `7804m`）、**措學仁瑪**（喜馬拉雅東坡全景鏡湖 `4980m`）、**珠東措**（珠峰東坡康雄壁鏡湖 `8848m`）、**格聶神山**（澤巴一棵樹 `6175m`）。 |
+| **真實天文月相與高精「清影」月面** | 內建天文曆法引擎（`LunarEphemeris`），依即時日期精確計算盈虧月相與天穹軌跡，搭配細膩月海紋理與柔和月暈。 |
+| **每座山峰獨立綁定 Agent 平台** | 支援在桌面同時擺放多座山峰，**切換單座山的 `AGENT PLATFORM` 僅影響該小工具自身**，互不干擾；內建展開面板切換列與頂部選單列子選單，附即時綠點狀態指示。 |
+| **背景自適應光融大字** | `5h` / `1w` 前綴標籤隨上方天空色調動態融合變色；純液態玻璃與琉璃模式下自動切換高通透微光字效，確保清晰度且不遮擋山體構圖。 |
+| **一鍵無痛接入（0-Token）** | 點擊 **「一鍵接入」**（[`connect-agents.py`](Scripts/connect-agents.py)），自動掃描本機 `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLI，無損掛接 `statusLine` 橋接（保留使用者原有設定並自動建立 `.gmt.bak` 備份），自動繼承 macOS 系統代理（`scutil --proxy`），快取額度支援最長 7 天容災回退。 |
+| **多語言熱切換（简体 / 繁體 / English）** | 完整三語介面（[`Localization.swift`](Sources/Localization.swift)），預設跟隨系統語言，支援展開面板底部與選單列即時切換（無需重啟），支援 `--lang zh\|zh-Hant\|en` 啟動參數。 |
+| **macOS 14–27+ 相容與低功耗最佳化** | 繞過 macOS 27 SDK `@State` 巨集外掛限制，僅憑獨立 Command Line Tools 即可編譯；採用 64-bit 解析 SDF + `erfc` + IGN 抖動零馬賽克陰影、自適應 `TimelineView` 節流、靜態玻璃圖層快取、合併檔案監控與延遲載入 `NSMenu`，日常待機極低 CPU/GPU 佔用。 |
+| **工程控制論狀態機** | 內建「快煞慢鬆」非對稱阻尼控制律（[`QuotaEngine.swift`](Sources/QuotaEngine.swift)），按 Provider 獨立判定新鮮度，單一 Agent 閒置不會連累其他山峰休眠。 |
 
 ---
 
@@ -59,8 +75,33 @@
 git clone https://github.com/jacolee17/GoldenMountainToken.git
 cd GoldenMountainToken
 
-# 1. 編譯並打包安裝（自動設定開機自動啟動 + 90 秒背景同步 + 自動掃描接入本機 Agent）
+# 編譯、打包並安裝（自動設定開機自動啟動 + 90 秒背景同步 + 自動掃描接入本機 Agent）
 ./Scripts/package_release.sh
+./dist/AntigravityAlpenglow-macOS/install.sh
+```
+
+### 一鍵拉取最新版本並更新（zsh，自動繼承 macOS 系統代理）
+
+```zsh
+PROXY="$(python3 -c '
+import re, subprocess
+out = subprocess.check_output(["scutil", "--proxy"], text=True)
+def g(k):
+    m = re.search(r"\b" + k + r"\s*:\s*(\S+)", out)
+    return m.group(1) if m else ""
+if g("HTTPSEnable") == "1" and g("HTTPSProxy") and g("HTTPSPort"):
+    print("http://" + g("HTTPSProxy") + ":" + g("HTTPSPort"))
+elif g("HTTPEnable") == "1" and g("HTTPProxy") and g("HTTPPort"):
+    print("http://" + g("HTTPProxy") + ":" + g("HTTPPort"))
+elif g("SOCKSEnable") == "1" and g("SOCKSProxy") and g("SOCKSPort"):
+    print("socks5h://" + g("SOCKSProxy") + ":" + g("SOCKSPort"))
+')"
+typeset -a GIT_PROXY_ARGS=()
+if [[ -n "$PROXY" ]]; then
+  GIT_PROXY_ARGS=(-c "http.proxy=$PROXY" -c "https.proxy=$PROXY")
+fi
+git "${GIT_PROXY_ARGS[@]}" pull --ff-only origin main && \
+./Scripts/package_release.sh && \
 ./dist/AntigravityAlpenglow-macOS/install.sh
 ```
 
@@ -91,17 +132,17 @@ cd GoldenMountainToken
 GoldenMountainToken/
 ├── Sources/
 │   ├── Localization.swift            # 三語適配引擎（简体中文 / 繁體中文 / English + 跟隨系統熱切換）
-│   ├── Models.swift                  # 11 座名峰 / 多平台 Flavor / 多格式配額解析器與每池獨立時間戳
+│   ├── Models.swift                  # 11 座名峰 / 8 大畫風 / 唐卡 3 流派 / 每山獨立平台設定與多格式配額解析
 │   ├── QuotaEngine.swift             # 非對稱阻尼控制律與本機 JSONL 事件日誌（無埠監聽）
-│   ├── DialViewModel.swift           # 多桌面執行個體狀態中心、平台與語言切換、一鍵接入與檔案監聽
-│   ├── MountainPeakGeometry.swift    # 11 座名峰手繪多面體向量山脊、聖湖倒影、國王峰冰川與格聶一棵樹幾何
-│   ├── MountainThemePalette.swift    # 0% 極夜 -> 50% 暮光 -> 100% 晨光（含國王峰專屬粉調日照）連續色板
-│   ├── MountainViews.swift           # 寫實/向量/液態玻璃/唐卡渲染引擎、64-bit SDF 陰影與光融大字
-│   ├── ExpandedHUDView.swift         # 主題晝夜聯動控制座艙（含平台切換、混搭工作台與語言切換）
+│   ├── DialViewModel.swift           # 多桌面執行個體狀態中心、獨立平台與語言切換、一鍵接入與合併檔案監聽
+│   ├── MountainPeakGeometry.swift    # 11 座名峰向量山脊、聖湖倒影、國王峰冰川、玻璃刻痕與格聶一棵樹幾何
+│   ├── MountainThemePalette.swift    # 8 大畫風連續晝夜色板、齊白石保色重光照與琉璃莫內逐像素折射/反射引擎
+│   ├── MountainViews.swift           # 實景/莫內/液態玻璃/唐卡/浮世繪/水墨/工筆/琉璃渲染器、真實月相與 SDF 陰影
+│   ├── ExpandedHUDView.swift         # 主題晝夜聯動控制座艙（平台切換、8 畫風與 3 維玻璃滑桿工作台）
 │   ├── FeedbackView.swift            # 原生意見回饋視窗（應用內一鍵直發 GitHub Issue，不跳轉瀏覽器）
-│   ├── DesktopWindowController.swift # 非啟用貼桌布 NSPanel、macOS 27 拖曳兜底與選單列平台/語言切換
+│   ├── DesktopWindowController.swift # 非啟用貼桌布 NSPanel、macOS 27 拖曳兜底與延遲載入選單列
 │   └── AppMain.swift                 # 應用進入點、單實例鎖、--lang 語言覆蓋與離屏畫廊渲染
-├── Resources/                        # 11 座名峰 4 層 RGBA 去背素材 + peaks_meta.json
+├── Resources/                        # 111 張精製 RGBA 素材（11 座名峰 × 寫實 4 層 + 6 大藝術底圖）+ peaks_meta.json
 ├── api/
 │   └── feedback.js                   # Vercel Serverless 回饋中繼（無金鑰外洩，終端使用者免登入直發 GitHub Issue）
 ├── Scripts/
