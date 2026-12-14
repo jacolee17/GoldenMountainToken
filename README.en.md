@@ -176,6 +176,9 @@ GoldenMountainToken/
 # Run offline control-law regression experiments
 ./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --run-experiment ./artifacts/exp_check
 
-# Render offscreen HD preview gallery (supports --lang en / --lang zh)
+# Render 100% authentic macOS SwiftUI README preview galleries directly into docs/previews/
+./Scripts/render_readme_previews.sh
+
+# Render full offscreen HD preview gallery (supports --lang en / --lang zh)
 ./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --lang en --render-previews ./artifacts/previews
 ```
