@@ -120,9 +120,9 @@ struct MountainSkinTokens {
                 let g = glassDensity
                 let d = glassDarkness
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.058, g: 0.072, b: 0.175, a: 0.24 + 0.34 * g + 0.22 * d),
-                    dusk:  RGBColor(r: 0.225, g: 0.215, b: 0.435, a: 0.26 + 0.34 * g + 0.18 * d),
-                    dawn:  RGBColor(r: 0.245, g: 0.345, b: 0.595, a: 0.26 + 0.34 * g + 0.16 * d),
+                    night: RGBColor(r: 0.058, g: 0.072, b: 0.175, a: 0.12 + 0.34 * g + 0.20 * d),
+                    dusk:  RGBColor(r: 0.225, g: 0.215, b: 0.435, a: 0.13 + 0.34 * g + 0.16 * d),
+                    dawn:  RGBColor(r: 0.245, g: 0.345, b: 0.595, a: 0.12 + 0.34 * g + 0.14 * d),
                     level: daylight
                 )
             }
@@ -190,9 +190,9 @@ struct MountainSkinTokens {
             let g = glassDensity
             let d = glassDarkness
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.048, g: 0.075, b: 0.185, a: 0.24 + 0.34 * g + 0.22 * d),
-                dusk:  RGBColor(r: 0.185, g: 0.245, b: 0.465, a: 0.26 + 0.34 * g + 0.18 * d),
-                dawn:  RGBColor(r: 0.185, g: 0.375, b: 0.625, a: 0.26 + 0.34 * g + 0.16 * d),
+                night: RGBColor(r: 0.048, g: 0.075, b: 0.185, a: 0.12 + 0.34 * g + 0.20 * d),
+                dusk:  RGBColor(r: 0.185, g: 0.245, b: 0.465, a: 0.13 + 0.34 * g + 0.16 * d),
+                dawn:  RGBColor(r: 0.185, g: 0.375, b: 0.625, a: 0.12 + 0.34 * g + 0.14 * d),
                 level: daylight
             )
         }
@@ -259,9 +259,9 @@ struct MountainSkinTokens {
                 let g = glassDensity
                 let d = glassDarkness
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.098, g: 0.115, b: 0.255, a: 0.20 + 0.34 * g + 0.20 * d),
-                    dusk:  RGBColor(r: 0.785, g: 0.565, b: 0.765, a: 0.22 + 0.34 * g + 0.14 * d),
-                    dawn:  RGBColor(r: 0.885, g: 0.765, b: 0.885, a: 0.22 + 0.34 * g + 0.12 * d),
+                    night: RGBColor(r: 0.098, g: 0.115, b: 0.255, a: 0.10 + 0.34 * g + 0.18 * d),
+                    dusk:  RGBColor(r: 0.785, g: 0.565, b: 0.765, a: 0.10 + 0.34 * g + 0.14 * d),
+                    dawn:  RGBColor(r: 0.885, g: 0.765, b: 0.885, a: 0.09 + 0.34 * g + 0.12 * d),
                     level: daylight
                 )
             }
@@ -328,9 +328,9 @@ struct MountainSkinTokens {
             let g = glassDensity
             let d = glassDarkness
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.088, g: 0.130, b: 0.265, a: 0.20 + 0.34 * g + 0.20 * d),
-                dusk:  RGBColor(r: 0.705, g: 0.615, b: 0.805, a: 0.22 + 0.34 * g + 0.14 * d),
-                dawn:  RGBColor(r: 0.805, g: 0.845, b: 0.925, a: 0.22 + 0.34 * g + 0.12 * d),
+                night: RGBColor(r: 0.088, g: 0.130, b: 0.265, a: 0.10 + 0.34 * g + 0.18 * d),
+                dusk:  RGBColor(r: 0.705, g: 0.615, b: 0.805, a: 0.10 + 0.34 * g + 0.14 * d),
+                dawn:  RGBColor(r: 0.805, g: 0.845, b: 0.925, a: 0.09 + 0.34 * g + 0.12 * d),
                 level: daylight
             )
         }
@@ -397,9 +397,9 @@ struct MountainSkinTokens {
                 let g = glassDensity
                 let d = glassDarkness
                 return RGBColor.daylight3(
-                    night: RGBColor(r: 0.145, g: 0.165, b: 0.335, a: 0.24 + 0.34 * g + 0.20 * d),
-                    dusk:  RGBColor(r: 0.965, g: 0.655, b: 0.745, a: 0.26 + 0.34 * g + 0.14 * d),
-                    dawn:  RGBColor(r: 1.000, g: 0.745, b: 0.755, a: 0.28 + 0.34 * g + 0.12 * d),
+                    night: RGBColor(r: 0.145, g: 0.165, b: 0.335, a: 0.12 + 0.34 * g + 0.18 * d),
+                    dusk:  RGBColor(r: 0.965, g: 0.655, b: 0.745, a: 0.13 + 0.34 * g + 0.14 * d),
+                    dawn:  RGBColor(r: 1.000, g: 0.745, b: 0.755, a: 0.14 + 0.34 * g + 0.12 * d),
                     level: daylight
                 )
             }
@@ -466,9 +466,9 @@ struct MountainSkinTokens {
             let g = glassDensity
             let d = glassDarkness
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.135, g: 0.195, b: 0.345, a: 0.24 + 0.34 * g + 0.20 * d),
-                dusk:  RGBColor(r: 0.955, g: 0.675, b: 0.665, a: 0.26 + 0.34 * g + 0.14 * d),
-                dawn:  RGBColor(r: 1.000, g: 0.765, b: 0.585, a: 0.28 + 0.34 * g + 0.12 * d),
+                night: RGBColor(r: 0.135, g: 0.195, b: 0.345, a: 0.12 + 0.34 * g + 0.18 * d),
+                dusk:  RGBColor(r: 0.955, g: 0.675, b: 0.665, a: 0.13 + 0.34 * g + 0.14 * d),
+                dawn:  RGBColor(r: 1.000, g: 0.765, b: 0.585, a: 0.14 + 0.34 * g + 0.12 * d),
                 level: daylight
             )
         }
@@ -636,9 +636,9 @@ struct MountainSkinTokens {
             // Translucent Venetian Amethyst-Sapphire Colored Glass HUD veil
             let veil = pow(glassDarkness, 0.92)
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.042, g: 0.056, b: 0.148, a: 0.12 + 0.46 * veil),
-                dusk:  RGBColor(r: 0.118, g: 0.105, b: 0.242, a: 0.12 + 0.44 * veil),
-                dawn:  RGBColor(r: 0.095, g: 0.155, b: 0.285, a: 0.12 + 0.42 * veil),
+                night: RGBColor(r: 0.042, g: 0.056, b: 0.148, a: 0.08 + 0.44 * veil),
+                dusk:  RGBColor(r: 0.118, g: 0.105, b: 0.242, a: 0.08 + 0.42 * veil),
+                dawn:  RGBColor(r: 0.095, g: 0.155, b: 0.285, a: 0.08 + 0.40 * veil),
                 level: daylight
             )
         }
@@ -703,9 +703,9 @@ struct MountainSkinTokens {
         case .monetPrism:
             let veil = pow(glassDarkness, 0.92)
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.028, g: 0.046, b: 0.118, a: 0.14 + 0.52 * veil),
-                dusk:  RGBColor(r: 0.158, g: 0.098, b: 0.205, a: 0.14 + 0.50 * veil),
-                dawn:  RGBColor(r: 0.185, g: 0.125, b: 0.195, a: 0.14 + 0.48 * veil),
+                night: RGBColor(r: 0.028, g: 0.046, b: 0.118, a: 0.09 + 0.50 * veil),
+                dusk:  RGBColor(r: 0.158, g: 0.098, b: 0.205, a: 0.09 + 0.48 * veil),
+                dawn:  RGBColor(r: 0.185, g: 0.125, b: 0.195, a: 0.09 + 0.46 * veil),
                 level: daylight
             )
         }
@@ -1243,61 +1243,73 @@ final class MountainAssetRegistry {
                     }
 
                 case .inkWash:
-                    // === CLASSICAL CHINESE SHAN-SHUI INK-WASH (中国传统水墨山水 · 浅绛淡金 / 烟岚淡墨 / 松烟月夜) ===
+                    // === QI BAISHI BOLD XIEYI INK-AND-COLOR (齐白石山水 · 朝阳朱砂花青 / 花青暮岚 / 松烟花青暗朱) ===
+                    let maxC = max(r, max(g, b))
+                    let minC = min(r, min(g, b))
+                    let chroma: Float = maxC - minC
+                    let neutralMask: Float = 1.0 - smoothstepf(0.07, 0.24, chroma)
+                    let warmPigment = smoothstepf(0.08, 0.28, r - b)
+                    let cinnabar = smoothstepf(0.14, 0.36, r - g) * smoothstepf(0.12, 0.30, r - b)
+                    let flowerBlue = smoothstepf(0.05, 0.20, b - r)
+
                     if mode == 0 {
-                        // Subtle poetic Qianjiang ("浅绛淡金") dawn glaze kissing sunlit ridges while keeping 80%+ pure Song/Yuan Shuimo ink character!
+                        // Preserve Qi Baishi's iconic Flower-Blue (花青), Burnt Ochre (赭石), Cinnabar (朱砂) & pitch-black Jiao-Mo (焦墨)
+                        // while kissing untouched neutral Xuan-paper snow/lake with subtle golden-rose sunrise warmth!
                         let isRefl = isMirrorLake && ny > shoreNorm
-                        let isSnow = isRefl ? smoothstepf(0.46, 0.86, lum) : smoothstepf(0.56, 0.90, lum)
-                        let isMid = smoothstepf(0.30, 0.68, lum)
+                        let isSnow = (isRefl ? smoothstepf(0.50, 0.88, lum) : smoothstepf(0.60, 0.92, lum)) * neutralMask
                         let heightWarm: Float
                         if isMirrorLake {
                             if ny <= shoreNorm {
-                                heightWarm = (1.0 - smoothstepf(shoreNorm - 0.07, shoreNorm + 0.01, ny)) * 0.95
+                                heightWarm = (1.0 - smoothstepf(shoreNorm - 0.07, shoreNorm + 0.01, ny)) * 0.92
                             } else {
                                 heightWarm = smoothstepf(shoreNorm, shoreNorm + 0.08, ny)
-                                    * (1.0 - smoothstepf(0.84, 0.98, ny)) * 0.78
+                                    * (1.0 - smoothstepf(0.84, 0.98, ny)) * 0.72
                             }
                         } else {
-                            heightWarm = (1.0 - smoothstepf(0.56, 0.88, ny)) * 0.90 + 0.16
+                            heightWarm = (1.0 - smoothstepf(0.56, 0.88, ny)) * 0.88 + 0.14
                         }
-                        let goldW = clampf((isSnow * 0.42 + isMid * 0.15) * heightWarm * (1.0 - inkDark), 0.0, 0.44)
+                        let goldW = clampf(isSnow * 0.36 * heightWarm * (1.0 - inkDark), 0.0, 0.36)
                         if isPink {
-                            outR = lerpf(outR, clampf(lerpf(0.96, 0.99, lum), 0.0, 1.0), goldW)
-                            outG = lerpf(outG, clampf(lerpf(0.76, 0.89, lum), 0.0, 1.0), goldW)
-                            outB = lerpf(outB, clampf(lerpf(0.74, 0.86, lum), 0.0, 1.0), goldW)
+                            outR = lerpf(outR, clampf(lerpf(0.97, 1.00, lum), 0.0, 1.0), goldW)
+                            outG = lerpf(outG, clampf(lerpf(0.79, 0.90, lum), 0.0, 1.0), goldW)
+                            outB = lerpf(outB, clampf(lerpf(0.76, 0.87, lum), 0.0, 1.0), goldW)
                         } else {
-                            outR = lerpf(outR, clampf(lerpf(0.95, 0.99, lum), 0.0, 1.0), goldW)
-                            outG = lerpf(outG, clampf(lerpf(0.81, 0.92, lum), 0.0, 1.0), goldW)
-                            outB = lerpf(outB, clampf(lerpf(0.58, 0.76, lum), 0.0, 1.0), goldW)
+                            outR = lerpf(outR, clampf(lerpf(0.97, 1.00, lum), 0.0, 1.0), goldW)
+                            outG = lerpf(outG, clampf(lerpf(0.84, 0.93, lum), 0.0, 1.0), goldW)
+                            outB = lerpf(outB, clampf(lerpf(0.64, 0.79, lum), 0.0, 1.0), goldW)
                         }
-                        // Whisper of aged raw Xuan-paper warmth
-                        outR = clampf(outR * 1.008, 0.0, 1.0)
-                        outB = clampf(outB * 0.975, 0.0, 1.0)
+                        let warmLift: Float = (warmPigment * 0.045 + cinnabar * 0.040) * heightWarm
+                        outR = clampf(outR + warmLift, 0.0, 1.0)
+                        outG = clampf(outG + warmLift * 0.32, 0.0, 1.0)
                     } else if mode == 1 {
-                        // Cool Jiangnan misty ink shadow below sunlight terminator
-                        let coolT = 1.0 - inkDark * 0.52
-                        outR = lerpf(outR, outR * 0.83 + 0.025, coolT * 0.56)
-                        outG = lerpf(outG, outG * 0.88 + 0.035, coolT * 0.56)
-                        outB = lerpf(outB, clampf(outB * 0.95 + 0.055, 0.0, 1.0), coolT * 0.56)
+                        // Cool poetic Flower-Blue Dusk ("花青暮岚 · 淡绛"): preserves Cinnabar warmth & pitch-black Jiao-Mo crispness
+                        let coolT: Float = (1.0 - inkDark * 0.62) * (1.0 - cinnabar * 0.35)
+                        outR = lerpf(outR, outR * 0.82 + 0.022, coolT * 0.56)
+                        outG = lerpf(outG, outG * 0.87 + 0.032, coolT * 0.56)
+                        outB = lerpf(outB, clampf(outB * 0.96 + 0.056, 0.0, 1.0), coolT * 0.56)
                     } else {
-                        // Contemplative Moonlit Pine-Soot Ink Night ("松烟月夜" — vast Liubai glows softly as misty silver-indigo!)
-                        let t = clampf(pow(lum, Float(1.18)), 0.0, 1.0)
+                        // Moonlit Qi Baishi Night ("松烟花青月夜 · 暗朱"): silver-indigo Xuan moonlight + Flower-Blue & subtle Cinnabar ember
+                        let t = clampf(pow(lum, Float(1.16)), 0.0, 1.0)
                         if t > 0.58 {
                             let u = (t - 0.58) / 0.42
-                            outR = lerpf(0.20, 0.54, u)
-                            outG = lerpf(0.25, 0.60, u)
-                            outB = lerpf(0.33, 0.68, u)
+                            outR = lerpf(0.19, 0.52, u)
+                            outG = lerpf(0.24, 0.58, u)
+                            outB = lerpf(0.32, 0.67, u)
                         } else if t > 0.20 {
                             let u = (t - 0.20) / 0.38
-                            outR = lerpf(0.052, 0.20, u)
-                            outG = lerpf(0.070, 0.25, u)
-                            outB = lerpf(0.102, 0.33, u)
+                            outR = lerpf(0.050, 0.19, u)
+                            outG = lerpf(0.068, 0.24, u)
+                            outB = lerpf(0.102, 0.32, u)
                         } else {
                             let u = t / 0.20
-                            outR = lerpf(0.022, 0.052, u)
-                            outG = lerpf(0.028, 0.070, u)
-                            outB = lerpf(0.044, 0.102, u)
+                            outR = lerpf(0.020, 0.050, u)
+                            outG = lerpf(0.026, 0.068, u)
+                            outB = lerpf(0.042, 0.102, u)
                         }
+                        let notInk: Float = 1.0 - inkDark * 0.80
+                        outR = clampf(outR + (warmPigment * 0.110 + cinnabar * 0.160) * notInk, 0.0, 1.0)
+                        outG = clampf(outG + (warmPigment * 0.045 + flowerBlue * 0.032) * notInk, 0.0, 1.0)
+                        outB = clampf(outB + (flowerBlue * 0.105 - warmPigment * 0.040) * notInk, 0.0, 1.0)
                     }
 
                 case .gongbi:
@@ -1542,36 +1554,43 @@ final class MountainAssetRegistry {
         mode: Int,
         isPink: Bool
     ) -> (r: Float, g: Float, b: Float) {
-        let sunX: Float = (mode == 2) ? 0.45 : -0.42
-        let sunY: Float = -0.62
-        let sunZ: Float = 0.64
+        let sunX: Float = (mode == 2) ? 0.44 : -0.42
+        let sunY: Float = -0.60
+        let sunZ: Float = 0.66
         let dotSun: Float = max(0.0, rx * sunX + ry * sunY + rz * sunZ)
-        let specWindow: Float = pow(dotSun, Float(26.0)) * 1.15 + pow(dotSun, Float(7.0)) * 0.24
+        // Razor-crisp wet-glass micro-sparkle + studio softbox reflection
+        let specWindow: Float = pow(dotSun, Float(48.0)) * 0.90
+            + pow(dotSun, Float(20.0)) * 1.38
+            + pow(dotSun, Float(7.0)) * 0.28
 
-        let bandArg: Float = rx * 0.65 + ry * 0.85 + 0.18
-        let skyRibbon: Float = exp(-bandArg * bandArg * Float(26.0)) * 0.44
+        // Dual counter-curved bent-glass mirror reflection ribbons
+        let band1Arg: Float = rx * 0.64 + ry * 0.84 + 0.16
+        let band2Arg: Float = rx * -0.58 + ry * 0.80 - 0.32
+        let skyRibbon: Float = exp(-band1Arg * band1Arg * Float(36.0)) * 0.68
+            + exp(-band2Arg * band2Arg * Float(44.0)) * 0.42
 
-        let bounceDot: Float = max(0.0, rx * (-sunX) + ry * 0.42 + rz * 0.55)
-        let bounceGlow: Float = pow(bounceDot, Float(10.0)) * 0.30
+        // Opposing horizon iridescent sky bounce
+        let bounceDot: Float = max(0.0, rx * (-sunX) + ry * 0.44 + rz * 0.56)
+        let bounceGlow: Float = pow(bounceDot, Float(9.0)) * 0.42
 
         if mode == 0 {
-            let wG: Float = isPink ? 0.86 : 0.94
-            let wB: Float = isPink ? 0.88 : 0.80
+            let wG: Float = isPink ? 0.88 : 0.95
+            let wB: Float = isPink ? 0.90 : 0.82
             return (
-                specWindow * 1.00 + skyRibbon * 0.98 + bounceGlow * 0.62,
-                specWindow * wG   + skyRibbon * 0.96 + bounceGlow * 0.88,
+                specWindow * 1.00 + skyRibbon * 0.98 + bounceGlow * 0.66,
+                specWindow * wG   + skyRibbon * 0.97 + bounceGlow * 0.90,
                 specWindow * wB   + skyRibbon * 1.00 + bounceGlow * 1.00
             )
         } else if mode == 1 {
             return (
-                specWindow * 0.90 + skyRibbon * 0.78 + bounceGlow * 0.88,
-                specWindow * 0.92 + skyRibbon * 0.86 + bounceGlow * 0.72,
-                specWindow * 1.00 + skyRibbon * 1.00 + bounceGlow * 0.96
+                specWindow * 0.92 + skyRibbon * 0.82 + bounceGlow * 0.90,
+                specWindow * 0.94 + skyRibbon * 0.88 + bounceGlow * 0.76,
+                specWindow * 1.00 + skyRibbon * 1.00 + bounceGlow * 0.98
             )
         } else {
             return (
-                specWindow * 0.78 + skyRibbon * 0.64 + bounceGlow * 0.66,
-                specWindow * 0.90 + skyRibbon * 0.82 + bounceGlow * 0.78,
+                specWindow * 0.82 + skyRibbon * 0.70 + bounceGlow * 0.70,
+                specWindow * 0.92 + skyRibbon * 0.86 + bounceGlow * 0.82,
                 specWindow * 1.00 + skyRibbon * 1.00 + bounceGlow * 1.00
             )
         }
@@ -1610,7 +1629,7 @@ final class MountainAssetRegistry {
                     let maxC = max(r, max(g, b))
                     let minC = min(r, min(g, b))
                     let sat: Float = (maxC > 0.001) ? (maxC - minC) / maxC : 0.0
-                    hRaw[i] = (lum * 0.66 + sat * 0.34) * aF
+                    hRaw[i] = (lum * 0.62 + sat * 0.38) * aF
                 }
 
                 // Pass 2: Two-stage separable blur turns rough brush grain into liquid-polished convex glass lenslets
@@ -1636,15 +1655,23 @@ final class MountainAssetRegistry {
                     }
                 }
 
-                // Pass 3: Per-pixel Snell/Cauchy chromatic refraction, Beer-Lambert stained-glass clarity & Fresnel reflection
-                hRaw.withUnsafeBufferPointer { hSmoothPtr in
+                // Pass 2.5: Normalize smoothed glass height by blurred alpha to prevent artificial sky-cliff rim artifacts
+                for i in 0..<n {
+                    let ab = aBlur[i]
+                    hGlass[i] = (ab > 0.04) ? clampf(hRaw[i] / max(ab, 0.12), 0.0, 1.0) : 0.0
+                }
+
+                // Pass 3: Per-pixel boosted Snell/Cauchy chromatic dispersion, Beer-Lambert crystal depth & Fresnel reflection
+                hGlass.withUnsafeBufferPointer { hNormPtr in
                     aBlur.withUnsafeBufferPointer { aBlurPtr in
                         outBytes.withUnsafeMutableBufferPointer { outPtr in
                             let invH: Float = 1.0 / Float(h)
-                            let gPow: Float = (mode == 0) ? 1.18 : ((mode == 1) ? 1.24 : 1.32)
-                            let satGain: Float = (mode == 0) ? 0.56 : ((mode == 1) ? 0.48 : 0.42)
-                            let modeReflGain: Float = (mode == 0) ? 0.82 : ((mode == 1) ? 0.74 : 0.70)
-                            let edgeGain: Float = (mode == 0) ? 0.38 : 0.30
+                            let gPow: Float = (mode == 0) ? 1.15 : ((mode == 1) ? 1.21 : 1.28)
+                            let satGain: Float = (mode == 0) ? 0.84 : ((mode == 1) ? 0.74 : 0.66)
+                            let modeReflGain: Float = (mode == 0) ? 1.10 : ((mode == 1) ? 0.98 : 0.92)
+                            let edgeGain: Float = (mode == 0) ? 0.34 : 0.30
+                            let lightDirX: Float = (mode == 2) ? 0.68 : -0.68
+                            let lightDirY: Float = -0.73
 
                             for y in 0..<h {
                                 let nyPos: Float = Float(y) * invH
@@ -1676,19 +1703,23 @@ final class MountainAssetRegistry {
                                     let minC = min(r0, min(g0, b0))
                                     let sat: Float = (maxC > 0.001) ? (maxC - minC) / maxC : 0.0
 
-                                    // Chromaticity gate: high-chroma regions act as vivid refractive/reflective colored glass
-                                    let chromaGate = smoothstepf(0.08, 0.34, sat)
+                                    // Chromaticity gate: high-chroma regions act as vivid crystal-translucent Murano glass
+                                    let chromaGate = smoothstepf(0.07, 0.32, sat)
+                                    let interiorMask = smoothstepf(0.55, 0.96, aBlurPtr[i])
 
                                     let xm2 = x > 1 ? x - 2 : 0
                                     let xp2 = x + 2 < w ? x + 2 : w - 1
 
-                                    let gx: Float = (hSmoothPtr[row + xp2] - hSmoothPtr[row + xm2]) * 0.85
-                                        + (aBlurPtr[row + xp2] - aBlurPtr[row + xm2]) * 0.45
-                                    let gy: Float = (hSmoothPtr[rowP2 + x] - hSmoothPtr[rowM2 + x]) * 0.85
-                                        + (aBlurPtr[rowP2 + x] - aBlurPtr[rowM2 + x]) * 0.45
-                                    let gradMag: Float = (gx * gx + gy * gy).squareRoot()
+                                    let igx: Float = (hNormPtr[row + xp2] - hNormPtr[row + xm2]) * interiorMask
+                                    let igy: Float = (hNormPtr[rowP2 + x] - hNormPtr[rowM2 + x]) * interiorMask
+                                    let interiorGrad: Float = (igx * igx + igy * igy).squareRoot()
 
-                                    let bump = lerpf(4.5, 10.5, chromaGate)
+                                    let egx: Float = (aBlurPtr[row + xp2] - aBlurPtr[row + xm2]) * 0.22
+                                    let egy: Float = (aBlurPtr[rowP2 + x] - aBlurPtr[rowM2 + x]) * 0.22
+                                    let gx: Float = igx * 0.98 + egx
+                                    let gy: Float = igy * 0.98 + egy
+
+                                    let bump = lerpf(6.5, 15.5, chromaGate)
                                     var nx: Float = -gx * bump
                                     var ny: Float = -gy * bump
                                     var nz: Float = 1.0
@@ -1697,23 +1728,23 @@ final class MountainAssetRegistry {
                                     ny *= invNLen
                                     nz *= invNLen
 
-                                    // 1. Cauchy R/G/B Chromatic Dispersion Refraction along polished glass normal
-                                    let disp: Float = 1.6 + 4.4 * chromaGate
+                                    // 1. Boosted Snell + Cauchy R/G/B Chromatic Dispersion Refraction along polished lenslet normal
+                                    let disp: Float = 2.8 + 7.6 * chromaGate
                                     let fx = Float(x)
                                     let fy = Float(y)
-                                    let sR = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx + nx * disp * 1.45, fy: fy + ny * disp * 1.45)
-                                    let sG = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx + nx * disp * 0.45, fy: fy + ny * disp * 0.45)
-                                    let sB = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx - nx * disp * 1.35, fy: fy - ny * disp * 1.35)
+                                    let sR = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx + nx * disp * 1.65, fy: fy + ny * disp * 1.65)
+                                    let sG = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx + nx * disp * 0.35, fy: fy + ny * disp * 0.35)
+                                    let sB = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx - nx * disp * 1.60, fy: fy - ny * disp * 1.60)
                                     let rRef = sR.a >= 0.45 ? sR.r : r0
                                     let gRef = sG.a >= 0.45 ? sG.g : g0
                                     let bRef = sB.a >= 0.45 ? sB.b : b0
 
-                                    let refMix = lerpf(0.22, 0.72, chromaGate)
+                                    let refMix = lerpf(0.32, 0.88, chromaGate)
                                     var outR = lerpf(r0, rRef, refMix)
                                     var outG = lerpf(g0, gRef, refMix)
                                     var outB = lerpf(b0, bRef, refMix)
 
-                                    // 2. Beer-Lambert Jewel Stained-Glass Depth & Purity
+                                    // 2. Beer-Lambert Jewel Stained-Glass Depth & High-Clarity Saturation
                                     outR = pow(clampf(outR, 0.001, 1.0), gPow)
                                     outG = pow(clampf(outG, 0.001, 1.0), gPow)
                                     outB = pow(clampf(outB, 0.001, 1.0), gPow)
@@ -1725,16 +1756,17 @@ final class MountainAssetRegistry {
                                     outB = clampf(avgC + (outB - avgC) * satBoost, 0.0, 1.0)
 
                                     let maxV = max(outR, max(outG, outB))
-                                    let tintR: Float = maxV > 0.05 ? clampf(outR / maxV, 0.0, 1.0) : 0.70
-                                    let tintG: Float = maxV > 0.05 ? clampf(outG / maxV, 0.0, 1.0) : 0.80
-                                    let tintB: Float = maxV > 0.05 ? clampf(outB / maxV, 0.0, 1.0) : 0.95
+                                    let tintR: Float = maxV > 0.05 ? clampf(outR / maxV, 0.0, 1.0) : 0.72
+                                    let tintG: Float = maxV > 0.05 ? clampf(outG / maxV, 0.0, 1.0) : 0.82
+                                    let tintB: Float = maxV > 0.05 ? clampf(outB / maxV, 0.0, 1.0) : 0.96
 
-                                    // 3. Mode-Specific Stained-Glass Transmission Lighting & Internal TIR Caustics
+                                    // 3. Mode-Specific Stained-Glass Transmission & Internal TIR Jewel Caustics (all 3 modes!)
+                                    let caustic = smoothstepf(0.025, 0.16, interiorGrad) * (0.24 + 0.68 * chromaGate)
                                     if mode == 0 {
                                         let heightWarm: Float = isMirrorLake
                                             ? ((nyPos <= shoreNorm) ? 0.96 : 0.82)
                                             : ((1.0 - smoothstepf(0.56, 0.96, nyPos)) * 0.82 + 0.24)
-                                        let sunGlow = clampf(smoothstepf(0.42, 0.90, lum) * 0.28 * heightWarm, 0.0, 0.32)
+                                        let sunGlow = clampf(smoothstepf(0.42, 0.90, lum) * 0.24 * heightWarm, 0.0, 0.28)
                                         if isPink {
                                             outR = lerpf(outR, 1.00, sunGlow)
                                             outG = lerpf(outG, 0.72, sunGlow * 0.65)
@@ -1744,53 +1776,59 @@ final class MountainAssetRegistry {
                                             outG = lerpf(outG, 0.82, sunGlow * 0.72)
                                             outB = lerpf(outB, 0.52, sunGlow * 0.45)
                                         }
-                                        let caustic = smoothstepf(0.04, 0.22, gradMag) * (0.16 + 0.44 * chromaGate)
-                                        outR = clampf(outR + tintR * caustic * 0.44, 0.0, 1.0)
-                                        outG = clampf(outG + tintG * caustic * 0.38, 0.0, 1.0)
-                                        outB = clampf(outB + tintB * caustic * 0.42, 0.0, 1.0)
+                                        outR = clampf(outR + tintR * caustic * 0.66, 0.0, 1.0)
+                                        outG = clampf(outG + tintG * caustic * 0.58, 0.0, 1.0)
+                                        outB = clampf(outB + tintB * caustic * 0.62, 0.0, 1.0)
                                     } else if mode == 1 {
-                                        outR = clampf(outR * 0.64 + 0.030 + tintR * 0.08 * chromaGate, 0.0, 1.0)
-                                        outG = clampf(outG * 0.74 + 0.042 + tintG * 0.10 * chromaGate, 0.0, 1.0)
-                                        outB = clampf(outB * 0.96 + 0.095 + tintB * 0.12 * chromaGate, 0.0, 1.0)
+                                        outR = clampf(outR * 0.66 + 0.024 + tintR * (0.10 * chromaGate + caustic * 0.36), 0.0, 1.0)
+                                        outG = clampf(outG * 0.76 + 0.036 + tintG * (0.12 * chromaGate + caustic * 0.38), 0.0, 1.0)
+                                        outB = clampf(outB * 0.96 + 0.088 + tintB * (0.14 * chromaGate + caustic * 0.42), 0.0, 1.0)
                                     } else {
-                                        let warmKeep = smoothstepf(0.06, 0.24, r0 - b0) * chromaGate
-                                        let tealKeep = smoothstepf(0.04, 0.20, g0 - r0) * chromaGate
-                                        outR = clampf(outR * 0.34 + 0.032 + warmKeep * 0.30, 0.0, 1.0)
-                                        outG = clampf(outG * 0.46 + 0.050 + tealKeep * 0.26 + warmKeep * 0.10, 0.0, 1.0)
-                                        outB = clampf(outB * 0.76 + 0.135 + tealKeep * 0.16, 0.0, 1.0)
+                                        let warmKeep = smoothstepf(0.05, 0.22, r0 - b0) * chromaGate
+                                        let tealKeep = smoothstepf(0.04, 0.19, g0 - r0) * chromaGate
+                                        outR = clampf(outR * 0.36 + 0.028 + warmKeep * 0.34 + tintR * caustic * 0.32, 0.0, 1.0)
+                                        outG = clampf(outG * 0.48 + 0.044 + tealKeep * 0.28 + warmKeep * 0.12 + tintG * caustic * 0.32, 0.0, 1.0)
+                                        outB = clampf(outB * 0.78 + 0.125 + tealKeep * 0.18 + tintB * caustic * 0.38, 0.0, 1.0)
                                     }
 
-                                    // 4. Schlick Fresnel + Curved-Glass Environment Reflection (front crisp dielectric + tinted internal bounce)
+                                    // 4. High-IOR Schlick Fresnel + Crisp Dual-Ribbon Curved-Glass Environment Reflection
                                     let rx: Float = 2.0 * nz * nx
                                     let ry: Float = 2.0 * nz * ny
                                     let rz: Float = 2.0 * nz * nz - 1.0
                                     let env = Self.evalColoredGlassEnv(rx: rx, ry: ry, rz: rz, mode: mode, isPink: isPink)
 
-                                    let fresnel: Float = 0.08 + 0.92 * pow(1.0 - clampf(nz, 0.0, 1.0), Float(3.0))
-                                    let reflWeight: Float = (0.14 + 0.86 * chromaGate) * clampf(fresnel * 1.45 + smoothstepf(0.03, 0.20, gradMag) * 0.42, 0.0, 1.0)
+                                    let fresnel: Float = 0.12 + 0.88 * pow(1.0 - clampf(nz, 0.0, 1.0), Float(2.8))
+                                    let reflWeight: Float = (0.18 + 0.82 * chromaGate)
+                                        * clampf(fresnel * (0.55 + 1.15 * interiorMask) + smoothstepf(0.022, 0.15, interiorGrad) * 0.65, 0.0, 1.0)
                                     let envAvg: Float = max(0.0, env.r * 0.33 + env.g * 0.34 + env.b * 0.33)
-                                    let frontSpec: Float = pow(envAvg, Float(1.6)) * 0.55
+                                    let frontSpec: Float = pow(envAvg, Float(1.45)) * 0.84
 
-                                    let colReflR = lerpf(env.r, env.r * tintR * 1.35, 0.55 * chromaGate) + frontSpec
-                                    let colReflG = lerpf(env.g, env.g * tintG * 1.35, 0.55 * chromaGate) + frontSpec * 0.98
-                                    let colReflB = lerpf(env.b, env.b * tintB * 1.35, 0.55 * chromaGate) + frontSpec * 0.96
+                                    let colReflR = lerpf(env.r, env.r * tintR * 1.42, 0.46 * chromaGate) + frontSpec
+                                    let colReflG = lerpf(env.g, env.g * tintG * 1.42, 0.46 * chromaGate) + frontSpec * 0.98
+                                    let colReflB = lerpf(env.b, env.b * tintB * 1.42, 0.46 * chromaGate) + frontSpec * 0.96
 
                                     outR = clampf(outR + colReflR * reflWeight * modeReflGain, 0.0, 1.0)
                                     outG = clampf(outG + colReflG * reflWeight * modeReflGain, 0.0, 1.0)
                                     outB = clampf(outB + colReflB * reflWeight * modeReflGain, 0.0, 1.0)
 
-                                    // 5. Soft Directional Jewel-Tinted Glass Edge Refraction (smooth 5px rounded thickness)
-                                    let softEdge = smoothstepf(0.15, 0.92, 1.0 - aBlurPtr[i]) * baseA
-                                    let dirCatch: Float = max(0.0, -nx * 0.45 - ny * 0.75 + 0.35)
-                                    let edgeGlow = softEdge * dirCatch * (0.28 + 0.45 * chromaGate) * edgeGain
-                                    outR = clampf(outR + lerpf(1.00, tintR, 0.72) * edgeGlow, 0.0, 1.0)
-                                    outG = clampf(outG + lerpf(0.96, tintG, 0.72) * edgeGlow, 0.0, 1.0)
-                                    outB = clampf(outB + lerpf(0.92, tintB, 0.72) * edgeGlow, 0.0, 1.0)
+                                    // 5. Subtle Organic Jewel-Tinted Chamfered Glass Edge Refraction (zero uniform white outline!)
+                                    let softEdge = smoothstepf(0.22, 0.94, 1.0 - aBlurPtr[i]) * baseA
+                                    let dirCatch: Float = max(0.0, nx * lightDirX + ny * lightDirY - 0.15)
+                                    let edgeGlow = softEdge * dirCatch * (0.24 + 0.56 * chromaGate) * edgeGain
+                                    outR = clampf(outR + lerpf(1.00, tintR, 0.88) * edgeGlow, 0.0, 1.0)
+                                    outG = clampf(outG + lerpf(0.96, tintG, 0.88) * edgeGlow, 0.0, 1.0)
+                                    outB = clampf(outB + lerpf(0.92, tintB, 0.88) * edgeGlow, 0.0, 1.0)
 
-                                    // 6. Physical Colored-Glass Translucent Alpha (0.60..0.97) so live desktop glass refracts through colored facets
-                                    let specAlphaLift = clampf(frontSpec * reflWeight * 0.85 + smoothstepf(0.05, 0.24, gradMag) * 0.22, 0.0, 0.34)
-                                    let glassAlpha = lerpf(0.80, 0.65, chromaGate) + specAlphaLift
-                                    let outA = clampf(baseA * clampf(glassAlpha, 0.60, 0.97), 0.0, 1.0)
+                                    // 6. High-Translucency Crystal Alpha (0.38..0.98): crystal-clear colored glass interiors
+                                    //    lifting sharply to glossy 0.94..0.98 on specular crests & thick internal facet bevels!
+                                    let specAlphaLift = clampf(
+                                        frontSpec * reflWeight * 1.12 * (0.35 + 0.65 * interiorMask)
+                                            + smoothstepf(0.025, 0.16, interiorGrad) * 0.40,
+                                        0.0,
+                                        0.56
+                                    )
+                                    let glassAlpha = lerpf(0.60, 0.38, chromaGate) + specAlphaLift
+                                    let outA = clampf(baseA * clampf(glassAlpha, 0.38, 0.98), 0.0, 1.0)
 
                                     let o = i * 4
                                     outPtr[o + 0] = UInt8(clampf(outR * outA * 255.0 + 0.5, 0.0, 255.0))

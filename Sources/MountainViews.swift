@@ -328,7 +328,7 @@ struct ComposableMountainWidgetView: View {
                         glassOpacity: tokens.glassDensity,
                         glassRefraction: tokens.glassRefraction
                     )
-                    .opacity(tokens.isMonet ? 0.88 : 1.0)
+                    .opacity(tokens.isMonetPrism ? 0.96 : (tokens.isMonet ? 0.88 : 1.0))
                     .allowsHitTesting(false)
                 }
 
@@ -341,7 +341,9 @@ struct ComposableMountainWidgetView: View {
                     isOffscreenPreview: isPreview,
                     isHovering: false,
                     refraction: tokens.glassRefraction,
-                    intensityScale: (widget.style.celestialStyle == .sunAndMoon) ? (tokens.isMonet ? 0.72 : 0.45) : 1.0
+                    intensityScale: (widget.style.celestialStyle == .sunAndMoon)
+                        ? (tokens.isMonetPrism ? 0.92 : (tokens.isMonet ? 0.72 : 0.45))
+                        : (tokens.isMonetPrism ? 1.15 : 1.0)
                 )
                 .allowsHitTesting(false)
             }
@@ -618,7 +620,7 @@ struct SkyAndCelestialLayer: View {
                     if tokens.isMonet {
                         // Subtle translucent glass-volume light diffusion behind Monet's sky (unifies with thick beveled glass rim!)
                         ctx.drawLayer { pourLayer in
-                            pourLayer.opacity = tokens.isMonetPrism ? 0.54 : 0.44
+                            pourLayer.opacity = tokens.isMonetPrism ? 0.66 : 0.44
                             drawLiquidGlassCelestialLightPour(
                                 ctx: &pourLayer,
                                 size: size,
@@ -4522,10 +4524,10 @@ struct UkiyoEMountainLayer: View {
     }
 }
 
-// MARK: - Layer 2F: Chinese Xieyi Ink-Wash Painting ("水墨风 · 泼墨破金雪山")
+// MARK: - Layer 2F: Master Qi Baishi Ink-and-Color Xieyi ("水墨风 · 齐白石花青朱砂山水")
 // Features:
-//   - Dedicated Nano Banana Zhang Daqian / Fan Kuan monochrome Xieyi ink-wash base artworks (<peak>_inkwash.png)
-//   - Zero-blur optical re-lighting: Teng-huang Gold-on-Ink Dawn / Jiangnan Misty Shadow / Pine-Soot Moonlit Night
+//   - Dedicated Nano Banana Master Qi Baishi (山水十二条屏 / 借山图) bold xieyi artworks (<peak>_inkwash.png)
+//   - Pigment-preserving optical re-lighting: Cinnabar & Flower-Blue Dawn / Misty Flower-Blue Dusk / Moonlit Jiao-Mo & Subtle Cinnabar Night
 //   - Real-time mountain-alpha-masked optical sunrise wash, moving dawn terminator mist (mirrored on lakes),
 //     silvery nocturnal moonlight sheen, raw Xuan paper fibers, and tall vertical Chinese Scholar Vermilion Seal
 
@@ -5837,7 +5839,7 @@ struct MonetGlassMountainLayer: View {
 // Features:
 //   - Dedicated Nano Banana late-Claude-Monet (Rouen / Venice / Giverny) bold broken-color impasto artworks (<peak>_monet_prism.png)
 //   - Per-pixel optical glass engine: smooth convex brush-dome normals, Cauchy R/G/B chromatic refraction,
-//     Beer-Lambert translucent jewel alpha (0.60..0.97), and dual dielectric + jewel-tinted Fresnel reflections
+//     Beer-Lambert translucent crystal alpha (0.38..0.98), and dual dielectric + jewel-tinted Fresnel reflections
 //   - Real-time SwiftUI optics driven live by Frost / Refraction / Darkness sliders & quota:
 //     colored-glass caustic light spill onto surrounding Liquid Glass, live chromatic prism dispersion split,
 //     Beer-Lambert desktop transmission, and gliding curved glass reflections masked to the colored facets
@@ -5903,8 +5905,8 @@ struct MonetPrismGlassMountainLayer: View {
         let frost = min(1.0, max(0.0, glassOpacity))
         let refract = min(1.0, max(0.0, glassRefraction))
 
-        // Frost modulates crystal clarity vs milky Lalique opalescent stained glass
-        let glassBodyAlpha = 0.84 + 0.16 * frost
+        // Frost modulates crystal clarity (0.72 crystal clear -> 1.00 opalescent Lalique stained glass)
+        let glassBodyAlpha = 0.72 + 0.28 * frost
         let activeSnowBase: Double = isMirrorLake ? shoreNorm : (snowBaseNorm ?? 0.94)
         let termCutNorm = min(activeSnowBase, max(effectivePeakTop, effectivePeakTop + max(0.08, activeSnowBase - effectivePeakTop) * daylightMix))
         let reflBottom = reflBottomNorm ?? min(0.96, shoreNorm + (shoreNorm - effectivePeakTop))
@@ -5926,27 +5928,27 @@ struct MonetPrismGlassMountainLayer: View {
 
             ZStack {
                 // 1. Back Layer: Colored-Glass Refracted Caustic Projection onto the Surrounding Clear Liquid Glass
-                // Light passing through the colored Impressionist glass casts soft chromatic caustics outward!
+                // Light passing through the colored Impressionist glass casts vivid chromatic caustics outward!
                 if let cImg = causticImage, refract > 0.04 {
-                    let rayDX: CGFloat = CGFloat((daylightMix > 0.30 ? 3.8 : -3.4) * refract) + CGFloat(sin(phase * 0.30)) * 1.4
-                    let rayDY: CGFloat = CGFloat(4.2 + 3.2 * refract)
+                    let rayDX: CGFloat = CGFloat((daylightMix > 0.30 ? 5.2 : -4.6) * refract) + CGFloat(sin(phase * 0.30)) * 1.6
+                    let rayDY: CGFloat = CGFloat(5.4 + 4.0 * refract)
                     Image(nsImage: cImg)
                         .resizable().aspectRatio(contentMode: .fill)
                         .frame(width: w, height: h).offset(x: rayDX, y: yOffset + rayDY)
-                        .blur(radius: CGFloat(10.0 + 5.5 * refract))
-                        .opacity((0.20 + 0.24 * refract) * (0.58 + 0.42 * daylightMix) * lightBreath)
+                        .blur(radius: CGFloat(8.5 + 4.5 * refract))
+                        .opacity((0.28 + 0.34 * refract) * (0.62 + 0.38 * daylightMix) * lightBreath)
                         .blendMode(.screen)
                         .clipped()
                         .allowsHitTesting(false)
                 }
 
                 // 2. Beer-Lambert Live Desktop Stained-Glass Transmission Pass
-                // Bright desktop colors behind LiquidGlassBackdropLayer physically illuminate the colored glass from behind!
+                // Bright desktop colors behind LiquidGlassBackdropLayer physically illuminate the translucent stained glass!
                 if let stainImg = (daylightMix > 0.35 ? artwork.lit : artwork.twilight) ?? artwork.night {
                     Image(nsImage: stainImg)
                         .resizable().aspectRatio(contentMode: .fill)
                         .frame(width: w, height: h).offset(y: yOffset).clipped()
-                        .opacity(0.24 * (1.0 - 0.42 * frost) * (0.45 + 0.55 * refract))
+                        .opacity(0.36 * (1.0 - 0.36 * frost) * (0.50 + 0.50 * refract))
                         .blendMode(.overlay)
                         .allowsHitTesting(false)
                 }
@@ -5974,7 +5976,7 @@ struct MonetPrismGlassMountainLayer: View {
                             .frame(width: w, height: h).offset(y: yOffset).clipped()
                             .brightness(-0.14)
                             .contrast(1.14)
-                            .opacity(glassBodyAlpha * 0.90)
+                            .opacity(glassBodyAlpha * 0.88)
                     }
 
                 case .hollowWire:
@@ -5983,7 +5985,7 @@ struct MonetPrismGlassMountainLayer: View {
                         Image(nsImage: nightImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h).offset(y: yOffset).clipped()
-                            .opacity(0.30 + 0.24 * frost)
+                            .opacity(0.22 + 0.24 * frost)
                     }
                 }
 
@@ -6003,24 +6005,30 @@ struct MonetPrismGlassMountainLayer: View {
                         )
                 }
 
-                // 5. Live Chromatic Prism Dispersion Split inside the Colored Glass (responds LIVE to Refraction slider!)
+                // 5. Live 3-Band Cauchy Chromatic Prism Dispersion Split inside Colored Glass (responds LIVE to Refraction slider!)
                 if let mtnMask = artwork.lit ?? artwork.twilight ?? artwork.night, refract > 0.05 {
                     let dispImg = (daylightMix > 0.35 ? artwork.lit : artwork.twilight) ?? mtnMask
-                    let splitPx = CGFloat(1.0 + 2.4 * refract)
-                    let drift = CGFloat(sin(phase * 0.34)) * 0.45
+                    let splitPx = CGFloat(1.6 + 3.8 * refract)
+                    let drift = CGFloat(sin(phase * 0.34)) * 0.55
                     ZStack {
                         Image(nsImage: dispImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h)
-                            .offset(x: splitPx + drift, y: yOffset + splitPx * 0.65)
-                            .colorMultiply(Color(red: 1.00, green: 0.72, blue: 0.66))
-                            .opacity(0.16 * refract * lightBreath)
+                            .offset(x: splitPx + drift, y: yOffset + splitPx * 0.68)
+                            .colorMultiply(Color(red: 1.00, green: 0.66, blue: 0.62))
+                            .opacity(0.24 * refract * lightBreath)
                         Image(nsImage: dispImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h)
-                            .offset(x: -(splitPx + drift), y: yOffset - splitPx * 0.50)
-                            .colorMultiply(Color(red: 0.60, green: 0.90, blue: 1.00))
-                            .opacity(0.15 * refract * lightBreath)
+                            .offset(x: (splitPx * 0.38) - drift * 0.4, y: yOffset - splitPx * 0.32)
+                            .colorMultiply(Color(red: 0.68, green: 1.00, blue: 0.78))
+                            .opacity(0.12 * refract * lightBreath)
+                        Image(nsImage: dispImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h)
+                            .offset(x: -(splitPx + drift), y: yOffset - splitPx * 0.54)
+                            .colorMultiply(Color(red: 0.54, green: 0.88, blue: 1.00))
+                            .opacity(0.23 * refract * lightBreath)
                     }
                     .frame(width: w, height: h)
                     .clipped()
@@ -6044,13 +6052,13 @@ struct MonetPrismGlassMountainLayer: View {
                         if sunLightMix > 0.01 {
                             RadialGradient(
                                 gradient: Gradient(stops: [
-                                    .init(color: sunCore.opacity(0.28 * sunLightMix * lightBreath), location: 0.00),
-                                    .init(color: sunEdge.opacity(0.13 * sunLightMix * lightBreath), location: 0.50),
+                                    .init(color: sunCore.opacity(0.30 * sunLightMix * lightBreath), location: 0.00),
+                                    .init(color: sunEdge.opacity(0.15 * sunLightMix * lightBreath), location: 0.50),
                                     .init(color: .clear, location: 1.00)
                                 ]),
                                 center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.03),
                                 startRadius: 2,
-                                endRadius: minDim * 0.60
+                                endRadius: minDim * 0.62
                             )
                             .mask(
                                 LinearGradient(
@@ -6065,7 +6073,7 @@ struct MonetPrismGlassMountainLayer: View {
                             LinearGradient(
                                 gradient: Gradient(stops: prismTerminatorStops(
                                     center: termCutNorm,
-                                    strength: 0.26 * terminatorStrength * lightBreath,
+                                    strength: 0.30 * terminatorStrength * lightBreath,
                                     isPink: isPink
                                 )),
                                 startPoint: .top,
@@ -6076,7 +6084,7 @@ struct MonetPrismGlassMountainLayer: View {
                                 LinearGradient(
                                     gradient: Gradient(stops: prismTerminatorStops(
                                         center: reflCutNorm,
-                                        strength: 0.18 * terminatorStrength * lightBreath,
+                                        strength: 0.22 * terminatorStrength * lightBreath,
                                         isPink: isPink
                                     )),
                                     startPoint: .top,
@@ -6089,8 +6097,8 @@ struct MonetPrismGlassMountainLayer: View {
                             let moonBreath = 0.94 + 0.06 * cos(phase * 0.38)
                             RadialGradient(
                                 gradient: Gradient(stops: [
-                                    .init(color: prismAqua.opacity(0.26 * lunarLightMix * moonBreath), location: 0.00),
-                                    .init(color: prismAmethyst.opacity(0.16 * lunarLightMix * moonBreath), location: 0.52),
+                                    .init(color: prismAqua.opacity(0.28 * lunarLightMix * moonBreath), location: 0.00),
+                                    .init(color: prismAmethyst.opacity(0.18 * lunarLightMix * moonBreath), location: 0.52),
                                     .init(color: .clear, location: 1.00)
                                 ]),
                                 center: UnitPoint(x: 0.74, y: peakTopCG + 0.04),
@@ -6125,13 +6133,13 @@ struct MonetPrismGlassMountainLayer: View {
                     if sunLightMix > 0.01 {
                         RadialGradient(
                             gradient: Gradient(stops: [
-                                .init(color: prismCrystal.opacity(0.22 * sunLightMix * lightBreath), location: 0.00),
-                                .init(color: sunCore.opacity(0.10 * sunLightMix * lightBreath), location: 0.46),
+                                .init(color: prismCrystal.opacity(0.30 * sunLightMix * lightBreath), location: 0.00),
+                                .init(color: sunCore.opacity(0.14 * sunLightMix * lightBreath), location: 0.46),
                                 .init(color: .clear, location: 1.00)
                             ]),
                             center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.01),
                             startRadius: 1,
-                            endRadius: minDim * 0.28
+                            endRadius: minDim * 0.30
                         )
                         .frame(width: w, height: h)
                         .mask(
@@ -6217,8 +6225,8 @@ struct MonetPrismGlassMountainLayer: View {
         phase: Double,
         isPink: Bool
     ) {
-        let gain = (0.35 + 0.65 * refract) * (0.90 + 0.10 * sin(phase * 0.38))
-        let drift = CGFloat(sin(phase * 0.26)) * size.width * 0.032
+        let gain = (0.42 + 0.72 * refract) * (0.90 + 0.10 * sin(phase * 0.38))
+        let drift = CGFloat(sin(phase * 0.26)) * size.width * 0.036
 
         // Primary diagonal crystal reflection band across colored glass mountain
         var band1 = Path()
@@ -6242,9 +6250,9 @@ struct MonetPrismGlassMountainLayer: View {
             band1,
             with: .linearGradient(
                 Gradient(stops: [
-                    .init(color: bandColor.opacity(0.24 * gain), location: 0.00),
-                    .init(color: warmTint.opacity(0.11 * gain * (0.35 + 0.65 * daylightMix)), location: 0.48),
-                    .init(color: prismAqua.opacity(0.08 * gain), location: 0.78),
+                    .init(color: bandColor.opacity(0.34 * gain), location: 0.00),
+                    .init(color: warmTint.opacity(0.16 * gain * (0.35 + 0.65 * daylightMix)), location: 0.46),
+                    .init(color: prismAqua.opacity(0.12 * gain), location: 0.78),
                     .init(color: .clear, location: 1.00)
                 ]),
                 startPoint: CGPoint(x: x1 + size.width * 0.10, y: size.height * 0.18),
@@ -6252,21 +6260,49 @@ struct MonetPrismGlassMountainLayer: View {
             )
         )
 
+        // Razor-crisp narrow specular mirror filament gliding inside the primary crystal reflection
+        var filament = Path()
+        let xf = x1 + size.width * 0.065
+        filament.move(to: CGPoint(x: xf, y: 0))
+        filament.addLine(to: CGPoint(x: xf + size.width * 0.042, y: 0))
+        filament.addQuadCurve(
+            to: CGPoint(x: xf - size.width * 0.18, y: size.height),
+            control: CGPoint(x: xf - size.width * 0.03, y: size.height * 0.50)
+        )
+        filament.addLine(to: CGPoint(x: xf - size.width * 0.22, y: size.height))
+        filament.addQuadCurve(
+            to: CGPoint(x: xf, y: 0),
+            control: CGPoint(x: xf - size.width * 0.07, y: size.height * 0.48)
+        )
+        filament.closeSubpath()
+        ctx.fill(
+            filament,
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: Color.white.opacity(0.28 * gain), location: 0.00),
+                    .init(color: bandColor.opacity(0.16 * gain), location: 0.52),
+                    .init(color: .clear, location: 1.00)
+                ]),
+                startPoint: CGPoint(x: xf, y: size.height * 0.15),
+                endPoint: CGPoint(x: xf - size.width * 0.18, y: size.height * 0.92)
+            )
+        )
+
         // Secondary opposing dichroic glass sheen (upper-right aqua/amethyst shimmer)
         var band2 = Path()
         let x2 = size.width * 0.74 - drift * 0.75
         band2.move(to: CGPoint(x: x2, y: size.height * 0.22))
-        band2.addLine(to: CGPoint(x: x2 + size.width * 0.14, y: size.height * 0.22))
+        band2.addLine(to: CGPoint(x: x2 + size.width * 0.15, y: size.height * 0.22))
         band2.addLine(to: CGPoint(x: x2 - size.width * 0.08, y: size.height))
-        band2.addLine(to: CGPoint(x: x2 - size.width * 0.20, y: size.height))
+        band2.addLine(to: CGPoint(x: x2 - size.width * 0.21, y: size.height))
         band2.closeSubpath()
         ctx.fill(
             band2,
             with: .linearGradient(
                 Gradient(stops: [
                     .init(color: .clear, location: 0.00),
-                    .init(color: prismAqua.opacity(0.16 * gain), location: 0.36),
-                    .init(color: prismAmethyst.opacity(0.12 * gain), location: 0.72),
+                    .init(color: prismAqua.opacity(0.24 * gain), location: 0.34),
+                    .init(color: prismAmethyst.opacity(0.18 * gain), location: 0.70),
                     .init(color: .clear, location: 1.00)
                 ]),
                 startPoint: CGPoint(x: x2, y: size.height * 0.25),
@@ -6290,15 +6326,15 @@ struct MonetPrismGlassMountainLayer: View {
         let rect = CGRect(origin: .zero, size: size)
         let minDim = min(size.width, size.height)
         let shimmer = 0.92 + 0.08 * sin(phase * 0.40)
-        let rGain = 0.42 + 0.78 * refract
+        let rGain = 0.48 + 0.88 * refract
 
-        // Subtle deep indigo-sapphire lens base seating
+        // Ultra-sheer indigo-sapphire lens base seating (keeps lower crystal maximally translucent!)
         ctx.fill(
             Path(rect),
             with: .linearGradient(
                 Gradient(stops: [
-                    .init(color: .clear, location: 0.85),
-                    .init(color: prismIndigo.opacity(0.16 + 0.10 * nightMix), location: 1.00)
+                    .init(color: .clear, location: 0.88),
+                    .init(color: prismIndigo.opacity(0.10 + 0.08 * nightMix), location: 1.00)
                 ]),
                 startPoint: CGPoint(x: size.width * 0.5, y: 0),
                 endPoint: CGPoint(x: size.width * 0.5, y: size.height)
@@ -6307,28 +6343,50 @@ struct MonetPrismGlassMountainLayer: View {
 
         ctx.drawLayer { gloss in
             gloss.blendMode = .screen
-            let sweepDrift = CGFloat(sin(phase * 0.28)) * size.width * 0.018
+            let sweepDrift = CGFloat(sin(phase * 0.28)) * size.width * 0.020
 
-            // Curved upper-left crystal lens specular reflection
+            // Curved upper-left crystal lens specular reflection dome
             var dome = Path()
             dome.move(to: CGPoint(x: -size.width * 0.06, y: size.height * 0.02))
-            dome.addLine(to: CGPoint(x: size.width * 0.84, y: -size.height * 0.04))
+            dome.addLine(to: CGPoint(x: size.width * 0.86, y: -size.height * 0.04))
             dome.addQuadCurve(
-                to: CGPoint(x: -size.width * 0.06, y: size.height * 0.44),
-                control: CGPoint(x: size.width * 0.34 + sweepDrift, y: size.height * 0.22)
+                to: CGPoint(x: -size.width * 0.06, y: size.height * 0.45),
+                control: CGPoint(x: size.width * 0.35 + sweepDrift, y: size.height * 0.22)
             )
             dome.closeSubpath()
             gloss.fill(
                 dome,
                 with: .linearGradient(
                     Gradient(stops: [
-                        .init(color: Color.white.opacity(0.15 * rGain * shimmer), location: 0.00),
-                        .init(color: prismCrystal.opacity(0.06 * rGain * shimmer), location: 0.44),
+                        .init(color: Color.white.opacity(0.22 * rGain * shimmer), location: 0.00),
+                        .init(color: prismCrystal.opacity(0.09 * rGain * shimmer), location: 0.42),
                         .init(color: .clear, location: 1.00)
                     ]),
                     startPoint: CGPoint(x: size.width * 0.08, y: 0),
                     endPoint: CGPoint(x: size.width * 0.52, y: size.height * 0.44)
                 )
+            )
+
+            // Crisp curved top-left glass specular crescent highlight (distinct blown-crystal surface sheen!)
+            var crescent = Path()
+            crescent.move(to: CGPoint(x: size.width * 0.04, y: size.height * 0.22))
+            crescent.addQuadCurve(
+                to: CGPoint(x: size.width * 0.46 + sweepDrift, y: size.height * 0.03),
+                control: CGPoint(x: size.width * 0.16, y: size.height * 0.05)
+            )
+            gloss.stroke(
+                crescent,
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: .clear, location: 0.00),
+                        .init(color: Color.white.opacity(0.28 * rGain * shimmer), location: 0.45),
+                        .init(color: prismAqua.opacity(0.14 * rGain * shimmer), location: 0.78),
+                        .init(color: .clear, location: 1.00)
+                    ]),
+                    startPoint: CGPoint(x: size.width * 0.04, y: size.height * 0.22),
+                    endPoint: CGPoint(x: size.width * 0.46, y: size.height * 0.03)
+                ),
+                style: StrokeStyle(lineWidth: max(1.4, minDim * 0.012), lineCap: .round)
             )
 
             // Dichroic lower-right internal Total-Internal-Reflection prism kiss (coral-amber <-> aqua-amethyst!)
@@ -6342,26 +6400,26 @@ struct MonetPrismGlassMountainLayer: View {
                 Path(rect),
                 with: .radialGradient(
                     Gradient(stops: [
-                        .init(color: primaryBounce.opacity(0.18 * rGain * (0.45 + 0.55 * daylightMix)), location: 0.00),
-                        .init(color: prismAqua.opacity(0.11 * rGain), location: 0.42),
-                        .init(color: prismAmethyst.opacity(0.06 * rGain), location: 0.70),
+                        .init(color: primaryBounce.opacity(0.26 * rGain * (0.48 + 0.52 * daylightMix)), location: 0.00),
+                        .init(color: prismAqua.opacity(0.16 * rGain), location: 0.42),
+                        .init(color: prismAmethyst.opacity(0.10 * rGain), location: 0.70),
                         .init(color: .clear, location: 1.00)
                     ]),
                     center: tirCenter,
                     startRadius: 2,
-                    endRadius: minDim * 0.38
+                    endRadius: minDim * 0.42
                 )
             )
 
             if frost > 0.08 {
-                let mistA = 0.040 * frost
+                let mistA = 0.036 * frost
                 gloss.fill(
                     Path(rect),
                     with: .linearGradient(
                         Gradient(stops: [
                             .init(color: Color.white.opacity(mistA), location: 0.00),
                             .init(color: .clear, location: 0.36),
-                            .init(color: prismAmethyst.opacity(mistA * 0.60), location: 1.00)
+                            .init(color: prismAmethyst.opacity(mistA * 0.56), location: 1.00)
                         ]),
                         startPoint: CGPoint(x: 0, y: 0),
                         endPoint: CGPoint(x: size.width, y: size.height)
