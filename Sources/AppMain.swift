@@ -577,6 +577,287 @@ enum PreviewRenderer {
             .padding(28)
         }
         saveView(lunarSheet, to: "\(outputDir)/gallery_lunar_phases_real.png")
+
+        // 11. Official README Galleries (100% native macOS SwiftUI renders matching live desktop app!)
+        renderReadmePreviews(outputDir: outputDir)
+    }
+
+    private struct ReadmePreviewSpec {
+        let id: String
+        let style: WidgetStyleMix
+        let primaryWindow: PrimaryMetricWindow
+        let sprint: Double
+        let weekly: Double
+        let lunarPhase: Double?
+        let title: String
+        let subtitle: String
+    }
+
+    @ViewBuilder
+    private static func readmeAuroraBackdrop(width: CGFloat, height: CGFloat) -> some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.06, green: 0.09, blue: 0.18),
+                    Color(red: 0.12, green: 0.09, blue: 0.22),
+                    Color(red: 0.05, green: 0.08, blue: 0.15)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            Circle()
+                .fill(Color(red: 0.24, green: 0.62, blue: 0.96).opacity(0.32))
+                .frame(width: width * 0.44, height: width * 0.44)
+                .blur(radius: 90)
+                .offset(x: -width * 0.28, y: -height * 0.18)
+            Circle()
+                .fill(Color(red: 0.22, green: 0.76, blue: 0.68).opacity(0.24))
+                .frame(width: width * 0.38, height: width * 0.38)
+                .blur(radius: 95)
+                .offset(x: width * 0.12, y: -height * 0.22)
+            Circle()
+                .fill(Color(red: 0.88, green: 0.38, blue: 0.64).opacity(0.28))
+                .frame(width: width * 0.42, height: width * 0.42)
+                .blur(radius: 95)
+                .offset(x: width * 0.30, y: height * 0.20)
+            Circle()
+                .fill(Color(red: 0.38, green: 0.34, blue: 0.88).opacity(0.26))
+                .frame(width: width * 0.40, height: width * 0.40)
+                .blur(radius: 90)
+                .offset(x: -width * 0.16, y: height * 0.24)
+        }
+        .frame(width: width, height: height)
+        .clipped()
+    }
+
+    @ViewBuilder
+    private static func readmeHeader(title: String, subtitle: String) -> some View {
+        VStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 24, weight: .semibold, design: .rounded))
+                .foregroundColor(Color.white.opacity(0.96))
+            Text(subtitle)
+                .font(.system(size: 13.5, weight: .regular))
+                .foregroundColor(Color(red: 0.74, green: 0.80, blue: 0.90).opacity(0.88))
+        }
+    }
+
+    @ViewBuilder
+    private static func readmeWidgetCell(_ spec: ReadmePreviewSpec, scale: CGFloat = 1.0) -> some View {
+        let cfg = WidgetInstanceConfig(
+            id: spec.id,
+            selectedGroupId: "gemini",
+            primaryWindow: spec.primaryWindow,
+            style: spec.style
+        )
+        let hub = TelemetryHub(
+            previewSnapshot: DemoTelemetrySimulator.previewSnapshot(
+                sprint: spec.sprint,
+                weekly: spec.weekly,
+                credits: 148,
+                synthetic: false
+            ),
+            widgets: [cfg]
+        )
+        let slotDim: CGFloat = 248.0 * scale
+
+        VStack(spacing: scale < 0.9 ? 8 : 12) {
+            ComposableMountainWidgetView(
+                hub: hub,
+                widgetId: spec.id,
+                staticPhase: 1.2,
+                lunarPhaseOverride: spec.lunarPhase
+            )
+            .scaleEffect(scale)
+            .frame(width: slotDim, height: slotDim)
+
+            VStack(spacing: 3) {
+                Text(spec.title)
+                    .font(.system(size: scale < 0.9 ? 13 : 15, weight: .semibold))
+                    .foregroundColor(Color.white.opacity(0.94))
+                if !spec.subtitle.isEmpty {
+                    Text(spec.subtitle)
+                        .font(.system(size: 11.5, weight: .regular))
+                        .foregroundColor(Color(red: 0.68, green: 0.75, blue: 0.86).opacity(0.84))
+                }
+            }
+        }
+    }
+
+    /// Renders the 3 official README showcase galleries directly using real macOS SwiftUI ComposableMountainWidgetView.
+    static func renderReadmePreviews(outputDir: String) {
+        try? FileManager.default.createDirectory(atPath: outputDir, withIntermediateDirectories: true)
+
+        // Gallery 1: All 8 Curated Art Styles (4x2 Grid)
+        let row1Styles: [ReadmePreviewSpec] = [
+            ReadmePreviewSpec(
+                id: "rm-photo",
+                style: .preset(.meiliPortholeB, peak: .meili),
+                primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil,
+                title: "A 实景 · 梅里雪山", subtitle: "Photorealistic Alpenglow"
+            ),
+            ReadmePreviewSpec(
+                id: "rm-monet",
+                style: .preset(.shanShuiC, peak: .yangmaiyong, glassOpacity: 0.28, glassRefraction: 0.70, glassDarkness: 0.36),
+                primaryWindow: .oneWeek, sprint: 0.94, weekly: 0.92, lunarPhase: nil,
+                title: "B 莫奈 · 央迈勇", subtitle: "Impressionist × Liquid Glass"
+            ),
+            ReadmePreviewSpec(
+                id: "rm-glass",
+                style: .preset(.liquidGlassD, peak: .everest, glassOpacity: 0.26, glassRefraction: 0.78, glassDarkness: 0.38),
+                primaryWindow: .fiveHour, sprint: 0.78, weekly: 0.86, lunarPhase: nil,
+                title: "C 纯液态玻璃 · 珠峰", subtitle: "Native Liquid Glass"
+            ),
+            ReadmePreviewSpec(
+                id: "rm-thangka",
+                style: WidgetStyleMix(peak: .gongga, frameShape: .circle, renderStyle: .thangka, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, thangkaStyle: .karmaGadri),
+                primaryWindow: .oneWeek, sprint: 0.98, weekly: 0.96, lunarPhase: nil,
+                title: "D 藏式唐卡 · 贡嘎", subtitle: "Karma Gadri Zaojing"
+            )
+        ]
+
+        let row2Styles: [ReadmePreviewSpec] = [
+            ReadmePreviewSpec(
+                id: "rm-ukiyoe",
+                style: WidgetStyleMix(peak: .fuji, frameShape: .squircle, renderStyle: .ukiyoE, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon),
+                primaryWindow: .fiveHour, sprint: 0.88, weekly: 0.92, lunarPhase: nil,
+                title: "E 浮世绘 · 富士山", subtitle: "Hokusai Fractal Print"
+            ),
+            ReadmePreviewSpec(
+                id: "rm-ink",
+                style: .preset(.inkWashG, peak: .kingspeak),
+                primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.95, lunarPhase: nil,
+                title: "F 齐白石水墨 · 国王峰", subtitle: "Qi Baishi Xieyi Scroll"
+            ),
+            ReadmePreviewSpec(
+                id: "rm-gongbi",
+                style: WidgetStyleMix(peak: .chomolonzo, frameShape: .squircle, renderStyle: .gongbi, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon),
+                primaryWindow: .oneWeek, sprint: 0.90, weekly: 0.84, lunarPhase: nil,
+                title: "G 宋代工笔 · 珠穆朗卓", subtitle: "Song Mineral Silk"
+            ),
+            ReadmePreviewSpec(
+                id: "rm-prism",
+                style: .preset(.monetPrismH, peak: .matterhorn, glassOpacity: 0.24, glassRefraction: 0.82, glassDarkness: 0.32),
+                primaryWindow: .fiveHour, sprint: 0.94, weekly: 0.90, lunarPhase: nil,
+                title: "H 琉璃莫奈 · 马特洪峰", subtitle: "Blown-Crystal Prism"
+            )
+        ]
+
+        let gallery8 = ZStack {
+            readmeAuroraBackdrop(width: 1180, height: 780)
+            VStack(spacing: 24) {
+                readmeHeader(
+                    title: "GoldenMountainToken · 八大艺术画风 × 十一座世界名峰",
+                    subtitle: "8 Curated Art Styles · Native macOS 26/27 Liquid Glass · Real-Time Optical Relighting"
+                )
+                VStack(spacing: 26) {
+                    HStack(spacing: 28) {
+                        ForEach(0..<row1Styles.count, id: \.self) { idx in
+                            readmeWidgetCell(row1Styles[idx])
+                        }
+                    }
+                    HStack(spacing: 28) {
+                        ForEach(0..<row2Styles.count, id: \.self) { idx in
+                            readmeWidgetCell(row2Styles[idx])
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 28)
+            .padding(.horizontal, 32)
+        }
+        .frame(width: 1180, height: 780)
+        saveView(gallery8, to: "\(outputDir)/gallery_8_art_styles.png")
+
+        // Gallery 2: Optics Showcase — Prism Monet (Dawn & Night) + Qi Baishi (Dawn & Night) + Real Lunar Phase
+        let opticsSpecs: [ReadmePreviewSpec] = [
+            ReadmePreviewSpec(
+                id: "opt-prism-dawn",
+                style: .preset(.monetPrismH, peak: .meili, glassOpacity: 0.22, glassRefraction: 0.86, glassDarkness: 0.28),
+                primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.96, lunarPhase: nil,
+                title: "H 琉璃莫奈 · 日照透光", subtitle: "Cauchy Dispersion · Dawn"
+            ),
+            ReadmePreviewSpec(
+                id: "opt-prism-night",
+                style: .preset(.monetPrismH, peak: .yangmaiyong, glassOpacity: 0.24, glassRefraction: 0.86, glassDarkness: 0.38),
+                primaryWindow: .fiveHour, sprint: 0.06, weekly: 0.18, lunarPhase: 0.24,
+                title: "H 琉璃莫奈 · 月夜琉璃", subtitle: "Astronomical Moon · Night"
+            ),
+            ReadmePreviewSpec(
+                id: "opt-qbs-dawn",
+                style: .preset(.inkWashG, peak: .genyen),
+                primaryWindow: .oneWeek, sprint: 1.00, weekly: 1.00, lunarPhase: nil,
+                title: "F 齐白石水墨 · 格聂孤松", subtitle: "Flower-Blue & Cinnabar · Dawn"
+            ),
+            ReadmePreviewSpec(
+                id: "opt-qbs-night",
+                style: .preset(.inkWashG, peak: .gongga),
+                primaryWindow: .fiveHour, sprint: 0.04, weekly: 0.14, lunarPhase: 0.28,
+                title: "F 齐白石水墨 · 松烟暗朱", subtitle: "Pine-Soot Moonlit Night"
+            )
+        ]
+
+        let galleryOptics = ZStack {
+            readmeAuroraBackdrop(width: 1180, height: 456)
+            VStack(spacing: 24) {
+                readmeHeader(
+                    title: "琉璃折射通透 × 齐白石写意昼夜 · Real-Time Optical Light & Astronomical Moon",
+                    subtitle: "Blown-Crystal Colored Glass (Refraction / Reflection / Translucency)  ·  Qi Baishi Ink-and-Color (Dawn → Moonlit Night)"
+                )
+                HStack(spacing: 28) {
+                    ForEach(0..<opticsSpecs.count, id: \.self) { idx in
+                        readmeWidgetCell(opticsSpecs[idx])
+                    }
+                }
+            }
+            .padding(.vertical, 26)
+            .padding(.horizontal, 32)
+        }
+        .frame(width: 1180, height: 456)
+        saveView(galleryOptics, to: "\(outputDir)/gallery_optics_showcase.png")
+
+        // Gallery 3: All 11 World-Famous Peaks Panorama (6 Top + 5 Bottom Centered)
+        let peaksRow1: [ReadmePreviewSpec] = [
+            ReadmePreviewSpec(id: "p11-meili", style: .preset(.meiliPortholeB, peak: .meili), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "梅里雪山 · 6740m", subtitle: ""),
+            ReadmePreviewSpec(id: "p11-fuji", style: WidgetStyleMix(peak: .fuji, frameShape: .squircle, renderStyle: .ukiyoE, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "富士山 · 3776m", subtitle: ""),
+            ReadmePreviewSpec(id: "p11-everest", style: .preset(.meiliPortholeB, peak: .everest), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "珠穆朗玛 · 8849m", subtitle: ""),
+            ReadmePreviewSpec(id: "p11-matterhorn", style: .preset(.monetPrismH, peak: .matterhorn, glassOpacity: 0.24, glassRefraction: 0.82, glassDarkness: 0.30), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "马特洪峰 · 4478m", subtitle: ""),
+            ReadmePreviewSpec(id: "p11-gongga", style: WidgetStyleMix(peak: .gongga, frameShape: .squircle, renderStyle: .thangka, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, thangkaStyle: .karmaGadri), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "贡嘎雪山 · 7556m", subtitle: ""),
+            ReadmePreviewSpec(id: "p11-yangmaiyong", style: .preset(.meiliPortholeB, peak: .yangmaiyong), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "央迈勇 · 5958m", subtitle: "")
+        ]
+        let peaksRow2: [ReadmePreviewSpec] = [
+            ReadmePreviewSpec(id: "p11-kingspeak", style: WidgetStyleMix(peak: .kingspeak, frameShape: .squircle, renderStyle: .cinematicPhoto, emptyStyle: .frostedSnow, celestialStyle: .starrySky), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "国王峰 · 6530m", subtitle: ""),
+            ReadmePreviewSpec(id: "p11-chomolonzo", style: WidgetStyleMix(peak: .chomolonzo, frameShape: .squircle, renderStyle: .gongbi, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "珠穆朗卓 · 7804m", subtitle: ""),
+            ReadmePreviewSpec(id: "p11-cuoxuerenma", style: WidgetStyleMix(peak: .cuoxuerenma, frameShape: .squircle, renderStyle: .cinematicPhoto, emptyStyle: .frostedSnow, celestialStyle: .starrySky), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "措学仁玛 · 4980m", subtitle: ""),
+            ReadmePreviewSpec(id: "p11-zhudongco", style: .preset(.inkWashG, peak: .zhudongco), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "珠东措 · 8848m", subtitle: ""),
+            ReadmePreviewSpec(id: "p11-genyen", style: .preset(.inkWashG, peak: .genyen), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "格聂神山 · 6175m", subtitle: "")
+        ]
+
+        let gallery11 = ZStack {
+            readmeAuroraBackdrop(width: 1240, height: 576)
+            VStack(spacing: 20) {
+                readmeHeader(
+                    title: "11 World-Famous Peaks · 十一座世界名峰全景",
+                    subtitle: "Golden & Pink Alpenglow · Sacred Alpine Mirror Lakes · Genyen Lone Tree · 111 Bespoke RGBA Artworks"
+                )
+                VStack(spacing: 18) {
+                    HStack(spacing: 18) {
+                        ForEach(0..<peaksRow1.count, id: \.self) { idx in
+                            readmeWidgetCell(peaksRow1[idx], scale: 0.72)
+                        }
+                    }
+                    HStack(spacing: 18) {
+                        ForEach(0..<peaksRow2.count, id: \.self) { idx in
+                            readmeWidgetCell(peaksRow2[idx], scale: 0.72)
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 24)
+            .padding(.horizontal, 26)
+        }
+        .frame(width: 1240, height: 576)
+        saveView(gallery11, to: "\(outputDir)/gallery_11_famous_peaks.png")
     }
 
     private static func saveView<V: View>(_ view: V, to path: String) {
@@ -605,6 +886,13 @@ struct AntigravityFSDMain {
         if let idx = args.firstIndex(of: "--run-experiment"), idx + 1 < args.count {
             let ok = ExperimentRunner.runJacoLoopExperiment(outputDir: args[idx + 1])
             exit(ok ? 0 : 1)
+        }
+        if let idx = args.firstIndex(of: "--render-readme-previews"), idx + 1 < args.count {
+            MainActor.assumeIsolated {
+                _ = NSApplication.shared
+                PreviewRenderer.renderReadmePreviews(outputDir: args[idx + 1])
+            }
+            exit(0)
         }
         if let idx = args.firstIndex(of: "--render-previews"), idx + 1 < args.count {
             MainActor.assumeIsolated {

@@ -176,6 +176,9 @@ GoldenMountainToken/
 # 运行控制律离线回归验证实验
 ./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --run-experiment ./artifacts/exp_check
 
+# 一键用 macOS 原生 SwiftUI 渲染真实效果 README 预览图直出到 docs/previews/
+./Scripts/render_readme_previews.sh
+
 # 离屏渲染全套高清预览画廊（支持叠加 --lang en / --lang zh）
 ./build/AntigravityFSD.app/Contents/MacOS/AntigravityFSD --render-previews ./artifacts/previews
 ```
