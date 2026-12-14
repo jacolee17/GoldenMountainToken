@@ -170,17 +170,10 @@ struct ExpandedMountainHUDView: View {
                                 Color(red: 0.34, green: 0.68, blue: 0.64).opacity(0.26),
                                 Color(red: 0.94, green: 0.84, blue: 0.56).opacity(0.18)
                             ]
-                        } else if tokens.isBauhaus {
-                            return [
-                                Color(red: 0.95, green: 0.92, blue: 0.86).opacity(0.36),
-                                Color.white.opacity(0.08),
-                                tokens.primaryAccent.opacity(daylight < 0.08 ? 0.22 : 0.28),
-                                Color(red: 0.18, green: 0.44, blue: 0.78).opacity(0.22)
-                            ]
                         }
                         return [Color.white.opacity(0.24), tokens.primaryAccent.opacity(0.32), Color.white.opacity(0.08)]
                     }()
-                    let hudOuterW: CGFloat = tokens.isThangka ? 1.50 : (tokens.isGongbi ? 1.10 : ((tokens.isUkiyoE || tokens.isInkWash || tokens.isBauhaus) ? 1.00 : 1.05))
+                    let hudOuterW: CGFloat = tokens.isThangka ? 1.50 : (tokens.isGongbi ? 1.10 : ((tokens.isUkiyoE || tokens.isInkWash) ? 1.00 : 1.05))
                     panelShape.strokeBorder(
                         LinearGradient(
                             colors: hudOuterColors,
@@ -458,7 +451,7 @@ struct ExpandedMountainHUDView: View {
                     }
 
                     // Control Center Dark Translucent Liquid Glass Custom Optics (Frost / Refraction / Dark Tint)
-                    if widget.style.renderStyle == .liquidGlass || widget.style.renderStyle == .easternShanShui {
+                    if widget.style.renderStyle == .liquidGlass || widget.style.renderStyle == .easternShanShui || widget.style.renderStyle == .monetPrism {
                         let isCustomGlass = abs(widget.style.glassOpacity - 0.32) > 0.015
                             || abs(widget.style.glassRefraction - 0.65) > 0.015
                             || abs(widget.style.glassDarkness - 0.42) > 0.015

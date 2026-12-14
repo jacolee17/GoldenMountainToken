@@ -115,11 +115,14 @@ struct MountainSkinTokens {
                     dawn:  RGBColor(r: 0.135, g: 0.245, b: 0.305),
                     level: daylight
                 )
-            case .bauhaus:
+            case .monetPrism:
+                // Prism Monet × Colored Glass: ultra-clear crystal lavender-periwinkle glaze so desktop refraction shines brightly!
+                let g = glassDensity
+                let d = glassDarkness
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.040, g: 0.048, b: 0.078),
-                    dusk:  RGBColor(r: 0.132, g: 0.190, b: 0.305),
-                    dawn:  RGBColor(r: 0.125, g: 0.210, b: 0.345),
+                    night: RGBColor(r: 0.058, g: 0.072, b: 0.175, a: 0.24 + 0.34 * g + 0.22 * d),
+                    dusk:  RGBColor(r: 0.225, g: 0.215, b: 0.435, a: 0.26 + 0.34 * g + 0.18 * d),
+                    dawn:  RGBColor(r: 0.245, g: 0.345, b: 0.595, a: 0.26 + 0.34 * g + 0.16 * d),
                     level: daylight
                 )
             }
@@ -182,12 +185,14 @@ struct MountainSkinTokens {
                 dawn:  RGBColor(r: 0.125, g: 0.258, b: 0.298),
                 level: daylight
             )
-        case .bauhaus:
-            // Constructivist-Cubist Bauhaus Prussian-Cobalt Zenith -> Dessau Nocturnal Blueprint
+        case .monetPrism:
+            // Prism Monet Colored-Glass Zenith ("琉璃莫奈"): Crystal Aqua-Sapphire -> Amethyst Dusk -> Venetian Nocturne
+            let g = glassDensity
+            let d = glassDarkness
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.038, g: 0.048, b: 0.074),
-                dusk:  RGBColor(r: 0.112, g: 0.188, b: 0.295),
-                dawn:  RGBColor(r: 0.105, g: 0.205, b: 0.325),
+                night: RGBColor(r: 0.048, g: 0.075, b: 0.185, a: 0.24 + 0.34 * g + 0.22 * d),
+                dusk:  RGBColor(r: 0.185, g: 0.245, b: 0.465, a: 0.26 + 0.34 * g + 0.18 * d),
+                dawn:  RGBColor(r: 0.185, g: 0.375, b: 0.625, a: 0.26 + 0.34 * g + 0.16 * d),
                 level: daylight
             )
         }
@@ -250,11 +255,13 @@ struct MountainSkinTokens {
                     dawn:  RGBColor(r: 0.875, g: 0.795, b: 0.735),
                     level: daylight
                 )
-            case .bauhaus:
+            case .monetPrism:
+                let g = glassDensity
+                let d = glassDarkness
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.082, g: 0.105, b: 0.175),
-                    dusk:  RGBColor(r: 0.815, g: 0.725, b: 0.715),
-                    dawn:  RGBColor(r: 0.935, g: 0.882, b: 0.848),
+                    night: RGBColor(r: 0.098, g: 0.115, b: 0.255, a: 0.20 + 0.34 * g + 0.20 * d),
+                    dusk:  RGBColor(r: 0.785, g: 0.565, b: 0.765, a: 0.22 + 0.34 * g + 0.14 * d),
+                    dawn:  RGBColor(r: 0.885, g: 0.765, b: 0.885, a: 0.22 + 0.34 * g + 0.12 * d),
                     level: daylight
                 )
             }
@@ -316,12 +323,14 @@ struct MountainSkinTokens {
                 dawn:  RGBColor(r: 0.865, g: 0.810, b: 0.685),
                 level: daylight
             )
-        case .bauhaus:
-            // 275g Warm Weimar Archival Poster Paper Mid-Sky -> Dessau Twilight -> Cobalt Midnight
+        case .monetPrism:
+            // Iridescent Opalescent Aqua-Lavender Mid-Sky -> Amethyst Dusk -> Crystal Periwinkle Night
+            let g = glassDensity
+            let d = glassDarkness
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.075, g: 0.108, b: 0.172),
-                dusk:  RGBColor(r: 0.765, g: 0.750, b: 0.715),
-                dawn:  RGBColor(r: 0.925, g: 0.895, b: 0.828),
+                night: RGBColor(r: 0.088, g: 0.130, b: 0.265, a: 0.20 + 0.34 * g + 0.20 * d),
+                dusk:  RGBColor(r: 0.705, g: 0.615, b: 0.805, a: 0.22 + 0.34 * g + 0.14 * d),
+                dawn:  RGBColor(r: 0.805, g: 0.845, b: 0.925, a: 0.22 + 0.34 * g + 0.12 * d),
                 level: daylight
             )
         }
@@ -384,11 +393,13 @@ struct MountainSkinTokens {
                     dawn:  RGBColor(r: 0.955, g: 0.715, b: 0.645),
                     level: daylight
                 )
-            case .bauhaus:
+            case .monetPrism:
+                let g = glassDensity
+                let d = glassDarkness
                 return RGBColor.daylight3(
-                    night: RGBColor(r: 0.122, g: 0.168, b: 0.262),
-                    dusk:  RGBColor(r: 0.915, g: 0.705, b: 0.655),
-                    dawn:  RGBColor(r: 0.960, g: 0.765, b: 0.695),
+                    night: RGBColor(r: 0.145, g: 0.165, b: 0.335, a: 0.24 + 0.34 * g + 0.20 * d),
+                    dusk:  RGBColor(r: 0.965, g: 0.655, b: 0.745, a: 0.26 + 0.34 * g + 0.14 * d),
+                    dawn:  RGBColor(r: 1.000, g: 0.745, b: 0.755, a: 0.28 + 0.34 * g + 0.12 * d),
                     level: daylight
                 )
             }
@@ -450,12 +461,14 @@ struct MountainSkinTokens {
                 dawn:  RGBColor(r: 0.955, g: 0.750, b: 0.455),
                 level: daylight
             )
-        case .bauhaus:
-            // Bauhaus Cadmium Ochre Horizon -> Warm Architectural Dusk -> Deep Cobalt Blueprint
+        case .monetPrism:
+            // Prism Monet Venetian Coral-Apricot Glass Horizon -> Iridescent Lavender Dusk -> Aqua-Cobalt Nocturne
+            let g = glassDensity
+            let d = glassDarkness
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.115, g: 0.172, b: 0.265),
-                dusk:  RGBColor(r: 0.875, g: 0.745, b: 0.565),
-                dawn:  RGBColor(r: 0.955, g: 0.815, b: 0.515),
+                night: RGBColor(r: 0.135, g: 0.195, b: 0.345, a: 0.24 + 0.34 * g + 0.20 * d),
+                dusk:  RGBColor(r: 0.955, g: 0.675, b: 0.665, a: 0.26 + 0.34 * g + 0.14 * d),
+                dawn:  RGBColor(r: 1.000, g: 0.765, b: 0.585, a: 0.28 + 0.34 * g + 0.12 * d),
                 level: daylight
             )
         }
@@ -480,7 +493,7 @@ struct MountainSkinTokens {
 
     /// Luminous, background-adaptive tint for "5h" / "1w" prefix tags.
     /// - On Pure Liquid Glass: high-luminance crystal glass tint so "5h" / "1w" stays bright and crisp beside the hero numeral.
-    /// - On Photo, Monet × Glass, Thangka, Ukiyo-e, Ink-Wash, Gongbi, and Bauhaus: dynamically samples the upper sky directly behind
+    /// - On Photo, Monet × Glass, Prism Monet, Thangka, Ukiyo-e, Ink-Wash, and Gongbi: dynamically samples the upper sky directly behind
     ///   the typography (`skyTopRGB` -> `skyMidRGB` at y ≈ 0.18), lifts Rec.709 luminance for reliable legibility, preserves & enriches the
     ///   sky hue, and blends a subtle touch of the active alpenglow/moonlight highlight.
     var deepPrefixTint: Color {
@@ -619,11 +632,13 @@ struct MountainSkinTokens {
                 dawn:  RGBColor(r: 0.086, g: 0.162, b: 0.184, a: 0.95),
                 level: daylight
             )
-        case .bauhaus:
+        case .monetPrism:
+            // Translucent Venetian Amethyst-Sapphire Colored Glass HUD veil
+            let veil = pow(glassDarkness, 0.92)
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.042, g: 0.048, b: 0.068, a: 0.97),
-                dusk:  RGBColor(r: 0.088, g: 0.138, b: 0.225, a: 0.96),
-                dawn:  RGBColor(r: 0.082, g: 0.145, b: 0.238, a: 0.95),
+                night: RGBColor(r: 0.042, g: 0.056, b: 0.148, a: 0.12 + 0.46 * veil),
+                dusk:  RGBColor(r: 0.118, g: 0.105, b: 0.242, a: 0.12 + 0.44 * veil),
+                dawn:  RGBColor(r: 0.095, g: 0.155, b: 0.285, a: 0.12 + 0.42 * veil),
                 level: daylight
             )
         }
@@ -685,11 +700,12 @@ struct MountainSkinTokens {
                 dawn:  RGBColor(r: 0.135, g: 0.148, b: 0.118, a: 0.96),
                 level: daylight
             )
-        case .bauhaus:
+        case .monetPrism:
+            let veil = pow(glassDarkness, 0.92)
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.028, g: 0.032, b: 0.046, a: 0.98),
-                dusk:  RGBColor(r: 0.115, g: 0.095, b: 0.115, a: 0.97),
-                dawn:  RGBColor(r: 0.148, g: 0.108, b: 0.088, a: 0.96),
+                night: RGBColor(r: 0.028, g: 0.046, b: 0.118, a: 0.14 + 0.52 * veil),
+                dusk:  RGBColor(r: 0.158, g: 0.098, b: 0.205, a: 0.14 + 0.50 * veil),
+                dawn:  RGBColor(r: 0.185, g: 0.125, b: 0.195, a: 0.14 + 0.48 * veil),
                 level: daylight
             )
         }
@@ -704,7 +720,7 @@ struct MountainSkinTokens {
         case .ukiyoE:          return Color(red: 0.94, green: 0.89, blue: 0.78).opacity(0.075)
         case .inkWash:         return Color(red: 0.93, green: 0.91, blue: 0.86).opacity(0.072)
         case .gongbi:          return Color(red: 0.94, green: 0.86, blue: 0.64).opacity(0.076)
-        case .bauhaus:         return Color(red: 0.95, green: 0.92, blue: 0.85).opacity(0.075)
+        case .monetPrism:      return Color(red: 0.92, green: 0.92, blue: 1.00).opacity(0.088)
         }
     }
 
@@ -713,12 +729,16 @@ struct MountainSkinTokens {
     }
 
     var isMonet: Bool {
-        style.renderStyle == .easternShanShui
+        style.renderStyle == .easternShanShui || style.renderStyle == .monetPrism
     }
 
-    /// True for styles that mount native macOS Liquid Glass lens refraction + analytical SDF optical rims (C Glass & B Monet × Glass).
+    var isMonetPrism: Bool {
+        style.renderStyle == .monetPrism
+    }
+
+    /// True for styles that mount native macOS Liquid Glass lens refraction + analytical SDF optical rims (C Glass, B Monet & H Prism Monet).
     var usesGlassSurface: Bool {
-        style.renderStyle == .liquidGlass || style.renderStyle == .easternShanShui
+        style.renderStyle == .liquidGlass || style.renderStyle == .easternShanShui || style.renderStyle == .monetPrism
     }
 
     var isThangka: Bool {
@@ -735,10 +755,6 @@ struct MountainSkinTokens {
 
     var isGongbi: Bool {
         style.renderStyle == .gongbi
-    }
-
-    var isBauhaus: Bool {
-        style.renderStyle == .bauhaus
     }
 
     var thangkaStyle: ThangkaSubStyle {
@@ -771,7 +787,7 @@ struct PeakPhotoAssets {
     let inkwashBase: NSImage?
     let gongbiBase: NSImage?
     let monetBase: NSImage?
-    let bauhausBase: NSImage?
+    let monetPrismBase: NSImage?
     let peakTopNormalized: Double
 }
 
@@ -787,7 +803,7 @@ enum StylizedArtKind: Hashable {
     case inkWash
     case gongbi
     case monet
-    case bauhaus
+    case monetPrism
 }
 
 private struct ArtCacheKey: Hashable {
@@ -810,7 +826,7 @@ final class MountainAssetRegistry {
     private var cache: [FamousMountainPeak: PeakPhotoAssets] = [:]
     private var metaMap: [String: Double] = [:]
 
-    // Cached zero-blur optical re-light renders for Ukiyo-e, Ink-Wash, Gongbi, Monet × Glass & Bauhaus (LRU-capped)
+    // Cached optical re-light renders for Ukiyo-e, Ink-Wash, Gongbi, Monet × Glass & Prism Monet (LRU-capped)
     private var artCache: [ArtCacheKey: UkiyoEArtworkSet] = [:]
     private var artLRU: [ArtCacheKey] = []
     private let maxStyleCacheEntries = 14
@@ -852,7 +868,7 @@ final class MountainAssetRegistry {
             inkwashBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_inkwash.png"),
             gongbiBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_gongbi.png"),
             monetBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_monet.png"),
-            bauhausBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_bauhaus.png"),
+            monetPrismBase: NSImage(contentsOfFile: "\(baseDir)/\(id)_monet_prism.png"),
             peakTopNormalized: metaMap[id] ?? 0.35
         )
         cache[peak] = loaded
@@ -879,9 +895,9 @@ final class MountainAssetRegistry {
         stylizedArtwork(for: peak, kind: .monet)
     }
 
-    /// Returns cached non-figurative Constructivist-Cubist Bauhaus ("包豪斯") renders (Weimar Dawn / Dessau Dusk / Midnight Blueprint).
-    func bauhausArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
-        stylizedArtwork(for: peak, kind: .bauhaus)
+    /// Returns cached Ultra-Impressionist Colored-Glass Prism Monet ("琉璃莫奈 · 彩色折射玻璃") renders (Sunlit Crystal / Twilight Glass / Venetian Nocturne).
+    func monetPrismArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
+        stylizedArtwork(for: peak, kind: .monetPrism)
     }
 
     private func stylizedArtwork(for peak: FamousMountainPeak, kind: StylizedArtKind) -> UkiyoEArtworkSet {
@@ -897,13 +913,13 @@ final class MountainAssetRegistry {
         let photo = assets(for: peak)
         let primaryBase: NSImage?
         switch kind {
-        case .ukiyoE:  primaryBase = photo.ukiyoeBase
-        case .inkWash: primaryBase = photo.inkwashBase
-        case .gongbi:  primaryBase = photo.gongbiBase
-        case .monet:   primaryBase = photo.monetBase
-        case .bauhaus: primaryBase = photo.bauhausBase
+        case .ukiyoE:     primaryBase = photo.ukiyoeBase
+        case .inkWash:    primaryBase = photo.inkwashBase
+        case .gongbi:     primaryBase = photo.gongbiBase
+        case .monet:      primaryBase = photo.monetBase
+        case .monetPrism: primaryBase = photo.monetPrismBase
         }
-        guard let baseImage = primaryBase ?? photo.thangkaBase ?? photo.golden,
+        guard let baseImage = primaryBase ?? photo.monetBase ?? photo.golden,
               let prepared = Self.prepareStylizedBase(
                 baseImage,
                 targetDim: 640,
@@ -918,7 +934,7 @@ final class MountainAssetRegistry {
         }
 
         let isPink = peak.isPinkAlpenglow
-        let mirrorMetrics = (kind == .bauhaus) ? peak.bauhausMirrorLakeMetrics : peak.mirrorLakeMetrics
+        let mirrorMetrics = peak.mirrorLakeMetrics
         let isMirrorLake = (mirrorMetrics != nil)
         let shoreNorm = Float(mirrorMetrics?.shoreNorm ?? 0.654)
 
@@ -1088,6 +1104,15 @@ final class MountainAssetRegistry {
         shoreNorm: Float,
         mode: Int
     ) -> NSImage? {
+        if kind == .monetPrism {
+            return Self.relightMonetPrismGlass(
+                source: source,
+                isPink: isPink,
+                isMirrorLake: isMirrorLake,
+                shoreNorm: shoreNorm,
+                mode: mode
+            )
+        }
         let w = source.w
         let h = source.h
         let n = w * h
@@ -1400,68 +1425,8 @@ final class MountainAssetRegistry {
                         outB = clampf(outB + tealKeep * 0.05, 0.0, 1.0)
                     }
 
-                case .bauhaus:
-                    // === CONSTRUCTIVIST-CUBIST BAUHAUS (包豪斯 · 毕加索立体主义拼贴 × 俄国构成主义 · 晨曦 / 暮色 / 极夜蓝图) ===
-                    let maxC = max(r, max(g, b))
-                    let minC = min(r, min(g, b))
-                    let sat = (maxC > 0.001) ? (maxC - minC) / maxC : 0.0
-                    let isPrimaryAccent = smoothstepf(0.24, 0.54, sat) * (1.0 - inkDark)
-                    if mode == 0 {
-                        // Crisp Weimar-Picasso Morning Light: warms chalk-ivory & papier-colle collage planes
-                        // with golden raw-ochre glow while keeping thick Constructivist black ink beams razor-crisp!
-                        let isPaperPlane = smoothstepf(0.62, 0.90, lum) * (1.0 - smoothstepf(0.14, 0.30, sat)) * (1.0 - inkDark)
-                        let heightWarm: Float = isMirrorLake
-                            ? ((ny <= shoreNorm) ? 0.94 : 0.80)
-                            : ((1.0 - smoothstepf(0.58, 0.92, ny)) * 0.88 + 0.18)
-                        let sunW = clampf(isPaperPlane * 0.38 * heightWarm, 0.0, 0.40)
-                        if isPink {
-                            outR = lerpf(outR, 0.99, sunW)
-                            outG = lerpf(outG, 0.84, sunW)
-                            outB = lerpf(outB, 0.79, sunW)
-                        } else {
-                            outR = lerpf(outR, 0.99, sunW)
-                            outG = lerpf(outG, 0.88, sunW)
-                            outB = lerpf(outB, 0.64, sunW)
-                        }
-                        // Preserve rich matte burnt-vermilion / raw-ochre / Prussian-cobalt collage blocks & velvet black girders
-                        outR = lerpf(outR, clampf(outR * 1.045, 0.0, 1.0), isPrimaryAccent * 0.36)
-                        outG = lerpf(outG, clampf(outG * 1.015, 0.0, 1.0), isPrimaryAccent * 0.36)
-                        outB = lerpf(outB, clampf(outB * 1.035, 0.0, 1.0), isPrimaryAccent * 0.36)
-                        outR = lerpf(outR, outR * 0.84, inkDark * 0.55)
-                        outG = lerpf(outG, outG * 0.86, inkDark * 0.55)
-                        outB = lerpf(outB, outB * 0.90, inkDark * 0.55)
-                    } else if mode == 1 {
-                        // Cool Dessau Prussian-Cobalt Twilight keeping every charcoal beam & geometric paper seam crystal crisp
-                        let coolT = 1.0 - inkDark * 0.70
-                        outR = lerpf(outR, outR * 0.66 + 0.025, coolT * 0.64)
-                        outG = lerpf(outG, outG * 0.78 + 0.036, coolT * 0.64)
-                        outB = lerpf(outB, clampf(outB * 0.95 + 0.072, 0.0, 1.0), coolT * 0.64)
-                    } else {
-                        // Constructivist Nocturnal Blueprint ("构成主义极夜蓝图") — Velvet Obsidian Girders, Prussian Blueprint Slabs & Restrained Vermilion Ember
-                        let isRedPlane = smoothstepf(0.20, 0.44, r - max(g, b)) * (1.0 - inkDark)
-                        let isCobaltPlane = smoothstepf(0.10, 0.30, b - r) * (1.0 - inkDark)
-                        let t = clampf(pow(lum, Float(1.10)), 0.0, 1.0)
-                        if t > 0.60 {
-                            let u = (t - 0.60) / 0.40
-                            outR = lerpf(0.22, 0.70, u)
-                            outG = lerpf(0.32, 0.77, u)
-                            outB = lerpf(0.46, 0.85, u)
-                        } else if t > 0.20 {
-                            let u = (t - 0.20) / 0.40
-                            outR = lerpf(0.048, 0.22, u)
-                            outG = lerpf(0.095, 0.32, u)
-                            outB = lerpf(0.195, 0.46, u)
-                        } else {
-                            let u = t / 0.20
-                            outR = lerpf(0.018, 0.048, u)
-                            outG = lerpf(0.026, 0.095, u)
-                            outB = lerpf(0.048, 0.195, u)
-                        }
-                        outB = lerpf(outB, clampf(outB + 0.15, 0.0, 1.0), isCobaltPlane * 0.65)
-                        outR = lerpf(outR, 0.44, isRedPlane * 0.50)
-                        outG = lerpf(outG, 0.15, isRedPlane * 0.50)
-                        outB = lerpf(outB, 0.17, isRedPlane * 0.50)
-                    }
+                case .monetPrism:
+                    break
                 }
 
                 outR = clampf(outR + paperGrain, 0.0, 1.0)
@@ -1477,23 +1442,371 @@ final class MountainAssetRegistry {
             }
         }
     }
-}
 
-extension FamousMountainPeak {
-    /// Pixel-verified horizontal Constructivist bar & reflection extents for the 4 non-figurative abstract Bauhaus lake peaks.
-    var bauhausMirrorLakeMetrics: PeakMirrorLakeMetrics? {
-        switch self {
-        case .yangmaiyong:
-            return PeakMirrorLakeMetrics(shoreNorm: 0.634, snowBaseNorm: nil, reflBottomNorm: 0.945)
-        case .chomolonzo:
-            return PeakMirrorLakeMetrics(shoreNorm: 0.606, snowBaseNorm: 0.595, reflBottomNorm: 0.915)
-        case .cuoxuerenma:
-            return PeakMirrorLakeMetrics(shoreNorm: 0.611, snowBaseNorm: 0.598, reflBottomNorm: 0.905)
-        case .zhudongco:
-            return PeakMirrorLakeMetrics(shoreNorm: 0.690, snowBaseNorm: 0.678, reflBottomNorm: 0.990)
-        default:
-            return nil
+    // MARK: - Prism Monet Colored-Glass Optical Engine ("琉璃莫奈 · 彩色玻璃折射与反射")
+    // Converts ultra-Impressionist broken-color impasto brushstrokes into smoothly polished 3D convex
+    // colored art glass (Murano / Tiffany stained crystal) where high-chroma regions physically:
+    //   1. Refract & disperse internal R/G/B wavelengths (Cauchy chromatic dispersion along brush dome normals)
+    //   2. Reflect dual glossy curved sky-window & internal jewel-tinted reflections (Schlick Fresnel F0=0.08)
+    //   3. Transmit live macOS Liquid Glass backdrop light through Beer-Lambert translucent jewel alpha (0.60..0.97)
+
+    private static func boxBlurFloat(
+        src: UnsafeBufferPointer<Float>,
+        dst: UnsafeMutableBufferPointer<Float>,
+        tmp: UnsafeMutableBufferPointer<Float>,
+        w: Int,
+        h: Int,
+        rad: Int
+    ) {
+        let inv: Float = 1.0 / Float(2 * rad + 1)
+        for y in 0..<h {
+            let row = y * w
+            var acc: Float = 0.0
+            for dx in -rad...rad {
+                let cx = dx < 0 ? 0 : (dx >= w ? w - 1 : dx)
+                acc += src[row + cx]
+            }
+            tmp[row] = acc * inv
+            if w > 1 {
+                for x in 1..<w {
+                    let xAdd = x + rad < w ? x + rad : w - 1
+                    let xSub = x - rad - 1 >= 0 ? x - rad - 1 : 0
+                    acc += src[row + xAdd] - src[row + xSub]
+                    tmp[row + x] = acc * inv
+                }
+            }
+        }
+        for x in 0..<w {
+            var acc: Float = 0.0
+            for dy in -rad...rad {
+                let cy = dy < 0 ? 0 : (dy >= h ? h - 1 : dy)
+                acc += tmp[cy * w + x]
+            }
+            dst[x] = acc * inv
+            if h > 1 {
+                for y in 1..<h {
+                    let yAdd = y + rad < h ? y + rad : h - 1
+                    let ySub = y - rad - 1 >= 0 ? y - rad - 1 : 0
+                    acc += tmp[yAdd * w + x] - tmp[ySub * w + x]
+                    dst[y * w + x] = acc * inv
+                }
+            }
         }
     }
+
+    @inline(__always)
+    private static func samplePreparedBilinear(
+        rgbPtr: UnsafeBufferPointer<Float>,
+        aPtr: UnsafeBufferPointer<UInt8>,
+        w: Int,
+        h: Int,
+        fx: Float,
+        fy: Float
+    ) -> (r: Float, g: Float, b: Float, a: Float) {
+        let cx = clampf(fx, 0.0, Float(w - 1))
+        let cy = clampf(fy, 0.0, Float(h - 1))
+        let x0 = Int(cx)
+        let y0 = Int(cy)
+        let x1 = x0 + 1 < w ? x0 + 1 : w - 1
+        let y1 = y0 + 1 < h ? y0 + 1 : h - 1
+        let tx = cx - Float(x0)
+        let ty = cy - Float(y0)
+
+        let w00 = (1.0 - tx) * (1.0 - ty)
+        let w10 = tx * (1.0 - ty)
+        let w01 = (1.0 - tx) * ty
+        let w11 = tx * ty
+
+        let i00 = y0 * w + x0
+        let i10 = y0 * w + x1
+        let i01 = y1 * w + x0
+        let i11 = y1 * w + x1
+
+        let p00 = i00 * 3
+        let p10 = i10 * 3
+        let p01 = i01 * 3
+        let p11 = i11 * 3
+
+        let r = rgbPtr[p00 + 0] * w00 + rgbPtr[p10 + 0] * w10 + rgbPtr[p01 + 0] * w01 + rgbPtr[p11 + 0] * w11
+        let g = rgbPtr[p00 + 1] * w00 + rgbPtr[p10 + 1] * w10 + rgbPtr[p01 + 1] * w01 + rgbPtr[p11 + 1] * w11
+        let b = rgbPtr[p00 + 2] * w00 + rgbPtr[p10 + 2] * w10 + rgbPtr[p01 + 2] * w01 + rgbPtr[p11 + 2] * w11
+        let a = (Float(aPtr[i00]) * w00 + Float(aPtr[i10]) * w10 + Float(aPtr[i01]) * w01 + Float(aPtr[i11]) * w11) / 255.0
+        return (r, g, b, a)
+    }
+
+    @inline(__always)
+    private static func evalColoredGlassEnv(
+        rx: Float,
+        ry: Float,
+        rz: Float,
+        mode: Int,
+        isPink: Bool
+    ) -> (r: Float, g: Float, b: Float) {
+        let sunX: Float = (mode == 2) ? 0.45 : -0.42
+        let sunY: Float = -0.62
+        let sunZ: Float = 0.64
+        let dotSun: Float = max(0.0, rx * sunX + ry * sunY + rz * sunZ)
+        let specWindow: Float = pow(dotSun, Float(26.0)) * 1.15 + pow(dotSun, Float(7.0)) * 0.24
+
+        let bandArg: Float = rx * 0.65 + ry * 0.85 + 0.18
+        let skyRibbon: Float = exp(-bandArg * bandArg * Float(26.0)) * 0.44
+
+        let bounceDot: Float = max(0.0, rx * (-sunX) + ry * 0.42 + rz * 0.55)
+        let bounceGlow: Float = pow(bounceDot, Float(10.0)) * 0.30
+
+        if mode == 0 {
+            let wG: Float = isPink ? 0.86 : 0.94
+            let wB: Float = isPink ? 0.88 : 0.80
+            return (
+                specWindow * 1.00 + skyRibbon * 0.98 + bounceGlow * 0.62,
+                specWindow * wG   + skyRibbon * 0.96 + bounceGlow * 0.88,
+                specWindow * wB   + skyRibbon * 1.00 + bounceGlow * 1.00
+            )
+        } else if mode == 1 {
+            return (
+                specWindow * 0.90 + skyRibbon * 0.78 + bounceGlow * 0.88,
+                specWindow * 0.92 + skyRibbon * 0.86 + bounceGlow * 0.72,
+                specWindow * 1.00 + skyRibbon * 1.00 + bounceGlow * 0.96
+            )
+        } else {
+            return (
+                specWindow * 0.78 + skyRibbon * 0.64 + bounceGlow * 0.66,
+                specWindow * 0.90 + skyRibbon * 0.82 + bounceGlow * 0.78,
+                specWindow * 1.00 + skyRibbon * 1.00 + bounceGlow * 1.00
+            )
+        }
+    }
+
+    private static func relightMonetPrismGlass(
+        source: PreparedStylizedBase,
+        isPink: Bool,
+        isMirrorLake: Bool,
+        shoreNorm: Float,
+        mode: Int
+    ) -> NSImage? {
+        let w = source.w
+        let h = source.h
+        let n = w * h
+
+        var hRaw = [Float](repeating: 0.0, count: n)
+        var hGlass = [Float](repeating: 0.0, count: n)
+        var aRaw = [Float](repeating: 0.0, count: n)
+        var aBlur = [Float](repeating: 0.0, count: n)
+        var tmp = [Float](repeating: 0.0, count: n)
+        var outBytes = [UInt8](repeating: 0, count: n * 4)
+
+        source.rawRGB.withUnsafeBufferPointer { rgbPtr in
+            source.alpha.withUnsafeBufferPointer { aPtr in
+                // Pass 1: Build sculpted glass heightfield from Impressionist impasto strokes & chromatic intensity
+                for i in 0..<n {
+                    let aF: Float = Float(aPtr[i]) / 255.0
+                    aRaw[i] = aF
+                    if aF < 0.01 { continue }
+                    let p3 = i * 3
+                    let r = rgbPtr[p3 + 0]
+                    let g = rgbPtr[p3 + 1]
+                    let b = rgbPtr[p3 + 2]
+                    let lum: Float = 0.299 * r + 0.587 * g + 0.114 * b
+                    let maxC = max(r, max(g, b))
+                    let minC = min(r, min(g, b))
+                    let sat: Float = (maxC > 0.001) ? (maxC - minC) / maxC : 0.0
+                    hRaw[i] = (lum * 0.66 + sat * 0.34) * aF
+                }
+
+                // Pass 2: Two-stage separable blur turns rough brush grain into liquid-polished convex glass lenslets
+                hRaw.withUnsafeBufferPointer { srcPtr in
+                    hGlass.withUnsafeMutableBufferPointer { dstPtr in
+                        tmp.withUnsafeMutableBufferPointer { tmpPtr in
+                            Self.boxBlurFloat(src: srcPtr, dst: dstPtr, tmp: tmpPtr, w: w, h: h, rad: 3)
+                        }
+                    }
+                }
+                hGlass.withUnsafeBufferPointer { srcPtr in
+                    hRaw.withUnsafeMutableBufferPointer { dstPtr in
+                        tmp.withUnsafeMutableBufferPointer { tmpPtr in
+                            Self.boxBlurFloat(src: srcPtr, dst: dstPtr, tmp: tmpPtr, w: w, h: h, rad: 2)
+                        }
+                    }
+                }
+                aRaw.withUnsafeBufferPointer { srcPtr in
+                    aBlur.withUnsafeMutableBufferPointer { dstPtr in
+                        tmp.withUnsafeMutableBufferPointer { tmpPtr in
+                            Self.boxBlurFloat(src: srcPtr, dst: dstPtr, tmp: tmpPtr, w: w, h: h, rad: 5)
+                        }
+                    }
+                }
+
+                // Pass 3: Per-pixel Snell/Cauchy chromatic refraction, Beer-Lambert stained-glass clarity & Fresnel reflection
+                hRaw.withUnsafeBufferPointer { hSmoothPtr in
+                    aBlur.withUnsafeBufferPointer { aBlurPtr in
+                        outBytes.withUnsafeMutableBufferPointer { outPtr in
+                            let invH: Float = 1.0 / Float(h)
+                            let gPow: Float = (mode == 0) ? 1.18 : ((mode == 1) ? 1.24 : 1.32)
+                            let satGain: Float = (mode == 0) ? 0.56 : ((mode == 1) ? 0.48 : 0.42)
+                            let modeReflGain: Float = (mode == 0) ? 0.82 : ((mode == 1) ? 0.74 : 0.70)
+                            let edgeGain: Float = (mode == 0) ? 0.38 : 0.30
+
+                            for y in 0..<h {
+                                let nyPos: Float = Float(y) * invH
+                                let row = y * w
+                                let ym2 = y > 1 ? y - 2 : 0
+                                let yp2 = y + 2 < h ? y + 2 : h - 1
+                                let rowM2 = ym2 * w
+                                let rowP2 = yp2 * w
+
+                                for x in 0..<w {
+                                    let i = row + x
+                                    let aByte = aPtr[i]
+                                    if aByte < 2 {
+                                        let o = i * 4
+                                        outPtr[o + 0] = 0
+                                        outPtr[o + 1] = 0
+                                        outPtr[o + 2] = 0
+                                        outPtr[o + 3] = 0
+                                        continue
+                                    }
+
+                                    let baseA: Float = Float(aByte) / 255.0
+                                    let p3 = i * 3
+                                    let r0 = rgbPtr[p3 + 0]
+                                    let g0 = rgbPtr[p3 + 1]
+                                    let b0 = rgbPtr[p3 + 2]
+                                    let lum: Float = 0.299 * r0 + 0.587 * g0 + 0.114 * b0
+                                    let maxC = max(r0, max(g0, b0))
+                                    let minC = min(r0, min(g0, b0))
+                                    let sat: Float = (maxC > 0.001) ? (maxC - minC) / maxC : 0.0
+
+                                    // Chromaticity gate: high-chroma regions act as vivid refractive/reflective colored glass
+                                    let chromaGate = smoothstepf(0.08, 0.34, sat)
+
+                                    let xm2 = x > 1 ? x - 2 : 0
+                                    let xp2 = x + 2 < w ? x + 2 : w - 1
+
+                                    let gx: Float = (hSmoothPtr[row + xp2] - hSmoothPtr[row + xm2]) * 0.85
+                                        + (aBlurPtr[row + xp2] - aBlurPtr[row + xm2]) * 0.45
+                                    let gy: Float = (hSmoothPtr[rowP2 + x] - hSmoothPtr[rowM2 + x]) * 0.85
+                                        + (aBlurPtr[rowP2 + x] - aBlurPtr[rowM2 + x]) * 0.45
+                                    let gradMag: Float = (gx * gx + gy * gy).squareRoot()
+
+                                    let bump = lerpf(4.5, 10.5, chromaGate)
+                                    var nx: Float = -gx * bump
+                                    var ny: Float = -gy * bump
+                                    var nz: Float = 1.0
+                                    let invNLen: Float = 1.0 / (nx * nx + ny * ny + nz * nz).squareRoot()
+                                    nx *= invNLen
+                                    ny *= invNLen
+                                    nz *= invNLen
+
+                                    // 1. Cauchy R/G/B Chromatic Dispersion Refraction along polished glass normal
+                                    let disp: Float = 1.6 + 4.4 * chromaGate
+                                    let fx = Float(x)
+                                    let fy = Float(y)
+                                    let sR = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx + nx * disp * 1.45, fy: fy + ny * disp * 1.45)
+                                    let sG = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx + nx * disp * 0.45, fy: fy + ny * disp * 0.45)
+                                    let sB = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx - nx * disp * 1.35, fy: fy - ny * disp * 1.35)
+                                    let rRef = sR.a >= 0.45 ? sR.r : r0
+                                    let gRef = sG.a >= 0.45 ? sG.g : g0
+                                    let bRef = sB.a >= 0.45 ? sB.b : b0
+
+                                    let refMix = lerpf(0.22, 0.72, chromaGate)
+                                    var outR = lerpf(r0, rRef, refMix)
+                                    var outG = lerpf(g0, gRef, refMix)
+                                    var outB = lerpf(b0, bRef, refMix)
+
+                                    // 2. Beer-Lambert Jewel Stained-Glass Depth & Purity
+                                    outR = pow(clampf(outR, 0.001, 1.0), gPow)
+                                    outG = pow(clampf(outG, 0.001, 1.0), gPow)
+                                    outB = pow(clampf(outB, 0.001, 1.0), gPow)
+
+                                    let avgC: Float = (outR + outG + outB) / 3.0
+                                    let satBoost: Float = 1.0 + satGain * chromaGate
+                                    outR = clampf(avgC + (outR - avgC) * satBoost, 0.0, 1.0)
+                                    outG = clampf(avgC + (outG - avgC) * satBoost, 0.0, 1.0)
+                                    outB = clampf(avgC + (outB - avgC) * satBoost, 0.0, 1.0)
+
+                                    let maxV = max(outR, max(outG, outB))
+                                    let tintR: Float = maxV > 0.05 ? clampf(outR / maxV, 0.0, 1.0) : 0.70
+                                    let tintG: Float = maxV > 0.05 ? clampf(outG / maxV, 0.0, 1.0) : 0.80
+                                    let tintB: Float = maxV > 0.05 ? clampf(outB / maxV, 0.0, 1.0) : 0.95
+
+                                    // 3. Mode-Specific Stained-Glass Transmission Lighting & Internal TIR Caustics
+                                    if mode == 0 {
+                                        let heightWarm: Float = isMirrorLake
+                                            ? ((nyPos <= shoreNorm) ? 0.96 : 0.82)
+                                            : ((1.0 - smoothstepf(0.56, 0.96, nyPos)) * 0.82 + 0.24)
+                                        let sunGlow = clampf(smoothstepf(0.42, 0.90, lum) * 0.28 * heightWarm, 0.0, 0.32)
+                                        if isPink {
+                                            outR = lerpf(outR, 1.00, sunGlow)
+                                            outG = lerpf(outG, 0.72, sunGlow * 0.65)
+                                            outB = lerpf(outB, 0.76, sunGlow * 0.55)
+                                        } else {
+                                            outR = lerpf(outR, 1.00, sunGlow)
+                                            outG = lerpf(outG, 0.82, sunGlow * 0.72)
+                                            outB = lerpf(outB, 0.52, sunGlow * 0.45)
+                                        }
+                                        let caustic = smoothstepf(0.04, 0.22, gradMag) * (0.16 + 0.44 * chromaGate)
+                                        outR = clampf(outR + tintR * caustic * 0.44, 0.0, 1.0)
+                                        outG = clampf(outG + tintG * caustic * 0.38, 0.0, 1.0)
+                                        outB = clampf(outB + tintB * caustic * 0.42, 0.0, 1.0)
+                                    } else if mode == 1 {
+                                        outR = clampf(outR * 0.64 + 0.030 + tintR * 0.08 * chromaGate, 0.0, 1.0)
+                                        outG = clampf(outG * 0.74 + 0.042 + tintG * 0.10 * chromaGate, 0.0, 1.0)
+                                        outB = clampf(outB * 0.96 + 0.095 + tintB * 0.12 * chromaGate, 0.0, 1.0)
+                                    } else {
+                                        let warmKeep = smoothstepf(0.06, 0.24, r0 - b0) * chromaGate
+                                        let tealKeep = smoothstepf(0.04, 0.20, g0 - r0) * chromaGate
+                                        outR = clampf(outR * 0.34 + 0.032 + warmKeep * 0.30, 0.0, 1.0)
+                                        outG = clampf(outG * 0.46 + 0.050 + tealKeep * 0.26 + warmKeep * 0.10, 0.0, 1.0)
+                                        outB = clampf(outB * 0.76 + 0.135 + tealKeep * 0.16, 0.0, 1.0)
+                                    }
+
+                                    // 4. Schlick Fresnel + Curved-Glass Environment Reflection (front crisp dielectric + tinted internal bounce)
+                                    let rx: Float = 2.0 * nz * nx
+                                    let ry: Float = 2.0 * nz * ny
+                                    let rz: Float = 2.0 * nz * nz - 1.0
+                                    let env = Self.evalColoredGlassEnv(rx: rx, ry: ry, rz: rz, mode: mode, isPink: isPink)
+
+                                    let fresnel: Float = 0.08 + 0.92 * pow(1.0 - clampf(nz, 0.0, 1.0), Float(3.0))
+                                    let reflWeight: Float = (0.14 + 0.86 * chromaGate) * clampf(fresnel * 1.45 + smoothstepf(0.03, 0.20, gradMag) * 0.42, 0.0, 1.0)
+                                    let envAvg: Float = max(0.0, env.r * 0.33 + env.g * 0.34 + env.b * 0.33)
+                                    let frontSpec: Float = pow(envAvg, Float(1.6)) * 0.55
+
+                                    let colReflR = lerpf(env.r, env.r * tintR * 1.35, 0.55 * chromaGate) + frontSpec
+                                    let colReflG = lerpf(env.g, env.g * tintG * 1.35, 0.55 * chromaGate) + frontSpec * 0.98
+                                    let colReflB = lerpf(env.b, env.b * tintB * 1.35, 0.55 * chromaGate) + frontSpec * 0.96
+
+                                    outR = clampf(outR + colReflR * reflWeight * modeReflGain, 0.0, 1.0)
+                                    outG = clampf(outG + colReflG * reflWeight * modeReflGain, 0.0, 1.0)
+                                    outB = clampf(outB + colReflB * reflWeight * modeReflGain, 0.0, 1.0)
+
+                                    // 5. Soft Directional Jewel-Tinted Glass Edge Refraction (smooth 5px rounded thickness)
+                                    let softEdge = smoothstepf(0.15, 0.92, 1.0 - aBlurPtr[i]) * baseA
+                                    let dirCatch: Float = max(0.0, -nx * 0.45 - ny * 0.75 + 0.35)
+                                    let edgeGlow = softEdge * dirCatch * (0.28 + 0.45 * chromaGate) * edgeGain
+                                    outR = clampf(outR + lerpf(1.00, tintR, 0.72) * edgeGlow, 0.0, 1.0)
+                                    outG = clampf(outG + lerpf(0.96, tintG, 0.72) * edgeGlow, 0.0, 1.0)
+                                    outB = clampf(outB + lerpf(0.92, tintB, 0.72) * edgeGlow, 0.0, 1.0)
+
+                                    // 6. Physical Colored-Glass Translucent Alpha (0.60..0.97) so live desktop glass refracts through colored facets
+                                    let specAlphaLift = clampf(frontSpec * reflWeight * 0.85 + smoothstepf(0.05, 0.24, gradMag) * 0.22, 0.0, 0.34)
+                                    let glassAlpha = lerpf(0.80, 0.65, chromaGate) + specAlphaLift
+                                    let outA = clampf(baseA * clampf(glassAlpha, 0.60, 0.97), 0.0, 1.0)
+
+                                    let o = i * 4
+                                    outPtr[o + 0] = UInt8(clampf(outR * outA * 255.0 + 0.5, 0.0, 255.0))
+                                    outPtr[o + 1] = UInt8(clampf(outG * outA * 255.0 + 0.5, 0.0, 255.0))
+                                    outPtr[o + 2] = UInt8(clampf(outB * outA * 255.0 + 0.5, 0.0, 255.0))
+                                    outPtr[o + 3] = UInt8(clampf(outA * 255.0 + 0.5, 0.0, 255.0))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return makePremultipliedNSImage(bytes: outBytes, w: w, h: h)
+    }
 }
+
 
