@@ -11,7 +11,7 @@ private typealias ViewState<Value> = SwiftUI.State<Value>
 // Supports ANY combination of:
 //   11 Famous Peaks (Meili / Fuji / Everest / Matterhorn / Gongga / Jambeyang / King's Peak / Chomo Lonzo / Tsho Shurima / Zhudong Co / Mt. Genyen)
 // × 3 Frame Shapes (Squircle / Circle / Tall Card)
-// × 8 Render Styles (Cinematic Photo / Monet × Liquid Glass / Pure Liquid Glass / Tibetan Thangka / Ukiyo-e / Chinese Ink-Wash / Song Gongbi / Bauhaus)
+// × 8 Render Styles (Cinematic Photo / Monet × Liquid Glass / Pure Liquid Glass / Tibetan Thangka / Ukiyo-e / Chinese Ink-Wash / Song Gongbi / Prism Monet Colored Glass)
 // × 3 Empty Upper Styles (Frosted Snow / Hollow Wireframe / Obsidian Void)
 // × 3 Celestial Accents (Starry Sky / Sun & Moon / Minimal)
 // × 2 Hero Metrics (5H Sprint / 1W Weekly)
@@ -41,7 +41,7 @@ struct ComposableMountainWidgetView: View {
         let size = CGSize(width: dims.width, height: dims.height)
 
         let shadowCornerRadius: CGFloat = (widget.style.frameShape == .circle) ? (size.width * 0.5) : (widget.style.frameShape == .squircle ? 40 : 32)
-        let shadowStrength: Double = (widget.style.renderStyle == .liquidGlass || widget.style.renderStyle == .easternShanShui) ? 0.76 : 1.0
+        let shadowStrength: Double = (widget.style.renderStyle == .liquidGlass || widget.style.renderStyle == .easternShanShui || widget.style.renderStyle == .monetPrism) ? 0.76 : 1.0
         let hitShape = CardHitShape(isCircle: widget.style.frameShape == .circle, cornerRadius: shadowCornerRadius)
 
         renderCard(widget: widget)
@@ -97,7 +97,7 @@ struct ComposableMountainWidgetView: View {
             switch style.renderStyle {
             case .cinematicPhoto:
                 return false
-            case .liquidGlass, .thangka, .ukiyoE, .inkWash, .gongbi, .easternShanShui, .bauhaus:
+            case .liquidGlass, .thangka, .ukiyoE, .inkWash, .gongbi, .easternShanShui, .monetPrism:
                 return fraction > 0.005
             }
         }()
@@ -132,7 +132,7 @@ struct ComposableMountainWidgetView: View {
                 lunarPhaseOverride: lunarPhaseOverride
             )
 
-            // 2. Mountain Mask + Sunlight Fill Layer (Photo / Monet × Liquid Glass / Pure Liquid Glass / Thangka / Ukiyo-e / Ink-Wash / Song Gongbi / Bauhaus!)
+            // 2. Mountain Mask + Sunlight Fill Layer (Photo / Monet × Liquid Glass / Pure Liquid Glass / Thangka / Ukiyo-e / Ink-Wash / Song Gongbi / Prism Monet!)
             if widget.style.renderStyle == .cinematicPhoto {
                 PhotorealisticMountainLayer(
                     style: widget.style,
@@ -179,10 +179,12 @@ struct ComposableMountainWidgetView: View {
                     fraction: frac,
                     phase: phase
                 )
-            } else if widget.style.renderStyle == .bauhaus {
-                BauhausMountainLayer(
+            } else if widget.style.renderStyle == .monetPrism {
+                MonetPrismGlassMountainLayer(
                     style: widget.style,
                     fraction: frac,
+                    glassOpacity: tokens.glassDensity,
+                    glassRefraction: tokens.glassRefraction,
                     phase: phase
                 )
             } else {
@@ -216,14 +218,13 @@ struct ComposableMountainWidgetView: View {
         let isUkiyoE = tokens.isUkiyoE
         let isInkWash = tokens.isInkWash
         let isGongbi = tokens.isGongbi
-        let isBauhaus = tokens.isBauhaus
         let thangkaGold = Color(red: 0.94, green: 0.78, blue: 0.38)
         let thangkaOuterCols: [Color] = [
             thangkaGold.opacity(0.75),
             Color(red: 0.72, green: 0.48, blue: 0.18).opacity(0.45),
             thangkaGold.opacity(0.72)
         ]
-        // Sheer, translucent ("通透") luminous hairline rims for Ukiyo-e, Ink-Wash, Gongbi & Bauhaus
+        // Sheer, translucent ("通透") luminous hairline rims for Ukiyo-e, Ink-Wash & Gongbi
         let ukiyoEOuterCols: [Color] = [
             Color(red: 0.96, green: 0.93, blue: 0.86).opacity(0.34),
             Color.white.opacity(0.08),
@@ -242,12 +243,6 @@ struct ComposableMountainWidgetView: View {
             Color(red: 0.34, green: 0.68, blue: 0.64).opacity(0.28),
             Color(red: 0.94, green: 0.84, blue: 0.56).opacity(0.20)
         ]
-        let bauhausOuterCols: [Color] = [
-            Color(red: 0.96, green: 0.93, blue: 0.86).opacity(0.38),
-            Color.white.opacity(0.08),
-            tokens.primaryAccent.opacity(frac < 0.08 ? 0.24 : 0.30),
-            Color(red: 0.18, green: 0.44, blue: 0.78).opacity(0.24)
-        ]
         let innerBorderCols: [Color] = isThangka
             ? [thangkaGold.opacity(0.38), thangkaGold.opacity(0.32)]
             : [Color.clear]
@@ -258,10 +253,9 @@ struct ComposableMountainWidgetView: View {
             if isUkiyoE { return ukiyoEOuterCols }
             if isInkWash { return inkWashOuterCols }
             if isGongbi { return gongbiOuterCols }
-            if isBauhaus { return bauhausOuterCols }
             return nil
         }()
-        let isSheerArtRim = isUkiyoE || isBauhaus
+        let isSheerArtRim = isUkiyoE
 
         let foregroundContent = ZStack {
             if let fixed = staticPhase {
@@ -537,7 +531,7 @@ struct SkyAndCelestialLayer: View {
                 // Warm alpenglow aura behind summit when balance > 35%
                 if fraction > 0.35 {
                     let baseAura = min(1.0, (fraction - 0.35) / 0.65)
-                    let auraAlpha = baseAura * (tokens.isInkWash ? 0.22 : (tokens.isBauhaus ? 0.36 : 0.62))
+                    let auraAlpha = baseAura * (tokens.isInkWash ? 0.22 : (tokens.isMonetPrism ? 0.44 : 0.62))
                     let center = CGPoint(x: size.width * (tokens.isPinkAlpenglow ? 0.49 : 0.50), y: size.height * 0.50)
                     let auraColors: [Color] = tokens.isInkWash
                         ? (tokens.isPinkAlpenglow
@@ -624,7 +618,7 @@ struct SkyAndCelestialLayer: View {
                     if tokens.isMonet {
                         // Subtle translucent glass-volume light diffusion behind Monet's sky (unifies with thick beveled glass rim!)
                         ctx.drawLayer { pourLayer in
-                            pourLayer.opacity = 0.44
+                            pourLayer.opacity = tokens.isMonetPrism ? 0.54 : 0.44
                             drawLiquidGlassCelestialLightPour(
                                 ctx: &pourLayer,
                                 size: size,
@@ -639,7 +633,7 @@ struct SkyAndCelestialLayer: View {
                     }
                     // Luminous Rising Alpine Sun behind summit when >55% (warm corona + feathered limb, zero flat gray disc)
                     if fraction > 0.55 {
-                        let sunScale: Double = tokens.isInkWash ? 0.42 : (tokens.isMonet ? 0.66 : ((tokens.isUkiyoE || tokens.isGongbi || tokens.isBauhaus) ? 0.56 : 1.0))
+                        let sunScale: Double = tokens.isInkWash ? 0.42 : (tokens.isMonet ? 0.66 : ((tokens.isUkiyoE || tokens.isGongbi) ? 0.56 : 1.0))
                         drawRisingAlpineSun(
                             ctx: &ctx,
                             size: size,
@@ -5839,34 +5833,38 @@ struct MonetGlassMountainLayer: View {
     }
 }
 
-// MARK: - Layer 2I: 1923 Weimar / Dessau Bauhaus Geometric Modernist Poster ("包豪斯 · 几何现代主义")
+// MARK: - Layer 2I: Ultra-Impressionist Colored-Glass Prism Monet ("琉璃莫奈 · 印象彩玻折射反射")
 // Features:
-//   - Dedicated Nano Banana Weimar/Dessau Bauhaus geometric poster artworks (<peak>_bauhaus.png)
-//   - Zero-blur optical re-lighting: Weimar Primary Dawn / Dessau Cobalt Twilight / Nocturnal Blueprint Night
-//   - Subtle translucent Bauhaus architectural sky geometry (quarter-circle arc + drafting crosshairs),
-//     real-time mountain-alpha-masked modernist sun prism, crisp architectural terminator, 275g matte poster grain,
-//     and iconic micro Bauhaus Primary Triad Mark (Red Circle + Yellow Triangle + Cobalt Square)
+//   - Dedicated Nano Banana late-Claude-Monet (Rouen / Venice / Giverny) bold broken-color impasto artworks (<peak>_monet_prism.png)
+//   - Per-pixel optical glass engine: smooth convex brush-dome normals, Cauchy R/G/B chromatic refraction,
+//     Beer-Lambert translucent jewel alpha (0.60..0.97), and dual dielectric + jewel-tinted Fresnel reflections
+//   - Real-time SwiftUI optics driven live by Frost / Refraction / Darkness sliders & quota:
+//     colored-glass caustic light spill onto surrounding Liquid Glass, live chromatic prism dispersion split,
+//     Beer-Lambert desktop transmission, and gliding curved glass reflections masked to the colored facets
 
-struct BauhausMountainLayer: View {
+struct MonetPrismGlassMountainLayer: View {
     let style: WidgetStyleMix
     let fraction: Double
+    let glassOpacity: Double
+    let glassRefraction: Double
     let phase: Double
 
-    private let bauhausRed = Color(red: 0.78, green: 0.24, blue: 0.16)
-    private let bauhausYellow = Color(red: 0.86, green: 0.63, blue: 0.22)
-    private let bauhausCobalt = Color(red: 0.14, green: 0.30, blue: 0.46)
-    private let bauhausBlack = Color(red: 0.08, green: 0.09, blue: 0.11)
-    private let archivalCream = Color(red: 0.94, green: 0.92, blue: 0.87)
+    private let prismCoral = Color(red: 1.00, green: 0.64, blue: 0.62)
+    private let prismAmber = Color(red: 1.00, green: 0.80, blue: 0.44)
+    private let prismAqua = Color(red: 0.46, green: 0.88, blue: 0.94)
+    private let prismAmethyst = Color(red: 0.68, green: 0.56, blue: 0.98)
+    private let prismIndigo = Color(red: 0.14, green: 0.20, blue: 0.44)
+    private let prismCrystal = Color(red: 1.00, green: 0.97, blue: 0.94)
 
     var body: some View {
-        let artwork = MountainAssetRegistry.shared.bauhausArtwork(for: style.peak)
+        let artwork = MountainAssetRegistry.shared.monetPrismArtwork(for: style.peak)
         let isPink = style.peak.isPinkAlpenglow
 
         let yPushRatio = ukiyoEVerticalShift(peakTopNormalized: artwork.peakTopNormalized, frameShape: style.frameShape)
         let effectivePeakTop = min(0.65, artwork.peakTopNormalized + yPushRatio)
-        let mirrorMetrics = style.peak.bauhausMirrorLakeMetrics
+        let mirrorMetrics = style.peak.mirrorLakeMetrics
         let isMirrorLake = (mirrorMetrics != nil)
-        let shoreNorm = min(0.95, (mirrorMetrics?.shoreNorm ?? 0.634) + yPushRatio)
+        let shoreNorm = min(0.95, (mirrorMetrics?.shoreNorm ?? 0.654) + yPushRatio)
         let rawSnowBase = mirrorMetrics?.snowBaseNorm ?? style.peak.foregroundSnowBaseNorm
         let snowBaseNorm: Double? = rawSnowBase.map { min(isMirrorLake ? shoreNorm : 0.96, $0 + yPushRatio) }
         let reflBottomNorm: Double? = mirrorMetrics?.reflBottomNorm.map { min(0.99, $0 + yPushRatio) }
@@ -5883,25 +5881,30 @@ struct BauhausMountainLayer: View {
 
         let haloXRatio: CGFloat = {
             switch style.peak {
-            case .meili:       return 0.520
+            case .meili:       return 0.505
             case .gongga:      return 0.500
-            case .everest:     return 0.500
-            case .fuji:        return 0.500
-            case .matterhorn:  return 0.635
-            case .genyen:      return 0.510
-            case .yangmaiyong: return 0.500
+            case .everest:     return 0.519
+            case .fuji:        return 0.533
+            case .matterhorn:  return 0.474
+            case .genyen:      return 0.480
+            case .yangmaiyong: return 0.530
             case .kingspeak:   return 0.500
             case .chomolonzo:  return 0.500
-            case .cuoxuerenma: return 0.512
-            case .zhudongco:   return 0.749
+            case .cuoxuerenma: return 0.520
+            case .zhudongco:   return 0.761
             }
         }()
 
         let daylightMix = min(1.0, max(0.0, fraction))
-        let nightBlueprintMix = min(1.0, max(0.0, (0.28 - daylightMix) / 0.28))
-        let sunLightMix = min(1.0, max(0.0, (daylightMix - 0.08) / 0.72))
-        let lunarLightMix = min(1.0, max(0.0, (0.55 - daylightMix) / 0.45))
-        let lightBreath = 0.95 + 0.05 * sin(phase * 0.44)
+        let nightMix = min(1.0, max(0.0, (0.30 - daylightMix) / 0.30))
+        let sunLightMix = min(1.0, max(0.0, (daylightMix - 0.06) / 0.74))
+        let lunarLightMix = min(1.0, max(0.0, (0.56 - daylightMix) / 0.46))
+        let lightBreath = 0.94 + 0.06 * sin(phase * 0.42)
+        let frost = min(1.0, max(0.0, glassOpacity))
+        let refract = min(1.0, max(0.0, glassRefraction))
+
+        // Frost modulates crystal clarity vs milky Lalique opalescent stained glass
+        let glassBodyAlpha = 0.84 + 0.16 * frost
         let activeSnowBase: Double = isMirrorLake ? shoreNorm : (snowBaseNorm ?? 0.94)
         let termCutNorm = min(activeSnowBase, max(effectivePeakTop, effectivePeakTop + max(0.08, activeSnowBase - effectivePeakTop) * daylightMix))
         let reflBottom = reflBottomNorm ?? min(0.96, shoreNorm + (shoreNorm - effectivePeakTop))
@@ -5919,36 +5922,49 @@ struct BauhausMountainLayer: View {
             let haloX = min(w * 0.80, max(w * 0.20, w * 0.5 + (haloXRatio - 0.5) * fillSpan))
             let haloUnitX: CGFloat = haloX / max(CGFloat(1), w)
             let peakTopCG: CGFloat = CGFloat(effectivePeakTop)
+            let causticImage: NSImage? = (daylightMix > 0.42) ? (artwork.lit ?? artwork.twilight) : (nightMix > 0.55 ? (artwork.night ?? artwork.twilight) : (artwork.twilight ?? artwork.lit))
 
             ZStack {
-                // 1. Back Layer: Minimalist Weimar Bauhaus Sky Construction (Subtle Geometric Solar Arc & Drafting Grid)
-                Canvas { ctx, size in
-                    drawBauhausSky(
-                        ctx: &ctx,
-                        size: size,
-                        daylightMix: daylightMix,
-                        nightBlueprintMix: nightBlueprintMix,
-                        haloX: haloX,
-                        peakTopY: size.height * peakTopCG
-                    )
+                // 1. Back Layer: Colored-Glass Refracted Caustic Projection onto the Surrounding Clear Liquid Glass
+                // Light passing through the colored Impressionist glass casts soft chromatic caustics outward!
+                if let cImg = causticImage, refract > 0.04 {
+                    let rayDX: CGFloat = CGFloat((daylightMix > 0.30 ? 3.8 : -3.4) * refract) + CGFloat(sin(phase * 0.30)) * 1.4
+                    let rayDY: CGFloat = CGFloat(4.2 + 3.2 * refract)
+                    Image(nsImage: cImg)
+                        .resizable().aspectRatio(contentMode: .fill)
+                        .frame(width: w, height: h).offset(x: rayDX, y: yOffset + rayDY)
+                        .blur(radius: CGFloat(10.0 + 5.5 * refract))
+                        .opacity((0.20 + 0.24 * refract) * (0.58 + 0.42 * daylightMix) * lightBreath)
+                        .blendMode(.screen)
+                        .clipped()
+                        .allowsHitTesting(false)
                 }
-                .frame(width: w, height: h)
-                .allowsHitTesting(false)
 
-                // 2. Shadowed Dessau Twilight & Nocturnal Blueprint Base
+                // 2. Beer-Lambert Live Desktop Stained-Glass Transmission Pass
+                // Bright desktop colors behind LiquidGlassBackdropLayer physically illuminate the colored glass from behind!
+                if let stainImg = (daylightMix > 0.35 ? artwork.lit : artwork.twilight) ?? artwork.night {
+                    Image(nsImage: stainImg)
+                        .resizable().aspectRatio(contentMode: .fill)
+                        .frame(width: w, height: h).offset(y: yOffset).clipped()
+                        .opacity(0.24 * (1.0 - 0.42 * frost) * (0.45 + 0.55 * refract))
+                        .blendMode(.overlay)
+                        .allowsHitTesting(false)
+                }
+
+                // 3. Shadowed Colored-Glass Body (Twilight Sapphire Glass & Moonlit Venetian Crystal)
                 switch style.emptyStyle {
                 case .frostedSnow:
                     if let twImg = artwork.twilight {
                         Image(nsImage: twImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h).offset(y: yOffset).clipped()
-                            .opacity(1.0 - 0.68 * nightBlueprintMix)
+                            .opacity(glassBodyAlpha * (1.0 - 0.68 * nightMix))
                     }
-                    if let nightImg = artwork.night, nightBlueprintMix > 0.01 {
+                    if let nightImg = artwork.night, nightMix > 0.01 {
                         Image(nsImage: nightImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h).offset(y: yOffset).clipped()
-                            .opacity(nightBlueprintMix * 0.92)
+                            .opacity(glassBodyAlpha * nightMix * 0.94)
                     }
 
                 case .obsidianVoid:
@@ -5956,30 +5972,27 @@ struct BauhausMountainLayer: View {
                         Image(nsImage: nightImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h).offset(y: yOffset).clipped()
-                            .brightness(-0.18)
-                            .contrast(1.16)
+                            .brightness(-0.14)
+                            .contrast(1.14)
+                            .opacity(glassBodyAlpha * 0.90)
                     }
 
                 case .hollowWire:
-                    if let twImg = artwork.twilight, nightBlueprintMix < 0.98 {
-                        Image(nsImage: twImg)
-                            .resizable().aspectRatio(contentMode: .fill)
-                            .frame(width: w, height: h).offset(y: yOffset).clipped()
-                            .opacity(1.0 - nightBlueprintMix * 0.90)
-                    }
-                    if let nightImg = artwork.night, nightBlueprintMix > 0.01 {
+                    // Ultra-sheer translucent colored glass ghost in the unlit zone — maximizes live desktop refraction!
+                    if let nightImg = artwork.night {
                         Image(nsImage: nightImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h).offset(y: yOffset).clipped()
-                            .opacity(nightBlueprintMix)
+                            .opacity(0.30 + 0.24 * frost)
                     }
                 }
 
-                // 3. Sunlit Weimar Exhibition Primary Geometry Layer (mirrored cleanly on lakes!)
+                // 4. Sunlit Colored-Glass Prism Body (mirrored cleanly on alpine lakes!)
                 if let litImg = artwork.lit, fraction > 0.005 {
                     Image(nsImage: litImg)
                         .resizable().aspectRatio(contentMode: .fill)
                         .frame(width: w, height: h).offset(y: yOffset).clipped()
+                        .opacity(glassBodyAlpha)
                         .mask(
                             LinearGradient(
                                 gradient: Gradient(stops: warmStops),
@@ -5990,24 +6003,54 @@ struct BauhausMountainLayer: View {
                         )
                 }
 
-                // 3.5. Real-Time Mountain-Alpha-Masked Modernist Light Prism, Crisp Terminator & Cobalt Moonlight
+                // 5. Live Chromatic Prism Dispersion Split inside the Colored Glass (responds LIVE to Refraction slider!)
+                if let mtnMask = artwork.lit ?? artwork.twilight ?? artwork.night, refract > 0.05 {
+                    let dispImg = (daylightMix > 0.35 ? artwork.lit : artwork.twilight) ?? mtnMask
+                    let splitPx = CGFloat(1.0 + 2.4 * refract)
+                    let drift = CGFloat(sin(phase * 0.34)) * 0.45
+                    ZStack {
+                        Image(nsImage: dispImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h)
+                            .offset(x: splitPx + drift, y: yOffset + splitPx * 0.65)
+                            .colorMultiply(Color(red: 1.00, green: 0.72, blue: 0.66))
+                            .opacity(0.16 * refract * lightBreath)
+                        Image(nsImage: dispImg)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h)
+                            .offset(x: -(splitPx + drift), y: yOffset - splitPx * 0.50)
+                            .colorMultiply(Color(red: 0.60, green: 0.90, blue: 1.00))
+                            .opacity(0.15 * refract * lightBreath)
+                    }
+                    .frame(width: w, height: h)
+                    .clipped()
+                    .mask(
+                        Image(nsImage: mtnMask)
+                            .resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: w, height: h).offset(y: yOffset).clipped()
+                    )
+                    .blendMode(.screen)
+                    .allowsHitTesting(false)
+                }
+
+                // 6. Mountain-Alpha-Masked Gliding Colored-Glass Fresnel Reflections, Alpenglow Prism & Terminator
                 if let mtnMask = artwork.lit ?? artwork.twilight ?? artwork.night {
-                    let sunCore = isPink
-                        ? Color(red: 1.00, green: 0.78, blue: 0.74)
-                        : bauhausYellow
-                    let sunEdge = isPink ? bauhausRed : Color(red: 0.92, green: 0.44, blue: 0.24)
+                    let sunCore = isPink ? prismCoral : prismAmber
+                    let sunEdge = isPink
+                        ? Color(red: 0.98, green: 0.56, blue: 0.76)
+                        : Color(red: 1.00, green: 0.60, blue: 0.46)
 
                     ZStack {
                         if sunLightMix > 0.01 {
                             RadialGradient(
                                 gradient: Gradient(stops: [
-                                    .init(color: sunCore.opacity(0.20 * sunLightMix * lightBreath), location: 0.00),
-                                    .init(color: sunEdge.opacity(0.08 * sunLightMix * lightBreath), location: 0.48),
+                                    .init(color: sunCore.opacity(0.28 * sunLightMix * lightBreath), location: 0.00),
+                                    .init(color: sunEdge.opacity(0.13 * sunLightMix * lightBreath), location: 0.50),
                                     .init(color: .clear, location: 1.00)
                                 ]),
                                 center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.03),
                                 startRadius: 2,
-                                endRadius: minDim * 0.56
+                                endRadius: minDim * 0.60
                             )
                             .mask(
                                 LinearGradient(
@@ -6020,9 +6063,10 @@ struct BauhausMountainLayer: View {
 
                         if terminatorStrength > 0.02 {
                             LinearGradient(
-                                gradient: Gradient(stops: bauhausTerminatorStops(
+                                gradient: Gradient(stops: prismTerminatorStops(
                                     center: termCutNorm,
-                                    strength: 0.20 * terminatorStrength * lightBreath
+                                    strength: 0.26 * terminatorStrength * lightBreath,
+                                    isPink: isPink
                                 )),
                                 startPoint: .top,
                                 endPoint: .bottom
@@ -6030,9 +6074,10 @@ struct BauhausMountainLayer: View {
 
                             if isMirrorLake {
                                 LinearGradient(
-                                    gradient: Gradient(stops: bauhausTerminatorStops(
+                                    gradient: Gradient(stops: prismTerminatorStops(
                                         center: reflCutNorm,
-                                        strength: 0.14 * terminatorStrength * lightBreath
+                                        strength: 0.18 * terminatorStrength * lightBreath,
+                                        isPink: isPink
                                     )),
                                     startPoint: .top,
                                     endPoint: .bottom
@@ -6041,16 +6086,29 @@ struct BauhausMountainLayer: View {
                         }
 
                         if lunarLightMix > 0.01 {
-                            let moonBreath = 0.95 + 0.05 * cos(phase * 0.40)
+                            let moonBreath = 0.94 + 0.06 * cos(phase * 0.38)
                             RadialGradient(
                                 gradient: Gradient(stops: [
-                                    .init(color: Color(red: 0.72, green: 0.84, blue: 0.98).opacity(0.22 * lunarLightMix * moonBreath), location: 0.00),
-                                    .init(color: bauhausCobalt.opacity(0.14 * lunarLightMix * moonBreath), location: 0.52),
+                                    .init(color: prismAqua.opacity(0.26 * lunarLightMix * moonBreath), location: 0.00),
+                                    .init(color: prismAmethyst.opacity(0.16 * lunarLightMix * moonBreath), location: 0.52),
                                     .init(color: .clear, location: 1.00)
                                 ]),
                                 center: UnitPoint(x: 0.74, y: peakTopCG + 0.04),
                                 startRadius: 4,
-                                endRadius: minDim * 0.60
+                                endRadius: minDim * 0.64
+                            )
+                        }
+
+                        // Gliding curved glossy glass specular reflections directly on the colored mountain facets!
+                        Canvas { ctx, size in
+                            drawColoredGlassFacetReflections(
+                                ctx: &ctx,
+                                size: size,
+                                daylightMix: daylightMix,
+                                nightMix: nightMix,
+                                refract: refract,
+                                phase: phase,
+                                isPink: isPink
                             )
                         }
                     }
@@ -6063,17 +6121,17 @@ struct BauhausMountainLayer: View {
                     .blendMode(.screen)
                     .allowsHitTesting(false)
 
-                    // Crisp Archival Ivory Apex Catchlight
+                    // Sparkling Crystal Apex Specular Catchlight
                     if sunLightMix > 0.01 {
                         RadialGradient(
                             gradient: Gradient(stops: [
-                                .init(color: archivalCream.opacity(0.15 * sunLightMix * lightBreath), location: 0.00),
-                                .init(color: bauhausYellow.opacity(0.06 * sunLightMix * lightBreath), location: 0.46),
+                                .init(color: prismCrystal.opacity(0.22 * sunLightMix * lightBreath), location: 0.00),
+                                .init(color: sunCore.opacity(0.10 * sunLightMix * lightBreath), location: 0.46),
                                 .init(color: .clear, location: 1.00)
                             ]),
                             center: UnitPoint(x: haloUnitX, y: peakTopCG + 0.01),
                             startRadius: 1,
-                            endRadius: minDim * 0.25
+                            endRadius: minDim * 0.28
                         )
                         .frame(width: w, height: h)
                         .mask(
@@ -6094,26 +6152,18 @@ struct BauhausMountainLayer: View {
                     }
                 }
 
-                // 4. Foreground Layer: Subtle Grounding, 275g Matte Poster Grid & Iconic Bauhaus Primary Triad Mark
+                // 7. Outer Crystal Glass Lens Sheen, Dichroic Corner Bounce & Optional Light Blade
                 Canvas { ctx, size in
-                    let rect = CGRect(origin: .zero, size: size)
-                    ctx.fill(
-                        Path(rect),
-                        with: .linearGradient(
-                            Gradient(stops: [
-                                .init(color: .clear, location: 0.90),
-                                .init(color: bauhausBlack.opacity(0.22), location: 1.00)
-                            ]),
-                            startPoint: CGPoint(x: size.width * 0.5, y: 0),
-                            endPoint: CGPoint(x: size.width * 0.5, y: size.height)
-                        )
-                    )
-
-                    drawBauhausTriadMark(
+                    drawPrismCoverGlassSheen(
                         ctx: &ctx,
                         size: size,
+                        daylightMix: daylightMix,
+                        nightMix: nightMix,
+                        frost: frost,
+                        refract: refract,
+                        phase: phase,
                         isCircle: style.frameShape == .circle,
-                        nightBlueprintMix: nightBlueprintMix
+                        isPink: isPink
                     )
 
                     if style.showLightBlade && fraction > 0.015 && fraction < 0.985 {
@@ -6126,7 +6176,7 @@ struct BauhausMountainLayer: View {
                             shoreNorm: shoreNorm,
                             snowBaseNorm: snowBaseNorm,
                             reflBottomNorm: reflBottomNorm,
-                            intensity: 0.20
+                            intensity: 0.24
                         )
                     }
                 }
@@ -6138,120 +6188,187 @@ struct BauhausMountainLayer: View {
         }
     }
 
-    private func bauhausTerminatorStops(center: Double, strength: Double) -> [Gradient.Stop] {
-        let halfBand: CGFloat = 0.056
+    private func prismTerminatorStops(center: Double, strength: Double, isPink: Bool) -> [Gradient.Stop] {
+        let halfBand: CGFloat = 0.070
         let c: CGFloat = CGFloat(min(0.96, max(0.04, center)))
         let lo: CGFloat = max(0.0, c - halfBand)
         let hi: CGFloat = min(1.0, c + halfBand)
-        let midLo: CGFloat = max(0.0, c - halfBand * 0.34)
-        let midHi: CGFloat = min(1.0, c + halfBand * 0.34)
+        let midLo: CGFloat = max(0.0, c - halfBand * 0.36)
+        let midHi: CGFloat = min(1.0, c + halfBand * 0.36)
+        let warmHue = isPink ? prismCoral : prismAmber
         return [
             .init(color: .clear, location: 0.0),
             .init(color: .clear, location: lo),
-            .init(color: bauhausYellow.opacity(strength * 0.65), location: midLo),
-            .init(color: archivalCream.opacity(strength), location: c),
-            .init(color: bauhausRed.opacity(strength * 0.36), location: midHi),
+            .init(color: warmHue.opacity(strength * 0.70), location: midLo),
+            .init(color: prismCrystal.opacity(strength), location: c),
+            .init(color: prismAqua.opacity(strength * 0.50), location: midHi),
             .init(color: .clear, location: hi),
             .init(color: .clear, location: 1.0)
         ]
     }
 
-    /// Constructivist-Cubist Bauhaus sky geometry: El Lissitzky oblique drafting truss & split Picasso solar wedge behind summit
-    private func drawBauhausSky(
+    /// Glossy curved specular mirror reflection ribbons gliding across the colored glass mountain facets
+    private func drawColoredGlassFacetReflections(
         ctx: inout GraphicsContext,
         size: CGSize,
         daylightMix: Double,
-        nightBlueprintMix: Double,
-        haloX: CGFloat,
-        peakTopY: CGFloat
+        nightMix: Double,
+        refract: Double,
+        phase: Double,
+        isPink: Bool
     ) {
-        let dayMix = 1.0 - nightBlueprintMix
-        let minDim = min(size.width, size.height)
+        let gain = (0.35 + 0.65 * refract) * (0.90 + 0.10 * sin(phase * 0.38))
+        let drift = CGFloat(sin(phase * 0.26)) * size.width * 0.032
 
-        // Subtle Constructivist architectural drafting grid & oblique Proun axis (never obstructing HeroTypographyOverlay)
-        let gridCol = nightBlueprintMix > 0.5
-            ? Color(red: 0.45, green: 0.68, blue: 0.94).opacity(0.095)
-            : bauhausBlack.opacity(0.075 * dayMix + 0.03)
-        var grid = Path()
-        let vLineX = size.width * 0.618
-        let hLineY = max(size.height * 0.37, peakTopY + minDim * 0.025)
-        grid.move(to: CGPoint(x: vLineX, y: size.height * 0.29))
-        grid.addLine(to: CGPoint(x: vLineX, y: size.height * 0.64))
-        grid.move(to: CGPoint(x: size.width * 0.07, y: hLineY))
-        grid.addLine(to: CGPoint(x: size.width * 0.93, y: hLineY))
-        // Oblique Constructivist diagonal beam slicing behind summit ridge
-        grid.move(to: CGPoint(x: size.width * 0.12, y: min(size.height * 0.66, peakTopY + minDim * 0.24)))
-        grid.addLine(to: CGPoint(x: size.width * 0.88, y: max(size.height * 0.29, peakTopY - minDim * 0.14)))
-        ctx.stroke(grid, with: .color(gridCol), lineWidth: 0.70)
+        // Primary diagonal crystal reflection band across colored glass mountain
+        var band1 = Path()
+        let x1 = size.width * 0.22 + drift
+        band1.move(to: CGPoint(x: x1, y: 0))
+        band1.addLine(to: CGPoint(x: x1 + size.width * 0.24, y: 0))
+        band1.addQuadCurve(
+            to: CGPoint(x: x1 - size.width * 0.06, y: size.height),
+            control: CGPoint(x: x1 + size.width * 0.10, y: size.height * 0.52)
+        )
+        band1.addLine(to: CGPoint(x: x1 - size.width * 0.26, y: size.height))
+        band1.addQuadCurve(
+            to: CGPoint(x: x1, y: 0),
+            control: CGPoint(x: x1 - size.width * 0.12, y: size.height * 0.48)
+        )
+        band1.closeSubpath()
 
-        // Split Picasso-Constructivist geometric solar disc + penetrating ochre wedge rising behind peak at >34%
-        if daylightMix > 0.34 {
-            let sunT = min(1.0, (daylightMix - 0.34) / 0.54)
-            let r = minDim * CGFloat(0.142 + 0.032 * sunT)
-            let center = CGPoint(x: haloX, y: peakTopY + r * 0.22)
+        let warmTint = isPink ? prismCoral : prismAmber
+        let bandColor = (nightMix > 0.5) ? prismAqua : prismCrystal
+        ctx.fill(
+            band1,
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: bandColor.opacity(0.24 * gain), location: 0.00),
+                    .init(color: warmTint.opacity(0.11 * gain * (0.35 + 0.65 * daylightMix)), location: 0.48),
+                    .init(color: prismAqua.opacity(0.08 * gain), location: 0.78),
+                    .init(color: .clear, location: 1.00)
+                ]),
+                startPoint: CGPoint(x: x1 + size.width * 0.10, y: size.height * 0.18),
+                endPoint: CGPoint(x: x1 - size.width * 0.14, y: size.height * 0.96)
+            )
+        )
 
-            // Left burnt-vermilion semicircle plane
-            var leftSemi = Path()
-            leftSemi.addArc(center: center, radius: r, startAngle: .degrees(108), endAngle: .degrees(288), clockwise: false)
-            leftSemi.closeSubpath()
-            ctx.fill(leftSemi, with: .color(bauhausRed.opacity(0.24 * sunT)))
-
-            // Offset shifted right Cubist golden-ochre semicircle plane (Picasso spatial slip!)
-            let shiftCenter = CGPoint(x: center.x + r * 0.10, y: center.y - r * 0.06)
-            var rightSemi = Path()
-            rightSemi.addArc(center: shiftCenter, radius: r * 0.92, startAngle: .degrees(-72), endAngle: .degrees(108), clockwise: false)
-            rightSemi.closeSubpath()
-            ctx.fill(rightSemi, with: .color(bauhausYellow.opacity(0.22 * sunT)))
-
-            // Crisp Constructivist diagonal structural chord + outer compass arc
-            let outerR = r * 1.24
-            var compass = Path()
-            compass.addArc(center: center, radius: outerR, startAngle: .degrees(195), endAngle: .degrees(352), clockwise: false)
-            ctx.stroke(compass, with: .color(bauhausBlack.opacity(0.18 * sunT)), lineWidth: 0.95)
-
-            var chord = Path()
-            chord.move(to: CGPoint(x: center.x - r * 0.38, y: center.y + r * 1.05))
-            chord.addLine(to: CGPoint(x: center.x + r * 0.42, y: center.y - r * 1.12))
-            ctx.stroke(chord, with: .color(bauhausBlack.opacity(0.22 * sunT)), lineWidth: 1.05)
-        }
+        // Secondary opposing dichroic glass sheen (upper-right aqua/amethyst shimmer)
+        var band2 = Path()
+        let x2 = size.width * 0.74 - drift * 0.75
+        band2.move(to: CGPoint(x: x2, y: size.height * 0.22))
+        band2.addLine(to: CGPoint(x: x2 + size.width * 0.14, y: size.height * 0.22))
+        band2.addLine(to: CGPoint(x: x2 - size.width * 0.08, y: size.height))
+        band2.addLine(to: CGPoint(x: x2 - size.width * 0.20, y: size.height))
+        band2.closeSubpath()
+        ctx.fill(
+            band2,
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: .clear, location: 0.00),
+                    .init(color: prismAqua.opacity(0.16 * gain), location: 0.36),
+                    .init(color: prismAmethyst.opacity(0.12 * gain), location: 0.72),
+                    .init(color: .clear, location: 1.00)
+                ]),
+                startPoint: CGPoint(x: x2, y: size.height * 0.25),
+                endPoint: CGPoint(x: x2 - size.width * 0.12, y: size.height * 0.95)
+            )
+        )
     }
 
-    /// Iconic micro Bauhaus Primary Triad Mark (Red Circle + Yellow Triangle + Cobalt Square) in lower-right corner
-    private func drawBauhausTriadMark(
+    /// Outer crystal lens dome reflection & iridescent lower-right TIR chromatic bounce
+    private func drawPrismCoverGlassSheen(
         ctx: inout GraphicsContext,
         size: CGSize,
+        daylightMix: Double,
+        nightMix: Double,
+        frost: Double,
+        refract: Double,
+        phase: Double,
         isCircle: Bool,
-        nightBlueprintMix: Double
+        isPink: Bool
     ) {
+        let rect = CGRect(origin: .zero, size: size)
         let minDim = min(size.width, size.height)
-        let u = max(4.2, min(5.4, minDim * 0.020))
-        let gap: CGFloat = 2.0
-        let totalW = u * 3.0 + gap * 2.0
-        let anchorX: CGFloat = isCircle
-            ? size.width * 0.785 - totalW * 0.5
-            : size.width - totalW - 11.0
-        let anchorY: CGFloat = isCircle
-            ? size.height * 0.790 - u * 0.5
-            : size.height - u - 10.5
-        let op = 0.86 - 0.24 * nightBlueprintMix
+        let shimmer = 0.92 + 0.08 * sin(phase * 0.40)
+        let rGain = 0.42 + 0.78 * refract
 
-        // 1. Bauhaus Red Circle
-        let cRect = CGRect(x: anchorX, y: anchorY, width: u, height: u)
-        ctx.fill(Path(ellipseIn: cRect), with: .color(bauhausRed.opacity(op)))
+        // Subtle deep indigo-sapphire lens base seating
+        ctx.fill(
+            Path(rect),
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: .clear, location: 0.85),
+                    .init(color: prismIndigo.opacity(0.16 + 0.10 * nightMix), location: 1.00)
+                ]),
+                startPoint: CGPoint(x: size.width * 0.5, y: 0),
+                endPoint: CGPoint(x: size.width * 0.5, y: size.height)
+            )
+        )
 
-        // 2. Bauhaus Yellow Equilateral Triangle
-        let tx = anchorX + u + gap
-        var tri = Path()
-        tri.move(to: CGPoint(x: tx + u * 0.5, y: anchorY))
-        tri.addLine(to: CGPoint(x: tx + u, y: anchorY + u))
-        tri.addLine(to: CGPoint(x: tx, y: anchorY + u))
-        tri.closeSubpath()
-        ctx.fill(tri, with: .color(bauhausYellow.opacity(op)))
+        ctx.drawLayer { gloss in
+            gloss.blendMode = .screen
+            let sweepDrift = CGFloat(sin(phase * 0.28)) * size.width * 0.018
 
-        // 3. Bauhaus Cobalt Square
-        let sx = tx + u + gap
-        let sRect = CGRect(x: sx, y: anchorY, width: u, height: u)
-        ctx.fill(Path(sRect), with: .color(bauhausCobalt.opacity(op)))
+            // Curved upper-left crystal lens specular reflection
+            var dome = Path()
+            dome.move(to: CGPoint(x: -size.width * 0.06, y: size.height * 0.02))
+            dome.addLine(to: CGPoint(x: size.width * 0.84, y: -size.height * 0.04))
+            dome.addQuadCurve(
+                to: CGPoint(x: -size.width * 0.06, y: size.height * 0.44),
+                control: CGPoint(x: size.width * 0.34 + sweepDrift, y: size.height * 0.22)
+            )
+            dome.closeSubpath()
+            gloss.fill(
+                dome,
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: Color.white.opacity(0.15 * rGain * shimmer), location: 0.00),
+                        .init(color: prismCrystal.opacity(0.06 * rGain * shimmer), location: 0.44),
+                        .init(color: .clear, location: 1.00)
+                    ]),
+                    startPoint: CGPoint(x: size.width * 0.08, y: 0),
+                    endPoint: CGPoint(x: size.width * 0.52, y: size.height * 0.44)
+                )
+            )
+
+            // Dichroic lower-right internal Total-Internal-Reflection prism kiss (coral-amber <-> aqua-amethyst!)
+            let tirCenter = CGPoint(
+                x: size.width * (isCircle ? 0.76 : 0.84),
+                y: size.height * (isCircle ? 0.80 : 0.88)
+            )
+            let warmBounce = isPink ? prismCoral : prismAmber
+            let primaryBounce = (nightMix > 0.5) ? prismAqua : warmBounce
+            gloss.fill(
+                Path(rect),
+                with: .radialGradient(
+                    Gradient(stops: [
+                        .init(color: primaryBounce.opacity(0.18 * rGain * (0.45 + 0.55 * daylightMix)), location: 0.00),
+                        .init(color: prismAqua.opacity(0.11 * rGain), location: 0.42),
+                        .init(color: prismAmethyst.opacity(0.06 * rGain), location: 0.70),
+                        .init(color: .clear, location: 1.00)
+                    ]),
+                    center: tirCenter,
+                    startRadius: 2,
+                    endRadius: minDim * 0.38
+                )
+            )
+
+            if frost > 0.08 {
+                let mistA = 0.040 * frost
+                gloss.fill(
+                    Path(rect),
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: Color.white.opacity(mistA), location: 0.00),
+                            .init(color: .clear, location: 0.36),
+                            .init(color: prismAmethyst.opacity(mistA * 0.60), location: 1.00)
+                        ]),
+                        startPoint: CGPoint(x: 0, y: 0),
+                        endPoint: CGPoint(x: size.width, y: size.height)
+                    )
+                )
+            }
+        }
     }
 }
 
@@ -7553,8 +7670,8 @@ private func lunarSkyPosition(
         let artTop = MountainAssetRegistry.shared.monetArtwork(for: style.peak).peakTopNormalized
         ukiyoEAlphaTop = artTop
         photoYPush = ukiyoEVerticalShift(peakTopNormalized: artTop, frameShape: shape)
-    } else if style.renderStyle == .bauhaus {
-        let artTop = MountainAssetRegistry.shared.bauhausArtwork(for: style.peak).peakTopNormalized
+    } else if style.renderStyle == .monetPrism {
+        let artTop = MountainAssetRegistry.shared.monetPrismArtwork(for: style.peak).peakTopNormalized
         ukiyoEAlphaTop = artTop
         photoYPush = ukiyoEVerticalShift(peakTopNormalized: artTop, frameShape: shape)
     } else if style.renderStyle == .thangka {

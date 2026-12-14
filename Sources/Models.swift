@@ -263,7 +263,7 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
     case ukiyoE = "ukiyo_e"
     case inkWash = "ink_wash"
     case gongbi = "gongbi"
-    case bauhaus = "bauhaus"
+    case monetPrism = "monet_prism"
 
     var id: String { rawValue }
 
@@ -276,7 +276,7 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
         case .ukiyoE:          return L10n.pick(zh: "浮世绘", zhHant: "浮世繪", en: "Ukiyo-e")
         case .inkWash:         return L10n.pick(zh: "水墨", zhHant: "水墨", en: "Ink")
         case .gongbi:          return L10n.pick(zh: "工笔", zhHant: "工筆", en: "Gongbi")
-        case .bauhaus:         return L10n.pick(zh: "包豪斯", zhHant: "包浩斯", en: "Bauhaus")
+        case .monetPrism:      return L10n.pick(zh: "琉璃莫奈", zhHant: "琉璃莫內", en: "Prism Monet")
         }
     }
 }
@@ -337,7 +337,7 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
     case ukiyoEF        = "ukiyo_e_f"
     case inkWashG       = "ink_wash_g"
     case gongbiH        = "gongbi_h"
-    case bauhausH       = "bauhaus_h"
+    case monetPrismH    = "monet_prism_h"
 
     var id: String { rawValue }
 
@@ -350,7 +350,7 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         case .ukiyoEF:        return L10n.pick(zh: "E 浮世绘", zhHant: "E 浮世繪", en: "E Ukiyo-e")
         case .inkWashG:       return L10n.pick(zh: "F 水墨", zhHant: "F 水墨", en: "F Ink")
         case .gongbiH:        return L10n.pick(zh: "G 工笔", zhHant: "G 工筆", en: "G Gongbi")
-        case .bauhausH:       return L10n.pick(zh: "H 包豪斯", zhHant: "H 包浩斯", en: "H Bauhaus")
+        case .monetPrismH:    return L10n.pick(zh: "H 琉璃莫奈", zhHant: "H 琉璃莫內", en: "H Prism Monet")
         }
     }
 
@@ -363,7 +363,7 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         case .ukiyoEF:        return "E"
         case .inkWashG:       return "F"
         case .gongbiH:        return "G"
-        case .bauhausH:       return "H"
+        case .monetPrismH:    return "H"
         }
     }
 
@@ -375,8 +375,8 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         case .thangkaE:       return .ukiyoEF
         case .ukiyoEF:        return .inkWashG
         case .inkWashG:       return .gongbiH
-        case .gongbiH:        return .bauhausH
-        case .bauhausH:       return .meiliPortholeB
+        case .gongbiH:        return .monetPrismH
+        case .monetPrismH:    return .meiliPortholeB
         }
     }
 }
@@ -426,7 +426,11 @@ struct WidgetStyleMix: Codable, Equatable {
         // Safely fall back to .meili if an older config references a removed peak rawValue
         peak = (try? c.decodeIfPresent(FamousMountainPeak.self, forKey: .peak)) ?? .meili
         frameShape = try c.decodeIfPresent(FrameShapeStyle.self, forKey: .frameShape) ?? .circle
-        renderStyle = (try? c.decodeIfPresent(MountainRenderStyle.self, forKey: .renderStyle)) ?? .cinematicPhoto
+        if let rawStyle = try? c.decodeIfPresent(String.self, forKey: .renderStyle), rawStyle == "bauhaus" {
+            renderStyle = .monetPrism
+        } else {
+            renderStyle = (try? c.decodeIfPresent(MountainRenderStyle.self, forKey: .renderStyle)) ?? .cinematicPhoto
+        }
         emptyStyle = try c.decodeIfPresent(EmptyPeakStyle.self, forKey: .emptyStyle) ?? .frostedSnow
         celestialStyle = try c.decodeIfPresent(CelestialAccentStyle.self, forKey: .celestialStyle) ?? .starrySky
         glassOpacity = try c.decodeIfPresent(Double.self, forKey: .glassOpacity) ?? 0.32
@@ -537,11 +541,11 @@ struct WidgetStyleMix: Codable, Equatable {
                 showLightBlade: showLightBlade,
                 thangkaStyle: thangkaStyle
             )
-        case .bauhausH:
+        case .monetPrismH:
             return WidgetStyleMix(
                 peak: peak ?? .meili,
                 frameShape: .squircle,
-                renderStyle: .bauhaus,
+                renderStyle: .monetPrism,
                 emptyStyle: .frostedSnow,
                 celestialStyle: .sunAndMoon,
                 glassOpacity: glassOpacity,
