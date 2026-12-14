@@ -2,23 +2,39 @@
 
 [简体中文](README.md) | [繁體中文](README.zh-Hant.md) | **English**
 
-A pure native **Swift 6 + SwiftUI + AppKit** macOS desktop widget for monitoring **AI Agent quota balances** — supporting **Antigravity / Claude Code / Codex / Grok / WorkBuddy** with unified sync and one-click switching.
+A pure native **Swift 6 + SwiftUI + AppKit** macOS desktop art widget for monitoring **AI Agent quota balances** — supporting **Antigravity / Claude Code / Codex / Grok / WorkBuddy** with unified sync, per-mountain platform binding, and one-click switching.
 
-Maps your AI quota (`5H` sprint quota / `1W` weekly pool) onto sunlit snow-capped peaks: **at 100% full quota, golden alpenglow illuminates the summit; as quota drains, the sunlight recedes down the ridge until 0% reveals a starlit polar-night silhouette**.
+Maps your AI quota (`5H` sprint quota / `1W` weekly pool) onto sunlit snow-capped peaks: **at 100% full quota, golden alpenglow illuminates the summit and alpine mirror lakes; as quota drains, sunlight recedes along the ridge until 0% reveals a starlit polar-night peak beneath the real astronomical lunar phase**.
 
 ---
 
-## Visual Previews
+## Visual Gallery
 
-### Boyongcuo View · Jambeyang (Photorealistic Alpenglow / Twilight / Polar Night / Tibetan Thangka)
-![Boyongcuo Jambeyang](docs/previews/gallery_yangmaiyong_boyongcuo.png)
+### 8 Curated Art Styles × 11 World-Famous Peaks (`A Photo` → `H Prism Monet`)
+![8 Curated Art Styles](docs/previews/gallery_8_art_styles.png)
 
-### Native macOS 26/27 Hardware Liquid Glass (0% Ultra-Clear ↔ 100% Frosted Crossfade)
-![Native macOS Liquid Glass](docs/previews/gallery_D_glass_opacity.png)
+### Blown-Crystal Prism Monet (Refraction / Reflection / Translucency) × Qi Baishi Ink-and-Color × Real Astronomical Moon
+![Optical Glass & Qi Baishi Showcase](docs/previews/gallery_optics_showcase.png)
 
-### Eleven World-Famous Peaks × Tibetan Thangka / Sculpted Glass / Eastern Shan-Shui Mix
-![Famous Peaks Mix](docs/previews/gallery_5_famous_peaks_mix.png)
-![Tibetan Thangka Preset](docs/previews/gallery_preset_E_thangka.png)
+### 11 World-Famous Peaks Panorama (Pink-Gold King's Peak, Sacred Alpine Mirror Lakes & Genyen Lone Tree)
+![11 World-Famous Peaks](docs/previews/gallery_11_famous_peaks.png)
+
+---
+
+## 8 Curated Art Styles (`A`–`H` Presets × Orthogonal Mix Studio)
+
+| Preset | Visual & Optical Craft |
+|---|---|
+| **`A Photo`** | 4-layer pixel-aligned photorealistic RGBA mountain assets (`golden` / `cold` / `void` / `ridge`) with physical sunrise terminator, symmetrical mirror-lake reflections, signature pink-gold alpenglow on King's Peak, and Genyen Lone Tree meadow lighting. |
+| **`B Monet`** | Claude Monet Impressionist broken-color impasto (Giverny / Rouen palette) layered with native macOS hardware Liquid Glass for luminous periwinkle twilight and sunlit dawn atmosphere. |
+| **`C Glass`** | Pure Control-Center-style native macOS 26/27 **Hardware Liquid Glass** (`NSGlassEffectView` `.clear ↔ .regular` seamless crossfade; graceful fallback on macOS 14–15) with **triple optical sliders** (`Frost` / `Refraction` / `Darkness`), **multi-blend vibrant carved-glass mountain traces**, and subsurface thick-glass celestial light diffusion & prismatic SDF edge refraction. |
+| **`D Thangka`** | Karma Gadri Tibetan mineral-pigment paintings with **3 selectable schools**: `Zaojing` (polychrome mandala caisson + blue-green-gold pigments with restrained Tibetan crimson), `Mandala` (deep royal lapis lazuli + 24K gold filigree), and `Nag-thang` (obsidian lacquer black-gold engraving). |
+| **`E Ukiyo-e`** | Hokusai-inspired Edo woodblock fractal prints (Prussian blue zenith, persimmon `Bokashi` horizon, sheer woodblock frame & Washi fiber) paired with real-time sunrise and lunar relighting. |
+| **`F Ink`** | **Master Qi Baishi (*Twelve Screens of Landscape* / *Borrowed Mountain Album*)** bold Xieyi ink-and-color scrolls — simplified flat Flower-Blue (`花青`), Burnt Ochre (`赭石`), and Cinnabar (`朱砂`) washes carved with blunt pitch-black seal-script dry-brush strokes (`焦墨飞白`), vast untouched Xuan paper (`大留白`), blunt pines & moss dots, minimalist skiff/lone pine, pigment-preserving Dawn → Moonlit Night relighting, and a vertical vermilion scholar seal. |
+| **`G Gongbi`** | Imperial Song Dynasty mineral blue-green silk painting (`青绿金碧工笔`) featuring azurite & malachite pigments, 24K mud-gold dawn glaze, and antique silk texture. |
+| **`H Prism Monet`** | Ultra-Impressionist late-Monet impasto driven by a **per-pixel blown-crystal stained-glass optical engine**: convex lenslet brushstroke normals, Snell/Cauchy R/G/B chromatic dispersion, high-translucency Beer-Lambert crystal alpha (`0.38..0.98`, transmitting live desktop wallpaper directly through colored glass facets while specular crests lift cleanly to `0.98`), all-mode internal TIR jewel caustics, dual counter-curved Fresnel mirror reflections, and real-time 3-band dispersion & caustic spill onto surrounding Liquid Glass. |
+
+> Freely combine any style with **3 Frame Shapes** (`Squircle` / `Circle` / `Tall Card`), **3 Empty-Peak Modes** (`Frosted` / `Wireframe` / `Obsidian`), and **3 Celestial Accents** (`Starry Sky` / `Sun & Moon` / `Minimal`).
 
 ---
 
@@ -26,14 +42,14 @@ Maps your AI quota (`5H` sprint quota / `1W` weekly pool) onto sunlit snow-cappe
 
 | Feature | Details |
 |---|---|
-| **Multi-Language UI (简体 / 繁體 / English)** | Built-in **Simplified Chinese, Traditional Chinese & English** localization (`Sources/Localization.swift`). Automatically follows macOS system language by default, and supports instant live switching (**Auto / 简体 / 繁體 / EN**) from the expanded HUD footer or the top menu bar — plus optional `--lang zh\|zh-Hant\|en` CLI launch flag. |
-| **Multi-Agent Platform Switching** | Built-in **`AGENT PLATFORM`** switcher in the expanded HUD + **macOS menu bar submenu**, supporting **All Platforms / Antigravity (AGY) / Claude Code / Codex / Grok / WorkBuddy** with live status dots. Place multiple peaks on your desktop, each bound to a different agent pool. |
-| **One-Click Auto-Connect (0-Token)** | Click **Auto-Connect** ([`connect-agents.py`](Scripts/connect-agents.py)) in the HUD or menu bar to scan installed `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLIs, safely attach `statusLine` hooks without overwriting custom hooks (creates `.gmt.bak` backup), and inherit macOS system proxy settings (`scutil --proxy`). |
-| **11 World-Famous Peaks** | **Meili Snow Mtn** (Kawagarbo `6740m`), **Mt. Fuji** (`3776m`), **Mt. Everest** (North Face `8849m`), **Matterhorn** (`4478m`), **Mt. Gongga** (East Face `7556m`), **Jambeyang** (Boyongcuo `5958m`), **King's Peak** (Phola Kyung `6530m` · signature pink-gold alpenglow), **Chomo Lonzo** (Tsho Shurima 3-peak mirror lake `7804m`), **Tsho Shurima** (Himalaya East 100° panoramic mirror `4980m`), **Zhudong Co** (Everest Kangshung East Face & Lhotse mirror `8848m`), and **Mt. Genyen** (Zeba Lone Tree 3-dome ice cap `6175m`) — each with 4-layer pixel-aligned RGBA textures and hand-crafted faceted vector ridges. |
-| **5 Curated Presets × 4-Axis Mix** | `A Sculpt` / `B Photo` / `C Ink` / `D Glass` (native `NSGlassEffectView` `.clear ↔ .regular` continuous crossfade, graceful fallback on macOS 14–15) / `E Thangka` (Gold Thangka → 0% Black-Gold Nag-thang). Freely mix Frame, Style, Empty Peak, and Sky accents. |
-| **macOS 14–27+ Native Compatibility** | Bypasses macOS 27 SDK `@State` macro plugin requirements so standalone Command Line Tools compile without full Xcode; includes native-first window drag fallback for macOS 27 `NSHostingView`. |
-| **Zero-Mosaic Analytical Shadows** | 64-bit analytical SDF + dual-layer `erfc` Gaussian kernels + Interleaved Gradient Noise (IGN) sub-LSB dithering eliminate SwiftUI transparent-window shadow mosaic and banding, keeping 0% Liquid Glass crystal-clear inside. |
-| **Cybernetic Control State Machine** | Asymmetric fast-brake / slow-release damping control law (`QuotaEngine.swift`) with per-provider freshness tracking so an idle agent never puts other peaks to sleep. |
+| **11 World-Famous Peaks · 111 Bespoke RGBA Assets** | **Meili Snow Mtn** (Kawagarbo `6740m`), **Mt. Fuji** (`3776m`), **Mt. Everest** (North Face `8849m`), **Matterhorn** (`4478m`), **Mt. Gongga** (Minya Konka `7556m`), **Jambeyang** (Boyongcuo `5958m`), **King's Peak** (Phola Kyung `6530m` · signature pink-gold alpenglow), **Chomo Lonzo** (Tsho Shurima 3-peak mirror lake `7804m`), **Tsho Shurima** (Himalaya East panorama mirror `4980m`), **Zhudong Co** (Everest Kangshung East Face mirror `8848m`), and **Mt. Genyen** (Zeba Lone Tree `6175m`). |
+| **Real Astronomical Lunar Phase** | Built-in `LunarEphemeris` computes exact real-time waxing/waning phase silhouette and sky arc position with high-resolution procedural lunar maria texture and soft corona. |
+| **Per-Widget Independent Platform Binding** | Place multiple mountains on your desktop — switching **`AGENT PLATFORM`** on one mountain affects only that widget without changing other peaks; accessible from both the expanded HUD and the top menu bar with live green status dots. |
+| **Sky-Harmonic Adaptive Typography** | `5h` / `1w` prefix tags dynamically harmonize with the upper sky hue across painted styles and switch to crisp translucent crystal tinting on Liquid Glass & Prism Monet. |
+| **One-Click Auto-Connect (0-Token)** | Click **Auto-Connect** ([`connect-agents.py`](Scripts/connect-agents.py)) to scan installed `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLIs, safely attach `statusLine` hooks without overwriting custom hooks (creates `.gmt.bak` backup), inherit macOS system proxy settings (`scutil --proxy`), and preserve up to 7-day cached quota resilience. |
+| **Trilingual UI (简体 / 繁體 / English)** | Complete runtime localization ([`Localization.swift`](Sources/Localization.swift)) that follows macOS system language by default and switches live (**Auto / 简体 / 繁體 / EN**) without restart, plus `--lang zh\|zh-Hant\|en` CLI launch flags. |
+| **macOS 14–27+ Compatibility & Low Idle Footprint** | Bypasses macOS 27 SDK `@State` macro plugin requirements so standalone Command Line Tools compile without full Xcode; features 64-bit analytical SDF + `erfc` + IGN zero-mosaic shadows, adaptive `TimelineView` throttling, static glass pass caching, coalesced file watching, and lazy `NSMenu` construction. |
+| **Cybernetic Control State Machine** | Asymmetric fast-brake / slow-release damping control law ([`QuotaEngine.swift`](Sources/QuotaEngine.swift)) with per-provider freshness tracking so an idle agent never puts other peaks to sleep. |
 
 ---
 
@@ -59,8 +75,33 @@ Requirements: Apple Silicon Mac (`arm64`), macOS 14.0–27+ (native hardware Liq
 git clone https://github.com/jacolee17/GoldenMountainToken.git
 cd GoldenMountainToken
 
-# 1. Build, package, and install (sets up login auto-start + 90s background sync + auto-connects local agents)
+# Build, package, and install (sets up login auto-start + 90s background sync + auto-connects local agents)
 ./Scripts/package_release.sh
+./dist/AntigravityAlpenglow-macOS/install.sh
+```
+
+### One-Line Pull & Update (zsh, auto-inherits macOS system proxy)
+
+```zsh
+PROXY="$(python3 -c '
+import re, subprocess
+out = subprocess.check_output(["scutil", "--proxy"], text=True)
+def g(k):
+    m = re.search(r"\b" + k + r"\s*:\s*(\S+)", out)
+    return m.group(1) if m else ""
+if g("HTTPSEnable") == "1" and g("HTTPSProxy") and g("HTTPSPort"):
+    print("http://" + g("HTTPSProxy") + ":" + g("HTTPSPort"))
+elif g("HTTPEnable") == "1" and g("HTTPProxy") and g("HTTPPort"):
+    print("http://" + g("HTTPProxy") + ":" + g("HTTPPort"))
+elif g("SOCKSEnable") == "1" and g("SOCKSProxy") and g("SOCKSPort"):
+    print("socks5h://" + g("SOCKSProxy") + ":" + g("SOCKSPort"))
+')"
+typeset -a GIT_PROXY_ARGS=()
+if [[ -n "$PROXY" ]]; then
+  GIT_PROXY_ARGS=(-c "http.proxy=$PROXY" -c "https.proxy=$PROXY")
+fi
+git "${GIT_PROXY_ARGS[@]}" pull --ff-only origin main && \
+./Scripts/package_release.sh && \
 ./dist/AntigravityAlpenglow-macOS/install.sh
 ```
 
@@ -91,17 +132,17 @@ Unzip the generated `dist/*.zip` on another Mac and double-click **`Install.comm
 GoldenMountainToken/
 ├── Sources/
 │   ├── Localization.swift            # Trilingual (简体中文 / 繁體中文 / English) runtime localization
-│   ├── Models.swift                  # 11 Peaks / Multi-Platform Flavors / Multi-schema quota parser & config
+│   ├── Models.swift                  # 11 Peaks / 8 Art Styles / 3 Thangka Schools / per-widget platform & quota parser
 │   ├── QuotaEngine.swift             # Asymmetric damping control law & local JSONL event logger
-│   ├── DialViewModel.swift           # Multi-widget state hub, platform & language switcher, file watcher
-│   ├── MountainPeakGeometry.swift    # 11 hand-crafted faceted vector peak silhouettes, sacred mirror lakes, glacier & Genyen Lone Tree
-│   ├── MountainThemePalette.swift    # Continuous 0% Polar Night -> 50% Dusk -> 100% Alpenglow (incl. pink-gold King's Peak)
-│   ├── MountainViews.swift           # Photo/Vector/Liquid Glass/Thangka renderers, 64-bit SDF shadows
-│   ├── ExpandedHUDView.swift         # Daylight-synced control cockpit (Platform, Mix Studio, Language)
+│   ├── DialViewModel.swift           # Multi-widget state hub, independent platform & language switcher, coalesced watcher
+│   ├── MountainPeakGeometry.swift    # 11 peak silhouettes, sacred mirror lakes, carved glass traces & Genyen Lone Tree
+│   ├── MountainThemePalette.swift    # 8-style continuous palettes, Qi Baishi relight & Prism Monet optical glass engine
+│   ├── MountainViews.swift           # Photo/Monet/Liquid Glass/Thangka/Ukiyo-e/Ink/Gongbi/Prism renderers, lunar phase & SDF shadows
+│   ├── ExpandedHUDView.swift         # Daylight-synced control cockpit (Platform, 8-style Mix Studio, 3-axis Glass sliders)
 │   ├── FeedbackView.swift            # Native in-app feedback sheet (one-click GitHub Issue submission, no redirects)
-│   ├── DesktopWindowController.swift # Non-activating desktop NSPanel, macOS 27 drag fallback & menu bar
+│   ├── DesktopWindowController.swift # Non-activating desktop NSPanel, macOS 27 drag fallback & lazy menu bar
 │   └── AppMain.swift                 # App entry point, single-instance lock, --lang override & preview renderer
-├── Resources/                        # 11 Famous Peaks 4-layer RGBA textures + peaks_meta.json
+├── Resources/                        # 111 bespoke RGBA artworks (11 peaks × 4 photo layers + 6 art bases) + peaks_meta.json
 ├── api/
 │   └── feedback.js                   # Vercel Serverless relay (creates GitHub Issues without client tokens)
 ├── Scripts/
@@ -115,7 +156,7 @@ GoldenMountainToken/
 │   └── prepare_mountain_assets.py    # 4-layer RGBA mountain cutout & ridge extraction pipeline
 └── docs/
     ├── MARKETPLACE_ARCHITECTURE.md   # Multi-platform protocol & marketplace architecture
-    └── previews/                     # High-DPI preview gallery
+    └── previews/                     # High-DPI visual preview gallery
 ```
 
 ## Common CLI Commands
