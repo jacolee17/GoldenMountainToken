@@ -452,10 +452,11 @@ struct ExpandedMountainHUDView: View {
 
                     // Control Center Dark Translucent Liquid Glass Custom Optics (Frost / Refraction / Dark Tint / Prism Shards)
                     if widget.style.renderStyle == .liquidGlass || widget.style.renderStyle == .easternShanShui || widget.style.renderStyle == .monetPrism {
+                        let isCustomPrism = (widget.style.renderStyle == .monetPrism && widget.style.prismFacetScale > 0.015)
                         let isCustomGlass = abs(widget.style.glassOpacity - 0.32) > 0.015
                             || abs(widget.style.glassRefraction - 0.65) > 0.015
                             || abs(widget.style.glassDarkness - 0.42) > 0.015
-                            || (widget.style.renderStyle == .monetPrism && widget.style.prismFacetScale > 0.015)
+                            || isCustomPrism
                         VStack(alignment: .leading, spacing: 5) {
                             HStack(spacing: 6) {
                                 Text(L10n.liquidGlassSectionTitle)

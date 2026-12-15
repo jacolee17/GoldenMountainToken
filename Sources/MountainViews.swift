@@ -5931,14 +5931,18 @@ struct MonetPrismGlassMountainLayer: View {
                 // 1. Back Layer: Colored-Glass Refracted Caustic Projection onto the Surrounding Clear Liquid Glass
                 // Light passing through the colored glass shards casts vivid chromatic caustics outward — scales up with shard size!
                 if let cImg = causticImage, (refract > 0.04 || facetScale > 0.05) {
-                    let effRefract = min(1.0, refract + 0.22 * facetScale)
-                    let rayDX: CGFloat = CGFloat((daylightMix > 0.30 ? 5.2 : -4.6) * effRefract) + CGFloat(sin(phase * 0.30)) * 1.6
-                    let rayDY: CGFloat = CGFloat(5.4 + 4.4 * effRefract)
+                    let effRefract: Double = min(1.0, refract + 0.22 * facetScale)
+                    let raySign: Double = (daylightMix > 0.30) ? 5.2 : -4.6
+                    let rayDXVal: Double = raySign * effRefract + sin(phase * 0.30) * 1.6
+                    let rayDYVal: Double = 5.4 + 4.4 * effRefract
+                    let causticBlurVal: Double = 8.5 + 4.5 * effRefract + 1.8 * facetScale
+                    let causticBaseOp: Double = 0.28 + 0.34 * effRefract + 0.12 * facetScale
+                    let causticOpacity: Double = causticBaseOp * (0.62 + 0.38 * daylightMix) * lightBreath
                     Image(nsImage: cImg)
                         .resizable().aspectRatio(contentMode: .fill)
-                        .frame(width: w, height: h).offset(x: rayDX, y: yOffset + rayDY)
-                        .blur(radius: CGFloat(8.5 + 4.5 * effRefract + 1.8 * facetScale))
-                        .opacity((0.28 + 0.34 * effRefract + 0.12 * facetScale) * (0.62 + 0.38 * daylightMix) * lightBreath)
+                        .frame(width: w, height: h).offset(x: CGFloat(rayDXVal), y: yOffset + CGFloat(rayDYVal))
+                        .blur(radius: CGFloat(causticBlurVal))
+                        .opacity(causticOpacity)
                         .blendMode(.screen)
                         .clipped()
                         .allowsHitTesting(false)
@@ -5947,10 +5951,12 @@ struct MonetPrismGlassMountainLayer: View {
                 // 2. Beer-Lambert Live Desktop Stained-Glass Transmission Pass
                 // Bright desktop colors behind LiquidGlassBackdropLayer physically illuminate the translucent rainbow glass panes!
                 if let stainImg = (daylightMix > 0.35 ? artwork.lit : artwork.twilight) ?? artwork.night {
+                    let stainGain: Double = 0.36 + 0.14 * facetScale
+                    let stainOpacity: Double = stainGain * (1.0 - 0.36 * frost) * (0.50 + 0.50 * refract)
                     Image(nsImage: stainImg)
                         .resizable().aspectRatio(contentMode: .fill)
                         .frame(width: w, height: h).offset(y: yOffset).clipped()
-                        .opacity((0.36 + 0.14 * facetScale) * (1.0 - 0.36 * frost) * (0.50 + 0.50 * refract))
+                        .opacity(stainOpacity)
                         .blendMode(.overlay)
                         .allowsHitTesting(false)
                 }
@@ -6010,28 +6016,34 @@ struct MonetPrismGlassMountainLayer: View {
                 // 5. Live 3-Band Cauchy Chromatic Prism Dispersion Split inside Colored Glass (scales with BOTH Refraction & Shard Size!)
                 if let mtnMask = artwork.lit ?? artwork.twilight ?? artwork.night, (refract > 0.05 || facetScale > 0.05) {
                     let dispImg = (daylightMix > 0.35 ? artwork.lit : artwork.twilight) ?? mtnMask
-                    let effDispRefract = min(1.0, refract + 0.24 * facetScale)
-                    let splitPx = CGFloat(1.6 + 3.8 * refract + 2.4 * facetScale * (0.40 + 0.60 * refract))
-                    let drift = CGFloat(sin(phase * 0.34)) * (0.55 + 0.45 * CGFloat(facetScale))
+                    let effDispRefract: Double = min(1.0, refract + 0.24 * facetScale)
+                    let shardSplitBoost: Double = 2.4 * facetScale * (0.40 + 0.60 * refract)
+                    let splitPxVal: Double = 1.6 + 3.8 * refract + shardSplitBoost
+                    let splitPx: CGFloat = CGFloat(splitPxVal)
+                    let driftAmp: Double = 0.55 + 0.45 * facetScale
+                    let drift: CGFloat = CGFloat(sin(phase * 0.34) * driftAmp)
+                    let redDispOp: Double = (0.24 + 0.08 * facetScale) * effDispRefract * lightBreath
+                    let greenDispOp: Double = (0.12 + 0.06 * facetScale) * effDispRefract * lightBreath
+                    let blueDispOp: Double = (0.23 + 0.08 * facetScale) * effDispRefract * lightBreath
                     ZStack {
                         Image(nsImage: dispImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h)
                             .offset(x: splitPx + drift, y: yOffset + splitPx * 0.68)
                             .colorMultiply(Color(red: 1.00, green: 0.66, blue: 0.62))
-                            .opacity((0.24 + 0.08 * facetScale) * effDispRefract * lightBreath)
+                            .opacity(redDispOp)
                         Image(nsImage: dispImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h)
                             .offset(x: (splitPx * 0.38) - drift * 0.4, y: yOffset - splitPx * 0.32)
                             .colorMultiply(Color(red: 0.68, green: 1.00, blue: 0.78))
-                            .opacity((0.12 + 0.06 * facetScale) * effDispRefract * lightBreath)
+                            .opacity(greenDispOp)
                         Image(nsImage: dispImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h)
                             .offset(x: -(splitPx + drift), y: yOffset - splitPx * 0.54)
                             .colorMultiply(Color(red: 0.54, green: 0.88, blue: 1.00))
-                            .opacity((0.23 + 0.08 * facetScale) * effDispRefract * lightBreath)
+                            .opacity(blueDispOp)
                     }
                     .frame(width: w, height: h)
                     .clipped()
