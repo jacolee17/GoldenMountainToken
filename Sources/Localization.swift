@@ -363,10 +363,6 @@ enum L10n {
         pick(zh: "深色基底", zhHant: "深色基底", en: "Darkness")
     }
 
-    static var prismFacetScaleShortTitle: String {
-        pick(zh: "琉璃色块", zhHant: "琉璃色塊", en: "Shards")
-    }
-
     static var liquidGlassSliderTitle: String {
         pick(
             zh: "通透磨砂 · 晶透 ↔ 雾面",
@@ -388,14 +384,6 @@ enum L10n {
             zh: "深色基底 · 极透 ↔ 曜黑",
             zhHant: "深色基底 · 極透 ↔ 曜黑",
             en: "Dark Tint · Sheer ↔ Obsidian"
-        )
-    }
-
-    static var prismFacetScaleTitle: String {
-        pick(
-            zh: "琉璃色块 · 细腻原版 ↔ 不规则七彩玻璃晶面",
-            zhHant: "琉璃色塊 · 細膩原版 ↔ 不規則七彩玻璃晶面",
-            en: "Crystal Shards · Original Blown Glass ↔ Bold Rainbow Facets"
         )
     }
 
