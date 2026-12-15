@@ -809,13 +809,6 @@ enum StylizedArtKind: Hashable {
 private struct ArtCacheKey: Hashable {
     let peak: FamousMountainPeak
     let kind: StylizedArtKind
-    let facetBucket: Int
-}
-
-private struct PreparedBaseKey: Hashable {
-    let peak: FamousMountainPeak
-    let kind: StylizedArtKind
-    let targetDim: Int
 }
 
 private struct PreparedStylizedBase {
@@ -824,24 +817,6 @@ private struct PreparedStylizedBase {
     let rawRGB: [Float]          // 3 floats per pixel (un-premultiplied Nano Banana RGBA base)
     let alpha: [UInt8]           // 1 byte per pixel
     let peakTopNormalized: Double // exact alpha-measured summit height of this artwork
-}
-
-private struct MonetPrismPreparedFields {
-    let w: Int
-    let h: Int
-    let hGlass: [Float]
-    let aBlur: [Float]
-    let glassRGB: [Float]
-    let edgePx: [Float]
-    let bNx: [Float]
-    let bNy: [Float]
-    let sTx: [Float]
-    let sTy: [Float]
-    let shardCoord: [Float]
-    let facetScale: Float
-    let facetBlend: Float
-    let cellSize: Float
-    let hasFacets: Bool
 }
 
 final class MountainAssetRegistry {
@@ -854,12 +829,7 @@ final class MountainAssetRegistry {
     // Cached optical re-light renders for Ukiyo-e, Ink-Wash, Gongbi, Monet × Glass & Prism Monet (LRU-capped)
     private var artCache: [ArtCacheKey: UkiyoEArtworkSet] = [:]
     private var artLRU: [ArtCacheKey] = []
-    private let maxStyleCacheEntries = 24
-
-    // Cached decoded RGBA base pixels so scrubbing Prism Monet shard size never re-decodes PNGs
-    private var preparedBaseCache: [PreparedBaseKey: PreparedStylizedBase] = [:]
-    private var preparedBaseLRU: [PreparedBaseKey] = []
-    private let maxPreparedBaseEntries = 8
+    private let maxStyleCacheEntries = 14
 
     private init() {
         let candidates: [String] = [
@@ -925,50 +895,13 @@ final class MountainAssetRegistry {
         stylizedArtwork(for: peak, kind: .monet)
     }
 
-    /// Returns cached Ultra-Impressionist Colored-Glass Prism Monet ("琉璃莫奈 · 彩色折射玻璃") renders.
-    /// `facetScale` 0.00 preserves the exact original blown-glass Monet look; 0.05..1.00 morphs into irregular rainbow crystal shards.
-    func monetPrismArtwork(for peak: FamousMountainPeak, facetScale: Double = 0.0) -> UkiyoEArtworkSet {
-        let clamped = min(1.0, max(0.0, facetScale))
-        let bucket = Int((clamped * 20.0).rounded())
-        return stylizedArtwork(for: peak, kind: .monetPrism, facetBucket: bucket)
+    /// Returns cached Ultra-Impressionist Colored-Glass Prism Monet ("琉璃莫奈 · 彩色折射玻璃") renders (Sunlit Crystal / Twilight Glass / Venetian Nocturne).
+    func monetPrismArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
+        stylizedArtwork(for: peak, kind: .monetPrism)
     }
 
-    private func cachedPreparedBase(
-        peak: FamousMountainPeak,
-        kind: StylizedArtKind,
-        baseImage: NSImage,
-        targetDim: Int,
-        fallbackTop: Double
-    ) -> PreparedStylizedBase? {
-        let bKey = PreparedBaseKey(peak: peak, kind: kind, targetDim: targetDim)
-        if let hit = preparedBaseCache[bKey] {
-            if let idx = preparedBaseLRU.firstIndex(of: bKey) {
-                preparedBaseLRU.remove(at: idx)
-            }
-            preparedBaseLRU.append(bKey)
-            return hit
-        }
-        guard let prepared = Self.prepareStylizedBase(
-            baseImage,
-            targetDim: targetDim,
-            fallbackTop: fallbackTop
-        ) else { return nil }
-        preparedBaseCache[bKey] = prepared
-        preparedBaseLRU.append(bKey)
-        while preparedBaseLRU.count > maxPreparedBaseEntries {
-            let evicted = preparedBaseLRU.removeFirst()
-            preparedBaseCache.removeValue(forKey: evicted)
-        }
-        return prepared
-    }
-
-    private func stylizedArtwork(
-        for peak: FamousMountainPeak,
-        kind: StylizedArtKind,
-        facetBucket: Int = 0
-    ) -> UkiyoEArtworkSet {
-        let effectiveBucket = (kind == .monetPrism) ? max(0, min(20, facetBucket)) : 0
-        let key = ArtCacheKey(peak: peak, kind: kind, facetBucket: effectiveBucket)
+    private func stylizedArtwork(for peak: FamousMountainPeak, kind: StylizedArtKind) -> UkiyoEArtworkSet {
+        let key = ArtCacheKey(peak: peak, kind: kind)
         if let hit = artCache[key] {
             if let idx = artLRU.firstIndex(of: key) {
                 artLRU.remove(at: idx)
@@ -986,13 +919,10 @@ final class MountainAssetRegistry {
         case .monet:      primaryBase = photo.monetBase
         case .monetPrism: primaryBase = photo.monetPrismBase
         }
-        let targetDim = (kind == .monetPrism && effectiveBucket > 0) ? 512 : 640
         guard let baseImage = primaryBase ?? photo.monetBase ?? photo.golden,
-              let prepared = cachedPreparedBase(
-                peak: peak,
-                kind: kind,
-                baseImage: baseImage,
-                targetDim: targetDim,
+              let prepared = Self.prepareStylizedBase(
+                baseImage,
+                targetDim: 640,
                 fallbackTop: photo.peakTopNormalized
               ) else {
             return UkiyoEArtworkSet(
@@ -1008,67 +938,32 @@ final class MountainAssetRegistry {
         let isMirrorLake = (mirrorMetrics != nil)
         let shoreNorm = Float(mirrorMetrics?.shoreNorm ?? 0.654)
 
-        let litImg: NSImage?
-        let twilightImg: NSImage?
-        let nightImg: NSImage?
+        let litImg = Self.relightStylizedBase(
+            source: prepared,
+            kind: kind,
+            isPink: isPink,
+            isMirrorLake: isMirrorLake,
+            shoreNorm: shoreNorm,
+            mode: 0
+        ) ?? baseImage
 
-        if kind == .monetPrism {
-            let prismFields = Self.prepareMonetPrismFields(
-                source: prepared,
-                facetScale: Float(effectiveBucket) / 20.0
-            )
-            litImg = Self.relightMonetPrismGlass(
-                source: prepared,
-                fields: prismFields,
-                isPink: isPink,
-                isMirrorLake: isMirrorLake,
-                shoreNorm: shoreNorm,
-                mode: 0
-            ) ?? baseImage
-            twilightImg = Self.relightMonetPrismGlass(
-                source: prepared,
-                fields: prismFields,
-                isPink: isPink,
-                isMirrorLake: isMirrorLake,
-                shoreNorm: shoreNorm,
-                mode: 1
-            ) ?? photo.cold
-            nightImg = Self.relightMonetPrismGlass(
-                source: prepared,
-                fields: prismFields,
-                isPink: isPink,
-                isMirrorLake: isMirrorLake,
-                shoreNorm: shoreNorm,
-                mode: 2
-            ) ?? photo.cold
-        } else {
-            litImg = Self.relightStylizedBase(
-                source: prepared,
-                kind: kind,
-                isPink: isPink,
-                isMirrorLake: isMirrorLake,
-                shoreNorm: shoreNorm,
-                mode: 0
-            ) ?? baseImage
+        let twilightImg = Self.relightStylizedBase(
+            source: prepared,
+            kind: kind,
+            isPink: isPink,
+            isMirrorLake: isMirrorLake,
+            shoreNorm: shoreNorm,
+            mode: 1
+        ) ?? photo.cold
 
-            twilightImg = Self.relightStylizedBase(
-                source: prepared,
-                kind: kind,
-                isPink: isPink,
-                isMirrorLake: isMirrorLake,
-                shoreNorm: shoreNorm,
-                mode: 1
-            ) ?? photo.cold
-
-            nightImg = Self.relightStylizedBase(
-                source: prepared,
-                kind: kind,
-                isPink: isPink,
-                isMirrorLake: isMirrorLake,
-                shoreNorm: shoreNorm,
-                mode: 2
-            ) ?? photo.cold
-        }
+        let nightImg = Self.relightStylizedBase(
+            source: prepared,
+            kind: kind,
+            isPink: isPink,
+            isMirrorLake: isMirrorLake,
+            shoreNorm: shoreNorm,
+            mode: 2
+        ) ?? photo.cold
 
         let built = UkiyoEArtworkSet(
             lit: litImg,
@@ -1210,10 +1105,8 @@ final class MountainAssetRegistry {
         mode: Int
     ) -> NSImage? {
         if kind == .monetPrism {
-            let fields = Self.prepareMonetPrismFields(source: source, facetScale: 0.0)
             return Self.relightMonetPrismGlass(
                 source: source,
-                fields: fields,
                 isPink: isPink,
                 isMirrorLake: isMirrorLake,
                 shoreNorm: shoreNorm,
@@ -1703,268 +1596,27 @@ final class MountainAssetRegistry {
         }
     }
 
-    @inline(__always)
-    private static func hash2f(_ ix: Int, _ iy: Int, _ seed: UInt32) -> Float {
-        let ux = UInt32(bitPattern: Int32(truncatingIfNeeded: ix))
-        let uy = UInt32(bitPattern: Int32(truncatingIfNeeded: iy))
-        var n: UInt32 = ux &* 374761393 &+ uy &* 668265263 &+ seed &* 1442695041
-        n = (n ^ (n >> 13)) &* 1274126177
-        n = n ^ (n >> 16)
-        return Float(n & 0xFFFF) / 65535.0
-    }
-
-    @inline(__always)
-    private static func hash1f(_ c: UInt32, _ m1: UInt32, _ m2: UInt32) -> Float {
-        var n: UInt32 = c &* m1 &+ m2
-        n = (n ^ (n >> 11)) &* 2246822519
-        n = n ^ (n >> 15)
-        return Float(n & 0xFFFF) / 65535.0
-    }
-
-    @inline(__always)
-    private static func rgbToHSV(_ r: Float, _ g: Float, _ b: Float) -> (h: Float, s: Float, v: Float) {
-        let mx = max(r, max(g, b))
-        let mn = min(r, min(g, b))
-        let d = mx - mn
-        let s: Float = mx > 0.001 ? d / mx : 0.0
-        if d < 0.0001 { return (0.0, s, mx) }
-        let hRaw: Float
-        if mx == r {
-            hRaw = (g - b) / d + (g < b ? 6.0 : 0.0)
-        } else if mx == g {
-            hRaw = (b - r) / d + 2.0
-        } else {
-            hRaw = (r - g) / d + 4.0
-        }
-        return (hRaw / 6.0, s, mx)
-    }
-
-    @inline(__always)
-    private static func hsvToRGB(_ h: Float, _ s: Float, _ v: Float) -> (r: Float, g: Float, b: Float) {
-        let hh = h - h.rounded(.down)
-        let h6 = hh * 6.0
-        let idx = Int(h6) % 6
-        let frac = h6 - h6.rounded(.down)
-        let p = v * (1.0 - s)
-        let q = v * (1.0 - frac * s)
-        let t = v * (1.0 - (1.0 - frac) * s)
-        switch idx {
-        case 0: return (v, t, p)
-        case 1: return (q, v, p)
-        case 2: return (p, v, t)
-        case 3: return (p, q, v)
-        case 4: return (t, p, v)
-        default: return (v, p, q)
-        }
-    }
-
-    private static func runMonetPrismVoronoiPass(
-        rgbPtr: UnsafeBufferPointer<Float>,
-        aPtr: UnsafeBufferPointer<UInt8>,
-        hPtr: UnsafeBufferPointer<Float>,
-        cidPtr: UnsafeMutableBufferPointer<Int>,
-        edgePtr: UnsafeMutableBufferPointer<Float>,
-        bNxPtr: UnsafeMutableBufferPointer<Float>,
-        bNyPtr: UnsafeMutableBufferPointer<Float>,
-        scPtr: UnsafeMutableBufferPointer<Float>,
-        sumR: inout [Float],
-        sumG: inout [Float],
-        sumB: inout [Float],
-        sumNY: inout [Float],
-        sumW: inout [Float],
-        w: Int,
-        h: Int,
-        cellSize: Float,
-        gridOrigin: Int,
-        stride: Int
-    ) {
-        let rotC: Float = 0.946
-        let rotS: Float = 0.326
-        let warpAmp: Float = cellSize * 0.032
-        let freq1: Float = 6.2831853 / (cellSize * 4.2)
-        let invH: Float = 1.0 / Float(h)
-        let cellSq: Float = cellSize * cellSize
-        let relScale: Float = max(cellSize * 0.55, 4.0)
-
-        for y in 0..<h {
-            let fy = Float(y)
-            let nyN = fy * invH
-            let row = y * w
-            for x in 0..<w {
-                let i = row + x
-                let fx = Float(x)
-                let hv = hPtr[i]
-                let rx0 = fx * rotC - fy * rotS
-                let ry0 = (fx * rotS + fy * rotC) * 1.18
-                let argX: Float = ry0 * freq1 + hv * Float(1.4)
-                let argY: Float = rx0 * freq1 - hv * Float(1.4)
-                let wx: Float = rx0 + warpAmp * sin(argX)
-                let wy: Float = ry0 + warpAmp * cos(argY)
-                let gx = Int((wx / cellSize).rounded(.down))
-                let gy = Int((wy / cellSize).rounded(.down))
-
-                var d1: Float = 1e20
-                var d2: Float = 1e20
-                var sx1: Float = 0.0
-                var sy1: Float = 0.0
-                var sx2: Float = 0.0
-                var sy2: Float = 0.0
-                var bestCid = 0
-
-                for oy in -1...1 {
-                    let nyg = gy + oy
-                    let cyIdx = min(stride - 1, max(0, nyg + gridOrigin))
-                    let rowCidBase = cyIdx * stride
-                    for ox in -1...1 {
-                        let nxg = gx + ox
-                        let jx = 0.05 + 0.90 * Self.hash2f(nxg, nyg, 17)
-                        let jy = 0.05 + 0.90 * Self.hash2f(nxg, nyg, 43)
-                        // Asymmetric Laguerre power weight: mixes bold hero panes with slender crystal wedges
-                        let rw = Self.hash2f(nxg, nyg, 89)
-                        let jw = (rw * rw * rw - 0.24) * 0.80 * cellSq
-                        let px = (Float(nxg) + jx) * cellSize
-                        let py = (Float(nyg) + jy) * cellSize
-                        let dx = wx - px
-                        let dy = wy - py
-                        let dd = dx * dx + dy * dy - jw
-                        let cxIdx = min(stride - 1, max(0, nxg + gridOrigin))
-                        let cid = rowCidBase + cxIdx
-                        if dd < d1 {
-                            d2 = d1; sx2 = sx1; sy2 = sy1
-                            d1 = dd; sx1 = px; sy1 = py; bestCid = cid
-                        } else if dd < d2 {
-                            d2 = dd; sx2 = px; sy2 = py
-                        }
-                    }
-                }
-
-                cidPtr[i] = bestCid
-                let bdx = sx2 - sx1
-                let bdy = sy2 - sy1
-                let blen = max((bdx * bdx + bdy * bdy).squareRoot(), 1.0)
-                edgePtr[i] = max(0.0, (d2 - d1) / (2.0 * blen))
-
-                let bnRx = bdx / blen
-                let bnRy = (bdy / blen) * 1.18
-                let bnX = bnRx * rotC + bnRy * rotS
-                let bnY = -bnRx * rotS + bnRy * rotC
-                let bnL = max((bnX * bnX + bnY * bnY).squareRoot(), 1e-4)
-                bNxPtr[i] = bnX / bnL
-                bNyPtr[i] = bnY / bnL
-
-                let relX = (wx - sx1) / relScale
-                let relY = (wy - sy1) / relScale
-                scPtr[i] = clampf(relX * 0.68 + relY * 0.73, -1.2, 1.2)
-
-                let aByte = aPtr[i]
-                if aByte > 18 {
-                    let aw = Float(aByte) / 255.0
-                    let p3 = i * 3
-                    sumR[bestCid] += rgbPtr[p3 + 0] * aw
-                    sumG[bestCid] += rgbPtr[p3 + 1] * aw
-                    sumB[bestCid] += rgbPtr[p3 + 2] * aw
-                    sumNY[bestCid] += nyN * aw
-                    sumW[bestCid] += aw
-                }
-            }
-        }
-    }
-
-    private static func runMonetPrismShardColorPass(
-        rgbPtr: UnsafeBufferPointer<Float>,
-        aPtr: UnsafeBufferPointer<UInt8>,
-        cidPtr: UnsafeBufferPointer<Int>,
-        scPtr: UnsafeBufferPointer<Float>,
-        gRGBPtr: UnsafeMutableBufferPointer<Float>,
-        sTxPtr: UnsafeMutableBufferPointer<Float>,
-        sTyPtr: UnsafeMutableBufferPointer<Float>,
-        sumR: [Float],
-        sumG: [Float],
-        sumB: [Float],
-        sumNY: [Float],
-        sumW: [Float],
-        n: Int,
-        f: Float,
-        facetBlend: Float
-    ) {
-        let tiltStrength: Float = 0.28 + 0.36 * f
-        let flatMix: Float = (0.46 + 0.38 * f) * facetBlend
-        let jewelMix: Float = (0.30 + 0.46 * f) * facetBlend
-
-        for i in 0..<n {
-            if aPtr[i] < 2 { continue }
-            let cid = cidPtr[i]
-            let wSum = sumW[cid]
-            let p3 = i * 3
-            let rawR = rgbPtr[p3 + 0]
-            let rawG = rgbPtr[p3 + 1]
-            let rawB = rgbPtr[p3 + 2]
-
-            let sr: Float
-            let sg: Float
-            let sb: Float
-            let sNY: Float
-            if wSum > 1e-4 {
-                let invW = 1.0 / wSum
-                sr = sumR[cid] * invW
-                sg = sumG[cid] * invW
-                sb = sumB[cid] * invW
-                sNY = sumNY[cid] * invW
-            } else {
-                sr = rawR; sg = rawG; sb = rawB; sNY = 0.5
-            }
-
-            let uCid = UInt32(bitPattern: Int32(truncatingIfNeeded: cid))
-            let r1 = Self.hash1f(uCid, 747796405, 2891336453)
-            let r2 = Self.hash1f(uCid, 2654435761, 1013904223)
-            let r3 = Self.hash1f(uCid, 1103515245, 12345)
-            sTxPtr[i] = (r1 * 2.0 - 1.0) * tiltStrength
-            sTyPtr[i] = (r2 * 2.0 - 1.0) * tiltStrength
-
-            let pixLum = 0.299 * rawR + 0.587 * rawG + 0.114 * rawB
-            let sLum = 0.299 * sr + 0.587 * sg + 0.114 * sb
-            let reliefLum = lerpf(pixLum, sLum, 0.55)
-
-            let hsv = Self.rgbToHSV(sr, sg, sb)
-            let isSummit = 1.0 - smoothstepf(0.28, 0.68, sNY)
-            let warmSpread = (r3 - 0.5) * (0.24 + 0.44 * f)
-            let fullSpread = (r3 - 0.5) * (0.34 + 0.66 * f)
-            let newH = hsv.h + lerpf(fullSpread, warmSpread, isSummit * 0.62)
-            let newS = clampf(max(hsv.s, 0.34 + 0.42 * f), 0.0, 0.90)
-            let newV = clampf(0.30 + 0.84 * reliefLum, 0.14, 1.0)
-            let irid = Self.hsvToRGB(newH, newS, newV)
-
-            let br = lerpf(rawR, sr, flatMix * 0.72)
-            let bg = lerpf(rawG, sg, flatMix * 0.72)
-            let bb = lerpf(rawB, sb, flatMix * 0.72)
-            let paneDepth = 1.0 - clampf(scPtr[i] * 0.16, -0.15, 0.18)
-
-            gRGBPtr[p3 + 0] = clampf(lerpf(br, irid.r, jewelMix) * paneDepth, 0.0, 1.0)
-            gRGBPtr[p3 + 1] = clampf(lerpf(bg, irid.g, jewelMix) * paneDepth, 0.0, 1.0)
-            gRGBPtr[p3 + 2] = clampf(lerpf(bb, irid.b, jewelMix) * paneDepth, 0.0, 1.0)
-        }
-    }
-
-    /// Precomputes shared glass heightfield, blurred alpha, and (when `facetScale > 0.01`)
-    /// an organic irregular Laguerre Voronoi rainbow stained-glass shard geometry once per (peak, facetBucket).
-    private static func prepareMonetPrismFields(
+    private static func relightMonetPrismGlass(
         source: PreparedStylizedBase,
-        facetScale rawFacetScale: Float
-    ) -> MonetPrismPreparedFields {
+        isPink: Bool,
+        isMirrorLake: Bool,
+        shoreNorm: Float,
+        mode: Int
+    ) -> NSImage? {
         let w = source.w
         let h = source.h
         let n = w * h
-        let f = clampf(rawFacetScale, 0.0, 1.0)
-        let hasFacets = f > 0.01
 
         var hRaw = [Float](repeating: 0.0, count: n)
         var hGlass = [Float](repeating: 0.0, count: n)
         var aRaw = [Float](repeating: 0.0, count: n)
         var aBlur = [Float](repeating: 0.0, count: n)
         var tmp = [Float](repeating: 0.0, count: n)
+        var outBytes = [UInt8](repeating: 0, count: n * 4)
 
         source.rawRGB.withUnsafeBufferPointer { rgbPtr in
             source.alpha.withUnsafeBufferPointer { aPtr in
+                // Pass 1: Build sculpted glass heightfield from Impressionist impasto strokes & chromatic intensity
                 for i in 0..<n {
                     let aF: Float = Float(aPtr[i]) / 255.0
                     aRaw[i] = aF
@@ -1979,527 +1631,210 @@ final class MountainAssetRegistry {
                     let sat: Float = (maxC > 0.001) ? (maxC - minC) / maxC : 0.0
                     hRaw[i] = (lum * 0.62 + sat * 0.38) * aF
                 }
-            }
-        }
 
-        hRaw.withUnsafeBufferPointer { srcPtr in
-            hGlass.withUnsafeMutableBufferPointer { dstPtr in
-                tmp.withUnsafeMutableBufferPointer { tmpPtr in
-                    Self.boxBlurFloat(src: srcPtr, dst: dstPtr, tmp: tmpPtr, w: w, h: h, rad: 3)
+                // Pass 2: Two-stage separable blur turns rough brush grain into liquid-polished convex glass lenslets
+                hRaw.withUnsafeBufferPointer { srcPtr in
+                    hGlass.withUnsafeMutableBufferPointer { dstPtr in
+                        tmp.withUnsafeMutableBufferPointer { tmpPtr in
+                            Self.boxBlurFloat(src: srcPtr, dst: dstPtr, tmp: tmpPtr, w: w, h: h, rad: 3)
+                        }
+                    }
                 }
-            }
-        }
-        hGlass.withUnsafeBufferPointer { srcPtr in
-            hRaw.withUnsafeMutableBufferPointer { dstPtr in
-                tmp.withUnsafeMutableBufferPointer { tmpPtr in
-                    Self.boxBlurFloat(src: srcPtr, dst: dstPtr, tmp: tmpPtr, w: w, h: h, rad: 2)
+                hGlass.withUnsafeBufferPointer { srcPtr in
+                    hRaw.withUnsafeMutableBufferPointer { dstPtr in
+                        tmp.withUnsafeMutableBufferPointer { tmpPtr in
+                            Self.boxBlurFloat(src: srcPtr, dst: dstPtr, tmp: tmpPtr, w: w, h: h, rad: 2)
+                        }
+                    }
                 }
-            }
-        }
-        aRaw.withUnsafeBufferPointer { srcPtr in
-            aBlur.withUnsafeMutableBufferPointer { dstPtr in
-                tmp.withUnsafeMutableBufferPointer { tmpPtr in
-                    Self.boxBlurFloat(src: srcPtr, dst: dstPtr, tmp: tmpPtr, w: w, h: h, rad: 5)
+                aRaw.withUnsafeBufferPointer { srcPtr in
+                    aBlur.withUnsafeMutableBufferPointer { dstPtr in
+                        tmp.withUnsafeMutableBufferPointer { tmpPtr in
+                            Self.boxBlurFloat(src: srcPtr, dst: dstPtr, tmp: tmpPtr, w: w, h: h, rad: 5)
+                        }
+                    }
                 }
-            }
-        }
-        for i in 0..<n {
-            let ab = aBlur[i]
-            hGlass[i] = (ab > 0.04) ? clampf(hRaw[i] / max(ab, 0.12), 0.0, 1.0) : 0.0
-        }
 
-        guard hasFacets else {
-            return MonetPrismPreparedFields(
-                w: w,
-                h: h,
-                hGlass: hGlass,
-                aBlur: aBlur,
-                glassRGB: source.rawRGB,
-                edgePx: [],
-                bNx: [],
-                bNy: [],
-                sTx: [],
-                sTy: [],
-                shardCoord: [],
-                facetScale: 0.0,
-                facetBlend: 0.0,
-                cellSize: 16.0,
-                hasFacets: false
-            )
-        }
+                // Pass 2.5: Normalize smoothed glass height by blurred alpha to prevent artificial sky-cliff rim artifacts
+                for i in 0..<n {
+                    let ab = aBlur[i]
+                    hGlass[i] = (ab > 0.04) ? clampf(hRaw[i] / max(ab, 0.12), 0.0, 1.0) : 0.0
+                }
 
-        // Scale shard size cleanly relative to buffer resolution (15..87px at 512px -> bold irregular rainbow stained glass!)
-        let dimScale: Float = Float(w) / 440.0
-        let cellSize: Float = (15.0 + 72.0 * pow(f, Float(1.28))) * dimScale
-        let facetBlend: Float = smoothstepf(0.0, 0.18, f)
+                // Pass 3: Per-pixel boosted Snell/Cauchy chromatic dispersion, Beer-Lambert crystal depth & Fresnel reflection
+                hGlass.withUnsafeBufferPointer { hNormPtr in
+                    aBlur.withUnsafeBufferPointer { aBlurPtr in
+                        outBytes.withUnsafeMutableBufferPointer { outPtr in
+                            let invH: Float = 1.0 / Float(h)
+                            let gPow: Float = (mode == 0) ? 1.15 : ((mode == 1) ? 1.21 : 1.28)
+                            let satGain: Float = (mode == 0) ? 0.84 : ((mode == 1) ? 0.74 : 0.66)
+                            let modeReflGain: Float = (mode == 0) ? 1.10 : ((mode == 1) ? 0.98 : 0.92)
+                            let edgeGain: Float = (mode == 0) ? 0.34 : 0.30
+                            let lightDirX: Float = (mode == 2) ? 0.68 : -0.68
+                            let lightDirY: Float = -0.73
 
-        var glassRGB = source.rawRGB
-        var edgePx = [Float](repeating: 999.0, count: n)
-        var bNx = [Float](repeating: 0.0, count: n)
-        var bNy = [Float](repeating: 0.0, count: n)
-        var sTx = [Float](repeating: 0.0, count: n)
-        var sTy = [Float](repeating: 0.0, count: n)
-        var shardCoord = [Float](repeating: 0.0, count: n)
+                            for y in 0..<h {
+                                let nyPos: Float = Float(y) * invH
+                                let row = y * w
+                                let ym2 = y > 1 ? y - 2 : 0
+                                let yp2 = y + 2 < h ? y + 2 : h - 1
+                                let rowM2 = ym2 * w
+                                let rowP2 = yp2 * w
 
-        let maxDimF = Float(max(w, h))
-        let gridOrigin = Int((maxDimF * 0.55 / cellSize).rounded(.up)) + 6
-        let stride = Int((maxDimF * 2.25 / cellSize).rounded(.up)) + 20
-        let maxCells = stride * stride
-
-        var cidArr = [Int](repeating: 0, count: n)
-        var sumR = [Float](repeating: 0.0, count: maxCells)
-        var sumG = [Float](repeating: 0.0, count: maxCells)
-        var sumB = [Float](repeating: 0.0, count: maxCells)
-        var sumNY = [Float](repeating: 0.0, count: maxCells)
-        var sumW = [Float](repeating: 0.0, count: maxCells)
-
-        source.rawRGB.withUnsafeBufferPointer { rgbPtr in
-            source.alpha.withUnsafeBufferPointer { aPtr in
-                hGlass.withUnsafeBufferPointer { hPtr in
-                    cidArr.withUnsafeMutableBufferPointer { cidPtr in
-                        edgePx.withUnsafeMutableBufferPointer { edgePtr in
-                            bNx.withUnsafeMutableBufferPointer { bNxPtr in
-                                bNy.withUnsafeMutableBufferPointer { bNyPtr in
-                                    shardCoord.withUnsafeMutableBufferPointer { scPtr in
-                                        Self.runMonetPrismVoronoiPass(
-                                            rgbPtr: rgbPtr,
-                                            aPtr: aPtr,
-                                            hPtr: hPtr,
-                                            cidPtr: cidPtr,
-                                            edgePtr: edgePtr,
-                                            bNxPtr: bNxPtr,
-                                            bNyPtr: bNyPtr,
-                                            scPtr: scPtr,
-                                            sumR: &sumR,
-                                            sumG: &sumG,
-                                            sumB: &sumB,
-                                            sumNY: &sumNY,
-                                            sumW: &sumW,
-                                            w: w,
-                                            h: h,
-                                            cellSize: cellSize,
-                                            gridOrigin: gridOrigin,
-                                            stride: stride
-                                        )
+                                for x in 0..<w {
+                                    let i = row + x
+                                    let aByte = aPtr[i]
+                                    if aByte < 2 {
+                                        let o = i * 4
+                                        outPtr[o + 0] = 0
+                                        outPtr[o + 1] = 0
+                                        outPtr[o + 2] = 0
+                                        outPtr[o + 3] = 0
+                                        continue
                                     }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
 
-        source.rawRGB.withUnsafeBufferPointer { rgbPtr in
-            source.alpha.withUnsafeBufferPointer { aPtr in
-                cidArr.withUnsafeBufferPointer { cidPtr in
-                    shardCoord.withUnsafeBufferPointer { scPtr in
-                        glassRGB.withUnsafeMutableBufferPointer { gRGBPtr in
-                            sTx.withUnsafeMutableBufferPointer { sTxPtr in
-                                sTy.withUnsafeMutableBufferPointer { sTyPtr in
-                                    Self.runMonetPrismShardColorPass(
-                                        rgbPtr: rgbPtr,
-                                        aPtr: aPtr,
-                                        cidPtr: cidPtr,
-                                        scPtr: scPtr,
-                                        gRGBPtr: gRGBPtr,
-                                        sTxPtr: sTxPtr,
-                                        sTyPtr: sTyPtr,
-                                        sumR: sumR,
-                                        sumG: sumG,
-                                        sumB: sumB,
-                                        sumNY: sumNY,
-                                        sumW: sumW,
-                                        n: n,
-                                        f: f,
-                                        facetBlend: facetBlend
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+                                    let baseA: Float = Float(aByte) / 255.0
+                                    let p3 = i * 3
+                                    let r0 = rgbPtr[p3 + 0]
+                                    let g0 = rgbPtr[p3 + 1]
+                                    let b0 = rgbPtr[p3 + 2]
+                                    let lum: Float = 0.299 * r0 + 0.587 * g0 + 0.114 * b0
+                                    let maxC = max(r0, max(g0, b0))
+                                    let minC = min(r0, min(g0, b0))
+                                    let sat: Float = (maxC > 0.001) ? (maxC - minC) / maxC : 0.0
 
-        return MonetPrismPreparedFields(
-            w: w,
-            h: h,
-            hGlass: hGlass,
-            aBlur: aBlur,
-            glassRGB: glassRGB,
-            edgePx: edgePx,
-            bNx: bNx,
-            bNy: bNy,
-            sTx: sTx,
-            sTy: sTy,
-            shardCoord: shardCoord,
-            facetScale: f,
-            facetBlend: facetBlend,
-            cellSize: cellSize,
-            hasFacets: true
-        )
-    }
+                                    // Chromaticity gate: high-chroma regions act as vivid crystal-translucent Murano glass
+                                    let chromaGate = smoothstepf(0.07, 0.32, sat)
+                                    let interiorMask = smoothstepf(0.55, 0.96, aBlurPtr[i])
 
-    private static func runMonetPrismRelightLoop(
-        rgbPtr: UnsafeBufferPointer<Float>,
-        aPtr: UnsafeBufferPointer<UInt8>,
-        hNormPtr: UnsafeBufferPointer<Float>,
-        aBlurPtr: UnsafeBufferPointer<Float>,
-        edgePtr: UnsafeBufferPointer<Float>,
-        bNxPtr: UnsafeBufferPointer<Float>,
-        bNyPtr: UnsafeBufferPointer<Float>,
-        sTxPtr: UnsafeBufferPointer<Float>,
-        sTyPtr: UnsafeBufferPointer<Float>,
-        scPtr: UnsafeBufferPointer<Float>,
-        outPtr: UnsafeMutableBufferPointer<UInt8>,
-        w: Int,
-        h: Int,
-        f: Float,
-        facetBlend: Float,
-        cellSize: Float,
-        hasFacets: Bool,
-        isPink: Bool,
-        isMirrorLake: Bool,
-        shoreNorm: Float,
-        mode: Int
-    ) {
-        let invH: Float = 1.0 / Float(h)
-        let gPow: Float = (mode == 0) ? 1.15 : ((mode == 1) ? 1.21 : 1.28)
-        let satGain: Float = ((mode == 0) ? 0.84 : ((mode == 1) ? 0.74 : 0.66))
-            + (hasFacets ? 0.24 * f * facetBlend : 0.0)
-        let modeReflGain: Float = (mode == 0) ? 1.10 : ((mode == 1) ? 0.98 : 0.92)
-        let edgeGain: Float = (mode == 0) ? 0.34 : 0.30
-        let lightDirX: Float = (mode == 2) ? 0.68 : -0.68
-        let lightDirY: Float = -0.73
+                                    let xm2 = x > 1 ? x - 2 : 0
+                                    let xp2 = x + 2 < w ? x + 2 : w - 1
 
-        let bevelW: Float = 1.45 + 0.088 * cellSize
-        let seamW: Float = 0.62 + 0.012 * cellSize
-        let bevelVis: Float = 0.52 + 0.48 * f
+                                    let igx: Float = (hNormPtr[row + xp2] - hNormPtr[row + xm2]) * interiorMask
+                                    let igy: Float = (hNormPtr[rowP2 + x] - hNormPtr[rowM2 + x]) * interiorMask
+                                    let interiorGrad: Float = (igx * igx + igy * igy).squareRoot()
 
-        for y in 0..<h {
-            let nyPos: Float = Float(y) * invH
-            let row = y * w
-            let ym2 = y > 1 ? y - 2 : 0
-            let yp2 = y + 2 < h ? y + 2 : h - 1
-            let rowM2 = ym2 * w
-            let rowP2 = yp2 * w
+                                    let egx: Float = (aBlurPtr[row + xp2] - aBlurPtr[row + xm2]) * 0.22
+                                    let egy: Float = (aBlurPtr[rowP2 + x] - aBlurPtr[rowM2 + x]) * 0.22
+                                    let gx: Float = igx * 0.98 + egx
+                                    let gy: Float = igy * 0.98 + egy
 
-            for x in 0..<w {
-                let i = row + x
-                let aByte = aPtr[i]
-                if aByte < 2 {
-                    let o = i * 4
-                    outPtr[o + 0] = 0
-                    outPtr[o + 1] = 0
-                    outPtr[o + 2] = 0
-                    outPtr[o + 3] = 0
-                    continue
-                }
+                                    let bump = lerpf(6.5, 15.5, chromaGate)
+                                    var nx: Float = -gx * bump
+                                    var ny: Float = -gy * bump
+                                    var nz: Float = 1.0
+                                    let invNLen: Float = 1.0 / (nx * nx + ny * ny + nz * nz).squareRoot()
+                                    nx *= invNLen
+                                    ny *= invNLen
+                                    nz *= invNLen
 
-                let baseA: Float = Float(aByte) / 255.0
-                let p3 = i * 3
-                let r0 = rgbPtr[p3 + 0]
-                let g0 = rgbPtr[p3 + 1]
-                let b0 = rgbPtr[p3 + 2]
-                let lum: Float = 0.299 * r0 + 0.587 * g0 + 0.114 * b0
-                let maxC = max(r0, max(g0, b0))
-                let minC = min(r0, min(g0, b0))
-                let sat: Float = (maxC > 0.001) ? (maxC - minC) / maxC : 0.0
+                                    // 1. Boosted Snell + Cauchy R/G/B Chromatic Dispersion Refraction along polished lenslet normal
+                                    let disp: Float = 2.8 + 7.6 * chromaGate
+                                    let fx = Float(x)
+                                    let fy = Float(y)
+                                    let sR = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx + nx * disp * 1.65, fy: fy + ny * disp * 1.65)
+                                    let sG = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx + nx * disp * 0.35, fy: fy + ny * disp * 0.35)
+                                    let sB = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx - nx * disp * 1.60, fy: fy - ny * disp * 1.60)
+                                    let rRef = sR.a >= 0.45 ? sR.r : r0
+                                    let gRef = sG.a >= 0.45 ? sG.g : g0
+                                    let bRef = sB.a >= 0.45 ? sB.b : b0
 
-                let chromaGate = smoothstepf(0.07, 0.32, sat)
-                let interiorMask = smoothstepf(0.55, 0.96, aBlurPtr[i])
+                                    let refMix = lerpf(0.32, 0.88, chromaGate)
+                                    var outR = lerpf(r0, rRef, refMix)
+                                    var outG = lerpf(g0, gRef, refMix)
+                                    var outB = lerpf(b0, bRef, refMix)
 
-                let xm2 = x > 1 ? x - 2 : 0
-                let xp2 = x + 2 < w ? x + 2 : w - 1
+                                    // 2. Beer-Lambert Jewel Stained-Glass Depth & High-Clarity Saturation
+                                    outR = pow(clampf(outR, 0.001, 1.0), gPow)
+                                    outG = pow(clampf(outG, 0.001, 1.0), gPow)
+                                    outB = pow(clampf(outB, 0.001, 1.0), gPow)
 
-                let igx: Float = (hNormPtr[row + xp2] - hNormPtr[row + xm2]) * interiorMask
-                let igy: Float = (hNormPtr[rowP2 + x] - hNormPtr[rowM2 + x]) * interiorMask
-                let interiorGrad: Float = (igx * igx + igy * igy).squareRoot()
+                                    let avgC: Float = (outR + outG + outB) / 3.0
+                                    let satBoost: Float = 1.0 + satGain * chromaGate
+                                    outR = clampf(avgC + (outR - avgC) * satBoost, 0.0, 1.0)
+                                    outG = clampf(avgC + (outG - avgC) * satBoost, 0.0, 1.0)
+                                    outB = clampf(avgC + (outB - avgC) * satBoost, 0.0, 1.0)
 
-                let egx: Float = (aBlurPtr[row + xp2] - aBlurPtr[row + xm2]) * 0.22
-                let egy: Float = (aBlurPtr[rowP2 + x] - aBlurPtr[rowM2 + x]) * 0.22
-                let gx: Float = igx * 0.98 + egx
-                let gy: Float = igy * 0.98 + egy
+                                    let maxV = max(outR, max(outG, outB))
+                                    let tintR: Float = maxV > 0.05 ? clampf(outR / maxV, 0.0, 1.0) : 0.72
+                                    let tintG: Float = maxV > 0.05 ? clampf(outG / maxV, 0.0, 1.0) : 0.82
+                                    let tintB: Float = maxV > 0.05 ? clampf(outB / maxV, 0.0, 1.0) : 0.96
 
-                let bump = lerpf(6.5, 15.5, chromaGate)
-                var nx: Float = -gx * bump
-                var ny: Float = -gy * bump
-
-                var bevelProf: Float = 0.0
-                var seamGroove: Float = 0.0
-                var innerEcho: Float = 0.0
-                var bLight: Float = 0.0
-                var paneShiftX: Float = 0.0
-                var paneShiftY: Float = 0.0
-                var shardTiltX: Float = 0.0
-                var shardTiltY: Float = 0.0
-
-                if hasFacets {
-                    let ep = edgePtr[i]
-                    bevelProf = (1.0 - smoothstepf(seamW * 0.60, bevelW, ep)) * interiorMask
-                    seamGroove = (1.0 - smoothstepf(0.0, seamW, ep)) * interiorMask
-                    let echoCenter = bevelW * 1.18
-                    let echoArg = (ep - echoCenter) / max(bevelW * 0.30, 0.9)
-                    innerEcho = exp(-echoArg * echoArg) * interiorMask * facetBlend * bevelVis
-
-                    let bx = bNxPtr[i]
-                    let by = bNyPtr[i]
-                    bLight = bx * lightDirX + by * lightDirY
-                    shardTiltX = sTxPtr[i]
-                    shardTiltY = sTyPtr[i]
-
-                    let bevelStr = (1.05 + 0.95 * f) * facetBlend
-                    nx = nx * (1.0 - 0.68 * facetBlend) + shardTiltX * 1.75 * facetBlend + bx * (bevelProf * bevelStr)
-                    ny = ny * (1.0 - 0.68 * facetBlend) + shardTiltY * 1.75 * facetBlend + by * (bevelProf * bevelStr)
-
-                    paneShiftX = shardTiltX * (cellSize * 0.28) * facetBlend
-                    paneShiftY = shardTiltY * (cellSize * 0.28) * facetBlend
-                }
-
-                var nz: Float = 1.0
-                let invNLen: Float = 1.0 / (nx * nx + ny * ny + nz * nz).squareRoot()
-                nx *= invNLen
-                ny *= invNLen
-                nz *= invNLen
-
-                // 1. Snell + Cauchy R/G/B Chromatic Dispersion Refraction along polished lenslet / beveled shard normal
-                let disp: Float = hasFacets
-                    ? (2.8 + 7.6 * chromaGate) * (1.0 + 0.55 * f * facetBlend + 1.45 * bevelProf * facetBlend)
-                    : (2.8 + 7.6 * chromaGate)
-                let rMult: Float = hasFacets ? 1.80 : 1.65
-                let gMult: Float = hasFacets ? 0.30 : 0.35
-                let bMult: Float = hasFacets ? 1.75 : 1.60
-                let fx = Float(x) + paneShiftX
-                let fy = Float(y) + paneShiftY
-                let sR = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx + nx * disp * rMult, fy: fy + ny * disp * rMult)
-                let sG = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx + nx * disp * gMult, fy: fy + ny * disp * gMult)
-                let sB = Self.samplePreparedBilinear(rgbPtr: rgbPtr, aPtr: aPtr, w: w, h: h, fx: fx - nx * disp * bMult, fy: fy - ny * disp * bMult)
-                let rRef = sR.a >= 0.45 ? sR.r : r0
-                let gRef = sG.a >= 0.45 ? sG.g : g0
-                let bRef = sB.a >= 0.45 ? sB.b : b0
-
-                let refMix = lerpf(0.32, 0.88, hasFacets ? max(chromaGate, bevelProf * 0.90) : chromaGate)
-                var outR = lerpf(r0, rRef, refMix)
-                var outG = lerpf(g0, gRef, refMix)
-                var outB = lerpf(b0, bRef, refMix)
-
-                // 2. Beer-Lambert Jewel Stained-Glass Depth & High-Clarity Saturation
-                outR = pow(clampf(outR, 0.001, 1.0), gPow)
-                outG = pow(clampf(outG, 0.001, 1.0), gPow)
-                outB = pow(clampf(outB, 0.001, 1.0), gPow)
-
-                let avgC: Float = (outR + outG + outB) / 3.0
-                let satBoost: Float = 1.0 + satGain * (hasFacets ? max(chromaGate, 0.42 * facetBlend) : chromaGate)
-                outR = clampf(avgC + (outR - avgC) * satBoost, 0.0, 1.0)
-                outG = clampf(avgC + (outG - avgC) * satBoost, 0.0, 1.0)
-                outB = clampf(avgC + (outB - avgC) * satBoost, 0.0, 1.0)
-
-                let maxV = max(outR, max(outG, outB))
-                let tintR: Float = maxV > 0.05 ? clampf(outR / maxV, 0.0, 1.0) : 0.72
-                let tintG: Float = maxV > 0.05 ? clampf(outG / maxV, 0.0, 1.0) : 0.82
-                let tintB: Float = maxV > 0.05 ? clampf(outB / maxV, 0.0, 1.0) : 0.96
-
-                // 3. Mode-Specific Stained-Glass Transmission, Directional Bevels & Internal TIR Jewel Caustics
-                let litBevel: Float = hasFacets ? pow(max(0.0, bLight), Float(2.4)) * bevelProf * facetBlend * bevelVis : 0.0
-                let oppBevel: Float = hasFacets ? pow(max(0.0, -bLight), Float(1.6)) * bevelProf * facetBlend * bevelVis : 0.0
-                let sideDisp: Float = hasFacets ? (1.0 - abs(bLight)) * bevelProf * facetBlend * bevelVis : 0.0
-
-                let caustic: Float = hasFacets
-                    ? smoothstepf(0.025, 0.16, interiorGrad) * (0.24 + 0.68 * chromaGate) * (1.0 - 0.35 * facetBlend)
-                        + oppBevel * (0.50 + 0.30 * f)
-                        + innerEcho * (0.14 + 0.12 * f)
-                    : smoothstepf(0.025, 0.16, interiorGrad) * (0.24 + 0.68 * chromaGate)
-
-                if mode == 0 {
-                    let heightWarm: Float = isMirrorLake
-                        ? ((nyPos <= shoreNorm) ? 0.96 : 0.82)
-                        : ((1.0 - smoothstepf(0.56, 0.96, nyPos)) * 0.82 + 0.24)
-                    let sunGlow = clampf(smoothstepf(0.42, 0.90, lum) * 0.24 * heightWarm, 0.0, 0.28)
-                    if isPink {
-                        outR = lerpf(outR, 1.00, sunGlow)
-                        outG = lerpf(outG, 0.72, sunGlow * 0.65)
-                        outB = lerpf(outB, 0.76, sunGlow * 0.55)
-                    } else {
-                        outR = lerpf(outR, 1.00, sunGlow)
-                        outG = lerpf(outG, 0.82, sunGlow * 0.72)
-                        outB = lerpf(outB, 0.52, sunGlow * 0.45)
-                    }
-                    if hasFacets {
-                        let bR: Float = lerpf(1.00, tintR, 0.48) * litBevel * 0.68 + sideDisp * 0.24
-                        let bG: Float = lerpf(0.96, tintG, 0.48) * litBevel * 0.62 + sideDisp * 0.14
-                        let bB: Float = lerpf(0.92, tintB, 0.48) * litBevel * 0.58 + sideDisp * 0.30
-                        outR = clampf(outR + tintR * caustic * 0.62 + bR, 0.0, 1.0)
-                        outG = clampf(outG + tintG * caustic * 0.54 + bG, 0.0, 1.0)
-                        outB = clampf(outB + tintB * caustic * 0.64 + bB, 0.0, 1.0)
-                    } else {
-                        outR = clampf(outR + tintR * caustic * 0.66, 0.0, 1.0)
-                        outG = clampf(outG + tintG * caustic * 0.58, 0.0, 1.0)
-                        outB = clampf(outB + tintB * caustic * 0.62, 0.0, 1.0)
-                    }
-                } else if mode == 1 {
-                    let bR: Float = lerpf(0.92, tintR, 0.46) * litBevel * 0.52 + sideDisp * 0.18
-                    let bG: Float = lerpf(0.95, tintG, 0.46) * litBevel * 0.54 + sideDisp * 0.18
-                    let bB: Float = lerpf(1.00, tintB, 0.46) * litBevel * 0.60 + sideDisp * 0.28
-                    let cR: Float = tintR * (0.10 * chromaGate + caustic * 0.36)
-                    let cG: Float = tintG * (0.12 * chromaGate + caustic * 0.38)
-                    let cB: Float = tintB * (0.14 * chromaGate + caustic * 0.42)
-                    outR = clampf(outR * 0.66 + 0.024 + cR + bR, 0.0, 1.0)
-                    outG = clampf(outG * 0.76 + 0.036 + cG + bG, 0.0, 1.0)
-                    outB = clampf(outB * 0.96 + 0.088 + cB + bB, 0.0, 1.0)
-                } else {
-                    let warmKeep = smoothstepf(0.05, 0.22, r0 - b0) * chromaGate
-                    let tealKeep = smoothstepf(0.04, 0.19, g0 - r0) * chromaGate
-                    let cGainRG: Float = hasFacets ? 0.42 : 0.32
-                    let cGainB: Float = hasFacets ? 0.50 : 0.38
-                    let bR: Float = lerpf(0.88, tintR, 0.45) * litBevel * 0.44 + sideDisp * 0.16
-                    let bG: Float = lerpf(0.94, tintG, 0.45) * litBevel * 0.50 + sideDisp * 0.18
-                    let bB: Float = lerpf(1.00, tintB, 0.45) * litBevel * 0.58 + sideDisp * 0.28
-                    let baseR: Float = outR * 0.36 + 0.028 + warmKeep * 0.34
-                    let baseG: Float = outG * 0.48 + 0.044 + tealKeep * 0.28 + warmKeep * 0.12
-                    let baseB: Float = outB * 0.78 + 0.125 + tealKeep * 0.18
-                    outR = clampf(baseR + tintR * caustic * cGainRG + bR, 0.0, 1.0)
-                    outG = clampf(baseG + tintG * caustic * cGainRG + bG, 0.0, 1.0)
-                    outB = clampf(baseB + tintB * caustic * cGainB + bB, 0.0, 1.0)
-                }
-
-                // Translucent fused-glass hairline seam absorption between rainbow shards
-                if hasFacets {
-                    let gd = 1.0 - seamGroove * (0.36 + 0.16 * f) * facetBlend * bevelVis
-                    outR *= gd
-                    outG *= gd
-                    outB = clampf(outB * (gd + 0.06 * seamGroove * facetBlend), 0.0, 1.0)
-                }
-
-                // 4. High-IOR Schlick Fresnel + Curved/Tilted-Shard Environment Reflection
-                let rx: Float = 2.0 * nz * nx
-                let ry: Float = 2.0 * nz * ny
-                let rz: Float = 2.0 * nz * nz - 1.0
-                let env = Self.evalColoredGlassEnv(rx: rx, ry: ry, rz: rz, mode: mode, isPink: isPink)
-
-                let fresPow: Float = pow(1.0 - clampf(nz, 0.0, 1.0), Float(2.8))
-                let fresnel: Float = hasFacets ? (0.10 + 0.90 * fresPow) : (0.12 + 0.88 * fresPow)
-
-                var paneGlint: Float = 0.0
-                if hasFacets {
-                    let tiltCatch = max(0.0, shardTiltX * lightDirX + shardTiltY * lightDirY + 0.14)
-                    let sArg: Float = scPtr[i] + 0.22 - tiltCatch * 0.85
-                    let sheenBand: Float = exp(-sArg * sArg * Float(3.4))
-                    paneGlint = (0.14 + 0.66 * tiltCatch) * sheenBand * (1.0 - bevelProf * 0.4) * facetBlend * interiorMask
-                }
-
-                let gradRefl: Float = smoothstepf(0.022, 0.15, interiorGrad)
-                let reflWeight: Float
-                if hasFacets {
-                    let gateW: Float = 0.18 + 0.82 * max(chromaGate, 0.40 * facetBlend)
-                    let rawR: Float = fresnel * (0.50 + 1.08 * interiorMask) + gradRefl * 0.56 * (1.0 - 0.35 * facetBlend) + litBevel * 0.55
-                    reflWeight = gateW * clampf(rawR, 0.0, 1.0)
-                } else {
-                    let gateW: Float = 0.18 + 0.82 * chromaGate
-                    let rawR: Float = fresnel * (0.55 + 1.15 * interiorMask) + gradRefl * 0.65
-                    reflWeight = gateW * clampf(rawR, 0.0, 1.0)
-                }
-                let envAvg: Float = max(0.0, env.r * 0.33 + env.g * 0.34 + env.b * 0.33)
-                let frontSpec: Float = hasFacets
-                    ? (pow(envAvg, Float(1.50)) * 0.80 + litBevel * 0.36)
-                    : (pow(envAvg, Float(1.45)) * 0.84)
-
-                let tintReflMix: Float = (hasFacets ? 0.48 : 0.46) * chromaGate
-                let colReflR = lerpf(env.r, env.r * tintR * 1.42, tintReflMix) + frontSpec
-                let colReflG = lerpf(env.g, env.g * tintG * 1.42, tintReflMix) + frontSpec * 0.98
-                let colReflB = lerpf(env.b, env.b * tintB * 1.42, tintReflMix) + frontSpec * 0.96
-
-                let reflGain: Float = reflWeight * modeReflGain
-                outR = clampf(outR + colReflR * reflGain + paneGlint * lerpf(0.96, tintR, 0.34) * 0.54, 0.0, 1.0)
-                outG = clampf(outG + colReflG * reflGain + paneGlint * lerpf(0.98, tintG, 0.34) * 0.54, 0.0, 1.0)
-                outB = clampf(outB + colReflB * reflGain + paneGlint * lerpf(1.00, tintB, 0.34) * 0.58, 0.0, 1.0)
-
-                // 5. Subtle Organic Jewel-Tinted Chamfered Outer Silhouette Glass Refraction
-                let softEdge = smoothstepf(0.22, 0.94, 1.0 - aBlurPtr[i]) * baseA
-                let dirCatch: Float = max(0.0, nx * lightDirX + ny * lightDirY - 0.15)
-                let edgeGlow = softEdge * dirCatch * (0.24 + 0.56 * chromaGate) * edgeGain
-                outR = clampf(outR + lerpf(1.00, tintR, 0.88) * edgeGlow, 0.0, 1.0)
-                outG = clampf(outG + lerpf(0.96, tintG, 0.88) * edgeGlow, 0.0, 1.0)
-                outB = clampf(outB + lerpf(0.92, tintB, 0.88) * edgeGlow, 0.0, 1.0)
-
-                // 6. High-Translucency Crystal Alpha: sheer colored glass interiors lifting to 0.94..0.98 on glossy crests & lit bevels
-                let outA: Float
-                if hasFacets {
-                    let liftBase: Float = frontSpec * reflWeight * 1.05 * (0.35 + 0.65 * interiorMask)
-                    let liftGrad: Float = smoothstepf(0.025, 0.16, interiorGrad) * 0.36 * (1.0 - 0.35 * facetBlend)
-                    let liftFacet: Float = litBevel * 0.48 + oppBevel * 0.24 + paneGlint * 0.40
-                    let liftSeam: Float = seamGroove * 0.28 * facetBlend * bevelVis
-                    let specAlphaLift = clampf(liftBase + liftGrad + liftFacet + liftSeam, 0.0, 0.64)
-                    let baseGlassA: Float = lerpf(0.58, 0.34, max(chromaGate, 0.44 * facetBlend)) * (1.0 - 0.14 * f * facetBlend)
-                    let glassAlpha: Float = baseGlassA + specAlphaLift
-                    outA = clampf(baseA * clampf(glassAlpha, 0.30, 0.98), 0.0, 1.0)
-                } else {
-                    let liftBase: Float = frontSpec * reflWeight * 1.12 * (0.35 + 0.65 * interiorMask)
-                    let liftGrad: Float = smoothstepf(0.025, 0.16, interiorGrad) * 0.40
-                    let specAlphaLift = clampf(liftBase + liftGrad, 0.0, 0.56)
-                    let glassAlpha: Float = lerpf(0.60, 0.38, chromaGate) + specAlphaLift
-                    outA = clampf(baseA * clampf(glassAlpha, 0.38, 0.98), 0.0, 1.0)
-                }
-
-                let o = i * 4
-                outPtr[o + 0] = UInt8(clampf(outR * outA * 255.0 + 0.5, 0.0, 255.0))
-                outPtr[o + 1] = UInt8(clampf(outG * outA * 255.0 + 0.5, 0.0, 255.0))
-                outPtr[o + 2] = UInt8(clampf(outB * outA * 255.0 + 0.5, 0.0, 255.0))
-                outPtr[o + 3] = UInt8(clampf(outA * 255.0 + 0.5, 0.0, 255.0))
-            }
-        }
-    }
-
-    private static func relightMonetPrismGlass(
-        source: PreparedStylizedBase,
-        fields: MonetPrismPreparedFields,
-        isPink: Bool,
-        isMirrorLake: Bool,
-        shoreNorm: Float,
-        mode: Int
-    ) -> NSImage? {
-        let w = fields.w
-        let h = fields.h
-        var outBytes = [UInt8](repeating: 0, count: w * h * 4)
-
-        fields.glassRGB.withUnsafeBufferPointer { rgbPtr in
-            source.alpha.withUnsafeBufferPointer { aPtr in
-                fields.hGlass.withUnsafeBufferPointer { hNormPtr in
-                    fields.aBlur.withUnsafeBufferPointer { aBlurPtr in
-                        fields.edgePx.withUnsafeBufferPointer { edgePtr in
-                            fields.bNx.withUnsafeBufferPointer { bNxPtr in
-                                fields.bNy.withUnsafeBufferPointer { bNyPtr in
-                                    fields.sTx.withUnsafeBufferPointer { sTxPtr in
-                                        fields.sTy.withUnsafeBufferPointer { sTyPtr in
-                                            fields.shardCoord.withUnsafeBufferPointer { scPtr in
-                                                outBytes.withUnsafeMutableBufferPointer { outPtr in
-                                                    Self.runMonetPrismRelightLoop(
-                                                        rgbPtr: rgbPtr,
-                                                        aPtr: aPtr,
-                                                        hNormPtr: hNormPtr,
-                                                        aBlurPtr: aBlurPtr,
-                                                        edgePtr: edgePtr,
-                                                        bNxPtr: bNxPtr,
-                                                        bNyPtr: bNyPtr,
-                                                        sTxPtr: sTxPtr,
-                                                        sTyPtr: sTyPtr,
-                                                        scPtr: scPtr,
-                                                        outPtr: outPtr,
-                                                        w: w,
-                                                        h: h,
-                                                        f: fields.facetScale,
-                                                        facetBlend: fields.facetBlend,
-                                                        cellSize: fields.cellSize,
-                                                        hasFacets: fields.hasFacets,
-                                                        isPink: isPink,
-                                                        isMirrorLake: isMirrorLake,
-                                                        shoreNorm: shoreNorm,
-                                                        mode: mode
-                                                    )
-                                                }
-                                            }
+                                    // 3. Mode-Specific Stained-Glass Transmission & Internal TIR Jewel Caustics (all 3 modes!)
+                                    let caustic = smoothstepf(0.025, 0.16, interiorGrad) * (0.24 + 0.68 * chromaGate)
+                                    if mode == 0 {
+                                        let heightWarm: Float = isMirrorLake
+                                            ? ((nyPos <= shoreNorm) ? 0.96 : 0.82)
+                                            : ((1.0 - smoothstepf(0.56, 0.96, nyPos)) * 0.82 + 0.24)
+                                        let sunGlow = clampf(smoothstepf(0.42, 0.90, lum) * 0.24 * heightWarm, 0.0, 0.28)
+                                        if isPink {
+                                            outR = lerpf(outR, 1.00, sunGlow)
+                                            outG = lerpf(outG, 0.72, sunGlow * 0.65)
+                                            outB = lerpf(outB, 0.76, sunGlow * 0.55)
+                                        } else {
+                                            outR = lerpf(outR, 1.00, sunGlow)
+                                            outG = lerpf(outG, 0.82, sunGlow * 0.72)
+                                            outB = lerpf(outB, 0.52, sunGlow * 0.45)
                                         }
+                                        outR = clampf(outR + tintR * caustic * 0.66, 0.0, 1.0)
+                                        outG = clampf(outG + tintG * caustic * 0.58, 0.0, 1.0)
+                                        outB = clampf(outB + tintB * caustic * 0.62, 0.0, 1.0)
+                                    } else if mode == 1 {
+                                        outR = clampf(outR * 0.66 + 0.024 + tintR * (0.10 * chromaGate + caustic * 0.36), 0.0, 1.0)
+                                        outG = clampf(outG * 0.76 + 0.036 + tintG * (0.12 * chromaGate + caustic * 0.38), 0.0, 1.0)
+                                        outB = clampf(outB * 0.96 + 0.088 + tintB * (0.14 * chromaGate + caustic * 0.42), 0.0, 1.0)
+                                    } else {
+                                        let warmKeep = smoothstepf(0.05, 0.22, r0 - b0) * chromaGate
+                                        let tealKeep = smoothstepf(0.04, 0.19, g0 - r0) * chromaGate
+                                        outR = clampf(outR * 0.36 + 0.028 + warmKeep * 0.34 + tintR * caustic * 0.32, 0.0, 1.0)
+                                        outG = clampf(outG * 0.48 + 0.044 + tealKeep * 0.28 + warmKeep * 0.12 + tintG * caustic * 0.32, 0.0, 1.0)
+                                        outB = clampf(outB * 0.78 + 0.125 + tealKeep * 0.18 + tintB * caustic * 0.38, 0.0, 1.0)
                                     }
+
+                                    // 4. High-IOR Schlick Fresnel + Crisp Dual-Ribbon Curved-Glass Environment Reflection
+                                    let rx: Float = 2.0 * nz * nx
+                                    let ry: Float = 2.0 * nz * ny
+                                    let rz: Float = 2.0 * nz * nz - 1.0
+                                    let env = Self.evalColoredGlassEnv(rx: rx, ry: ry, rz: rz, mode: mode, isPink: isPink)
+
+                                    let fresnel: Float = 0.12 + 0.88 * pow(1.0 - clampf(nz, 0.0, 1.0), Float(2.8))
+                                    let reflWeight: Float = (0.18 + 0.82 * chromaGate)
+                                        * clampf(fresnel * (0.55 + 1.15 * interiorMask) + smoothstepf(0.022, 0.15, interiorGrad) * 0.65, 0.0, 1.0)
+                                    let envAvg: Float = max(0.0, env.r * 0.33 + env.g * 0.34 + env.b * 0.33)
+                                    let frontSpec: Float = pow(envAvg, Float(1.45)) * 0.84
+
+                                    let colReflR = lerpf(env.r, env.r * tintR * 1.42, 0.46 * chromaGate) + frontSpec
+                                    let colReflG = lerpf(env.g, env.g * tintG * 1.42, 0.46 * chromaGate) + frontSpec * 0.98
+                                    let colReflB = lerpf(env.b, env.b * tintB * 1.42, 0.46 * chromaGate) + frontSpec * 0.96
+
+                                    outR = clampf(outR + colReflR * reflWeight * modeReflGain, 0.0, 1.0)
+                                    outG = clampf(outG + colReflG * reflWeight * modeReflGain, 0.0, 1.0)
+                                    outB = clampf(outB + colReflB * reflWeight * modeReflGain, 0.0, 1.0)
+
+                                    // 5. Subtle Organic Jewel-Tinted Chamfered Glass Edge Refraction (zero uniform white outline!)
+                                    let softEdge = smoothstepf(0.22, 0.94, 1.0 - aBlurPtr[i]) * baseA
+                                    let dirCatch: Float = max(0.0, nx * lightDirX + ny * lightDirY - 0.15)
+                                    let edgeGlow = softEdge * dirCatch * (0.24 + 0.56 * chromaGate) * edgeGain
+                                    outR = clampf(outR + lerpf(1.00, tintR, 0.88) * edgeGlow, 0.0, 1.0)
+                                    outG = clampf(outG + lerpf(0.96, tintG, 0.88) * edgeGlow, 0.0, 1.0)
+                                    outB = clampf(outB + lerpf(0.92, tintB, 0.88) * edgeGlow, 0.0, 1.0)
+
+                                    // 6. High-Translucency Crystal Alpha (0.38..0.98): crystal-clear colored glass interiors
+                                    //    lifting sharply to glossy 0.94..0.98 on specular crests & thick internal facet bevels!
+                                    let specAlphaLift = clampf(
+                                        frontSpec * reflWeight * 1.12 * (0.35 + 0.65 * interiorMask)
+                                            + smoothstepf(0.025, 0.16, interiorGrad) * 0.40,
+                                        0.0,
+                                        0.56
+                                    )
+                                    let glassAlpha = lerpf(0.60, 0.38, chromaGate) + specAlphaLift
+                                    let outA = clampf(baseA * clampf(glassAlpha, 0.38, 0.98), 0.0, 1.0)
+
+                                    let o = i * 4
+                                    outPtr[o + 0] = UInt8(clampf(outR * outA * 255.0 + 0.5, 0.0, 255.0))
+                                    outPtr[o + 1] = UInt8(clampf(outG * outA * 255.0 + 0.5, 0.0, 255.0))
+                                    outPtr[o + 2] = UInt8(clampf(outB * outA * 255.0 + 0.5, 0.0, 255.0))
+                                    outPtr[o + 3] = UInt8(clampf(outA * 255.0 + 0.5, 0.0, 255.0))
                                 }
                             }
                         }

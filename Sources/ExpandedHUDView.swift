@@ -450,13 +450,11 @@ struct ExpandedMountainHUDView: View {
                         }
                     }
 
-                    // Control Center Dark Translucent Liquid Glass Custom Optics (Frost / Refraction / Dark Tint / Prism Shards)
+                    // Control Center Dark Translucent Liquid Glass Custom Optics (Frost / Refraction / Dark Tint)
                     if widget.style.renderStyle == .liquidGlass || widget.style.renderStyle == .easternShanShui || widget.style.renderStyle == .monetPrism {
-                        let isCustomPrism = (widget.style.renderStyle == .monetPrism && widget.style.prismFacetScale > 0.015)
                         let isCustomGlass = abs(widget.style.glassOpacity - 0.32) > 0.015
                             || abs(widget.style.glassRefraction - 0.65) > 0.015
                             || abs(widget.style.glassDarkness - 0.42) > 0.015
-                            || isCustomPrism
                         VStack(alignment: .leading, spacing: 5) {
                             HStack(spacing: 6) {
                                 Text(L10n.liquidGlassSectionTitle)
@@ -470,7 +468,6 @@ struct ExpandedMountainHUDView: View {
                                                 $0.style.glassOpacity = 0.32
                                                 $0.style.glassRefraction = 0.65
                                                 $0.style.glassDarkness = 0.42
-                                                $0.style.prismFacetScale = 0.00
                                             }
                                         }
                                     }) {
@@ -517,19 +514,6 @@ struct ExpandedMountainHUDView: View {
                                 },
                                 onScrubEnd: { hub.flushPendingConfigSave() }
                             )
-
-                            if widget.style.renderStyle == .monetPrism {
-                                glassTuningSliderRow(
-                                    title: L10n.prismFacetScaleShortTitle,
-                                    tooltip: L10n.prismFacetScaleTitle,
-                                    value: widget.style.prismFacetScale,
-                                    tokens: tokens,
-                                    onScrub: { newVal in
-                                        hub.updateWidgetLive(widgetId) { $0.style.prismFacetScale = newVal }
-                                    },
-                                    onScrubEnd: { hub.flushPendingConfigSave() }
-                                )
-                            }
                         }
                         .padding(.top, 3)
                     }
