@@ -274,7 +274,7 @@ enum MountainRenderStyle: String, Codable, CaseIterable, Identifiable {
         case .liquidGlass:     return L10n.pick(zh: "玻璃", zhHant: "玻璃", en: "Glass")
         case .thangka:         return L10n.pick(zh: "唐卡", zhHant: "唐卡", en: "Thangka")
         case .ukiyoE:          return L10n.pick(zh: "浮世绘", zhHant: "浮世繪", en: "Ukiyo-e")
-        case .inkWash:         return L10n.pick(zh: "水墨", zhHant: "水墨", en: "Ink")
+        case .inkWash:         return L10n.pick(zh: "齐白石", zhHant: "齊白石", en: "Qi Baishi")
         case .gongbi:          return L10n.pick(zh: "工笔", zhHant: "工筆", en: "Gongbi")
         case .monetPrism:      return L10n.pick(zh: "琉璃莫奈", zhHant: "琉璃莫內", en: "Prism Monet")
         }
@@ -348,7 +348,7 @@ enum DialVisualTheme: String, Codable, CaseIterable, Identifiable {
         case .liquidGlassD:   return L10n.pick(zh: "C 玻璃", zhHant: "C 玻璃", en: "C Glass")
         case .thangkaE:       return L10n.pick(zh: "D 唐卡", zhHant: "D 唐卡", en: "D Thangka")
         case .ukiyoEF:        return L10n.pick(zh: "E 浮世绘", zhHant: "E 浮世繪", en: "E Ukiyo-e")
-        case .inkWashG:       return L10n.pick(zh: "F 水墨", zhHant: "F 水墨", en: "F Ink")
+        case .inkWashG:       return L10n.pick(zh: "F 齐白石", zhHant: "F 齊白石", en: "F Qi Baishi")
         case .gongbiH:        return L10n.pick(zh: "G 工笔", zhHant: "G 工筆", en: "G Gongbi")
         case .monetPrismH:    return L10n.pick(zh: "H 琉璃莫奈", zhHant: "H 琉璃莫內", en: "H Prism Monet")
         }
