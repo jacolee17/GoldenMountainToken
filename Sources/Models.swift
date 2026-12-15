@@ -390,11 +390,12 @@ struct WidgetStyleMix: Codable, Equatable {
     var glassOpacity: Double = 0.32      // 0.00 (crystal clear) ... 1.00 (velvety frost)
     var glassRefraction: Double = 0.65   // 0.00 (flat glass) ... 0.50 (Control Center) ... 1.00 (strong liquid lensing)
     var glassDarkness: Double = 0.42     // 0.00 (sheer crystal) ... 0.42 (Control Center dark) ... 1.00 (deep obsidian)
+    var prismFacetScale: Double = 0.00   // 0.00 (original fine blown-glass Monet) ... 1.00 (bold irregular rainbow crystal shards)
     var showLightBlade: Bool = true      // Optional whisper-subtle horizontal alpenglow dividing shimmer
     var thangkaStyle: ThangkaSubStyle = .karmaGadri
 
     enum CodingKeys: String, CodingKey {
-        case peak, frameShape, renderStyle, emptyStyle, celestialStyle, glassOpacity, glassRefraction, glassDarkness, showLightBlade, thangkaStyle
+        case peak, frameShape, renderStyle, emptyStyle, celestialStyle, glassOpacity, glassRefraction, glassDarkness, prismFacetScale, showLightBlade, thangkaStyle
     }
 
     init(
@@ -406,6 +407,7 @@ struct WidgetStyleMix: Codable, Equatable {
         glassOpacity: Double = 0.32,
         glassRefraction: Double = 0.65,
         glassDarkness: Double = 0.42,
+        prismFacetScale: Double = 0.00,
         showLightBlade: Bool = true,
         thangkaStyle: ThangkaSubStyle = .karmaGadri
     ) {
@@ -417,6 +419,7 @@ struct WidgetStyleMix: Codable, Equatable {
         self.glassOpacity = glassOpacity
         self.glassRefraction = glassRefraction
         self.glassDarkness = glassDarkness
+        self.prismFacetScale = prismFacetScale
         self.showLightBlade = showLightBlade
         self.thangkaStyle = thangkaStyle
     }
@@ -436,6 +439,7 @@ struct WidgetStyleMix: Codable, Equatable {
         glassOpacity = try c.decodeIfPresent(Double.self, forKey: .glassOpacity) ?? 0.32
         glassRefraction = try c.decodeIfPresent(Double.self, forKey: .glassRefraction) ?? 0.65
         glassDarkness = try c.decodeIfPresent(Double.self, forKey: .glassDarkness) ?? 0.42
+        prismFacetScale = try c.decodeIfPresent(Double.self, forKey: .prismFacetScale) ?? 0.00
         showLightBlade = try c.decodeIfPresent(Bool.self, forKey: .showLightBlade) ?? true
         thangkaStyle = (try? c.decodeIfPresent(ThangkaSubStyle.self, forKey: .thangkaStyle)) ?? .karmaGadri
     }
@@ -446,6 +450,7 @@ struct WidgetStyleMix: Codable, Equatable {
         glassOpacity: Double = 0.32,
         glassRefraction: Double = 0.65,
         glassDarkness: Double = 0.42,
+        prismFacetScale: Double = 0.00,
         showLightBlade: Bool = true,
         thangkaStyle: ThangkaSubStyle = .karmaGadri
     ) -> WidgetStyleMix {
@@ -460,6 +465,7 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassOpacity: glassOpacity,
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
+                prismFacetScale: prismFacetScale,
                 showLightBlade: showLightBlade,
                 thangkaStyle: thangkaStyle
             )
@@ -473,6 +479,7 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassOpacity: glassOpacity,
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
+                prismFacetScale: prismFacetScale,
                 showLightBlade: showLightBlade,
                 thangkaStyle: thangkaStyle
             )
@@ -486,6 +493,7 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassOpacity: glassOpacity,
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
+                prismFacetScale: prismFacetScale,
                 showLightBlade: showLightBlade,
                 thangkaStyle: thangkaStyle
             )
@@ -499,6 +507,7 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassOpacity: glassOpacity,
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
+                prismFacetScale: prismFacetScale,
                 showLightBlade: showLightBlade,
                 thangkaStyle: thangkaStyle
             )
@@ -512,6 +521,7 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassOpacity: glassOpacity,
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
+                prismFacetScale: prismFacetScale,
                 showLightBlade: showLightBlade,
                 thangkaStyle: thangkaStyle
             )
@@ -525,6 +535,7 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassOpacity: glassOpacity,
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
+                prismFacetScale: prismFacetScale,
                 showLightBlade: showLightBlade,
                 thangkaStyle: thangkaStyle
             )
@@ -538,6 +549,7 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassOpacity: glassOpacity,
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
+                prismFacetScale: prismFacetScale,
                 showLightBlade: showLightBlade,
                 thangkaStyle: thangkaStyle
             )
@@ -551,6 +563,7 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassOpacity: glassOpacity,
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
+                prismFacetScale: prismFacetScale,
                 showLightBlade: showLightBlade,
                 thangkaStyle: thangkaStyle
             )

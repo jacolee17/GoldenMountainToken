@@ -228,6 +228,7 @@ final class TelemetryHub: ObservableObject {
             glassOpacity: source.style.glassOpacity,
             glassRefraction: source.style.glassRefraction,
             glassDarkness: source.style.glassDarkness,
+            prismFacetScale: source.style.prismFacetScale,
             showLightBlade: source.style.showLightBlade,
             thangkaStyle: source.style.thangkaStyle
         )
@@ -346,6 +347,7 @@ final class TelemetryHub: ObservableObject {
                 glassOpacity: w.style.glassOpacity,
                 glassRefraction: w.style.glassRefraction,
                 glassDarkness: w.style.glassDarkness,
+                prismFacetScale: w.style.prismFacetScale,
                 showLightBlade: w.style.showLightBlade,
                 thangkaStyle: w.style.thangkaStyle
             )
