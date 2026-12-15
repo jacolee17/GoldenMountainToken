@@ -727,7 +727,7 @@ enum PreviewRenderer {
                 id: "rm-ink",
                 style: .preset(.inkWashG, peak: .kingspeak),
                 primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.95, lunarPhase: nil,
-                title: "F 齐白石水墨 · 国王峰", subtitle: "Qi Baishi Xieyi Scroll"
+                title: "F 齐白石 · 国王峰", subtitle: "Qi Baishi Xieyi Scroll"
             ),
             ReadmePreviewSpec(
                 id: "rm-gongbi",
@@ -787,13 +787,13 @@ enum PreviewRenderer {
                 id: "opt-qbs-dawn",
                 style: .preset(.inkWashG, peak: .genyen),
                 primaryWindow: .oneWeek, sprint: 1.00, weekly: 1.00, lunarPhase: nil,
-                title: "F 齐白石水墨 · 格聂孤松", subtitle: "Flower-Blue & Cinnabar · Dawn"
+                title: "F 齐白石 · 格聂孤松", subtitle: "Flower-Blue & Cinnabar · Dawn"
             ),
             ReadmePreviewSpec(
                 id: "opt-qbs-night",
                 style: .preset(.inkWashG, peak: .gongga),
                 primaryWindow: .fiveHour, sprint: 0.04, weekly: 0.14, lunarPhase: 0.28,
-                title: "F 齐白石水墨 · 松烟暗朱", subtitle: "Pine-Soot Moonlit Night"
+                title: "F 齐白石 · 松烟暗朱", subtitle: "Pine-Soot Moonlit Night"
             )
         ]
 
