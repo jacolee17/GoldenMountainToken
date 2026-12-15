@@ -3,6 +3,8 @@ import SwiftUI
 import Foundation
 import Darwin
 import ImageIO
+import AVFoundation
+import CoreMedia
 
 // MARK: - App Delegate & CLI Experiment/Preview Entry Point
 
@@ -424,7 +426,7 @@ enum PreviewRenderer {
         ]
         let hub5 = TelemetryHub(previewSnapshot: snap100, widgets: fiveWidgets)
         let wpFive = nextPreviewWallpaper(
-            preferred: ["sequoia", "tahoe", "golden gate", "sonoma", "ventura", "monterey", "big sur"],
+            preferred: ["sequoia", "tahoe", "golden gate", "sonoma", "big sur", "catalina", "mojave"],
             preferDark: true,
             label: "gallery_5_famous_peaks_mix"
         )
@@ -449,7 +451,7 @@ enum PreviewRenderer {
             ]
         )
         let wpMix = nextPreviewWallpaper(
-            preferred: ["sonoma", "monterey", "ventura", "big sur", "sequoia", "tahoe", "catalina"],
+            preferred: ["sonoma", "big sur", "catalina", "sequoia", "tahoe", "mojave", "high sierra"],
             preferDark: true,
             label: "gallery_mix_5h_vs_1w"
         )
@@ -474,7 +476,7 @@ enum PreviewRenderer {
         let hubECir = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.90, weekly: 0.85, credits: 148, synthetic: false), widgets: [eCir])
 
         let wpThangka = nextPreviewWallpaper(
-            preferred: ["mojave", "catalina", "monterey", "ventura", "big sur", "sonoma", "sequoia"],
+            preferred: ["mojave", "catalina", "big sur", "high sierra", "sierra", "sonoma", "sequoia"],
             preferDark: true,
             label: "gallery_preset_E_thangka"
         )
@@ -497,7 +499,7 @@ enum PreviewRenderer {
         let hubDDense = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.82, weekly: 0.70, credits: 148, synthetic: false), widgets: [dDense])
 
         let wpGlass = nextPreviewWallpaper(
-            preferred: ["tahoe", "golden gate", "big sur", "monterey", "ventura", "sonoma", "sequoia"],
+            preferred: ["tahoe", "golden gate", "big sur", "sonoma", "sequoia", "catalina", "yosemite"],
             preferDark: false,
             label: "gallery_D_glass_opacity"
         )
@@ -525,7 +527,7 @@ enum PreviewRenderer {
         let hubYTh  = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.92, weekly: 0.96, credits: 148, synthetic: false), widgets: [yTh])
 
         let wpY = nextPreviewWallpaper(
-            preferred: ["ventura", "big sur", "monterey", "sonoma", "sequoia", "catalina", "mojave"],
+            preferred: ["big sur", "high sierra", "sonoma", "sequoia", "catalina", "mojave", "yosemite"],
             preferDark: true,
             label: "gallery_yangmaiyong_boyongcuo"
         )
@@ -551,7 +553,7 @@ enum PreviewRenderer {
         let hubKTh  = TelemetryHub(previewSnapshot: DemoTelemetrySimulator.previewSnapshot(sprint: 0.92, weekly: 0.96, credits: 148, synthetic: false), widgets: [kTh])
 
         let wpK = nextPreviewWallpaper(
-            preferred: ["monterey", "big sur", "ventura", "catalina", "mojave", "sonoma", "sequoia"],
+            preferred: ["sierra", "el capitan", "big sur", "catalina", "mojave", "sonoma", "sequoia"],
             preferDark: true,
             label: "gallery_kingspeak_pink_alpenglow"
         )
@@ -567,9 +569,9 @@ enum PreviewRenderer {
 
         // 7–10. Himalaya East Mirror-Lake Trio + Mount Genyen Lone Tree (6175m)
         let peakWallpapers: [(String, FamousMountainPeak, String, [String])] = [
-            ("cl", .chomolonzo,  "gallery_chomolonzo_cuoxuerenma.png", ["catalina", "big sur", "sonoma", "sequoia", "ventura"]),
+            ("cl", .chomolonzo,  "gallery_chomolonzo_cuoxuerenma.png", ["catalina", "big sur", "sonoma", "sequoia", "tahoe"]),
             ("cx", .cuoxuerenma, "gallery_cuoxuerenma_panorama.png",   ["high sierra", "sierra", "yosemite", "el capitan", "sequoia", "sonoma"]),
-            ("zd", .zhudongco,   "gallery_zhudongco_everest_east.png", ["big sur", "monterey", "ventura", "mojave", "tahoe"]),
+            ("zd", .zhudongco,   "gallery_zhudongco_everest_east.png", ["big sur", "mojave", "catalina", "tahoe", "golden gate"]),
             ("gn", .genyen,      "gallery_genyen_lonetree.png",        ["yosemite", "el capitan", "sierra", "sequoia", "sonoma"])
         ]
         for (tag, peak, outFile, prefVers) in peakWallpapers {
@@ -603,7 +605,7 @@ enum PreviewRenderer {
             ("lp4", .meili,     .squircle, 0.86)  // Waning Crescent (残月 · 东低)
         ]
         let wpLunar = nextPreviewWallpaper(
-            preferred: ["mojave", "catalina", "sequoia", "tahoe", "monterey", "big sur"],
+            preferred: ["mojave", "catalina", "sequoia", "tahoe", "big sur", "yosemite"],
             preferDark: true,
             label: "gallery_lunar_phases_real"
         )
@@ -637,7 +639,7 @@ enum PreviewRenderer {
         renderReadmePreviews(outputDir: outputDir, wallpaperOverrides: wallpaperOverrides)
     }
 
-    // MARK: - Native macOS Version Wallpaper Discovery & Multi-Frame HEIC Loader
+    // MARK: - Native macOS Scenic Landscape Wallpaper Discovery (HEIC / JPG + 4K Aerial MOV)
 
     private struct ResolvedWallpaper {
         let cgImage: CGImage
@@ -653,23 +655,41 @@ enum PreviewRenderer {
         let width: Int
         let height: Int
         let frameCount: Int
+        let isVideo: Bool
         let isThumbnail: Bool
         let isKnownMacOSVersion: Bool
+        let isScenicLandscape: Bool
         let priorityTier: Int
+    }
+
+    private struct AerialCategoryRecord: Decodable {
+        let id: String?
+        let localizedNameKey: String?
+    }
+
+    private struct AerialAssetRecord: Decodable {
+        let id: String?
+        let accessibilityLabel: String?
+        let localizedNameKey: String?
+        let categories: [String]?
+    }
+
+    private struct AerialEntriesCatalog: Decodable {
+        let assets: [AerialAssetRecord]?
+        let categories: [AerialCategoryRecord]?
     }
 
     @MainActor
     private enum MacOSWallpaperResolver {
         private static var cachedCandidates: [WallpaperCandidate]? = nil
 
-        private static let versionMatchers: [(pattern: String, key: String, label: String)] = [
+        // Only macOS versions with genuine photographic / aerial scenic landscapes (excludes Graphic-only Ventura & Monterey)
+        private static let scenicVersionMatchers: [(pattern: String, key: String, label: String)] = [
             ("golden gate", "golden gate", "macOS Golden Gate"),
             ("goldengate",  "golden gate", "macOS Golden Gate"),
             ("tahoe",       "tahoe",       "macOS Tahoe"),
             ("sequoia",     "sequoia",     "macOS Sequoia"),
             ("sonoma",      "sonoma",      "macOS Sonoma"),
-            ("ventura",     "ventura",     "macOS Ventura"),
-            ("monterey",    "monterey",    "macOS Monterey"),
             ("big sur",     "big sur",     "macOS Big Sur"),
             ("bigsur",      "big sur",     "macOS Big Sur"),
             ("catalina",    "catalina",    "macOS Catalina"),
@@ -681,38 +701,97 @@ enum PreviewRenderer {
             ("mavericks",   "mavericks",   "macOS Mavericks")
         ]
 
-        private static func currentOSDefaultLabel() -> (key: String, label: String) {
+        // Abstract, vector, solid-color, or graphic-only macOS wallpapers to strictly exclude
+        private static let nonScenicRejectTokens: [String] = [
+            "solid colors", "solid ", "graphic", "abstract", "gradient", "chroma",
+            "hello", "macintosh", "studio", "iridescence", "accent", "pro black",
+            "monochrome", "drift", "reflection", "solar", "color ", "colour",
+            "ventura", "monterey", "imac", "macbook", "pro display", "swatch",
+            "small", "preview_icon", "mesh", "ribbon", "geometric", "silhouette",
+            "underwater", "cityscape", "jellyfish", "kelp", "coral", "dolphin",
+            "dubai", "hong kong", "london", "los angeles", "new york", "san francisco night"
+        ]
+
+        // Sonoma's bare "Sonoma.heic" is an abstract blue-teal wave; real Sonoma landscapes contain one of these words
+        private static let scenicSonomaHints: [String] = [
+            "horizon", "evening", "clouds", "river", "above", "vineyard", "hills", "morning", "sunrise", "sunset"
+        ]
+
+        // Built-in Apple scenic landscape names (non-version-specific nature photography / aerials)
+        private static let scenicNatureKeywords: [String] = [
+            "the lake", "the cliffs", "the desert", "the beach", "dome", "peak",
+            "valley", "canyon", "coast", "mountain", "forest", "himalaya",
+            "iceland", "patagonia", "dolomite", "california", "oregon", "utah",
+            "hawaii", "greenland", "scotland", "alps", "kyoto", "fuji",
+            "grand canyon", "redwood", "glacier", "desert", "ocean", "beach",
+            "island", "fjord", "lake", "cliffs", "meadow", "ridge", "alpenglow",
+            "tundra", "waterfall", "river", "sunrise", "sunset", "horizon"
+        ]
+
+        private static func normalizedText(_ s: String) -> String {
+            s.lowercased()
+                .replacingOccurrences(of: "_", with: " ")
+                .replacingOccurrences(of: "-", with: " ")
+        }
+
+        private static func isScenicText(_ raw: String) -> Bool {
+            let low = normalizedText(raw)
+            for tok in nonScenicRejectTokens {
+                if low.contains(tok) { return false }
+            }
+            if low.contains("sonoma") && !scenicSonomaHints.contains(where: { low.contains($0) }) {
+                return false
+            }
+            return true
+        }
+
+        private static func currentOSDefaultLabel() -> (key: String, label: String, isScenicOS: Bool) {
             let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
             switch major {
-            case 27: return ("golden gate", "macOS Golden Gate")
-            case 26: return ("tahoe", "macOS Tahoe")
-            case 15: return ("sequoia", "macOS Sequoia")
-            case 14: return ("sonoma", "macOS Sonoma")
-            case 13: return ("ventura", "macOS Ventura")
-            case 12: return ("monterey", "macOS Monterey")
-            case 11: return ("big sur", "macOS Big Sur")
-            default: return ("default", "macOS \(major)")
+            case 27: return ("golden gate", "macOS Golden Gate", true)
+            case 26: return ("tahoe", "macOS Tahoe", true)
+            case 15: return ("sequoia", "macOS Sequoia", true)
+            case 14: return ("sonoma", "macOS Sonoma", true)
+            case 11: return ("big sur", "macOS Big Sur", true)
+            default: return ("default", "macOS \(major)", false)
             }
         }
 
-        private static func classify(url: URL) -> (key: String, label: String, isKnown: Bool) {
-            let fullLower = url.path.lowercased()
-            let baseName = url.deletingPathExtension().lastPathComponent
-            let baseLower = baseName.lowercased()
-            for entry in versionMatchers {
-                if baseLower.contains(entry.pattern) || fullLower.contains("/" + entry.pattern) {
-                    return (entry.key, entry.label, true)
+        private static func classify(url: URL, overrideTitle: String? = nil) -> (key: String, label: String, isKnownVersion: Bool, isScenic: Bool) {
+            let baseName = overrideTitle ?? url.deletingPathExtension().lastPathComponent
+            let combined = normalizedText((overrideTitle ?? "") + " " + url.path)
+            let baseNorm = normalizedText(baseName)
+
+            guard isScenicText(combined) else {
+                return ("non_scenic", baseName, false, false)
+            }
+
+            for entry in scenicVersionMatchers {
+                if entry.key == "sierra" && combined.contains("high sierra") { continue }
+                if baseNorm.contains(entry.pattern) || combined.contains("/" + entry.pattern) || combined.contains(entry.pattern) {
+                    return (entry.key, entry.label, true, true)
                 }
             }
-            if baseLower.contains("defaultdesktop") {
+
+            if baseNorm.contains("defaultdesktop") {
                 let fallback = currentOSDefaultLabel()
-                return (fallback.key, fallback.label, true)
+                if fallback.isScenicOS {
+                    return (fallback.key, fallback.label, true, true)
+                }
+                return ("non_scenic", fallback.label, false, false)
             }
+
+            let isNature = scenicNatureKeywords.contains(where: { baseNorm.contains($0) || combined.contains($0) })
             let cleaned = baseName
                 .replacingOccurrences(of: "_", with: " ")
                 .replacingOccurrences(of: "-", with: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            return (cleaned.lowercased(), cleaned.isEmpty ? "macOS Desktop" : "macOS · \(cleaned)", false)
+            return (
+                cleaned.lowercased(),
+                cleaned.isEmpty ? "macOS Landscape" : "macOS · \(cleaned)",
+                false,
+                isNature
+            )
         }
 
         private static func inspectImageMeta(url: URL) -> (w: Int, h: Int, frames: Int)? {
@@ -727,47 +806,122 @@ enum PreviewRenderer {
             return (w, h, frames)
         }
 
+        /// Loads UUID -> (friendlyTitle, isLandscape) map from Apple's local idleassetsd Aerial catalog.
+        private static func loadAerialMetadata() -> [String: (title: String, isLandscape: Bool)] {
+            let customerDir = URL(fileURLWithPath: "/Library/Application Support/com.apple.idleassetsd/Customer")
+            let entriesURL = customerDir.appendingPathComponent("entries.json")
+            guard let data = try? Data(contentsOf: entriesURL),
+                  let catalog = try? JSONDecoder().decode(AerialEntriesCatalog.self, from: data) else {
+                return [:]
+            }
+
+            // Optional localized string table for crisp human-readable titles
+            var stringsTable: [String: String] = [:]
+            let enStrings = customerDir.appendingPathComponent("TVIdleScreenStrings.bundle/en.lproj/Localizable.nocache.strings")
+            if let dict = NSDictionary(contentsOf: enStrings) as? [String: String] {
+                stringsTable = dict
+            }
+
+            var rejectedCatIDs: Set<String> = []
+            var landscapeCatIDs: Set<String> = []
+            for cat in catalog.categories ?? [] {
+                guard let cid = cat.id else { continue }
+                let keyLow = (cat.localizedNameKey ?? "").lowercased()
+                if keyLow.contains("underwater") || keyLow.contains("cityscape") {
+                    rejectedCatIDs.insert(cid)
+                } else if keyLow.contains("landscape") || keyLow.contains("nature") || keyLow.contains("earth") || keyLow.contains("california") || keyLow.contains("sonoma") || keyLow.contains("sequoia") || keyLow.contains("tahoe") {
+                    landscapeCatIDs.insert(cid)
+                }
+            }
+
+            var out: [String: (title: String, isLandscape: Bool)] = [:]
+            for asset in catalog.assets ?? [] {
+                guard let aid = asset.id?.lowercased(), !aid.isEmpty else { continue }
+                let cats = asset.categories ?? []
+                if cats.contains(where: { rejectedCatIDs.contains($0) }) { continue }
+                let localized = asset.localizedNameKey.flatMap { stringsTable[$0] }
+                let rawTitle = (asset.accessibilityLabel?.isEmpty == false ? asset.accessibilityLabel : nil) ?? localized ?? ""
+                if rawTitle.isEmpty { continue }
+                let isLand = cats.isEmpty || cats.contains(where: { landscapeCatIDs.contains($0) }) || isScenicText(rawTitle)
+                out[aid] = (rawTitle, isLand)
+            }
+            return out
+        }
+
         private static func discoverCandidates() -> [WallpaperCandidate] {
             if let existing = cachedCandidates { return existing }
 
             let fm = FileManager.default
-            let validExts: Set<String> = ["heic", "heif", "jpg", "jpeg", "png", "tif", "tiff"]
+            let validImgExts: Set<String> = ["heic", "heif", "jpg", "jpeg", "png", "tif", "tiff"]
+            let aerialMeta = loadAerialMetadata()
             var seenPaths: Set<String> = []
             var results: [WallpaperCandidate] = []
 
-            func consider(url rawURL: URL, priorityTier: Int) {
+            func consider(url rawURL: URL, priorityTier: Int, allowVideo: Bool = false) {
                 let resolved = rawURL.resolvingSymlinksInPath()
                 let path = resolved.path
                 guard seenPaths.insert(path).inserted else { return }
 
                 let ext = resolved.pathExtension.lowercased()
-                guard validExts.contains(ext) else { return }
+                let isMov = (ext == "mov")
+                if isMov {
+                    guard allowVideo else { return }
+                    let size = (try? fm.attributesOfItem(atPath: path)[.size] as? NSNumber)?.int64Value ?? 0
+                    // Skip tiny stub clips; real 4K Apple Aerial landscape videos are 30MB–600MB (>= 5MB)
+                    guard size >= 5_000_000 else { return }
+
+                    let stemLower = resolved.deletingPathExtension().lastPathComponent.lowercased()
+                    let meta = aerialMeta[stemLower]
+                    if let m = meta, !m.isLandscape { return }
+                    let cls = classify(url: resolved, overrideTitle: meta?.title)
+                    guard cls.isScenic else { return }
+
+                    results.append(WallpaperCandidate(
+                        url: resolved,
+                        versionKey: cls.key,
+                        displayName: cls.label,
+                        width: 3840,
+                        height: 2160,
+                        frameCount: 240,
+                        isVideo: true,
+                        isThumbnail: false,
+                        isKnownMacOSVersion: cls.isKnownVersion,
+                        isScenicLandscape: true,
+                        priorityTier: priorityTier
+                    ))
+                    return
+                }
+
+                guard validImgExts.contains(ext) else { return }
 
                 let pathLower = path.lowercased()
-                let baseLower = resolved.deletingPathExtension().lastPathComponent.lowercased()
-                if pathLower.contains("solid colors") || baseLower.hasPrefix("solid ") { return }
-                if baseLower.contains("small") || baseLower.contains("preview_icon") { return }
-
-                guard let meta = inspectImageMeta(url: resolved) else { return }
                 let isThumb = pathLower.contains("/.thumbnails/") || pathLower.contains("/thumbnails/")
-                // Skip tiny thumbnails; keep full-res & crisp high-res Apple thumbnails (>= 800px)
-                guard max(meta.w, meta.h) >= 800, meta.w >= Int(Double(meta.h) * 0.90) else { return }
+                // Skip low-res UI thumbnail folders unless nothing else exists; never use tiny thumbs
+                guard let imgMeta = inspectImageMeta(url: resolved) else { return }
+                guard max(imgMeta.w, imgMeta.h) >= 800, imgMeta.w >= Int(Double(imgMeta.h) * 0.90) else { return }
 
-                let cls = classify(url: resolved)
+                let stemLower = resolved.deletingPathExtension().lastPathComponent.lowercased()
+                let aerialTitle = aerialMeta[stemLower]?.title
+                let cls = classify(url: resolved, overrideTitle: aerialTitle)
+                // Strictly require scenic landscape (rejects Graphic, Abstract, Gradient, Ventura, Monterey, bare Sonoma, Solid Colors)
+                guard cls.isScenic else { return }
+
                 results.append(WallpaperCandidate(
                     url: resolved,
                     versionKey: cls.key,
                     displayName: cls.label,
-                    width: meta.w,
-                    height: meta.h,
-                    frameCount: meta.frames,
+                    width: imgMeta.w,
+                    height: imgMeta.h,
+                    frameCount: imgMeta.frames,
+                    isVideo: false,
                     isThumbnail: isThumb,
-                    isKnownMacOSVersion: cls.isKnown,
+                    isKnownMacOSVersion: cls.isKnownVersion,
+                    isScenicLandscape: true,
                     priorityTier: priorityTier
                 ))
             }
 
-            // 1. Current OS DefaultDesktop symlink & user's live macOS desktop wallpaper
+            // 1. Current OS DefaultDesktop symlink & user's live macOS desktop wallpaper (only if scenic!)
             let defaultDesktop = URL(fileURLWithPath: "/System/Library/CoreServices/DefaultDesktop.heic")
             if fm.fileExists(atPath: defaultDesktop.path) {
                 consider(url: defaultDesktop, priorityTier: 0)
@@ -778,13 +932,19 @@ enum PreviewRenderer {
                 consider(url: activeURL, priorityTier: 0)
             }
 
-            // 2. Scan native macOS system wallpaper directories (including hidden .wallpapers/ & MobileAsset downloads!)
-            let searchRoots: [(String, Int)] = [
-                ("/System/Library/Desktop Pictures", 1),
-                ("/System/Library/AssetsV2/com_apple_MobileAsset_DesktopPicture", 1),
-                ("/Library/Desktop Pictures", 2)
+            // 2. Scan all native macOS scenic wallpaper & 4K Aerial directories + official MobileAsset scenic cache
+            let homeDir = fm.homeDirectoryForCurrentUser.path
+            let searchRoots: [(String, Int, Bool)] = [
+                ("\(homeDir)/Library/Caches/gmt-macos-scenic-wallpapers", 1, false),
+                ("/System/Library/Wallpapers", 1, true),
+                ("/System/Library/Desktop Pictures", 1, true),
+                ("/System/Library/AssetsV2/com_apple_MobileAsset_DesktopPicture", 1, false),
+                ("\(homeDir)/Library/Application Support/com.apple.mobileAssetDesktop", 1, false),
+                ("/Library/Application Support/com.apple.idleassetsd/Customer", 1, true),
+                ("/Library/Application Support/com.apple.idleassetsd/snapshots", 2, false),
+                ("/Library/Desktop Pictures", 2, false)
             ]
-            for (rootPath, tier) in searchRoots {
+            for (rootPath, tier, allowVideo) in searchRoots {
                 let rootURL = URL(fileURLWithPath: rootPath)
                 guard fm.fileExists(atPath: rootPath),
                       let enumerator = fm.enumerator(
@@ -793,16 +953,18 @@ enum PreviewRenderer {
                           options: []
                       ) else { continue }
                 for case let fileURL as URL in enumerator {
-                    consider(url: fileURL, priorityTier: tier)
+                    consider(url: fileURL, priorityTier: tier, allowVideo: allowVideo)
                 }
             }
 
-            // Rank: full-res over thumbnails, higher resolution first, multi-frame dynamic HEIC preferred, higher-priority dirs first
+            // Rank: full-res over thumbnails, native HEIC/photo slightly ahead of .mov decoding, higher res first
             results.sort { a, b in
                 if a.isThumbnail != b.isThumbnail { return !a.isThumbnail }
+                if a.isKnownMacOSVersion != b.isKnownMacOSVersion { return a.isKnownMacOSVersion }
                 let aRes = min(a.width, 4096)
                 let bRes = min(b.width, 4096)
                 if aRes != bRes { return aRes > bRes }
+                if a.isVideo != b.isVideo { return !a.isVideo }
                 if (a.frameCount > 1) != (b.frameCount > 1) { return a.frameCount > b.frameCount }
                 if a.priorityTier != b.priorityTier { return a.priorityTier < b.priorityTier }
                 return a.url.path < b.url.path
@@ -814,12 +976,12 @@ enum PreviewRenderer {
 
         static func printDiscoveredWallpapers() {
             let all = discoverCandidates()
-            print("Discovered \(all.count) native macOS wallpaper(s):")
+            print("Discovered \(all.count) scenic native macOS landscape wallpaper(s):")
             for (idx, c) in all.enumerated() {
                 let kind = c.isThumbnail ? "thumb" : "full"
-                let frames = c.frameCount > 1 ? "\(c.frameCount)f-dynamic" : "static"
+                let frames = c.isVideo ? "4K-aerial" : (c.frameCount > 1 ? "\(c.frameCount)f-dynamic" : "static")
                 let num = (idx + 1 < 10) ? " \(idx + 1)" : "\(idx + 1)"
-                let name = c.displayName.padding(toLength: 20, withPad: " ", startingAt: 0)
+                let name = c.displayName.padding(toLength: 22, withPad: " ", startingAt: 0)
                 let dims = "\(c.width)x\(c.height)".padding(toLength: 10, withPad: " ", startingAt: 0)
                 let fCol = frames.padding(toLength: 11, withPad: " ", startingAt: 0)
                 let kCol = kind.padding(toLength: 6, withPad: " ", startingAt: 0)
@@ -827,7 +989,27 @@ enum PreviewRenderer {
             }
         }
 
+        private static func loadVideoFrame(from url: URL, preferDark: Bool, maxPixelSize: Int) -> CGImage? {
+            let asset = AVURLAsset(url: url)
+            let gen = AVAssetImageGenerator(asset: asset)
+            gen.appliesPreferredTrackTransform = true
+            gen.maximumSize = CGSize(width: maxPixelSize, height: maxPixelSize)
+            gen.requestedTimeToleranceBefore = CMTime(seconds: 2.0, preferredTimescale: 600)
+            gen.requestedTimeToleranceAfter = CMTime(seconds: 2.0, preferredTimescale: 600)
+            let candidateSeconds: [Double] = preferDark ? [6.0, 2.0, 0.0] : [2.0, 0.5, 0.0]
+            for sec in candidateSeconds {
+                let t = CMTime(seconds: sec, preferredTimescale: 600)
+                if let cgImg = try? gen.copyCGImage(at: t, actualTime: nil) {
+                    return cgImg
+                }
+            }
+            return nil
+        }
+
         static func loadCGImage(from url: URL, preferDark: Bool, maxPixelSize: Int = 2880) -> CGImage? {
+            if url.pathExtension.lowercased() == "mov" {
+                return loadVideoFrame(from: url, preferDark: preferDark, maxPixelSize: maxPixelSize)
+            }
             if let src = CGImageSourceCreateWithURL(url as CFURL, nil) {
                 let count = CGImageSourceGetCount(src)
                 let frameIndex: Int
@@ -864,15 +1046,20 @@ enum PreviewRenderer {
                 return nil
             }
             let cls = classify(url: url)
-            return ResolvedWallpaper(cgImage: cgImg, versionKey: cls.key, displayName: cls.label, sourcePath: url.path)
+            let fallbackName = url.deletingPathExtension().lastPathComponent
+                .replacingOccurrences(of: "_", with: " ")
+                .replacingOccurrences(of: "-", with: " ")
+            let label = cls.isScenic ? cls.label : (fallbackName.isEmpty ? "macOS Wallpaper" : "macOS · \(fallbackName)")
+            return ResolvedWallpaper(cgImage: cgImg, versionKey: cls.key, displayName: label, sourcePath: url.path)
         }
 
         private static func appearanceScore(for cand: WallpaperCandidate, preferDark: Bool) -> Int {
-            let base = cand.url.deletingPathExtension().lastPathComponent.lowercased()
-            let hasDark = base.contains("dark") || base.contains("night") || base.contains("dusk") || base.contains("evening")
-            let hasLight = base.contains("light") || base.contains("day") || base.contains("sunrise") || base.contains("morning")
+            let base = normalizedText(cand.url.deletingPathExtension().lastPathComponent + " " + cand.displayName)
+            let hasDark = base.contains("dark") || base.contains("night") || base.contains("dusk") || base.contains("evening") || base.contains("sunset")
+            let hasLight = base.contains("light") || base.contains("day") || base.contains("sunrise") || base.contains("morning") || base.contains("horizon")
             var score = 0
-            if !cand.isThumbnail { score += 20 }
+            if !cand.isThumbnail { score += 30 }
+            if !cand.isVideo { score += 6 }
             if cand.frameCount > 1 { score += 8 }
             if preferDark {
                 if hasDark { score += 10 }
@@ -902,7 +1089,7 @@ enum PreviewRenderer {
             let all = discoverCandidates()
             if all.isEmpty { return nil }
 
-            // Pass 1: Match preferred macOS version order (strictly distinct versionKey!)
+            // Pass 1: Match preferred scenic macOS version order (strictly distinct versionKey!)
             for ver in preferredVersions {
                 if usedVersions.contains(ver) { continue }
                 let matches = all.filter { $0.versionKey == ver && !usedPaths.contains($0.url.path) }
@@ -912,21 +1099,21 @@ enum PreviewRenderer {
                 }
             }
 
-            // Pass 2: Any remaining unused known macOS version wallpaper on disk
+            // Pass 2: Any remaining unused known scenic macOS version wallpaper on disk
             let unusedKnown = all.filter { $0.isKnownMacOSVersion && !usedVersions.contains($0.versionKey) && !usedPaths.contains($0.url.path) }
             if let cand = bestCandidate(from: unusedKnown, preferDark: preferDark),
                let cgImg = loadCGImage(from: cand.url, preferDark: preferDark) {
                 return ResolvedWallpaper(cgImage: cgImg, versionKey: cand.versionKey, displayName: cand.displayName, sourcePath: cand.url.path)
             }
 
-            // Pass 3: Any other unused native system wallpaper (e.g. Dome, The Lake, Solar Gradients, etc.)
-            let unusedAny = all.filter { !usedVersions.contains($0.versionKey) && !usedPaths.contains($0.url.path) }
-            if let cand = bestCandidate(from: unusedAny, preferDark: preferDark),
+            // Pass 3: Any other unused scenic Apple landscape wallpaper (The Lake, The Cliffs, Dome, Peak, Aerials)
+            let unusedScenic = all.filter { $0.isScenicLandscape && !usedVersions.contains($0.versionKey) && !usedPaths.contains($0.url.path) }
+            if let cand = bestCandidate(from: unusedScenic, preferDark: preferDark),
                let cgImg = loadCGImage(from: cand.url, preferDark: preferDark) {
                 return ResolvedWallpaper(cgImage: cgImg, versionKey: cand.versionKey, displayName: cand.displayName, sourcePath: cand.url.path)
             }
 
-            // Pass 4: Distinct file even if same macOS version, or fall back to best available native wallpaper
+            // Pass 4: Distinct scenic file even if same macOS version, or best available scenic landscape
             let fallbackPool = all.filter { !usedPaths.contains($0.url.path) }
             if let cand = bestCandidate(from: fallbackPool.isEmpty ? all : fallbackPool, preferDark: preferDark),
                let cgImg = loadCGImage(from: cand.url, preferDark: preferDark) {
@@ -1140,19 +1327,19 @@ enum PreviewRenderer {
 
         let wp1 = resolveGalleryWallpaper(
             index: 0,
-            preferred: ["golden gate", "tahoe", "sequoia", "sonoma", "ventura", "monterey", "big sur", "catalina", "mojave"],
+            preferred: ["golden gate", "tahoe", "sequoia", "big sur", "sonoma", "catalina", "mojave", "high sierra", "sierra", "el capitan", "yosemite"],
             preferDark: true,
             label: "gallery_8_art_styles"
         )
         let wp2 = resolveGalleryWallpaper(
             index: 1,
-            preferred: ["sequoia", "sonoma", "monterey", "big sur", "ventura", "tahoe", "catalina", "mojave", "golden gate"],
+            preferred: ["sequoia", "sonoma", "big sur", "catalina", "tahoe", "high sierra", "yosemite", "mojave", "sierra", "el capitan", "golden gate"],
             preferDark: false,
             label: "gallery_optics_showcase"
         )
         let wp3 = resolveGalleryWallpaper(
             index: 2,
-            preferred: ["ventura", "big sur", "monterey", "sonoma", "catalina", "mojave", "sequoia", "tahoe", "golden gate"],
+            preferred: ["catalina", "mojave", "big sur", "high sierra", "sierra", "el capitan", "yosemite", "sonoma", "sequoia", "tahoe", "golden gate"],
             preferDark: true,
             label: "gallery_11_famous_peaks"
         )

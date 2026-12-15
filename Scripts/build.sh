@@ -56,6 +56,8 @@ swiftc \
   -framework Combine \
   -framework Foundation \
   -framework ImageIO \
+  -framework AVFoundation \
+  -framework CoreMedia \
   "$ROOT/Sources/Localization.swift" \
   "$ROOT/Sources/Models.swift" \
   "$ROOT/Sources/QuotaEngine.swift" \
