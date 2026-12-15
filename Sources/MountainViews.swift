@@ -5859,7 +5859,8 @@ struct MonetPrismGlassMountainLayer: View {
     private let prismCrystal = Color(red: 1.00, green: 0.97, blue: 0.94)
 
     var body: some View {
-        let artwork = MountainAssetRegistry.shared.monetPrismArtwork(for: style.peak)
+        let facetScale = min(1.0, max(0.0, style.prismFacetScale))
+        let artwork = MountainAssetRegistry.shared.monetPrismArtwork(for: style.peak, facetScale: facetScale)
         let isPink = style.peak.isPinkAlpenglow
 
         let yPushRatio = ukiyoEVerticalShift(peakTopNormalized: artwork.peakTopNormalized, frameShape: style.frameShape)
@@ -5906,7 +5907,7 @@ struct MonetPrismGlassMountainLayer: View {
         let refract = min(1.0, max(0.0, glassRefraction))
 
         // Frost modulates crystal clarity (0.72 crystal clear -> 1.00 opalescent Lalique stained glass)
-        let glassBodyAlpha = 0.72 + 0.28 * frost
+        let glassBodyAlpha = (0.72 + 0.28 * frost) * (1.0 - 0.04 * facetScale)
         let activeSnowBase: Double = isMirrorLake ? shoreNorm : (snowBaseNorm ?? 0.94)
         let termCutNorm = min(activeSnowBase, max(effectivePeakTop, effectivePeakTop + max(0.08, activeSnowBase - effectivePeakTop) * daylightMix))
         let reflBottom = reflBottomNorm ?? min(0.96, shoreNorm + (shoreNorm - effectivePeakTop))
@@ -5928,27 +5929,28 @@ struct MonetPrismGlassMountainLayer: View {
 
             ZStack {
                 // 1. Back Layer: Colored-Glass Refracted Caustic Projection onto the Surrounding Clear Liquid Glass
-                // Light passing through the colored Impressionist glass casts vivid chromatic caustics outward!
-                if let cImg = causticImage, refract > 0.04 {
-                    let rayDX: CGFloat = CGFloat((daylightMix > 0.30 ? 5.2 : -4.6) * refract) + CGFloat(sin(phase * 0.30)) * 1.6
-                    let rayDY: CGFloat = CGFloat(5.4 + 4.0 * refract)
+                // Light passing through the colored glass shards casts vivid chromatic caustics outward — scales up with shard size!
+                if let cImg = causticImage, (refract > 0.04 || facetScale > 0.05) {
+                    let effRefract = min(1.0, refract + 0.22 * facetScale)
+                    let rayDX: CGFloat = CGFloat((daylightMix > 0.30 ? 5.2 : -4.6) * effRefract) + CGFloat(sin(phase * 0.30)) * 1.6
+                    let rayDY: CGFloat = CGFloat(5.4 + 4.4 * effRefract)
                     Image(nsImage: cImg)
                         .resizable().aspectRatio(contentMode: .fill)
                         .frame(width: w, height: h).offset(x: rayDX, y: yOffset + rayDY)
-                        .blur(radius: CGFloat(8.5 + 4.5 * refract))
-                        .opacity((0.28 + 0.34 * refract) * (0.62 + 0.38 * daylightMix) * lightBreath)
+                        .blur(radius: CGFloat(8.5 + 4.5 * effRefract + 1.8 * facetScale))
+                        .opacity((0.28 + 0.34 * effRefract + 0.12 * facetScale) * (0.62 + 0.38 * daylightMix) * lightBreath)
                         .blendMode(.screen)
                         .clipped()
                         .allowsHitTesting(false)
                 }
 
                 // 2. Beer-Lambert Live Desktop Stained-Glass Transmission Pass
-                // Bright desktop colors behind LiquidGlassBackdropLayer physically illuminate the translucent stained glass!
+                // Bright desktop colors behind LiquidGlassBackdropLayer physically illuminate the translucent rainbow glass panes!
                 if let stainImg = (daylightMix > 0.35 ? artwork.lit : artwork.twilight) ?? artwork.night {
                     Image(nsImage: stainImg)
                         .resizable().aspectRatio(contentMode: .fill)
                         .frame(width: w, height: h).offset(y: yOffset).clipped()
-                        .opacity(0.36 * (1.0 - 0.36 * frost) * (0.50 + 0.50 * refract))
+                        .opacity((0.36 + 0.14 * facetScale) * (1.0 - 0.36 * frost) * (0.50 + 0.50 * refract))
                         .blendMode(.overlay)
                         .allowsHitTesting(false)
                 }
@@ -6005,30 +6007,31 @@ struct MonetPrismGlassMountainLayer: View {
                         )
                 }
 
-                // 5. Live 3-Band Cauchy Chromatic Prism Dispersion Split inside Colored Glass (responds LIVE to Refraction slider!)
-                if let mtnMask = artwork.lit ?? artwork.twilight ?? artwork.night, refract > 0.05 {
+                // 5. Live 3-Band Cauchy Chromatic Prism Dispersion Split inside Colored Glass (scales with BOTH Refraction & Shard Size!)
+                if let mtnMask = artwork.lit ?? artwork.twilight ?? artwork.night, (refract > 0.05 || facetScale > 0.05) {
                     let dispImg = (daylightMix > 0.35 ? artwork.lit : artwork.twilight) ?? mtnMask
-                    let splitPx = CGFloat(1.6 + 3.8 * refract)
-                    let drift = CGFloat(sin(phase * 0.34)) * 0.55
+                    let effDispRefract = min(1.0, refract + 0.24 * facetScale)
+                    let splitPx = CGFloat(1.6 + 3.8 * refract + 2.4 * facetScale * (0.40 + 0.60 * refract))
+                    let drift = CGFloat(sin(phase * 0.34)) * (0.55 + 0.45 * CGFloat(facetScale))
                     ZStack {
                         Image(nsImage: dispImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h)
                             .offset(x: splitPx + drift, y: yOffset + splitPx * 0.68)
                             .colorMultiply(Color(red: 1.00, green: 0.66, blue: 0.62))
-                            .opacity(0.24 * refract * lightBreath)
+                            .opacity((0.24 + 0.08 * facetScale) * effDispRefract * lightBreath)
                         Image(nsImage: dispImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h)
                             .offset(x: (splitPx * 0.38) - drift * 0.4, y: yOffset - splitPx * 0.32)
                             .colorMultiply(Color(red: 0.68, green: 1.00, blue: 0.78))
-                            .opacity(0.12 * refract * lightBreath)
+                            .opacity((0.12 + 0.06 * facetScale) * effDispRefract * lightBreath)
                         Image(nsImage: dispImg)
                             .resizable().aspectRatio(contentMode: .fill)
                             .frame(width: w, height: h)
                             .offset(x: -(splitPx + drift), y: yOffset - splitPx * 0.54)
                             .colorMultiply(Color(red: 0.54, green: 0.88, blue: 1.00))
-                            .opacity(0.23 * refract * lightBreath)
+                            .opacity((0.23 + 0.08 * facetScale) * effDispRefract * lightBreath)
                     }
                     .frame(width: w, height: h)
                     .clipped()
@@ -6114,7 +6117,7 @@ struct MonetPrismGlassMountainLayer: View {
                                 size: size,
                                 daylightMix: daylightMix,
                                 nightMix: nightMix,
-                                refract: refract,
+                                refract: min(1.0, refract + 0.22 * facetScale),
                                 phase: phase,
                                 isPink: isPink
                             )
@@ -6168,7 +6171,7 @@ struct MonetPrismGlassMountainLayer: View {
                         daylightMix: daylightMix,
                         nightMix: nightMix,
                         frost: frost,
-                        refract: refract,
+                        refract: min(1.0, refract + 0.18 * facetScale),
                         phase: phase,
                         isCircle: style.frameShape == .circle,
                         isPink: isPink
