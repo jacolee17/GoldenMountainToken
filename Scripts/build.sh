@@ -55,6 +55,7 @@ swiftc \
   -framework SwiftUI \
   -framework Combine \
   -framework Foundation \
+  -framework ImageIO \
   "$ROOT/Sources/Localization.swift" \
   "$ROOT/Sources/Models.swift" \
   "$ROOT/Sources/QuotaEngine.swift" \
