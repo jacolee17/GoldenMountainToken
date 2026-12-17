@@ -8,15 +8,15 @@ Maps your AI quota (`5H` sprint quota / `1W` weekly pool) onto sunlit snow-cappe
 
 ---
 
-## Visual Gallery
+## Visual Gallery (Tall Card Edition)
 
-### 8 Curated Art Styles × 11 World-Famous Peaks (`A Photo` → `H Prism Monet`)
+### 8 Curated Art Styles × 11 World-Famous Peaks (Tall Card · `A Photo` → `H Prism Monet`)
 ![8 Curated Art Styles](docs/previews/gallery_8_art_styles.png)
 
 ### Blown-Crystal Prism Monet (Refraction / Reflection / Translucency) × Qi Baishi Ink-and-Color × Real Astronomical Moon
 ![Optical Glass & Qi Baishi Showcase](docs/previews/gallery_optics_showcase.png)
 
-### 11 World-Famous Peaks Panorama (Pink-Gold King's Peak, Sacred Alpine Mirror Lakes & Genyen Lone Tree)
+### 11 World-Famous Peaks Panorama (Tall Card · Pink-Gold King's Peak, Sacred Alpine Mirror Lakes & Genyen Lone Tree)
 ![11 World-Famous Peaks](docs/previews/gallery_11_famous_peaks.png)
 
 ---
@@ -96,11 +96,11 @@ elif g("HTTPEnable") == "1" and g("HTTPProxy") and g("HTTPPort"):
 elif g("SOCKSEnable") == "1" and g("SOCKSProxy") and g("SOCKSPort"):
     print("socks5h://" + g("SOCKSProxy") + ":" + g("SOCKSPort"))
 ')"
-typeset -a GIT_PROXY_ARGS=()
-if [[ -n "$PROXY" ]]; then
-  GIT_PROXY_ARGS=(-c "http.proxy=$PROXY" -c "https.proxy=$PROXY")
-fi
-git "${GIT_PROXY_ARGS[@]}" pull --ff-only origin main && \
+if [ -n "$PROXY" ]; then
+  git -c http.version=HTTP/1.1 -c "http.proxy=$PROXY" -c "https.proxy=$PROXY" pull --rebase --autostash origin main
+else
+  git -c http.version=HTTP/1.1 pull --rebase --autostash origin main
+fi && \
 ./Scripts/package_release.sh && \
 ./dist/AntigravityAlpenglow-macOS/install.sh
 ```
@@ -141,13 +141,15 @@ GoldenMountainToken/
 │   ├── ExpandedHUDView.swift         # Daylight-synced control cockpit (Platform, 8-style Mix Studio, 3-axis Glass sliders)
 │   ├── FeedbackView.swift            # Native in-app feedback sheet (one-click GitHub Issue submission, no redirects)
 │   ├── DesktopWindowController.swift # Non-activating desktop NSPanel, macOS 27 drag fallback & lazy menu bar
-│   └── AppMain.swift                 # App entry point, single-instance lock, --lang override & preview renderer
+│   └── AppMain.swift                 # App entry point, single-instance lock, --lang override & Tall Card gallery renderer
 ├── Resources/                        # 111 bespoke RGBA artworks (11 peaks × 4 photo layers + 6 art bases) + peaks_meta.json
 ├── api/
 │   └── feedback.js                   # Vercel Serverless relay (creates GitHub Issues without client tokens)
 ├── Scripts/
 │   ├── build.sh                      # Native swiftc build (--flavor / --feedback-endpoint) + .app + ad-hoc signing
 │   ├── package_release.sh            # Trilingual universal / platform-edition release packager
+│   ├── render_readme_previews.sh     # Native macOS SwiftUI Tall Card README gallery renderer over scenic wallpapers
+│   ├── fetch_macos_scenic_wallpapers.py # Fetches and caches official Apple scenic macOS wallpapers for gallery backdrops
 │   ├── agent-hub-sync.py             # Unified multi-agent quota aggregator with system proxy inheritance
 │   ├── agent-statusline-bridge.py    # Universal statusLine stdin bridge (AGY / Claude Code / WorkBuddy)
 │   ├── connect-agents.py             # One-click non-intrusive agent scanner & hook installer
@@ -156,7 +158,7 @@ GoldenMountainToken/
 │   └── prepare_mountain_assets.py    # 4-layer RGBA mountain cutout & ridge extraction pipeline
 └── docs/
     ├── MARKETPLACE_ARCHITECTURE.md   # Multi-platform protocol & marketplace architecture
-    └── previews/                     # High-DPI visual preview gallery
+    └── previews/                     # High-DPI Tall Card visual preview gallery
 ```
 
 ## Common CLI Commands

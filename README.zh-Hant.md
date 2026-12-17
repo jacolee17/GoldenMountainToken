@@ -8,15 +8,15 @@
 
 ---
 
-## 視覺畫廊
+## 視覺畫廊（豎版畫卡）
 
-### 八大藝術畫風 × 十一座世界名峰（A 實景 → H 琉璃莫內）
+### 八大藝術畫風 × 十一座世界名峰（豎版畫卡 · A 實景 → H 琉璃莫內）
 ![8 Curated Art Styles](docs/previews/gallery_8_art_styles.png)
 
-### 琉璃莫內（折射 / 反射 / 通透）× 齊白石寫意水墨晝夜光影 × 真實天文月相
+### 琉璃莫內（折射 / 反射 / 通透）× 齊白石寫意晝夜光影 × 真實天文月相
 ![Optical Glass & Qi Baishi Showcase](docs/previews/gallery_optics_showcase.png)
 
-### 十一座世界名峰全景（含國王峰專屬粉調日照、聖湖對稱倒影與格聶孤松）
+### 十一座世界名峰全景（豎版畫卡 · 含國王峰專屬粉調日照、聖湖對稱倒影與格聶孤松）
 ![11 World-Famous Peaks](docs/previews/gallery_11_famous_peaks.png)
 
 ---
@@ -96,11 +96,11 @@ elif g("HTTPEnable") == "1" and g("HTTPProxy") and g("HTTPPort"):
 elif g("SOCKSEnable") == "1" and g("SOCKSProxy") and g("SOCKSPort"):
     print("socks5h://" + g("SOCKSProxy") + ":" + g("SOCKSPort"))
 ')"
-typeset -a GIT_PROXY_ARGS=()
-if [[ -n "$PROXY" ]]; then
-  GIT_PROXY_ARGS=(-c "http.proxy=$PROXY" -c "https.proxy=$PROXY")
-fi
-git "${GIT_PROXY_ARGS[@]}" pull --ff-only origin main && \
+if [ -n "$PROXY" ]; then
+  git -c http.version=HTTP/1.1 -c "http.proxy=$PROXY" -c "https.proxy=$PROXY" pull --rebase --autostash origin main
+else
+  git -c http.version=HTTP/1.1 pull --rebase --autostash origin main
+fi && \
 ./Scripts/package_release.sh && \
 ./dist/AntigravityAlpenglow-macOS/install.sh
 ```
@@ -141,13 +141,15 @@ GoldenMountainToken/
 │   ├── ExpandedHUDView.swift         # 主題晝夜聯動控制座艙（平台切換、8 畫風與 3 維玻璃滑桿工作台）
 │   ├── FeedbackView.swift            # 原生意見回饋視窗（應用內一鍵直發 GitHub Issue，不跳轉瀏覽器）
 │   ├── DesktopWindowController.swift # 非啟用貼桌布 NSPanel、macOS 27 拖曳兜底與延遲載入選單列
-│   └── AppMain.swift                 # 應用進入點、單實例鎖、--lang 語言覆蓋與離屏畫廊渲染
+│   └── AppMain.swift                 # 應用進入點、單實例鎖、--lang 語言覆蓋與豎版畫卡離屏畫廊渲染
 ├── Resources/                        # 111 張精製 RGBA 素材（11 座名峰 × 寫實 4 層 + 6 大藝術底圖）+ peaks_meta.json
 ├── api/
 │   └── feedback.js                   # Vercel Serverless 回饋中繼（無金鑰外洩，終端使用者免登入直發 GitHub Issue）
 ├── Scripts/
 │   ├── build.sh                      # swiftc 原生建置（支援 --flavor / --feedback-endpoint）+ 打包 .app + ad-hoc 簽章
 │   ├── package_release.sh            # 一鍵產生通用/平台專版遷移與分發壓縮包（三語安裝引導）
+│   ├── render_readme_previews.sh     # 一鍵以 macOS 原生 SwiftUI 於風景桌布上渲染豎版畫卡 README 畫廊
+│   ├── fetch_macos_scenic_wallpapers.py # 拉取並快取 Apple 官方風景類 macOS 桌布供原生畫廊背景使用
 │   ├── agent-hub-sync.py             # 多 Agent 統一合流同步器（CodexBar / Codex / AGY / 系統代理繼承）
 │   ├── agent-statusline-bridge.py    # 通用 statusLine stdin 橋接器（AGY / Claude Code / WorkBuddy）
 │   ├── connect-agents.py             # 一鍵掃描與無損接入精靈
@@ -156,7 +158,7 @@ GoldenMountainToken/
 │   └── prepare_mountain_assets.py    # 雪山 4 層 RGBA 天空去背與山脊線提取工具
 └── docs/
     ├── MARKETPLACE_ARCHITECTURE.md   # 多平台協定與 Marketplace 分發架構說明
-    └── previews/                     # 高解析度視覺預覽畫廊
+    └── previews/                     # 高解析度豎版畫卡視覺預覽畫廊
 ```
 
 ## 常用指令列模式
