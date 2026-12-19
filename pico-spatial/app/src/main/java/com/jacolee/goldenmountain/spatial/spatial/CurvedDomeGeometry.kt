@@ -140,6 +140,84 @@ object CurvedDomeGeometry {
     }
 
     /**
+     * Builds an inward-facing curved panoramic shell with independent bottom/top pitch bounds
+     * (used by the feathered Portal sky shell so the sky extends generously high above the summit
+     * while aligning its bottom edge precisely with the meadow floor at -39°).
+     */
+    fun buildAsymmetricPanoramaShell(
+        name: String,
+        radiusMeters: Float,
+        horizontalArcDegrees: Float,
+        minPitchDegrees: Float,
+        maxPitchDegrees: Float,
+        radialSegments: Int = 48,
+        verticalSegments: Int = 24,
+        eyeHeightMeters: Float = 1.55f
+    ): MeshData {
+        require(radiusMeters > 0.1f) { "radiusMeters must be > 0.1f" }
+        require(maxPitchDegrees > minPitchDegrees) { "maxPitchDegrees must exceed minPitchDegrees" }
+        require(radialSegments >= 2 && verticalSegments >= 2) { "segments must be >= 2" }
+
+        val cols = radialSegments + 1
+        val rows = verticalSegments + 1
+        val vertCount = cols * rows
+        val positions = FloatArray(vertCount * 3)
+        val normals = FloatArray(vertCount * 3)
+        val uvs = FloatArray(vertCount * 2)
+        val indices = IntArray(radialSegments * verticalSegments * 6)
+
+        val hArcRad = (horizontalArcDegrees * PI / 180.0).toFloat()
+        val minPitchRad = (minPitchDegrees * PI / 180.0).toFloat()
+        val pitchSpanRad = ((maxPitchDegrees - minPitchDegrees) * PI / 180.0).toFloat()
+
+        var vi = 0
+        for (r in 0..verticalSegments) {
+            val v = r.toFloat() / verticalSegments
+            val pitch = minPitchRad + v * pitchSpanRad
+            val cosP = cos(pitch)
+            val sinP = sin(pitch)
+
+            for (c in 0..radialSegments) {
+                val u = c.toFloat() / radialSegments
+                val yaw = (u - 0.5f) * hArcRad
+                val dirX = sin(yaw) * cosP
+                val dirY = sinP
+                val dirZ = -cos(yaw) * cosP
+
+                positions[vi * 3] = dirX * radiusMeters
+                positions[vi * 3 + 1] = eyeHeightMeters + dirY * radiusMeters
+                positions[vi * 3 + 2] = dirZ * radiusMeters
+
+                normals[vi * 3] = -dirX
+                normals[vi * 3 + 1] = -dirY
+                normals[vi * 3 + 2] = -dirZ
+
+                uvs[vi * 2] = u
+                uvs[vi * 2 + 1] = v
+                vi++
+            }
+        }
+
+        var ii = 0
+        for (r in 0 until verticalSegments) {
+            for (c in 0 until radialSegments) {
+                val bl = r * cols + c
+                val br = bl + 1
+                val tl = bl + cols
+                val tr = tl + 1
+                indices[ii++] = bl
+                indices[ii++] = br
+                indices[ii++] = tr
+                indices[ii++] = bl
+                indices[ii++] = tr
+                indices[ii++] = tl
+            }
+        }
+
+        return MeshData(name, positions, normals, uvs, null, indices)
+    }
+
+    /**
      * Generates the 4 depth-staggered mountain layer shells matching `../Resources/<peak>_*.png`:
      * index 0 = ridge (nearest foreground), 1 = golden, 2 = cold, 3 = void (farthest silhouette).
      */

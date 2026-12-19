@@ -84,22 +84,33 @@ class GoldenMountainCoreTest {
         val halfHorizDeg = kotlin.math.abs(Math.toDegrees(kotlin.math.atan2(x0.toDouble(), (-z0).toDouble())))
         assertEquals(39.0, halfHorizDeg, 0.25)
 
-        val mist = CurvedDomeGeometry.buildFeatheredMistAnnulus(1.95f, 3.85f)
+        val skyShell = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
+            name = "portal_feathered_sky_shell",
+            radiusMeters = 108.0f,
+            horizontalArcDegrees = 88.0f,
+            minPitchDegrees = -39.0f,
+            maxPitchDegrees = 51.0f
+        )
+        assertTrue(skyShell.vertexCount > 0)
+        assertTrue(skyShell.indices.all { it in 0 until skyShell.vertexCount })
+        val botPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[1] - eyeHeight) / 108.0f).toDouble()))
+        val topIdx = (skyShell.vertexCount - 1) * 3
+        val topPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[topIdx + 1] - eyeHeight) / 108.0f).toDouble()))
+        assertEquals(-39.0, botPitch, 0.25)
+        assertEquals(51.0, topPitch, 0.25)
+
+        val mist = CurvedDomeGeometry.buildFeatheredMistAnnulus(1.72f, 2.40f)
         assertTrue(mist.colors != null)
         assertEquals(mist.vertexCount * 4, mist.colors!!.size)
         assertTrue(mist.toWavefrontObj().contains("o portal_feathered_mist_rim"))
 
-        val aperture = CurvedDomeGeometry.buildEllipticalPortalAperture(1.95f, 3.85f)
+        val aperture = CurvedDomeGeometry.buildEllipticalPortalAperture(1.72f, 2.40f)
         assertEquals(65, aperture.vertexCount)
         assertEquals(64, aperture.triangleCount)
         assertTrue(aperture.indices.all { it in 0 until aperture.vertexCount })
         // Superellipse corner at 45 deg (segment 8 of 64) stays >80% of half-height (unlike plain ellipse 70.7%)
         val cornerY = aperture.positions[(8 + 1) * 3 + 1]
-        assertTrue(cornerY > (3.85f * 0.5f) * 0.80f)
-        // Default portal height at z=-2.20m must exceed the full 78 deg vertical mountain shell
-        val defaultSpec = com.jacolee.goldenmountain.spatial.model.DomeGeometrySpec()
-        val portalVertFovDeg = 2.0 * Math.toDegrees(kotlin.math.atan2(defaultSpec.portalApertureHeightMeters * 0.5, 2.20))
-        assertTrue(portalVertFovDeg > 80.0)
+        assertTrue(cornerY > (2.40f * 0.5f) * 0.80f)
     }
 
     @Test
@@ -107,6 +118,8 @@ class GoldenMountainCoreTest {
         val controller = PortalSceneController()
         controller.applyExpansionProgress(0.0f)
         assertEquals(0, controller.state.value.stageImmersion)
+        val (sx0, sy0) = controller.currentVistaScaleXY(0.0f)
+        assertTrue(sx0 < 0.6f && sy0 < 0.7f)
 
         controller.applyExpansionProgress(0.5f)
         assertTrue(controller.state.value.stageImmersion in 40..60)
@@ -115,6 +128,9 @@ class GoldenMountainCoreTest {
         controller.applyExpansionProgress(1.0f)
         assertEquals(100, controller.state.value.stageImmersion)
         assertEquals(0f, controller.state.value.mistRimAlpha, 1e-5f)
+        val (sx1, sy1) = controller.currentVistaScaleXY(1.0f)
+        assertEquals(1.0f, sx1, 1e-5f)
+        assertEquals(1.0f, sy1, 1e-5f)
         assertFalse(controller.state.value.spatialMlActive)
     }
 

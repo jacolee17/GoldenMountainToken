@@ -40,6 +40,15 @@ class PortalSceneController(
 
     /** Precomputed pure-math meshes ready to upload via `RawMesh` / `MeshResource` in `SpatialView`. */
     val domeLayerMeshes: List<MeshData> = CurvedDomeGeometry.buildFourLayerMountainDome(domeSpec)
+    val portalSkyShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
+        name = "portal_feathered_sky_shell",
+        radiusMeters = domeSpec.radiusMeters + 8.0f,
+        horizontalArcDegrees = 88.0f,
+        minPitchDegrees = -39.0f,
+        maxPitchDegrees = 51.0f,
+        radialSegments = domeSpec.radialSegments,
+        verticalSegments = domeSpec.verticalSegments
+    )
     val mistAnnulusMesh: MeshData = CurvedDomeGeometry.buildFeatheredMistAnnulus(
         innerWidthMeters = domeSpec.portalApertureWidthMeters,
         innerHeightMeters = domeSpec.portalApertureHeightMeters,
@@ -68,7 +77,7 @@ class PortalSceneController(
                 glassOptics = nextGlass,
                 expansionProgress = 0.0f,
                 stageImmersion = 0,
-                mistRimAlpha = 1.0f,
+                mistRimAlpha = 0.92f,
                 ambientWindVolume = 0.15f
             )
         }
@@ -83,7 +92,7 @@ class PortalSceneController(
                 autoExpandActive = true,
                 expansionProgress = 0.0f,
                 stageImmersion = 0,
-                mistRimAlpha = 1.0f,
+                mistRimAlpha = 0.92f,
                 ambientWindVolume = 0.15f
             )
         }
@@ -98,20 +107,20 @@ class PortalSceneController(
     }
 
     /**
-     * Updates transition curve from `t = 0f` (floating feathered elliptical Portal in the room)
-     * to `t = 1f` (full panoramic vista unveiling the 100m mountain dome).
+     * Updates transition curve from `t = 0f` (compact floating feathered Portal in the room)
+     * to `t = 1f` (full 100m feathered panoramic vista with exact 78°×78° mountain FOV).
      */
     fun applyExpansionProgress(rawProgress: Float) {
         val t = rawProgress.coerceIn(0f, 1f)
         // Smoothstep easing for cinematic aperture bloom
         val smooth = t * t * (3f - 2f * t)
         val immersion = (smooth * 100f).roundToInt().coerceIn(0, 100)
-        // Keep the feathered mist ring fully luminous while the Portal doorway is visible,
-        // dissolving softly once the aperture sweeps past peripheral vision.
-        val mistAlpha = if (t < 0.75f) {
-            1.0f
+        // Luminous doorway cloud rim frames the opening Portal, then dissolves cleanly into the
+        // permanent alpha-to-passthrough feathered border of the 100m sky & mountain shells.
+        val mistAlpha = if (t < 0.65f) {
+            0.92f
         } else {
-            ((1f - t) / 0.25f).coerceIn(0f, 1f)
+            (((1f - t) / 0.35f) * 0.92f).coerceIn(0f, 0.92f)
         }
         val phase = when {
             t <= 0.01f -> PortalTransitionPhase.SHARED_SPACE_CARD
@@ -170,13 +179,30 @@ class PortalSceneController(
     }
 
     /**
-     * Smoothly scales the elliptical Portal from a 1.15m×1.45m doorway (`1.0x`) at `t = 0`
-     * up to a sweeping full-hemisphere aperture (`13.0x`) at `t = 1` without abrupt jumps.
+     * Smoothly scales the 100m feathered Portal vista from a compact floating doorway (`0.48×` W, `0.62×` H)
+     * at `t = 0` to full `1.0×` (`100m`, exact `78°×78°` mountain FOV) at `t = 1`.
      */
-    fun currentPortalScale(progress: Float): Float {
+    fun currentVistaScaleXY(progress: Float): Pair<Float, Float> {
         val t = progress.coerceIn(0f, 1f)
         val smooth = t * t * (3f - 2f * t)
-        return 1.0f + 2.2f * smooth + 9.8f * smooth * smooth
+        val sx = 0.48f + 0.52f * smooth
+        val sy = 0.62f + 0.38f * smooth
+        return sx to sy
+    }
+
+    /**
+     * Smoothly scales the foreground doorway cloud-mist rim (`z = -2.20m`) in lockstep with
+     * the blooming feathered Portal vista from `1.0×` at `t = 0` to `2.35×` W / `1.95×` H at `t = 1`.
+     */
+    fun currentMistRimScaleXY(progress: Float): Pair<Float, Float> {
+        val t = progress.coerceIn(0f, 1f)
+        val smooth = t * t * (3f - 2f * t)
+        return (1.0f + 1.35f * smooth) to (1.0f + 0.95f * smooth)
+    }
+
+    fun currentPortalScale(progress: Float): Float {
+        val (sx, _) = currentMistRimScaleXY(progress)
+        return sx
     }
 
     fun release() {
