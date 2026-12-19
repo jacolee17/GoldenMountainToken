@@ -81,11 +81,19 @@ dependencies {
     }
 
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
+}
+
+configurations.all {
+    resolutionStrategy {
+        // PICO Spatial UI 2.2.3 (SDK 6.3.4) bundles forked androidx.compose.* classes.
+        exclude("androidx.compose.ui", "ui")
+        exclude("androidx.compose.ui", "ui-graphics")
+        exclude("androidx.compose.ui", "ui-text")
+        exclude("androidx.compose.foundation", "foundation")
+    }
 }

@@ -13,10 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
+import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.ButtonDefaults
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.Slider
+import com.pico.spatial.ui.design.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,13 +62,15 @@ fun ImmersiveHudPanel(
                 Text(
                     text = "沉浸景观 · ${state.activePeak.zhName}",
                     color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold
+                    style = PicoTheme.typography.titleMedium.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 )
                 Text(
                     text = "Portal 2.5D 弧面多层穹顶 · 阶段 ${state.phase.name}",
                     color = Color(0xBBFFFFFF),
-                    fontSize = 11.sp
+                    style = PicoTheme.typography.bodySmall.copy(fontSize = 11.sp)
                 )
             }
             Button(
@@ -86,7 +89,7 @@ fun ImmersiveHudPanel(
             Text(
                 text = "沉浸度 / 羽化展开: ${state.stageImmersion}%  (雾环不透明度: ${(state.mistRimAlpha * 100).toInt()}%)",
                 color = Color(0xE6FFE5AE),
-                fontSize = 12.sp
+                style = PicoTheme.typography.bodySmall.copy(fontSize = 12.sp)
             )
             Slider(
                 value = state.stageImmersion / 100f,
@@ -109,7 +112,7 @@ fun ImmersiveHudPanel(
                     Text(
                         text = if (enabled) tier.zhLabel else "${tier.zhLabel}（需真机）",
                         color = if (active) Color(0xFF0A1220) else if (enabled) Color.White else Color(0x77FFFFFF),
-                        fontSize = 11.sp
+                        style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
                     )
                 }
             }
@@ -134,7 +137,7 @@ fun ImmersiveHudPanel(
                     Text(
                         text = peak.zhName,
                         color = if (selected) Color(0xFF141824) else Color.White,
-                        fontSize = 11.sp
+                        style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
                     )
                 }
             }
@@ -159,7 +162,7 @@ fun ImmersiveHudPanel(
                     Text(
                         text = "${style.code} ${style.zhName}",
                         color = if (selected) Color(0xFF141824) else Color.White,
-                        fontSize = 11.sp
+                        style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
                     )
                 }
             }

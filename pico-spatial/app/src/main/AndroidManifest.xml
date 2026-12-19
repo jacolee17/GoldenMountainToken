@@ -24,11 +24,35 @@
         <activity
             android:name=".platform.LaunchActivity"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|uiMode|keyboardHidden|navigation|keyboard">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <meta-data
+                android:name="pico.spatial.windowcontainer.id"
+                android:value="peak_card_main" />
+            <!-- 2 = Volumetric -->
+            <meta-data
+                android:name="pico.spatial.windowcontainer.style"
+                android:value="2" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.defaultsize"
+                android:value="960x720" />
+            <!-- 2 = ContentSize -->
+            <meta-data
+                android:name="pico.spatial.windowcontainer.resizetype"
+                android:value="2" />
+            <!-- 1 = Dynamic -->
+            <meta-data
+                android:name="pico.spatial.windowcontainer.worldscaletype"
+                android:value="1" />
+            <!-- 1 = Enable OS 6 material glass background -->
+            <meta-data
+                android:name="pico.spatial.windowcontainer.materialbackground"
+                android:value="1" />
         </activity>
 
     </application>

@@ -15,9 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
+import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.ButtonDefaults
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,13 +92,15 @@ fun PeakCardWindow(
                     Text(
                         text = config.peak.zhName,
                         color = Color.White,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.SemiBold
+                        style = PicoTheme.typography.titleMedium.copy(
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     )
                     Text(
                         text = "${config.peak.subtitleZh} · ${config.provider.shortLabel}",
                         color = Color(0xCCFFFFFF),
-                        fontSize = 12.sp
+                        style = PicoTheme.typography.bodySmall.copy(fontSize = 12.sp)
                     )
                 }
 
@@ -139,19 +142,23 @@ fun PeakCardWindow(
                     Text(
                         text = "${config.primaryWindow.shortTag}  ${telemetry.driveState.labelZh}",
                         color = Color(0xE6FFE5AE),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
+                        style = PicoTheme.typography.bodyMedium.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
                     )
                     Text(
                         text = pctText,
                         color = Color.White,
-                        fontSize = 40.sp,
-                        fontWeight = FontWeight.Bold
+                        style = PicoTheme.typography.headlineLarge.copy(
+                            fontSize = 40.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     )
                     Text(
                         text = "重置 ${activeBucket?.formattedCountdown() ?: "--"}",
                         color = Color(0xCCFFFFFF),
-                        fontSize = 12.sp
+                        style = PicoTheme.typography.bodySmall.copy(fontSize = 12.sp)
                     )
                 }
             }
@@ -177,8 +184,10 @@ fun PeakCardWindow(
                         Text(
                             text = "${style.code} ${style.zhName}",
                             color = if (selected) Color(0xFF141824) else Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
+                            style = PicoTheme.typography.labelMedium.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
                         )
                     }
                 }
@@ -213,7 +222,10 @@ fun PeakCardWindow(
                         contentColor = Color(0xFF161A26)
                     )
                 ) {
-                    Text(text = "沉浸展开", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "沉浸展开",
+                        style = PicoTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                    )
                 }
             }
         }
@@ -245,6 +257,13 @@ private fun StatusChip(
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
-        Text(text = text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Text(
+            text = text,
+            color = color,
+            style = PicoTheme.typography.labelMedium.copy(
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
+        )
     }
 }

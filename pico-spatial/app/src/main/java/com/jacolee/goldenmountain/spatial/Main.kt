@@ -20,6 +20,7 @@ import com.jacolee.goldenmountain.spatial.spatial.PortalSceneController
 import com.jacolee.goldenmountain.spatial.spatial.PortalStageScene
 import com.jacolee.goldenmountain.spatial.ui.ImmersiveHudPanel
 import com.jacolee.goldenmountain.spatial.ui.PeakCardWindow
+import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.foundation.dsl.Form
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.pico.spatial.ui.foundation.dsl.Stage
@@ -95,53 +96,55 @@ fun SpatialAppScope.mainApp() {
             )
         }
 
-        PeakCardWindow(
-            config = cardConfig,
-            telemetry = telemetry,
-            sourceMode = activeSource.mode,
-            demoScenario = demoScenario,
-            showPairingSheet = showPairingSheet,
-            bridgeClient = bridgeClient,
-            onConfigChange = { cardConfig = it },
-            onDemoScenarioChange = { next ->
-                demoScenario = next
-                demoSource.simulator.scenario = next
-                activeSource = demoSource
-                latestSnapshot = demoSource.simulator.snapshotAt(0.0)
-            },
-            onTogglePairingSheet = { showPairingSheet = it },
-            onPaired = { session ->
-                activeSource = bridgeClient.asDataSource(session)
-                showPairingSheet = false
-            },
-            onUseDemo = {
-                bridgeClient.disconnect()
-                activeSource = demoSource
-                showPairingSheet = false
-            },
-            onEnterImmersive = {
-                portalController.beginEnterImmersive(cardConfig.peak, cardConfig.renderStyle)
-                scope.launch {
-                    navigator.openStage(
-                        ContainerIds.IMMERSIVE_STAGE,
-                        StageStyle.Progressive,
-                        Bundle(),
-                        UpperLimbRenderMode.Default
-                    )
-                    navigator.openWindowContainer(
-                        ContainerIds.IMMERSIVE_HUD,
-                        ContainerIds.IMMERSIVE_HUD,
-                        Bundle()
-                    )
-                    // Smoothly animate aperture bloom: 0.42m feathered Portal -> full 2.5D curved dome
-                    val steps = 40
-                    for (i in 0..steps) {
-                        portalController.applyExpansionProgress(i.toFloat() / steps)
-                        delay(22L)
+        PicoTheme {
+            PeakCardWindow(
+                config = cardConfig,
+                telemetry = telemetry,
+                sourceMode = activeSource.mode,
+                demoScenario = demoScenario,
+                showPairingSheet = showPairingSheet,
+                bridgeClient = bridgeClient,
+                onConfigChange = { cardConfig = it },
+                onDemoScenarioChange = { next ->
+                    demoScenario = next
+                    demoSource.simulator.scenario = next
+                    activeSource = demoSource
+                    latestSnapshot = demoSource.simulator.snapshotAt(0.0)
+                },
+                onTogglePairingSheet = { showPairingSheet = it },
+                onPaired = { session ->
+                    activeSource = bridgeClient.asDataSource(session)
+                    showPairingSheet = false
+                },
+                onUseDemo = {
+                    bridgeClient.disconnect()
+                    activeSource = demoSource
+                    showPairingSheet = false
+                },
+                onEnterImmersive = {
+                    portalController.beginEnterImmersive(cardConfig.peak, cardConfig.renderStyle)
+                    scope.launch {
+                        navigator.openStage(
+                            ContainerIds.IMMERSIVE_STAGE,
+                            StageStyle.Progressive,
+                            Bundle(),
+                            UpperLimbRenderMode.Default
+                        )
+                        navigator.openWindowContainer(
+                            ContainerIds.IMMERSIVE_HUD,
+                            ContainerIds.IMMERSIVE_HUD,
+                            Bundle()
+                        )
+                        // Smoothly animate aperture bloom: 0.42m feathered Portal -> full 2.5D curved dome
+                        val steps = 40
+                        for (i in 0..steps) {
+                            portalController.applyExpansionProgress(i.toFloat() / steps)
+                            delay(22L)
+                        }
                     }
                 }
-            }
-        )
+            )
+        }
     }
 
     Stage(
@@ -160,27 +163,29 @@ fun SpatialAppScope.mainApp() {
     ) {
         val navigator = LocalSpatialNavigator.current
         val portalState by portalController.state.collectAsState()
-        ImmersiveHudPanel(
-            state = portalState,
-            onSelectPeak = { peak ->
-                portalController.selectPeakAndStyle(peak, portalState.activeStyle)
-            },
-            onSelectStyle = { style ->
-                portalController.selectPeakAndStyle(portalState.activePeak, style)
-            },
-            onImmersionChange = { immersion ->
-                portalController.setStageImmersionManual(immersion)
-            },
-            onGlassTierChange = { tier ->
-                portalController.setGlassTier(tier)
-            },
-            onExitImmersive = {
-                portalController.exitImmersive()
-                appScope.launch {
-                    navigator.closeStage()
-                    navigator.closeWindowContainer()
+        PicoTheme {
+            ImmersiveHudPanel(
+                state = portalState,
+                onSelectPeak = { peak ->
+                    portalController.selectPeakAndStyle(peak, portalState.activeStyle)
+                },
+                onSelectStyle = { style ->
+                    portalController.selectPeakAndStyle(portalState.activePeak, style)
+                },
+                onImmersionChange = { immersion ->
+                    portalController.setStageImmersionManual(immersion)
+                },
+                onGlassTierChange = { tier ->
+                    portalController.setGlassTier(tier)
+                },
+                onExitImmersive = {
+                    portalController.exitImmersive()
+                    appScope.launch {
+                        navigator.closeStage()
+                        navigator.closeWindowContainer()
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 }

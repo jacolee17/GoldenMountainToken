@@ -10,9 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -68,13 +69,23 @@ fun AgentPairingSheet(
         Text(
             text = "连接 Mac Agent（${sourceMode.badgeText}）",
             color = Color.White,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold
+            style = PicoTheme.typography.titleMedium.copy(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         )
-        Text(text = statusText, color = Color(0xCCFFFFFF), fontSize = 11.sp)
+        Text(
+            text = statusText,
+            color = Color(0xCCFFFFFF),
+            style = PicoTheme.typography.bodySmall.copy(fontSize = 11.sp)
+        )
 
         if (discovered.isNotEmpty()) {
-            Text(text = "已发现的局域网 Mac：", color = Color(0xFF93C5FD), fontSize = 11.sp)
+            Text(
+                text = "已发现的局域网 Mac：",
+                color = Color(0xFF93C5FD),
+                style = PicoTheme.typography.bodySmall.copy(fontSize = 11.sp)
+            )
             discovered.forEach { mac ->
                 Box(
                     modifier = Modifier
@@ -87,23 +98,33 @@ fun AgentPairingSheet(
                     Text(
                         text = "${mac.serviceName}  (${mac.host}:${mac.port})",
                         color = Color.White,
-                        fontSize = 12.sp
+                        style = PicoTheme.typography.bodySmall.copy(fontSize = 12.sp)
                     )
                 }
             }
         }
 
-        OutlinedTextField(
+        Text(
+            text = "Mac Bridge 地址",
+            color = Color(0xCCFFFFFF),
+            style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
+        )
+        TextField(
             value = baseUrl,
             onValueChange = { baseUrl = it },
-            label = { Text("Mac Bridge 地址") },
+            placeholder = { Text("http://192.168.1.10:18765") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
+        Text(
+            text = "6 位配对码",
+            color = Color(0xCCFFFFFF),
+            style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
+        )
+        TextField(
             value = pinCode,
             onValueChange = { pinCode = it.take(6) },
-            label = { Text("6 位配对码") },
+            placeholder = { Text("输入 6 位配对码") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
