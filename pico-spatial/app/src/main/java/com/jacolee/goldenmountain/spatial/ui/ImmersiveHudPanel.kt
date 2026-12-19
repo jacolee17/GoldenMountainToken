@@ -48,8 +48,8 @@ fun ImmersiveHudPanel(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xC8101628))
-            .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(24.dp))
+            .background(Color(0x2610182C))
+            .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(24.dp))
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

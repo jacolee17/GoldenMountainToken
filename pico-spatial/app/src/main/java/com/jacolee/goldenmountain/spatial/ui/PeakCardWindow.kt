@@ -74,8 +74,14 @@ fun PeakCardWindow(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(32.dp))
-            .background(Color(0xB80E1526))
-            .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(32.dp))
+            .background(Color(0x1810182C))
+            .border(
+                width = 1.dp,
+                brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                    colors = listOf(Color(0x78FFFFFF), Color(0x1FFFFFFF), Color(0x48FFD699))
+                ),
+                shape = RoundedCornerShape(32.dp)
+            )
             .padding(18.dp)
     ) {
         Column(
