@@ -77,6 +77,11 @@ class GoldenMountainCoreTest {
         assertTrue(mist.colors != null)
         assertEquals(mist.vertexCount * 4, mist.colors!!.size)
         assertTrue(mist.toWavefrontObj().contains("o portal_feathered_mist_rim"))
+
+        val aperture = CurvedDomeGeometry.buildEllipticalPortalAperture(1.15f, 1.45f)
+        assertEquals(65, aperture.vertexCount)
+        assertEquals(64, aperture.triangleCount)
+        assertTrue(aperture.indices.all { it in 0 until aperture.vertexCount })
     }
 
     @Test

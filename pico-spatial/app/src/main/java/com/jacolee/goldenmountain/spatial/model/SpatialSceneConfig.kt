@@ -48,6 +48,7 @@ data class PortalSceneState(
     val ambientWindVolume: Float = 0f,
     val activePeak: FamousMountainPeak = FamousMountainPeak.MEILI,
     val activeStyle: MountainRenderStyle = MountainRenderStyle.MONET_PRISM,
+    val quotaFraction: Float = 0.65f,
     val glassOptics: GlassOpticsParams = GlassOpticsParams(),
     val spatialMlAvailable: Boolean = false,
     val spatialMlActive: Boolean = false
@@ -57,15 +58,15 @@ data class PortalSceneState(
  * Geometric specification for the v1 2.5D curved panorama / dome inside the Portal World.
  */
 data class DomeGeometrySpec(
-    val radiusMeters: Float = 8.5f,
-    val horizontalArcDegrees: Float = 165f,
-    val verticalArcDegrees: Float = 72f,
+    val radiusMeters: Float = 8.0f,
+    val horizontalArcDegrees: Float = 96f,
+    val verticalArcDegrees: Float = 76f,
     val radialSegments: Int = 48,
     val verticalSegments: Int = 24,
-    /** Z-depth offsets (meters) creating stereo parallax between void, cold, golden, and ridge layers. */
+    /** Z-depth offsets (meters) creating stereo parallax between ridge, lit, base, and void layers. */
     val layerOffsetsMeters: List<Float> = listOf(0.0f, -0.35f, -0.75f, -1.10f),
     val portalApertureWidthMeters: Float = 1.15f,
     val portalApertureHeightMeters: Float = 1.45f,
     val mistRingInnerRatio: Float = 0.88f,
-    val mistRingOuterRatio: Float = 1.24f
+    val mistRingOuterRatio: Float = 1.38f
 )

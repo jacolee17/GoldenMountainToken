@@ -45,8 +45,16 @@ class PortalSceneController(
         innerHeightMeters = domeSpec.portalApertureHeightMeters,
         outerScale = domeSpec.mistRingOuterRatio
     )
+    val portalApertureMesh: MeshData = CurvedDomeGeometry.buildEllipticalPortalAperture(
+        widthMeters = domeSpec.portalApertureWidthMeters,
+        heightMeters = domeSpec.portalApertureHeightMeters
+    )
 
-    fun beginEnterImmersive(peak: FamousMountainPeak, style: MountainRenderStyle) {
+    fun beginEnterImmersive(
+        peak: FamousMountainPeak,
+        style: MountainRenderStyle,
+        quotaFraction: Float = _state.value.quotaFraction
+    ) {
         val nextGlass = glassController.recommendedParamsFor(style, _state.value.glassOptics)
         _state.update {
             it.copy(
@@ -54,12 +62,21 @@ class PortalSceneController(
                 phase = PortalTransitionPhase.OPENING_STAGE,
                 activePeak = peak,
                 activeStyle = style,
+                quotaFraction = quotaFraction.coerceIn(0f, 1f),
                 glassOptics = nextGlass,
                 expansionProgress = 0.0f,
                 stageImmersion = 0,
                 mistRimAlpha = 1.0f,
                 ambientWindVolume = 0.15f
             )
+        }
+    }
+
+    fun updateQuotaFraction(fraction: Float) {
+        val clamped = fraction.coerceIn(0f, 1f)
+        _state.update { current ->
+            if (kotlin.math.abs(current.quotaFraction - clamped) < 0.005f) current
+            else current.copy(quotaFraction = clamped)
         }
     }
 

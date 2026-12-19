@@ -229,4 +229,57 @@ object CurvedDomeGeometry {
 
         return MeshData("portal_feathered_mist_rim", positions, normals, uvs, colors, indices)
     }
+
+    /**
+     * Builds an inward/forward-facing elliptical disc in the XY plane (facing +Z toward the viewer)
+     * matching the inner opening of [buildFeatheredMistAnnulus] so no rectangular corners poke out.
+     */
+    fun buildEllipticalPortalAperture(
+        widthMeters: Float,
+        heightMeters: Float,
+        segments: Int = 64
+    ): MeshData {
+        require(segments >= 12) { "segments must be >= 12" }
+        val vertCount = segments + 1
+        val positions = FloatArray(vertCount * 3)
+        val normals = FloatArray(vertCount * 3)
+        val uvs = FloatArray(vertCount * 2)
+        val indices = IntArray(segments * 3)
+
+        // Center vertex at index 0
+        positions[0] = 0f
+        positions[1] = 0f
+        positions[2] = 0f
+        normals[0] = 0f
+        normals[1] = 0f
+        normals[2] = 1f
+        uvs[0] = 0.5f
+        uvs[1] = 0.5f
+
+        val rx = widthMeters * 0.5f
+        val ry = heightMeters * 0.5f
+        for (s in 0 until segments) {
+            val angle = (s.toFloat() / segments * 2.0 * PI).toFloat()
+            val c = cos(angle)
+            val sn = sin(angle)
+            val vi = s + 1
+            positions[vi * 3] = c * rx
+            positions[vi * 3 + 1] = sn * ry
+            positions[vi * 3 + 2] = 0f
+
+            normals[vi * 3] = 0f
+            normals[vi * 3 + 1] = 0f
+            normals[vi * 3 + 2] = 1f
+
+            uvs[vi * 2] = 0.5f + 0.5f * c
+            uvs[vi * 2 + 1] = 0.5f + 0.5f * sn
+
+            val next = if (s + 1 == segments) 1 else s + 2
+            indices[s * 3] = 0
+            indices[s * 3 + 1] = vi
+            indices[s * 3 + 2] = next
+        }
+
+        return MeshData("portal_aperture_disc", positions, normals, uvs, null, indices)
+    }
 }

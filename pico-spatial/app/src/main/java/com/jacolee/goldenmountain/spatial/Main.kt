@@ -105,6 +105,15 @@ fun SpatialAppScope.mainApp() {
             )
         }
 
+        val currentQuotaFraction = when (cardConfig.primaryWindow) {
+            com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow.FIVE_HOUR -> telemetry.displayedSprintFraction
+            com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow.ONE_WEEK -> telemetry.displayedWeeklyFraction
+        }.toFloat()
+
+        LaunchedEffect(currentQuotaFraction) {
+            portalController.updateQuotaFraction(currentQuotaFraction)
+        }
+
         PicoTheme {
             Box(
                 modifier = Modifier.windowConstraints(
@@ -137,24 +146,33 @@ fun SpatialAppScope.mainApp() {
                         showPairingSheet = false
                     },
                     onEnterImmersive = {
-                        portalController.beginEnterImmersive(cardConfig.peak, cardConfig.renderStyle)
+                        val activeFraction = when (cardConfig.primaryWindow) {
+                            com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow.FIVE_HOUR -> telemetry.displayedSprintFraction
+                            com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow.ONE_WEEK -> telemetry.displayedWeeklyFraction
+                        }.toFloat()
+                        portalController.beginEnterImmersive(
+                            peak = cardConfig.peak,
+                            style = cardConfig.renderStyle,
+                            quotaFraction = activeFraction
+                        )
                         scope.launch {
-                            navigator.openStage(
+                            val openResult = navigator.openStage(
                                 ContainerIds.IMMERSIVE_STAGE,
                                 StageStyle.Progressive,
                                 Bundle(),
                                 UpperLimbRenderMode.Default
                             )
+                            android.util.Log.i("GoldenMountain", "openStage result=$openResult")
                             navigator.openWindowContainer(
                                 ContainerIds.IMMERSIVE_HUD,
                                 ContainerIds.IMMERSIVE_HUD,
                                 Bundle()
                             )
-                            // Smoothly animate aperture bloom: 0.42m feathered Portal -> full 2.5D curved dome
+                            // Smoothly animate aperture bloom: feathered Portal -> expansive 2.5D curved dome
                             val steps = 40
                             for (i in 0..steps) {
                                 portalController.applyExpansionProgress(i.toFloat() / steps)
-                                delay(22L)
+                                delay(24L)
                             }
                         }
                     }
@@ -168,10 +186,12 @@ fun SpatialAppScope.mainApp() {
         immersion = Immersion(default = 35, min = 0, max = 100)
     ) {
         val portalState by portalController.state.collectAsState()
-        PortalStageScene(
-            state = portalState,
-            controller = portalController
-        )
+        PicoTheme {
+            PortalStageScene(
+                state = portalState,
+                controller = portalController
+            )
+        }
     }
 
     WindowContainer(

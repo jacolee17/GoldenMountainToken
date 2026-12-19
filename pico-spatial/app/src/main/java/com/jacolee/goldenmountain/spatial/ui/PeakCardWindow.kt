@@ -70,15 +70,25 @@ fun PeakCardWindow(
         PrimaryMetricWindow.ONE_WEEK -> telemetry.group?.weeklyBucket
     }
 
+    val shellBrush = if (config.renderStyle.usesOpticalGlass) {
+        androidx.compose.ui.graphics.Brush.verticalGradient(
+            colors = listOf(Color(0x3D101B30), Color(0x5A0B1222))
+        )
+    } else {
+        androidx.compose.ui.graphics.Brush.verticalGradient(
+            colors = listOf(Color(0x660F182B), Color(0x8809101E))
+        )
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(32.dp))
-            .background(Color(0x9E0B1222))
+            .background(shellBrush)
             .border(
                 width = 1.dp,
                 brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                    colors = listOf(Color(0x88FFFFFF), Color(0x22FFFFFF), Color(0x52FFD699))
+                    colors = listOf(Color(0xAAFFFFFF), Color(0x28FFFFFF), Color(0x66FFD699))
                 ),
                 shape = RoundedCornerShape(32.dp)
             )

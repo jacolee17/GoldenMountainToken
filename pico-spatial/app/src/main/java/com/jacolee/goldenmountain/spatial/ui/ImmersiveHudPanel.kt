@@ -48,8 +48,18 @@ fun ImmersiveHudPanel(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(24.dp))
-            .background(Color(0x8C0B1222))
-            .border(1.dp, Color(0x60FFFFFF), RoundedCornerShape(24.dp))
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    colors = listOf(Color(0x680E1729), Color(0x8A080F1C))
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                    colors = listOf(Color(0x99FFFFFF), Color(0x26FFFFFF), Color(0x58FFD699))
+                ),
+                shape = RoundedCornerShape(24.dp)
+            )
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

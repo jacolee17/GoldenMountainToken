@@ -462,7 +462,7 @@ private fun Modifier.verticalAlphaMask(colorStops: Array<Pair<Float, Color>>): M
             )
         }
 
-private fun alpenglowSmoothstep(raw: Double): Double {
+internal fun alpenglowSmoothstep(raw: Double): Double {
     val t = max(0.0, min(1.0, raw))
     return t * t * (3.0 - 2.0 * t)
 }
@@ -471,7 +471,7 @@ private fun alpenglowSmoothstep(raw: Double): Double {
  * Exact Kotlin port of `alpenglowMaskStops` from `Sources/MountainViews.swift`, producing a
  * 36-step cubic-eased alpha ramp so quota transitions softly dissolve instead of cutting flat.
  */
-private fun buildAlpenglowMaskStops(
+internal fun buildAlpenglowMaskStops(
     fraction: Double,
     effectivePeakTop: Double,
     isMirrorLake: Boolean,
@@ -557,7 +557,7 @@ private fun daylight3(night: Color, dusk: Color, dawn: Color, level: Float): Col
     }
 }
 
-private fun macOsSkyStops(
+internal fun macOsSkyStops(
     style: MountainRenderStyle,
     isPinkAlpenglow: Boolean,
     daylight: Float
