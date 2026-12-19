@@ -36,11 +36,14 @@ import com.pico.spatial.core.ecs.DrawOrderGroup
 import com.pico.spatial.core.ecs.DrawOrderGroupComponent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.ModelComponent
+import com.pico.spatial.core.ecs.PortalComponent
+import com.pico.spatial.core.ecs.PortalWorldComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.resource.BlendingMode
 import com.pico.spatial.core.ecs.resource.MaterialCullingMode
 import com.pico.spatial.core.ecs.resource.MeshModel
 import com.pico.spatial.core.ecs.resource.MeshResource
+import com.pico.spatial.core.ecs.resource.PortalMaterial
 import com.pico.spatial.core.ecs.resource.TextureResource
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Color4
@@ -59,11 +62,13 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 private const val TAG = "PortalStage"
 private const val EYE_HEIGHT_METERS = 1.55f
-private const val MIST_RIM_CENTER_Y_METERS = EYE_HEIGHT_METERS + 0.10f
+private const val PORTAL_CENTER_Y_METERS = EYE_HEIGHT_METERS - 0.03f
 private const val PORTAL_Z_METERS = -2.20f
+private const val MIST_RIM_Z_OFFSET = 0.025f
 private const val FLIP_MOUNTAIN_UV_V = false
 
 private data class PreparedPortalTextures(
@@ -91,21 +96,15 @@ private class PeakBitmapCache {
  * Owns all ECS entities, meshes, materials, and global GPU textures for the `StageStyle.Mixed`
  * feathered Portal vista.
  *
- * Rendering design (empirically verified on PICO OS 6.3.1):
- * - Runs in `StageStyle.Mixed` where `alpha = 0` shows 100% crisp real-room passthrough and
- *   `0 < alpha < 1` delivers genuine GPU alpha-to-passthrough feathering directly into the user's
- *   real walls, ceiling, and floor (without OS Progressive ceiling/floor blur or a hard 1-bit stencil).
- * - All 4 transparent layers share one `DrawOrderGroup` in strict back-to-front ascending order (`1 -> 4`):
- *   1. `portal_feathered_sky_shell` (`order = 1`, `R = 108m`, `88°` W × `-39°..+51°` H): alpine sky
- *      gradient + night stars multiplied by an anisotropic superellipse alpha-to-passthrough feather mask
- *      (lush wide side feathering into real walls, high clear sky above the summit, tight bottom lip).
- *   2. `alpenglow_halo_shell` (`order = 2`, `R = 106m`): soft sunrise/moonlight glow behind the summit.
- *   3. `hero_mountain_shell` (`order = 3`, `R = 100m`, exact `78°×78°` FOV): macOS-parity multi-blend
- *      mountain multiplied by a matching flank & short bottom-lip feather mask so the summit and 92% of
- *      the meadow/grass stay 100% razor-sharp while edges dissolve organically into the room.
- *   4. `feathered_mist_rim` (`order = 4`, `z = -2.20m`): luminous cloud-mist doorway rim framing the
- *      compact floating Portal (`t = 0`), expanding and dissolving seamlessly as `portalVistaRoot`
- *      blooms from `(0.48×, 0.62×)` to full `1.0×` (`100m`, exact `78°×78°` FOV).
+ * Combines two complementary mechanisms:
+ * 1. **Opening Portal bloom (stationary mountain, zero stretching)**:
+ *    `portalApertureEntity` (`PortalMaterial` + `PortalComponent`) + `mistRimEntity` float at
+ *    `z = -2.20m` as a glowing oval doorway peering directly at the stationary `100m` mountain,
+ *    then expand uniformly together (`1.0× -> 13.0×`) while the doorway mist rim dissolves.
+ * 2. **Permanent rounded-corner deep alpha-to-passthrough feathering**:
+ *    Inside `portalWorldEntity`, 3 back-to-front transparent shells (`108m` sky -> `106m` halo ->
+ *    `100m` hero mountain with exact `78°×78°` FOV) carry a big-rounded-corner (`sdRoundedBox`)
+ *    deep feather mask that melts the mountain & alpine sky seamlessly into the user's real room.
  */
 private class PortalSceneHolder : AutoCloseable {
     var initialized = false
@@ -113,14 +112,16 @@ private class PortalSceneHolder : AutoCloseable {
     var appliedTextureKey: String? = null
 
     val sceneRoot = Entity().apply { setName("golden_mountain_stage_root") }
-    val portalVistaRoot = Entity().apply { setName("mountain_portal_vista_root") }
+    val portalWorldEntity = Entity().apply { setName("mountain_portal_world") }
+    val portalApertureEntity = Entity().apply { setName("portal_aperture") }
+    val mistRimEntity = Entity().apply { setName("feathered_mist_rim") }
     val portalSkyEntity = Entity().apply { setName("portal_feathered_sky_shell") }
     val alpenglowHaloEntity = Entity().apply { setName("alpenglow_halo_shell") }
     val heroMountainEntity = Entity().apply { setName("hero_mountain_shell") }
-    val mistRimEntity = Entity().apply { setName("feathered_mist_rim") }
 
     private val ownedMeshes = mutableListOf<MeshResource>()
     private val ownedMaterials = mutableListOf<UnlitMaterial>()
+    private var portalMaterial: PortalMaterial? = null
 
     private var skyTexture: TextureResource? = null
     private var haloTexture: TextureResource? = null
@@ -132,7 +133,7 @@ private class PortalSceneHolder : AutoCloseable {
     private var heroMaterial: UnlitMaterial? = null
     private var mistRimMaterial: UnlitMaterial? = null
 
-    private var mistCurrentAlpha = 0.92f
+    private var mistCurrentAlpha = 1.0f
 
     fun setup(controller: PortalSceneController, initialPrepared: PreparedPortalTextures?) {
         if (initialized || closed) return
@@ -141,13 +142,10 @@ private class PortalSceneHolder : AutoCloseable {
         runCatching {
             val portalDrawGroup = DrawOrderGroup.create()
 
-            // 1. Vista root positioned at eye height so Portal opening scales cleanly around sightline
-            portalVistaRoot.components[TransformComponent::class.java]?.apply {
-                setPosition(Vector3(0f, EYE_HEIGHT_METERS, 0f))
-            }
-            sceneRoot.addChild(portalVistaRoot)
+            // 1. Stationary Portal World holding the 108m feathered sky + 106m halo + 100m hero mountain
+            portalWorldEntity.components.set(PortalWorldComponent())
+            sceneRoot.addChild(portalWorldEntity)
 
-            // 2. Three back-to-front alpha-feathered curved shells (108m sky -> 106m halo -> 100m hero)
             val shells = controller.domeLayerMeshes
             val vistaSpecs = listOf(
                 Triple(portalSkyEntity, controller.portalSkyShellMesh, 1),
@@ -157,10 +155,7 @@ private class PortalSceneHolder : AutoCloseable {
 
             vistaSpecs.forEachIndexed { idx, (entity, meshData, drawOrder) ->
                 if (meshData == null) return@forEachIndexed
-                val mesh = meshData.toMeshResource(
-                    flipV = FLIP_MOUNTAIN_UV_V,
-                    yOffset = -EYE_HEIGHT_METERS
-                ).also {
+                val mesh = meshData.toMeshResource(flipV = FLIP_MOUNTAIN_UV_V).also {
                     it.toGlobal()
                     ownedMeshes.add(it)
                 }
@@ -181,10 +176,33 @@ private class PortalSceneHolder : AutoCloseable {
                 }
                 entity.components.set(ModelComponent(mesh, mat))
                 entity.components.set(DrawOrderGroupComponent(portalDrawGroup, drawOrder))
-                portalVistaRoot.addChild(entity)
+                portalWorldEntity.addChild(entity)
             }
 
-            // 3. Foreground glowing cloud-mist rim framing the opening Portal doorway at z = -2.20m
+            // 2. Smooth oval Portal aperture pointing at stationary portalWorldEntity
+            val apertureMesh = controller.portalApertureMesh.toMeshResource(flipV = false).also {
+                it.toGlobal()
+                ownedMeshes.add(it)
+            }
+            val pMat = PortalMaterial().apply {
+                toGlobal()
+                portalMaterial = this
+            }
+            val portalComp = PortalComponent(
+                portalWorldEntity,
+                true,
+                true,
+                true,
+                true
+            )
+            portalApertureEntity.components.set(ModelComponent(apertureMesh, pMat))
+            portalApertureEntity.components.set(portalComp)
+            portalApertureEntity.components[TransformComponent::class.java]?.apply {
+                setPosition(Vector3(0f, PORTAL_CENTER_Y_METERS, PORTAL_Z_METERS))
+            }
+            sceneRoot.addChild(portalApertureEntity)
+
+            // 3. Matching feathered cloud-mist annulus 2.5cm in front of the portal doorway
             val mistMesh = controller.mistAnnulusMesh.toMeshResource(flipV = false).also {
                 it.toGlobal()
                 ownedMeshes.add(it)
@@ -195,21 +213,20 @@ private class PortalSceneHolder : AutoCloseable {
                 setDepthTest(true)
                 setDepthWrite(false)
                 setApplyToneMapping(false)
-                setOpacity(0.92f)
+                setOpacity(1.0f)
                 setBaseColor(Color4(1f, 0.90f, 0.72f, 1f))
                 ownedMaterials.add(this)
             }
             mistRimMaterial = mMat
             mistRimEntity.components.set(ModelComponent(mistMesh, mMat))
-            mistRimEntity.components.set(DrawOrderGroupComponent(portalDrawGroup, 4))
             mistRimEntity.components[TransformComponent::class.java]?.apply {
-                setPosition(Vector3(0f, MIST_RIM_CENTER_Y_METERS, PORTAL_Z_METERS))
+                setPosition(Vector3(0f, PORTAL_CENTER_Y_METERS, PORTAL_Z_METERS + MIST_RIM_Z_OFFSET))
             }
             sceneRoot.addChild(mistRimEntity)
 
             Log.i(
                 TAG,
-                "Feathered PortalStage initialized: meshes=${ownedMeshes.size}, vistaRadius=100m"
+                "Feathered PortalStage initialized: meshes=${ownedMeshes.size}, portalBg=${portalComp.backgroundMode}"
             )
             if (initialPrepared != null) {
                 applyTextures(initialPrepared)
@@ -239,18 +256,12 @@ private class PortalSceneHolder : AutoCloseable {
         }
     }
 
-    fun updateDynamicParams(
-        vistaScaleX: Float,
-        vistaScaleY: Float,
-        mistScaleX: Float,
-        mistScaleY: Float,
-        mistRimAlpha: Float
-    ) {
+    fun updateDynamicParams(portalScale: Float, mistRimAlpha: Float) {
         if (!initialized || closed) return
-        portalVistaRoot.components.get<TransformComponent>()?.scaleVector =
-            Vector3(vistaScaleX.coerceIn(0.35f, 1.25f), vistaScaleY.coerceIn(0.45f, 1.25f), 1f)
-        mistRimEntity.components.get<TransformComponent>()?.scaleVector =
-            Vector3(mistScaleX.coerceAtLeast(0.5f), mistScaleY.coerceAtLeast(0.5f), 1f)
+        val clampedScale = portalScale.coerceAtLeast(0.5f)
+        val scaleVec = Vector3(clampedScale, clampedScale, 1f)
+        portalApertureEntity.components.get<TransformComponent>()?.scaleVector = scaleVec
+        mistRimEntity.components.get<TransformComponent>()?.scaleVector = scaleVec
 
         mistCurrentAlpha = mistRimAlpha.coerceIn(0f, 1f)
         mistRimMaterial?.setOpacity(mistCurrentAlpha)
@@ -293,6 +304,8 @@ private class PortalSceneHolder : AutoCloseable {
             ownedMeshes.clear()
             ownedMaterials.forEach { it.close() }
             ownedMaterials.clear()
+            portalMaterial?.close()
+            portalMaterial = null
             Log.i(TAG, "PortalStage resources released")
         }.onFailure { err ->
             Log.w(TAG, "Error releasing PortalStage resources", err)
@@ -301,9 +314,9 @@ private class PortalSceneHolder : AutoCloseable {
 }
 
 /**
- * Full Space `Stage` (`StageStyle.Mixed`) ECS scene hosting a true GPU alpha-to-passthrough
- * feathered Portal into the 100m curved alpine panorama, plus a luminous doorway mist rim that
- * frames the initial Portal opening and dissolves smoothly into the permanent feathered horizon.
+ * Full Space `Stage` (`StageStyle.Mixed`) ECS scene combining a classic uniform-bloom oval Portal
+ * doorway (`PortalComponent` + glowing mist rim) with a stationary `100m` rounded-corner deeply
+ * feathered alpine mountain panorama.
  */
 @Composable
 fun PortalStageScene(
@@ -312,8 +325,7 @@ fun PortalStageScene(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val (vistaScaleX, vistaScaleY) = controller.currentVistaScaleXY(state.expansionProgress)
-    val (mistScaleX, mistScaleY) = controller.currentMistRimScaleXY(state.expansionProgress)
+    val portalScale = controller.currentPortalScale(state.expansionProgress)
     val quantizedQuotaBucket = (state.quotaFraction.coerceIn(0f, 1f) * 50f).roundToInt()
     val quantizedQuota = quantizedQuotaBucket / 50f
     val textureKey = "${state.activePeak.assetKey}_${state.activeStyle.id}_$quantizedQuotaBucket"
@@ -366,16 +378,16 @@ fun PortalStageScene(
         preparedTextures = next
     }
 
-    // Play the feathered Portal opening ONLY after the Stage has mounted and textures are uploaded,
-    // holding the compact floating Portal visibly in the room before smoothly blooming to 100m.
+    // Play the feathered Portal doorway bloom ONLY after Stage mounts and textures upload,
+    // holding the oval doorway visibly in the room before smoothly peeling open over the 100m vista.
     LaunchedEffect(texturesUploaded, state.portalPlayToken) {
         if (!texturesUploaded) return@LaunchedEffect
         if (!controller.state.value.autoExpandActive) return@LaunchedEffect
 
         controller.applyExpansionProgress(0.0f)
-        delay(1_300L)
+        delay(1_400L)
 
-        val steps = 65
+        val steps = 70
         for (i in 1..steps) {
             if (!controller.state.value.autoExpandActive) break
             controller.applyExpansionProgress(i.toFloat() / steps)
@@ -397,7 +409,7 @@ fun PortalStageScene(
             if (sceneHolder.appliedTextureKey != null) {
                 texturesUploaded = true
             }
-            sceneHolder.updateDynamicParams(vistaScaleX, vistaScaleY, mistScaleX, mistScaleY, state.mistRimAlpha)
+            sceneHolder.updateDynamicParams(portalScale, state.mistRimAlpha)
         },
         update = { _, _ ->
             preparedTextures?.let {
@@ -406,12 +418,12 @@ fun PortalStageScene(
                     texturesUploaded = true
                 }
             }
-            sceneHolder.updateDynamicParams(vistaScaleX, vistaScaleY, mistScaleX, mistScaleY, state.mistRimAlpha)
+            sceneHolder.updateDynamicParams(portalScale, state.mistRimAlpha)
         }
     )
 }
 
-private fun MeshData.toMeshResource(flipV: Boolean, yOffset: Float = 0f): MeshResource {
+private fun MeshData.toMeshResource(flipV: Boolean): MeshResource {
     val count = vertexCount
     val posList = ArrayList<Vector3>(count)
     val normList = ArrayList<Vector3>(count)
@@ -426,7 +438,7 @@ private fun MeshData.toMeshResource(flipV: Boolean, yOffset: Float = 0f): MeshRe
 
     for (i in 0 until count) {
         val x = positions[i * 3]
-        val y = positions[i * 3 + 1] + yOffset
+        val y = positions[i * 3 + 1]
         val z = positions[i * 3 + 2]
         posList.add(Vector3(x, y, z))
         normList.add(Vector3(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]))
@@ -759,17 +771,32 @@ private fun composeHeroMountainBitmap(
     return out
 }
 
-private fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
+private fun smootherstep(edge0: Float, edge1: Float, x: Float): Float {
     val t = ((x - edge0) / (edge1 - edge0)).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
+    return t * t * t * (t * (t * 6f - 15f) + 10f)
 }
 
 /**
- * Cached 1024×1024 anisotropic superellipse alpha-to-passthrough feather mask for the 108m
- * `portal_feathered_sky_shell` (`88°` W × `-39°..+51°` H):
- * - Left/right (`±22° -> ±41°±wisp`): lush, organic cloud-feathered Portal edges into real walls.
- * - Top (`+32° -> +49.8°`): extended far above the summit (+8°..+17°) with gentle sky-to-ceiling feather.
- * - Bottom (`-32.2° -> -38.6°`): tight gentle bottom lip aligned with the meadow edge so no sky peeks under grass.
+ * Signed distance field for a rounded rectangle centered at the origin with half-extents `(hx, hy)`
+ * and circular corner radius `r` (all in degrees). Negative inside, zero on perimeter, positive outside.
+ */
+private fun sdRoundedBox(px: Float, py: Float, hx: Float, hy: Float, r: Float): Float {
+    val qx = abs(px) - (hx - r)
+    val qy = abs(py) - (hy - r)
+    val ox = max(qx, 0f)
+    val oy = max(qy, 0f)
+    val outside = sqrt(ox * ox + oy * oy)
+    val inside = min(max(qx, qy), 0f)
+    return outside + inside - r
+}
+
+/**
+ * Cached 1024×1024 big-rounded-corner (`r = 20°`) deep alpha-to-passthrough feather mask for the
+ * 108m `portal_feathered_sky_shell` (`96°` W × `-39°..+55°` H):
+ * - All 4 corners follow a smooth `20°` circular corner radius (zero boxy corners).
+ * - Sides, corners, and high upper sky use a wide `~28°` smootherstep feather into the real room.
+ * - Bottom edge extends down to `-38.6°` with a gentler `~13°` rounded-bottom feather so the summit
+ *   and grass stay clear while melting softly into the physical room floor.
  */
 private val portalSkyFeatherMaskBmp: Bitmap by lazy {
     val w = 1024
@@ -778,24 +805,23 @@ private val portalSkyFeatherMaskBmp: Bitmap by lazy {
     val pixels = IntArray(w * h)
     for (y in 0 until h) {
         val vTopDown = y.toFloat() / (h - 1)
-        val pitchDeg = 51.0f - vTopDown * 90.0f
-        val nyTop = ((pitchDeg - 32.0f) / (49.8f - 32.0f)).coerceAtLeast(0f)
-        val nyBot = ((-pitchDeg - 32.2f) / (38.6f - 32.2f)).coerceAtLeast(0f)
-        val ny = max(nyTop, nyBot)
-        val nyPow = ny.toDouble().pow(2.6)
-        val pitchCentered = (pitchDeg - 6.0f) / 45.0f
+        val pitchDeg = 55.0f - vTopDown * 94.0f
+        val botWeight = smootherstep(-12.0f, -28.0f, pitchDeg)
+        val topWeight = smootherstep(24.0f, 42.0f, pitchDeg)
+        val featherIn = 12.5f * (1.0f - 0.60f * botWeight)
+        val featherOut = 16.5f * (1.0f - 0.48f * botWeight) - 3.0f * topWeight
+        val pitchCentered = (pitchDeg - 5.0f) / 40.0f
 
         for (x in 0 until w) {
             val u = x.toFloat() / (w - 1)
-            val yawDeg = (u - 0.5f) * 88.0f
-            val angle = atan2(pitchCentered, yawDeg / 44.0f)
+            val yawDeg = (u - 0.5f) * 96.0f
+            val sd = sdRoundedBox(yawDeg, pitchDeg - 5.0f, hx = 28.5f, hy = 36.2f, r = 20.0f)
+            val angle = atan2(pitchCentered, yawDeg / 42.0f)
             val cosA = cos(angle)
-            val sideWeight = cosA * cosA
-            val wispDeg = (2.1f * sin(angle * 5f + 0.4f) + 1.1f * cos(angle * 9f - 0.8f)) * sideWeight
-            val outerYaw = (41.0f + wispDeg).coerceIn(38.0f, 43.5f)
-            val nx = ((abs(yawDeg) - 25.0f) / (outerYaw - 25.0f)).coerceAtLeast(0f)
-            val edgeD = (nx.toDouble().pow(2.6) + nyPow).pow(1.0 / 2.6).toFloat()
-            val alpha = 1f - smoothstep(0f, 1f, edgeD)
+            val sideWeight = (cosA * cosA) * (1.0f - botWeight)
+            val wispDeg = (1.6f * sin(angle * 5f + 0.3f) + 0.9f * cos(angle * 8f - 0.7f)) * sideWeight
+            val t = (sd + featherIn - wispDeg) / (featherIn + featherOut)
+            val alpha = 1f - smootherstep(0f, 1f, t)
             pixels[y * w + x] = AndroidColor.argb((alpha * 255f).roundToInt().coerceIn(0, 255), 255, 255, 255)
         }
     }
@@ -804,10 +830,10 @@ private val portalSkyFeatherMaskBmp: Bitmap by lazy {
 }
 
 /**
- * Cached 768×768 flank & short bottom-lip feather mask for the 100m `hero_mountain_shell` (`78°×78°`):
- * - Left/right (`±26° -> ±38.6°`): dissolves mountain flanks gracefully into the feathered sky & room walls.
- * - Top: 0% attenuation so peaks and ridges stay 100% razor-sharp.
- * - Bottom (`-33.0° -> -38.6°`): keeps >92% of the mountain/grass/lake 100% sharp with a gentle 5.6° floor melt.
+ * Cached 768×768 big-rounded-corner (`r = 18°`) feather mask for the 100m `hero_mountain_shell` (`78°×78°`):
+ * - Matches [portalSkyFeatherMaskBmp]'s generous rounded corners and wider side/bottom feathering
+ *   so mountain flanks and meadow bottom dissolve organically into the sky and real room floor
+ *   while keeping peak summits and central grass crystal-clear.
  */
 private val heroMountainFeatherMaskBmp: Bitmap by lazy {
     val w = 768
@@ -817,15 +843,16 @@ private val heroMountainFeatherMaskBmp: Bitmap by lazy {
     for (y in 0 until h) {
         val vTopDown = y.toFloat() / (h - 1)
         val pitchDeg = 39.0f - vTopDown * 78.0f
-        val nyBot = ((-pitchDeg - 33.0f) / (38.6f - 33.0f)).coerceAtLeast(0f)
-        val nyPow = nyBot.toDouble().pow(2.6)
+        val botWeight = smootherstep(-14.0f, -28.0f, pitchDeg)
+        val featherIn = 9.0f * (1.0f - 0.50f * botWeight)
+        val featherOut = 10.5f * (1.0f - 0.28f * botWeight)
 
         for (x in 0 until w) {
             val u = x.toFloat() / (w - 1)
             val yawDeg = (u - 0.5f) * 78.0f
-            val nx = ((abs(yawDeg) - 26.0f) / (38.6f - 26.0f)).coerceAtLeast(0f)
-            val edgeD = (nx.toDouble().pow(2.6) + nyPow).pow(1.0 / 2.6).toFloat()
-            val alpha = 1f - smoothstep(0f, 1f, edgeD)
+            val sd = sdRoundedBox(yawDeg, pitchDeg - 2.5f, hx = 28.0f, hy = 34.2f, r = 18.0f)
+            val t = (sd + featherIn) / (featherIn + featherOut)
+            val alpha = 1f - smootherstep(0f, 1f, t)
             pixels[y * w + x] = AndroidColor.argb((alpha * 255f).roundToInt().coerceIn(0, 255), 255, 255, 255)
         }
     }
@@ -1028,9 +1055,9 @@ private fun renderAlpenglowHaloBitmap(
 }
 
 /**
- * Generates a 256×256 luminous cloud-mist rim framing the compact floating Portal doorway (`t = 0`),
- * with lush cloud glow on left/right doorway sides and delicate 28% whisper glow along top/bottom
- * before dissolving cleanly into the permanent alpha-to-passthrough feathered vista at `t = 1`.
+ * Generates a 256×256 luminous cloud-mist rim framing the floating oval Portal doorway (`t = 0`),
+ * with lush soft feathering around the entire oval (gently lighter on top/bottom) before dissolving
+ * seamlessly into the permanent big-rounded-corner alpha-feathered vista at `t = 1`.
  */
 private fun renderMistRimBitmap(isPinkAlpenglow: Boolean, daylight: Float): Bitmap {
     val w = 256
@@ -1064,14 +1091,15 @@ private fun renderMistRimBitmap(isPinkAlpenglow: Boolean, daylight: Float): Bitm
         for (x in 0 until w) {
             val u = x.toFloat() / w
             val angle = (u * 2.0 * PI).toFloat()
-            val vertWeight = abs(sin(angle)).toDouble().pow(1.12).toFloat()
-            val bellPower = 1.45f + 1.10f * vertWeight
+            val sinA = sin(angle)
+            val vertWeight = sinA * sinA
+            val bellPower = 1.40f + 0.65f * vertWeight
             val verticalAlpha = rawBell.pow(bellPower)
-            val dirOpacity = 1.0f - 0.72f * vertWeight
+            val dirOpacity = 1.0f - 0.42f * vertWeight
             val wave1 = sin(u * 2.0 * PI * 5.0 + v * 1.4).toFloat()
             val wave2 = cos(u * 2.0 * PI * 9.0 - v * 2.6).toFloat()
             val cloudMix = (0.86f + 0.10f * wave1 + 0.06f * wave2).coerceIn(0.68f, 1.0f)
-            val a = (verticalAlpha * dirOpacity * cloudMix * 238f).roundToInt().coerceIn(0, 255)
+            val a = (verticalAlpha * dirOpacity * cloudMix * 242f).roundToInt().coerceIn(0, 255)
             pixels[y * w + x] = AndroidColor.argb(a, rCol, gCol, bCol)
         }
     }

@@ -237,7 +237,7 @@ object CurvedDomeGeometry {
         }
     }
 
-    private const val PORTAL_SUPERELLIPSE_EXP = 2.0 / 3.6
+    private const val PORTAL_OVAL_EXP = 2.0 / 2.2
 
     private fun signedPow(value: Float, exponent: Double): Float {
         val mag = abs(value).toDouble().pow(exponent).toFloat()
@@ -245,26 +245,25 @@ object CurvedDomeGeometry {
     }
 
     /**
-     * Builds a feathered annular mist ring placed slightly in front of the hard-clipped `PortalMaterial`
-     * aperture. Uses a soft superellipse (`n = 3.6`) matching [buildEllipticalPortalAperture] so top
-     * and bottom edges stay wide and flat across the mountain summit and meadow, with lush cloud
-     * feathering on left/right doorway sides (`0.88 -> outerScale`) and ultra-tight vertical feathering
-     * (`0.16x` radial span) so zero fog overlaps the summit or grass.
+     * Builds a feathered annular mist ring placed slightly in front of the `PortalMaterial`
+     * aperture. Uses a smooth organic oval (`n = 2.2`) matching [buildEllipticalPortalAperture]
+     * with generous cloud feathering (`0.82 -> outerScale`) so the opening Portal doorway blooms
+     * smoothly with soft glowing mist around all edges.
      */
     fun buildFeatheredMistAnnulus(
         innerWidthMeters: Float,
         innerHeightMeters: Float,
-        outerScale: Float = 1.44f,
+        outerScale: Float = 1.48f,
         segments: Int = 64,
         rimColorRgb: Triple<Float, Float, Float> = Triple(1.0f, 0.88f, 0.68f)
     ): MeshData {
         require(segments >= 12) { "segments must be >= 12" }
-        val outerMid = 1.0f + (outerScale - 1.0f) * 0.42f
+        val outerMid = 1.0f + (outerScale - 1.0f) * 0.44f
         val rings = listOf(
-            Triple(0.88f, 0.00f, 0.00f),
-            Triple(0.95f, 0.26f, 0.58f),
+            Triple(0.82f, 0.00f, 0.00f),
+            Triple(0.92f, 0.25f, 0.64f),
             Triple(1.00f, 0.46f, 0.96f),
-            Triple(outerMid, 0.74f, 0.44f),
+            Triple(outerMid, 0.74f, 0.46f),
             Triple(outerScale, 1.00f, 0.00f)
         )
         val ringVerts = segments + 1
@@ -282,12 +281,12 @@ object CurvedDomeGeometry {
         for ((scale, vCoord, alpha) in rings) {
             val delta = scale - 1.0f
             val scaleX = 1.0f + delta
-            val scaleY = 1.0f + delta * 0.16f
+            val scaleY = 1.0f + delta * 0.55f
             for (s in 0..segments) {
                 val uCoord = s.toFloat() / segments
                 val angle = (uCoord * 2.0 * PI).toFloat()
-                val sx = signedPow(cos(angle), PORTAL_SUPERELLIPSE_EXP)
-                val sy = signedPow(sin(angle), PORTAL_SUPERELLIPSE_EXP)
+                val sx = signedPow(cos(angle), PORTAL_OVAL_EXP)
+                val sy = signedPow(sin(angle), PORTAL_OVAL_EXP)
                 positions[vi * 3] = sx * rx * scaleX
                 positions[vi * 3 + 1] = sy * ry * scaleY
                 positions[vi * 3 + 2] = 0.015f // slightly in front of portal plane to avoid z-fighting
@@ -327,9 +326,8 @@ object CurvedDomeGeometry {
     }
 
     /**
-     * Builds an inward/forward-facing rounded-arch (superellipse `n = 3.6`) disc in the XY plane
-     * facing +Z toward the viewer, matching the inner contour of [buildFeatheredMistAnnulus] so
-     * mountain summits and foreground meadows stay wide and unclipped across the full doorway width.
+     * Builds an inward/forward-facing smooth oval (`n = 2.2`) disc in the XY plane facing +Z
+     * toward the viewer, matching the inner contour of [buildFeatheredMistAnnulus].
      */
     fun buildEllipticalPortalAperture(
         widthMeters: Float,
@@ -357,8 +355,8 @@ object CurvedDomeGeometry {
         val ry = heightMeters * 0.5f
         for (s in 0 until segments) {
             val angle = (s.toFloat() / segments * 2.0 * PI).toFloat()
-            val sx = signedPow(cos(angle), PORTAL_SUPERELLIPSE_EXP)
-            val sy = signedPow(sin(angle), PORTAL_SUPERELLIPSE_EXP)
+            val sx = signedPow(cos(angle), PORTAL_OVAL_EXP)
+            val sy = signedPow(sin(angle), PORTAL_OVAL_EXP)
             val vi = s + 1
             positions[vi * 3] = sx * rx
             positions[vi * 3 + 1] = sy * ry
