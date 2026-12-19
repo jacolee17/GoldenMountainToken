@@ -48,9 +48,9 @@ data class MeshData(
             appendLine(normals[i * 3 + 2])
         }
         for (t in 0 until triangleCount) {
-            val a = indices[t * 3] + 1
-            val b = indices[t * 3 + 1] + 1
-            val c = indices[t * 3 + 2] + 1
+            val a = this@MeshData.indices[t * 3] + 1
+            val b = this@MeshData.indices[t * 3 + 1] + 1
+            val c = this@MeshData.indices[t * 3 + 2] + 1
             appendLine("f $a/$a/$a $b/$b/$b $c/$c/$c")
         }
     }
