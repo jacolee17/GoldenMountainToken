@@ -1,0 +1,11 @@
+// PICO Spatial Editor asset module.
+// Included automatically when `-PskipEditorAsset=false` on macOS/Windows with
+// PICO Spatial Plugin & Spatial Editor 6.3.x installed.
+plugins {
+    id 'com.pico.spatial.tools' version '6.3.0'
+}
+
+spatial {
+    name = "editor-asset"
+    spatialToolsVersion = 6.3
+}

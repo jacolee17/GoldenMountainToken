@@ -1,0 +1,22 @@
+# Build & IDE caches
+.gradle/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+.cxx/
+*.apk
+*.aab
+*.bundle
+
+# Synced mountain PNG copies (source of truth lives in ../Resources)
+app/src/main/assets/peaks/
+app/src/main/assets/peaks_meta.json
+
+# PICO CLI / Emulator local state
+.pico-env.json
+.pico/
+*.log
+__pycache__/
+*.pyc

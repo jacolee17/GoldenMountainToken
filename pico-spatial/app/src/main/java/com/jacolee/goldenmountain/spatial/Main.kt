@@ -1,0 +1,165 @@
+package com.jacolee.goldenmountain.spatial
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import com.jacolee.goldenmountain.spatial.data.DemoQuotaDataSource
+import com.jacolee.goldenmountain.spatial.data.DemoScenario
+import com.jacolee.goldenmountain.spatial.data.MacBridgeClient
+import com.jacolee.goldenmountain.spatial.data.QuotaDataSource
+import com.jacolee.goldenmountain.spatial.data.QuotaEngine
+import com.jacolee.goldenmountain.spatial.model.AgentProvider
+import com.jacolee.goldenmountain.spatial.model.PeakCardConfig
+import com.jacolee.goldenmountain.spatial.platform.GoldenMountainApplication
+import com.jacolee.goldenmountain.spatial.spatial.PortalSceneController
+import com.jacolee.goldenmountain.spatial.spatial.PortalStageScene
+import com.jacolee.goldenmountain.spatial.ui.ImmersiveHudPanel
+import com.jacolee.goldenmountain.spatial.ui.PeakCardWindow
+import com.pico.spatial.ui.foundation.dsl.Form
+import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
+import com.pico.spatial.ui.foundation.dsl.Stage
+import com.pico.spatial.ui.foundation.dsl.WindowContainer
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+object ContainerIds {
+    const val MAIN_CARD = "peak_card_main"
+    const val IMMERSIVE_STAGE = "mountain_portal_stage"
+    const val IMMERSIVE_HUD = "immersive_hud_panel"
+}
+
+/**
+ * Root PICO Spatial SDK application graph declaring:
+ * 1. Shared Space Volumetric `WindowContainer` ([ContainerIds.MAIN_CARD]) — default launch container.
+ * 2. Full Space `Stage` ([ContainerIds.IMMERSIVE_STAGE]) — `Progressive` immersion + feathered Portal
+ *    revealing the 4-layer 2.5D curved mountain dome.
+ * 3. Floating HUD `WindowContainer` ([ContainerIds.IMMERSIVE_HUD]) — coexists inside Full Space.
+ *
+ * v1 data channel defaults to [DemoQuotaDataSource] per user specification; switch to
+ * [MacBridgeClient] from the pairing sheet once `tools/pico-bridge-server.py` is running on Mac.
+ *
+ * TODO(pico-sdk-verify): Confirm exact `WindowContainer` `form`/`defaultSize`, `Stage` `immersion`
+ * and `openStage`/`closeStage` parameter signatures against local `pico-dev-knowledge` MCP (SDK 6.3.4).
+ */
+fun SpatialAppScope.mainApp() {
+    val demoSource = DemoQuotaDataSource()
+    val bridgeClient = MacBridgeClient(context = GoldenMountainApplication.instance)
+    val quotaEngine = QuotaEngine()
+    val portalController = PortalSceneController()
+
+    WindowContainer(
+        id = ContainerIds.MAIN_CARD,
+        form = Form.Volumetric
+    ) {
+        val scope = rememberCoroutineScope()
+        var cardConfig by remember {
+            mutableStateOf(
+                PeakCardConfig(
+                    cardId = ContainerIds.MAIN_CARD,
+                    provider = AgentProvider.ANTIGRAVITY
+                )
+            )
+        }
+        var activeSource by remember { mutableStateOf<QuotaDataSource>(demoSource) }
+        var demoScenario by remember { mutableStateOf(DemoScenario.DAYLIGHT_CYCLE) }
+        var latestSnapshot by remember { mutableStateOf(demoSource.simulator.snapshotAt(0.0)) }
+        var showPairingSheet by remember { mutableStateOf(false) }
+
+        val portalState by portalController.state.collectAsState()
+
+        LaunchedEffect(activeSource) {
+            activeSource.snapshots(pollIntervalMs = 1_000L).collect { snapshot ->
+                latestSnapshot = snapshot
+            }
+        }
+
+        val telemetry = remember(latestSnapshot, cardConfig.provider) {
+            quotaEngine.step(
+                snapshot = latestSnapshot,
+                provider = cardConfig.provider,
+                monotonicTimeSeconds = System.nanoTime() / 1_000_000_000.0
+            )
+        }
+
+        PeakCardWindow(
+            config = cardConfig,
+            telemetry = telemetry,
+            sourceMode = activeSource.mode,
+            demoScenario = demoScenario,
+            showPairingSheet = showPairingSheet,
+            bridgeClient = bridgeClient,
+            onConfigChange = { cardConfig = it },
+            onDemoScenarioChange = { next ->
+                demoScenario = next
+                demoSource.simulator.scenario = next
+                activeSource = demoSource
+                latestSnapshot = demoSource.simulator.snapshotAt(0.0)
+            },
+            onTogglePairingSheet = { showPairingSheet = it },
+            onPaired = { session ->
+                activeSource = bridgeClient.asDataSource(session)
+                showPairingSheet = false
+            },
+            onUseDemo = {
+                bridgeClient.disconnect()
+                activeSource = demoSource
+                showPairingSheet = false
+            },
+            onEnterImmersive = {
+                portalController.beginEnterImmersive(cardConfig.peak, cardConfig.renderStyle)
+                openStage(id = ContainerIds.IMMERSIVE_STAGE)
+                openWindow(id = ContainerIds.IMMERSIVE_HUD)
+                // Smoothly animate aperture bloom: 0.42m feathered Portal -> full 2.5D curved dome
+                scope.launch {
+                    val steps = 40
+                    for (i in 0..steps) {
+                        portalController.applyExpansionProgress(i.toFloat() / steps)
+                        delay(22L)
+                    }
+                }
+            }
+        )
+    }
+
+    Stage(
+        id = ContainerIds.IMMERSIVE_STAGE
+    ) {
+        val portalState by portalController.state.collectAsState()
+        PortalStageScene(
+            state = portalState,
+            controller = portalController
+        )
+    }
+
+    WindowContainer(
+        id = ContainerIds.IMMERSIVE_HUD,
+        form = Form.Planar
+    ) {
+        val portalState by portalController.state.collectAsState()
+        ImmersiveHudPanel(
+            state = portalState,
+            onSelectPeak = { peak ->
+                portalController.selectPeakAndStyle(peak, portalState.activeStyle)
+            },
+            onSelectStyle = { style ->
+                portalController.selectPeakAndStyle(portalState.activePeak, style)
+            },
+            onImmersionChange = { immersion ->
+                portalController.setStageImmersionManual(immersion)
+            },
+            onGlassTierChange = { tier ->
+                portalController.setGlassTier(tier)
+            },
+            onExitImmersive = {
+                portalController.exitImmersive()
+                closeWindow(id = ContainerIds.IMMERSIVE_HUD)
+                closeStage(id = ContainerIds.IMMERSIVE_STAGE)
+            }
+        )
+    }
+}
