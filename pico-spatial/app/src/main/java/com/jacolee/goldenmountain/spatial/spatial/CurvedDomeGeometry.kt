@@ -165,19 +165,19 @@ object CurvedDomeGeometry {
     fun buildFeatheredMistAnnulus(
         innerWidthMeters: Float,
         innerHeightMeters: Float,
-        outerScale: Float = 1.52f,
+        outerScale: Float = 1.44f,
         segments: Int = 64,
         rimColorRgb: Triple<Float, Float, Float> = Triple(1.0f, 0.88f, 0.68f)
     ): MeshData {
         require(segments >= 12) { "segments must be >= 12" }
-        // 5 concentric rings overlapping inside (0.78) and billowing outside (outerScale) to
-        // completely dissolve the crisp PortalMaterial geometric edge into soft alpine mist.
+        // 5 concentric rings: lush side feathering (0.86 -> outerScale) with tightly compressed
+        // top/bottom feathering (0.38x radial span) so summit peaks & meadows stay sharp and clear.
         val outerMid = 1.0f + (outerScale - 1.0f) * 0.42f
         val rings = listOf(
-            Triple(0.78f, 0.00f, 0.00f),
-            Triple(0.90f, 0.25f, 0.68f),
-            Triple(1.00f, 0.46f, 0.98f),
-            Triple(outerMid, 0.74f, 0.48f),
+            Triple(0.86f, 0.00f, 0.00f),
+            Triple(0.94f, 0.25f, 0.62f),
+            Triple(1.00f, 0.46f, 0.96f),
+            Triple(outerMid, 0.74f, 0.44f),
             Triple(outerScale, 1.00f, 0.00f)
         )
         val ringVerts = segments + 1
@@ -193,11 +193,14 @@ object CurvedDomeGeometry {
 
         var vi = 0
         for ((scale, vCoord, alpha) in rings) {
+            val delta = scale - 1.0f
+            val scaleX = 1.0f + delta
+            val scaleY = 1.0f + delta * 0.38f
             for (s in 0..segments) {
                 val uCoord = s.toFloat() / segments
                 val angle = (uCoord * 2.0 * PI).toFloat()
-                positions[vi * 3] = cos(angle) * rx * scale
-                positions[vi * 3 + 1] = sin(angle) * ry * scale
+                positions[vi * 3] = cos(angle) * rx * scaleX
+                positions[vi * 3 + 1] = sin(angle) * ry * scaleY
                 positions[vi * 3 + 2] = 0.015f // slightly in front of portal plane to avoid z-fighting
 
                 normals[vi * 3] = 0f

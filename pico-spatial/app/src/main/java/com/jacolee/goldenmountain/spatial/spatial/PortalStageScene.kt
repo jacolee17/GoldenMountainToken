@@ -63,6 +63,7 @@ import kotlin.math.sin
 
 private const val TAG = "PortalStage"
 private const val EYE_HEIGHT_METERS = 1.55f
+private const val PORTAL_CENTER_Y_METERS = EYE_HEIGHT_METERS - 0.12f
 private const val PORTAL_Z_METERS = -2.20f
 private const val MIST_RIM_Z_OFFSET = 0.025f
 private const val SKY_DOME_RADIUS_METERS = 130.0f
@@ -225,7 +226,7 @@ private class PortalSceneHolder : AutoCloseable {
                 )
             )
             portalApertureEntity.components[TransformComponent::class.java]?.apply {
-                setPosition(Vector3(0f, EYE_HEIGHT_METERS, PORTAL_Z_METERS))
+                setPosition(Vector3(0f, PORTAL_CENTER_Y_METERS, PORTAL_Z_METERS))
             }
             sceneRoot.addChild(portalApertureEntity)
 
@@ -247,7 +248,7 @@ private class PortalSceneHolder : AutoCloseable {
             mistRimMaterial = mMat
             mistRimEntity.components.set(ModelComponent(mistMesh, mMat))
             mistRimEntity.components[TransformComponent::class.java]?.apply {
-                setPosition(Vector3(0f, EYE_HEIGHT_METERS, PORTAL_Z_METERS + MIST_RIM_Z_OFFSET))
+                setPosition(Vector3(0f, PORTAL_CENTER_Y_METERS, PORTAL_Z_METERS + MIST_RIM_Z_OFFSET))
             }
             sceneRoot.addChild(mistRimEntity)
 
@@ -546,7 +547,7 @@ private fun buildPortalTextures(
         MountainRenderStyle.MONET_PRISM -> 0.94f
         else -> 1.0f
     }
-    val valleyMistAlpha = if (peak.isMirrorLake) 0.18f else 0.34f
+    val valleyMistAlpha = if (peak.isMirrorLake || peak.foregroundSnowBaseNorm != null) 0.08f else 0.16f
 
     return PreparedPortalTextures(
         key = key,
@@ -1007,18 +1008,18 @@ private fun renderValleyMistBitmap(
 
     val baseBand = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = LinearGradient(
-            0f, h * 0.74f, 0f, h.toFloat(),
+            0f, h * 0.88f, 0f, h.toFloat(),
             intArrayOf(
                 AndroidColor.TRANSPARENT,
-                AndroidColor.argb(135, mistRgb.first, mistRgb.second, mistRgb.third),
-                AndroidColor.argb(45, mistRgb.first, mistRgb.second, mistRgb.third),
+                AndroidColor.argb(105, mistRgb.first, mistRgb.second, mistRgb.third),
+                AndroidColor.argb(38, mistRgb.first, mistRgb.second, mistRgb.third),
                 AndroidColor.TRANSPARENT
             ),
             floatArrayOf(0f, 0.55f, 0.88f, 1f),
             Shader.TileMode.CLAMP
         )
     }
-    canvas.drawRect(0f, h * 0.74f, w.toFloat(), h.toFloat(), baseBand)
+    canvas.drawRect(0f, h * 0.88f, w.toFloat(), h.toFloat(), baseBand)
 
     // Soft side-edge horizontal vignette so mist wisps taper gently before the shell border
     val edgeMask = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1040,9 +1041,9 @@ private fun renderValleyMistBitmap(
 }
 
 /**
- * Generates a lush 256×256 cloud-feathered annulus strip (`v=0` inner aperture at 0.78 ->
- * peak mist right over the `r=1.00` hard portal edge at `v=0.46` -> `v=1` outer edge at 1.52)
- * with multi-harmonic organic cloud ripples and daylight/night color adaptation.
+ * Generates a 256×256 cloud-feathered annulus strip with lush side feathering and
+ * anisotropically lighter top/bottom feathering (`sin²(angle)` attenuation) so mountain
+ * summits and foreground meadows stay crisp and clearly visible inside the Portal.
  */
 private fun renderMistRimBitmap(isPinkAlpenglow: Boolean, daylight: Float): Bitmap {
     val w = 256
@@ -1067,20 +1068,25 @@ private fun renderMistRimBitmap(isPinkAlpenglow: Boolean, daylight: Float): Bitm
 
     val peakV = 0.46f
     for (y in 0 until h) {
-        // Align with OpenGL/PICO bottom-up UV so v=0 maps to inner ring (0.78) and v=1 to outer ring (1.52).
+        // Align with OpenGL/PICO bottom-up UV so v=0 maps to inner ring and v=1 to outer ring.
         val v = 1f - y.toFloat() / (h - 1)
         val rawBell = when {
             v < peakV -> sin((v / peakV) * (PI * 0.5)).toFloat()
             else -> sin(((1f - v) / (1f - peakV)) * (PI * 0.5)).toFloat()
         }
-        // Broad plateau near the r=1.00 boundary so zero hard PortalMaterial edge shows through.
-        val verticalAlpha = rawBell.pow(1.45f)
         for (x in 0 until w) {
             val u = x.toFloat() / w
+            val angle = (u * 2.0 * PI).toFloat()
+            // vertWeight = 0 on left/right doorway sides, 1 at top summit & bottom meadow edges
+            val sinA = sin(angle)
+            val vertWeight = sinA * sinA
+            val bellPower = 1.45f + 0.95f * vertWeight
+            val verticalAlpha = rawBell.pow(bellPower)
+            val dirOpacity = 1.0f - 0.58f * vertWeight
             val wave1 = sin(u * 2.0 * PI * 5.0 + v * 1.4).toFloat()
             val wave2 = cos(u * 2.0 * PI * 9.0 - v * 2.6).toFloat()
             val cloudMix = (0.86f + 0.10f * wave1 + 0.06f * wave2).coerceIn(0.68f, 1.0f)
-            val a = (verticalAlpha * cloudMix * 246f).roundToInt().coerceIn(0, 255)
+            val a = (verticalAlpha * dirOpacity * cloudMix * 242f).roundToInt().coerceIn(0, 255)
             pixels[y * w + x] = AndroidColor.argb(a, rCol, gCol, bCol)
         }
     }
