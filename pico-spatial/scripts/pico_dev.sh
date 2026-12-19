@@ -79,9 +79,9 @@ case "$cmd" in
     if [[ $# -gt 0 ]]; then
       device_args=(--device "$1")
     fi
-    pico-cli app install "$APK" -r -g "${device_args[@]}"
-    pico-cli app launch "$PKG" "${device_args[@]}"
-    pico-cli app watch-crash "$PKG" "${device_args[@]}"
+    pico-cli app install "$APK" -r -g ${device_args[@]+"${device_args[@]}"}
+    pico-cli app launch "$PKG" ${device_args[@]+"${device_args[@]}"}
+    pico-cli app watch-crash "$PKG" ${device_args[@]+"${device_args[@]}"}
     ;;
   screenshot)
     require_pico_cli
