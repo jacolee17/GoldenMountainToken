@@ -1,5 +1,6 @@
 package com.jacolee.goldenmountain.spatial
 
+import android.os.Bundle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -7,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.dp
 import com.jacolee.goldenmountain.spatial.data.DemoQuotaDataSource
 import com.jacolee.goldenmountain.spatial.data.DemoScenario
 import com.jacolee.goldenmountain.spatial.data.MacBridgeClient
@@ -24,6 +24,12 @@ import com.pico.spatial.ui.foundation.dsl.Form
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.pico.spatial.ui.foundation.dsl.Stage
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
+import com.pico.spatial.ui.platform.ability.UpperLimbRenderMode
+import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
+import com.pico.spatial.ui.platform.containers.StageStyle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -52,11 +58,14 @@ fun SpatialAppScope.mainApp() {
     val quotaEngine = QuotaEngine()
     val portalController = PortalSceneController()
 
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     WindowContainer(
         id = ContainerIds.MAIN_CARD,
         form = Form.Volumetric
     ) {
         val scope = rememberCoroutineScope()
+        val navigator = LocalSpatialNavigator.current
         var cardConfig by remember {
             mutableStateOf(
                 PeakCardConfig(
@@ -112,10 +121,19 @@ fun SpatialAppScope.mainApp() {
             },
             onEnterImmersive = {
                 portalController.beginEnterImmersive(cardConfig.peak, cardConfig.renderStyle)
-                openStage(id = ContainerIds.IMMERSIVE_STAGE)
-                openWindow(id = ContainerIds.IMMERSIVE_HUD)
-                // Smoothly animate aperture bloom: 0.42m feathered Portal -> full 2.5D curved dome
                 scope.launch {
+                    navigator.openStage(
+                        ContainerIds.IMMERSIVE_STAGE,
+                        StageStyle.Progressive,
+                        Bundle(),
+                        UpperLimbRenderMode.Default
+                    )
+                    navigator.openWindowContainer(
+                        ContainerIds.IMMERSIVE_HUD,
+                        ContainerIds.IMMERSIVE_HUD,
+                        Bundle()
+                    )
+                    // Smoothly animate aperture bloom: 0.42m feathered Portal -> full 2.5D curved dome
                     val steps = 40
                     for (i in 0..steps) {
                         portalController.applyExpansionProgress(i.toFloat() / steps)
@@ -140,6 +158,7 @@ fun SpatialAppScope.mainApp() {
         id = ContainerIds.IMMERSIVE_HUD,
         form = Form.Planar
     ) {
+        val navigator = LocalSpatialNavigator.current
         val portalState by portalController.state.collectAsState()
         ImmersiveHudPanel(
             state = portalState,
@@ -157,8 +176,10 @@ fun SpatialAppScope.mainApp() {
             },
             onExitImmersive = {
                 portalController.exitImmersive()
-                closeWindow(id = ContainerIds.IMMERSIVE_HUD)
-                closeStage(id = ContainerIds.IMMERSIVE_STAGE)
+                appScope.launch {
+                    navigator.closeStage()
+                    navigator.closeWindowContainer()
+                }
             }
         )
     }
