@@ -798,6 +798,13 @@ struct UkiyoEArtworkSet {
     let peakTopNormalized: Double
 }
 
+struct LiquidGlassSculptSet {
+    let darkDepth: NSImage?
+    let coolBody: NSImage?
+    let warmBody: NSImage?
+    let peakTopNormalized: Double
+}
+
 enum StylizedArtKind: Hashable {
     case ukiyoE
     case inkWash
@@ -830,6 +837,11 @@ final class MountainAssetRegistry {
     private var artCache: [ArtCacheKey: UkiyoEArtworkSet] = [:]
     private var artLRU: [ArtCacheKey] = []
     private let maxStyleCacheEntries = 14
+
+    // Cached line-free volumetric sculpted Liquid Glass optical maps (LRU-capped)
+    private var liquidGlassCache: [FamousMountainPeak: LiquidGlassSculptSet] = [:]
+    private var liquidGlassLRU: [FamousMountainPeak] = []
+    private let maxLiquidGlassEntries = 12
 
     private init() {
         let candidates: [String] = [
@@ -1845,6 +1857,453 @@ final class MountainAssetRegistry {
 
         return makePremultipliedNSImage(bytes: outBytes, w: w, h: h)
     }
+
+    // MARK: - Zero-Line Volumetric Sculpted Pure Liquid Glass Optical Engine ("无痕液态琉璃山雕")
+    // Synthesizes 3 line-free volumetric crystal maps (darkDepth / coolBody / warmBody) directly from
+    // each peak's real RGBA photographic topography: zero stroked outlines, zero wireframe ridge lines,
+    // zero horizontal ripple lines — pure molded K9 optical crystal planes, soft meniscus depth & wet specular!
+
+    func liquidGlassSculptArtwork(for peak: FamousMountainPeak) -> LiquidGlassSculptSet {
+        if let hit = liquidGlassCache[peak] {
+            if let idx = liquidGlassLRU.firstIndex(of: peak) {
+                liquidGlassLRU.remove(at: idx)
+            }
+            liquidGlassLRU.append(peak)
+            return hit
+        }
+
+        let photo = assets(for: peak)
+        guard let goldenImg = photo.golden,
+              let prepGold = Self.prepareStylizedBase(goldenImg, targetDim: 640, fallbackTop: photo.peakTopNormalized) else {
+            return LiquidGlassSculptSet(
+                darkDepth: nil,
+                coolBody: photo.cold,
+                warmBody: photo.golden,
+                peakTopNormalized: photo.peakTopNormalized
+            )
+        }
+        let prepCold: PreparedStylizedBase
+        if let coldImg = photo.cold,
+           let decodedCold = Self.prepareStylizedBase(coldImg, targetDim: 640, fallbackTop: photo.peakTopNormalized) {
+            prepCold = decodedCold
+        } else {
+            prepCold = prepGold
+        }
+
+        let isPink = peak.isPinkAlpenglow
+        let mirrorMetrics = peak.mirrorLakeMetrics
+        let isMirrorLake = (mirrorMetrics != nil)
+        let shoreNorm = Float(mirrorMetrics?.shoreNorm ?? 0.654)
+
+        let built = Self.buildLiquidGlassSculptMaps(
+            golden: prepGold,
+            cold: prepCold,
+            isPink: isPink,
+            isMirrorLake: isMirrorLake,
+            shoreNorm: shoreNorm
+        )
+
+        liquidGlassCache[peak] = built
+        liquidGlassLRU.append(peak)
+        while liquidGlassLRU.count > maxLiquidGlassEntries {
+            let evicted = liquidGlassLRU.removeFirst()
+            liquidGlassCache.removeValue(forKey: evicted)
+        }
+        return built
+    }
+
+    private static func gauss2BlurFloat(
+        src: [Float],
+        dst: inout [Float],
+        bufA: inout [Float],
+        bufB: inout [Float],
+        w: Int,
+        h: Int,
+        rad: Int
+    ) {
+        src.withUnsafeBufferPointer { sPtr in
+            bufA.withUnsafeMutableBufferPointer { aPtr in
+                bufB.withUnsafeMutableBufferPointer { bPtr in
+                    Self.boxBlurFloat(src: sPtr, dst: aPtr, tmp: bPtr, w: w, h: h, rad: rad)
+                }
+            }
+        }
+        bufA.withUnsafeBufferPointer { aPtr in
+            dst.withUnsafeMutableBufferPointer { dPtr in
+                bufB.withUnsafeMutableBufferPointer { bPtr in
+                    Self.boxBlurFloat(src: aPtr, dst: dPtr, tmp: bPtr, w: w, h: h, rad: rad)
+                }
+            }
+        }
+    }
+
+    private static func computeSkylineDistance(
+        maskF: [Float],
+        dist: inout [Float],
+        w: Int,
+        h: Int
+    ) {
+        let n = w * h
+        let infVal: Float = 1e6
+        let d1: Float = 1.0
+        let d2: Float = 1.41421356
+
+        maskF.withUnsafeBufferPointer { mPtr in
+            dist.withUnsafeMutableBufferPointer { dPtr in
+                for i in 0..<n {
+                    dPtr[i] = (mPtr[i] < 0.48) ? 0.0 : infVal
+                }
+
+                // Forward pass (top-left -> bottom-right)
+                for y in 0..<h {
+                    let row = y * w
+                    let upRow = (y - 1) * w
+                    for x in 0..<w {
+                        var d = dPtr[row + x]
+                        if d == 0.0 { continue }
+                        if x > 0 {
+                            let c = dPtr[row + x - 1] + d1
+                            if c < d { d = c }
+                        }
+                        if y > 0 {
+                            let c = dPtr[upRow + x] + d1
+                            if c < d { d = c }
+                            if x > 0 {
+                                let c2 = dPtr[upRow + x - 1] + d2
+                                if c2 < d { d = c2 }
+                            }
+                            if x + 1 < w {
+                                let c3 = dPtr[upRow + x + 1] + d2
+                                if c3 < d { d = c3 }
+                            }
+                        }
+                        dPtr[row + x] = d
+                    }
+                }
+
+                // Backward pass (bottom-right -> top-left)
+                for y in stride(from: h - 1, through: 0, by: -1) {
+                    let row = y * w
+                    let dnRow = (y + 1) * w
+                    for x in stride(from: w - 1, through: 0, by: -1) {
+                        var d = dPtr[row + x]
+                        if d == 0.0 { continue }
+                        if x + 1 < w {
+                            let c = dPtr[row + x + 1] + d1
+                            if c < d { d = c }
+                        }
+                        if y + 1 < h {
+                            let c = dPtr[dnRow + x] + d1
+                            if c < d { d = c }
+                            if x + 1 < w {
+                                let c2 = dPtr[dnRow + x + 1] + d2
+                                if c2 < d { d = c2 }
+                            }
+                            if x > 0 {
+                                let c3 = dPtr[dnRow + x - 1] + d2
+                                if c3 < d { d = c3 }
+                            }
+                        }
+                        dPtr[row + x] = d
+                    }
+                }
+            }
+        }
+    }
+
+    private static func buildLiquidGlassSculptMaps(
+        golden: PreparedStylizedBase,
+        cold: PreparedStylizedBase,
+        isPink: Bool,
+        isMirrorLake: Bool,
+        shoreNorm: Float
+    ) -> LiquidGlassSculptSet {
+        let w = golden.w
+        let h = golden.h
+        let n = w * h
+
+        var alphaF = [Float](repeating: 0.0, count: n)
+        var lumG = [Float](repeating: 0.0, count: n)
+
+        golden.rawRGB.withUnsafeBufferPointer { gRGB in
+            cold.rawRGB.withUnsafeBufferPointer { cRGB in
+                golden.alpha.withUnsafeBufferPointer { aPtr in
+                    for i in 0..<n {
+                        let a: Float = Float(aPtr[i]) / 255.0
+                        alphaF[i] = a
+                        if a < 0.01 { continue }
+                        let p3 = i * 3
+                        let gl: Float = 0.36 * gRGB[p3 + 0] + 0.52 * gRGB[p3 + 1] + 0.12 * gRGB[p3 + 2]
+                        let cl: Float = 0.28 * cRGB[p3 + 0] + 0.54 * cRGB[p3 + 1] + 0.18 * cRGB[p3 + 2]
+                        lumG[i] = clampf(0.65 * gl + 0.35 * cl, 0.0, 1.0) * a
+                    }
+                }
+            }
+        }
+
+        let sc: Float = Float(w) / 640.0
+        let rClean  = max(1, Int((2.0 * sc).rounded()))
+        let rSculpt = max(4, Int((8.0 * sc).rounded()))
+        let rWide   = max(8, Int((20.0 * sc).rounded()))
+        let rMacro  = max(8, Int((22.0 * sc).rounded()))
+        let rPolish = max(2, Int((5.0 * sc).rounded()))
+
+        var aClean   = [Float](repeating: 0.0, count: n)
+        var aSculpt  = [Float](repeating: 0.0, count: n)
+        var aWide    = [Float](repeating: 0.0, count: n)
+        var macroLum = [Float](repeating: 0.0, count: n)
+        var dist     = [Float](repeating: 0.0, count: n)
+        var zCrystal = [Float](repeating: 0.0, count: n)
+        var zSmooth  = [Float](repeating: 0.0, count: n)
+        var bufA     = [Float](repeating: 0.0, count: n)
+        var bufB     = [Float](repeating: 0.0, count: n)
+
+        Self.gauss2BlurFloat(src: alphaF, dst: &aClean,   bufA: &bufA, bufB: &bufB, w: w, h: h, rad: rClean)
+        Self.gauss2BlurFloat(src: alphaF, dst: &aSculpt,  bufA: &bufA, bufB: &bufB, w: w, h: h, rad: rSculpt)
+        Self.gauss2BlurFloat(src: alphaF, dst: &aWide,    bufA: &bufA, bufB: &bufB, w: w, h: h, rad: rWide)
+        Self.gauss2BlurFloat(src: lumG,   dst: &macroLum, bufA: &bufA, bufB: &bufB, w: w, h: h, rad: rMacro)
+
+        // Exact 2D Skyline Distance Transform on macro-sculpted silhouette -> sweeping 3D crystal planes, ZERO pleats!
+        Self.computeSkylineDistance(maskF: aSculpt, dist: &dist, w: w, h: h)
+
+        let dRef: Float = 128.0 * sc
+        let dMax: Float = 260.0 * sc
+
+        for i in 0..<n {
+            let a = alphaF[i]
+            if a < 0.01 {
+                zCrystal[i] = 0.0
+                macroLum[i] = 0.0
+                continue
+            }
+            let aw = aWide[i]
+            let mN: Float = (aw > 0.04) ? clampf(macroLum[i] / max(aw, 0.14), 0.0, 1.0) : 0.5
+            macroLum[i] = mN
+
+            let dClamped: Float = min(dist[i], dMax)
+            let uNorm: Float = clampf(dClamped / (dClamped + dRef), 0.0, 1.0)
+            let zGeom: Float = pow(uNorm, Float(0.72))
+            let inner: Float = smoothstepf(0.20, 0.80, aw)
+            let zTopo: Float = (mN - 0.45) * 0.12 * inner
+            let edgeGate: Float = smoothstepf(0.02, 0.40, aClean[i])
+            zCrystal[i] = clampf(zGeom + zTopo, 0.0, 1.0) * edgeGate
+        }
+
+        // Fire-polish optical smoothing -> silky molded/blown K9 crystal arêtes (zero aliasing)
+        Self.gauss2BlurFloat(src: zCrystal, dst: &zSmooth, bufA: &bufA, bufB: &bufB, w: w, h: h, rad: rPolish)
+
+        var outDark = [UInt8](repeating: 0, count: n * 4)
+        var outCool = [UInt8](repeating: 0, count: n * 4)
+        var outWarm = [UInt8](repeating: 0, count: n * 4)
+        let peakTopF = Float(golden.peakTopNormalized)
+        let gradStep = max(1, Int((2.5 * sc).rounded()))
+
+        alphaF.withUnsafeBufferPointer { aPtr in
+            aClean.withUnsafeBufferPointer { aCPtr in
+                aWide.withUnsafeBufferPointer { aWPtr in
+                    dist.withUnsafeBufferPointer { distPtr in
+                        zSmooth.withUnsafeBufferPointer { zPtr in
+                            macroLum.withUnsafeBufferPointer { mPtr in
+                                outDark.withUnsafeMutableBufferPointer { dPtr in
+                                    outCool.withUnsafeMutableBufferPointer { cPtr in
+                                        outWarm.withUnsafeMutableBufferPointer { wPtr in
+                                            Self.runLiquidGlassSculptLoop(
+                                                aPtr: aPtr,
+                                                aCPtr: aCPtr,
+                                                aWPtr: aWPtr,
+                                                distPtr: distPtr,
+                                                zPtr: zPtr,
+                                                mPtr: mPtr,
+                                                outDark: dPtr,
+                                                outCool: cPtr,
+                                                outWarm: wPtr,
+                                                w: w,
+                                                h: h,
+                                                sc: sc,
+                                                step: gradStep,
+                                                peakTopNorm: peakTopF,
+                                                isPink: isPink,
+                                                isMirrorLake: isMirrorLake,
+                                                shoreNorm: shoreNorm
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return LiquidGlassSculptSet(
+            darkDepth: makePremultipliedNSImage(bytes: outDark, w: w, h: h),
+            coolBody: makePremultipliedNSImage(bytes: outCool, w: w, h: h),
+            warmBody: makePremultipliedNSImage(bytes: outWarm, w: w, h: h),
+            peakTopNormalized: golden.peakTopNormalized
+        )
+    }
+
+    private static func runLiquidGlassSculptLoop(
+        aPtr: UnsafeBufferPointer<Float>,
+        aCPtr: UnsafeBufferPointer<Float>,
+        aWPtr: UnsafeBufferPointer<Float>,
+        distPtr: UnsafeBufferPointer<Float>,
+        zPtr: UnsafeBufferPointer<Float>,
+        mPtr: UnsafeBufferPointer<Float>,
+        outDark: UnsafeMutableBufferPointer<UInt8>,
+        outCool: UnsafeMutableBufferPointer<UInt8>,
+        outWarm: UnsafeMutableBufferPointer<UInt8>,
+        w: Int,
+        h: Int,
+        sc: Float,
+        step: Int,
+        peakTopNorm: Float,
+        isPink: Bool,
+        isMirrorLake: Bool,
+        shoreNorm: Float
+    ) {
+        let lx: Float = -0.68
+        let ly: Float = -0.42
+        let lz: Float = 0.601
+        let invH: Float = 1.0 / Float(h)
+        let invRimSpan: Float = 1.0 / (26.0 * sc)
+
+        for y in 0..<h {
+            let ny: Float = Float(y) * invH
+            let row = y * w
+            let ym = y >= step ? y - step : 0
+            let yp = y + step < h ? y + step : h - 1
+            let rowM = ym * w
+            let rowP = yp * w
+
+            let summitWeight: Float = 1.0 - smoothstepf(peakTopNorm + 0.02, 0.90, ny)
+            let baseFade: Float = 1.0 - 0.56 * smoothstepf(0.60, 1.00, ny)
+            let lakeSoft: Float = (isMirrorLake && ny > shoreNorm - 0.03)
+                ? lerpf(1.0, 0.70, smoothstepf(shoreNorm - 0.03, shoreNorm + 0.10, ny))
+                : 1.0
+            let atten: Float = baseFade * lakeSoft
+            let darkAtten: Float = lakeSoft * (0.50 + 0.50 * baseFade)
+
+            for x in 0..<w {
+                let i = row + x
+                // Fire-polished silhouette alpha (removes 1px rock crag speckles while staying crisp!)
+                let aRaw: Float = 0.68 * aPtr[i] + 0.32 * aCPtr[i]
+                let a: Float = smoothstepf(0.08, 0.88, aRaw)
+                if a < 0.008 { continue }
+
+                let xm = x >= step ? x - step : 0
+                let xp = x + step < w ? x + step : w - 1
+
+                let gx: Float = zPtr[row + xp] - zPtr[row + xm]
+                let gy: Float = zPtr[rowP + x] - zPtr[rowM + x]
+
+                var nx: Float = -gx * 16.0
+                var nyN: Float = -gy * 16.0
+                var nz: Float = 1.0
+                let invL: Float = 1.0 / (nx * nx + nyN * nyN + nz * nz).squareRoot()
+                nx *= invL
+                nyN *= invL
+                nz *= invL
+
+                // Broad optical crystal facet crown (zero drawn lines, zero curtain pleats)
+                let zC = zPtr[i]
+                let zNeighbors: Float = zPtr[row + xm] + zPtr[row + xp] + zPtr[rowM + x] + zPtr[rowP + x]
+                let zAvg: Float = 0.25 * zNeighbors
+                let areteGlow: Float = clampf((zC - zAvg) * 20.0, 0.0, 1.0) * smoothstepf(0.14, 0.62, aWPtr[i])
+
+                let ndotl: Float = nx * lx + nyN * ly + nz * lz
+                let litFace: Float = smoothstepf(-0.08, 0.70, ndotl)
+                let shadFace: Float = smoothstepf(0.00, 0.74, -ndotl)
+                let snowWhisper: Float = smoothstepf(0.18, 0.86, mPtr[i])
+
+                // Physical Schlick Fresnel + tapered soft optical skyline bevel thickness
+                let fresBase: Float = 1.0 - clampf(nz, 0.0, 1.0)
+                let fresnel: Float = pow(fresBase, Float(1.90))
+                let dNorm: Float = distPtr[i] * invRimSpan
+                let rimThickness: Float = exp(-dNorm * dNorm * Float(1.35)) * smoothstepf(0.10, 0.65, aCPtr[i])
+                let sunlitRim: Float = rimThickness * (0.18 + 0.82 * litFace)
+                let shadowRim: Float = rimThickness * (0.14 + 0.86 * shadFace)
+
+                // Wet optical glass reflection R = 2(N·V)N - V
+                let rx: Float = 2.0 * nz * nx
+                let ry: Float = 2.0 * nz * nyN
+                let rz: Float = 2.0 * nz * nz - 1.0
+                let envSun: Float = max(0.0, rx * (-0.46) + ry * (-0.52) + rz * 0.720)
+                let envOpp: Float = max(0.0, rx * 0.58 + ry * 0.22 + rz * 0.784)
+                let specRazor: Float = pow(envSun, Float(52.0)) * 0.84
+                let specSheet: Float = pow(envSun, Float(11.0)) * 0.44
+                let ribbonArg: Float = rx * 0.56 + ry * 0.78 + 0.12
+                let skyRibbon: Float = exp(-ribbonArg * ribbonArg * Float(22.0)) * 0.24 * (0.30 + 0.70 * fresnel)
+                let oppBounce: Float = pow(envOpp, Float(6.0)) * 0.24 * shadFace
+                let specTotal: Float = specRazor + specSheet + skyRibbon + oppBounce
+
+                let o = i * 4
+
+                // 1. Dark Optical Depth (.multiply Beer-Lambert crystal absorption — premultiplied RGBA)
+                let dTerm1: Float = shadFace * 0.82 * (0.56 + 0.44 * summitWeight) + shadowRim * 0.34
+                let dTerm2: Float = (1.0 - litFace) * 0.16
+                let darkEnergy: Float = (dTerm1 + dTerm2) * darkAtten
+                let darkSoft: Float = smoothstepf(0.05, 0.45, aCPtr[i])
+                let darkA: Float = clampf(a * darkSoft * clampf(darkEnergy * 0.56, 0.0, 0.46), 0.0, 1.0)
+                outDark[o + 0] = UInt8(clampf(0.08 * darkA * 255.0 + 0.5, 0.0, 255.0))
+                outDark[o + 1] = UInt8(clampf(0.18 * darkA * 255.0 + 0.5, 0.0, 255.0))
+                outDark[o + 2] = UInt8(clampf(0.38 * darkA * 255.0 + 0.5, 0.0, 255.0))
+                outDark[o + 3] = UInt8(clampf(darkA * 255.0 + 0.5, 0.0, 255.0))
+
+                // 2. Cool Unlit Crystal Body (premultiplied RGBA)
+                let cLumA: Float = 0.26 + litFace * 0.34 + snowWhisper * 0.10 + areteGlow * 0.24
+                let cLumB: Float = sunlitRim * 0.34 + fresnel * 0.28 + specTotal * 0.85
+                let coolLum: Float = clampf(cLumA + cLumB, 0.0, 1.0)
+                let cAlphaA: Float = 0.048 + litFace * 0.145 + snowWhisper * 0.04 + areteGlow * 0.12
+                let cAlphaB: Float = sunlitRim * (0.22 + 0.12 * summitWeight) + fresnel * 0.15 + specTotal * 0.32
+                let coolA: Float = clampf((cAlphaA + cAlphaB) * atten, 0.040, 0.58) * a
+                let cR: Float = clampf(lerpf(0.74, 0.99, coolLum), 0.0, 1.0)
+                let cG: Float = clampf(lerpf(0.87, 0.995, coolLum), 0.0, 1.0)
+                let cB: Float = clampf(lerpf(0.99, 1.00, coolLum), 0.0, 1.0)
+                outCool[o + 0] = UInt8(clampf(cR * coolA * 255.0 + 0.5, 0.0, 255.0))
+                outCool[o + 1] = UInt8(clampf(cG * coolA * 255.0 + 0.5, 0.0, 255.0))
+                outCool[o + 2] = UInt8(clampf(cB * coolA * 255.0 + 0.5, 0.0, 255.0))
+                outCool[o + 3] = UInt8(clampf(coolA * 255.0 + 0.5, 0.0, 255.0))
+
+                // 3. Warm Sunlit Alpenglow / Rose-Quartz Crystal Body (premultiplied RGBA)
+                let warmMixSrc: Float = litFace * 0.72 + snowWhisper * 0.16 + areteGlow * 0.22 + sunlitRim * 0.24
+                let warmth: Float = smoothstepf(0.10, 0.72, warmMixSrc)
+                let gEnA: Float = litFace * 0.38 + snowWhisper * 0.10 + areteGlow * 0.26
+                let gEnB: Float = sunlitRim * (0.38 + 0.16 * summitWeight) + fresnel * 0.26 + specTotal * 0.90
+                let glowEnergy: Float = clampf(gEnA + gEnB, 0.0, 1.0)
+                let hiMix: Float = smoothstepf(0.54, 1.00, glowEnergy)
+
+                let wR: Float
+                let wG: Float
+                let wB: Float
+                if isPink {
+                    let baseR: Float = lerpf(0.72, 1.00, warmth)
+                    let baseG: Float = lerpf(0.82, 0.72, warmth)
+                    let baseB: Float = lerpf(0.98, 0.84, warmth)
+                    wR = lerpf(baseR, 1.00, hiMix * 0.82)
+                    wG = lerpf(baseG, 0.96, hiMix * 0.82)
+                    wB = lerpf(baseB, 0.99, hiMix * 0.82)
+                } else {
+                    let baseR: Float = lerpf(0.70, 1.00, warmth)
+                    let baseG: Float = lerpf(0.83, 0.81, warmth)
+                    let baseB: Float = lerpf(0.99, 0.45, warmth)
+                    wR = lerpf(baseR, 1.00, hiMix * 0.84)
+                    wG = lerpf(baseG, 0.98, hiMix * 0.84)
+                    wB = lerpf(baseB, 0.90, hiMix * 0.84)
+                }
+
+                let wAlphaA: Float = 0.052 + litFace * 0.195 + snowWhisper * 0.05 + areteGlow * 0.14
+                let wAlphaB: Float = sunlitRim * (0.26 + 0.14 * summitWeight) + fresnel * 0.17 + specTotal * 0.36
+                let warmA: Float = clampf((wAlphaA + wAlphaB) * atten, 0.044, 0.64) * a
+                outWarm[o + 0] = UInt8(clampf(wR * warmA * 255.0 + 0.5, 0.0, 255.0))
+                outWarm[o + 1] = UInt8(clampf(wG * warmA * 255.0 + 0.5, 0.0, 255.0))
+                outWarm[o + 2] = UInt8(clampf(wB * warmA * 255.0 + 0.5, 0.0, 255.0))
+                outWarm[o + 3] = UInt8(clampf(warmA * 255.0 + 0.5, 0.0, 255.0))
+            }
+        }
+    }
 }
+
 
 
