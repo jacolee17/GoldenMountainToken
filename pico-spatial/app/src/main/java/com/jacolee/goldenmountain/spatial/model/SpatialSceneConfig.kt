@@ -59,8 +59,8 @@ data class PortalSceneState(
  */
 data class DomeGeometrySpec(
     val radiusMeters: Float = 8.0f,
-    val horizontalArcDegrees: Float = 96f,
-    val verticalArcDegrees: Float = 76f,
+    val horizontalArcDegrees: Float = 78f,
+    val verticalArcDegrees: Float = 78f,
     val radialSegments: Int = 48,
     val verticalSegments: Int = 24,
     /** Z-depth offsets (meters) creating stereo parallax between ridge, lit, base, and void layers. */

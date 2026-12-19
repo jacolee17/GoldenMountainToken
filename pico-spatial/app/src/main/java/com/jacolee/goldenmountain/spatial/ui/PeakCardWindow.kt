@@ -72,11 +72,11 @@ fun PeakCardWindow(
 
     val shellBrush = if (config.renderStyle.usesOpticalGlass) {
         androidx.compose.ui.graphics.Brush.verticalGradient(
-            colors = listOf(Color(0x3D101B30), Color(0x5A0B1222))
+            colors = listOf(Color(0x66060C18), Color(0x82050914))
         )
     } else {
         androidx.compose.ui.graphics.Brush.verticalGradient(
-            colors = listOf(Color(0x660F182B), Color(0x8809101E))
+            colors = listOf(Color(0x780A1120), Color(0x96060B16))
         )
     }
 

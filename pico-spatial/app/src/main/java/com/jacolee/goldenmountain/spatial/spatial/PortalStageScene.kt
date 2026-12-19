@@ -577,7 +577,26 @@ private fun applyVerticalAlphaMask(
     val h = source.height
     val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(out)
-    canvas.drawBitmap(source, 0f, 0f, null)
+    val sat = 1.22f
+    val invSat = 1f - sat
+    val rW = 0.213f * invSat
+    val gW = 0.715f * invSat
+    val bW = 0.072f * invSat
+    val c = 1.07f
+    val t = -128f * (c - 1f) + 3f
+    val vividPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        colorFilter = ColorMatrixColorFilter(
+            AndroidColorMatrix(
+                floatArrayOf(
+                    (rW + sat) * c, gW * c,         bW * c,         0f, t,
+                    rW * c,         (gW + sat) * c, bW * c,         0f, t,
+                    rW * c,         gW * c,         (bW + sat) * c, 0f, t,
+                    0f,             0f,             0f,             1f, 0f
+                )
+            )
+        )
+    }
+    canvas.drawBitmap(source, 0f, 0f, vividPaint)
 
     val positions = FloatArray(stops.size) { stops[it].first }
     val colors = IntArray(stops.size) { stops[it].second.toArgb() }
@@ -596,9 +615,9 @@ private fun buildTwilightBaseBitmap(source: Bitmap): Bitmap {
         colorFilter = ColorMatrixColorFilter(
             AndroidColorMatrix(
                 floatArrayOf(
-                    0.34f, 0.08f, 0.06f, 0f, -12f,
-                    0.06f, 0.42f, 0.12f, 0f, -4f,
-                    0.08f, 0.16f, 0.68f, 0f, 18f,
+                    0.30f, 0.04f, 0.04f, 0f, -18f,
+                    0.04f, 0.40f, 0.08f, 0f, -10f,
+                    0.06f, 0.14f, 0.80f, 0f, 10f,
                     0f, 0f, 0f, 1f, 0f
                 )
             )
@@ -615,9 +634,9 @@ private fun buildFrostGlassBitmap(source: Bitmap): Bitmap {
         colorFilter = ColorMatrixColorFilter(
             AndroidColorMatrix(
                 floatArrayOf(
-                    0.72f, 0.14f, 0.18f, 0f, 24f,
-                    0.10f, 0.80f, 0.22f, 0f, 34f,
-                    0.12f, 0.22f, 0.96f, 0f, 52f,
+                    0.66f, 0.10f, 0.18f, 0f, 8f,
+                    0.08f, 0.78f, 0.24f, 0f, 22f,
+                    0.12f, 0.24f, 1.08f, 0f, 44f,
                     0f, 0f, 0f, 1f, 0f
                 )
             )
