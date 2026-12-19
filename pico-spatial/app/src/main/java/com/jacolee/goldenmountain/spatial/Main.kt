@@ -25,7 +25,6 @@ import com.jacolee.goldenmountain.spatial.ui.ImmersiveHudPanel
 import com.jacolee.goldenmountain.spatial.ui.PeakCardWindow
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.foundation.dsl.Form
-import com.pico.spatial.ui.foundation.dsl.Immersion
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.pico.spatial.ui.foundation.dsl.Stage
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
@@ -49,8 +48,9 @@ object ContainerIds {
 /**
  * Root PICO Spatial SDK application graph declaring:
  * 1. Shared Space Planar `WindowContainer` ([ContainerIds.MAIN_CARD]) — default launch container.
- * 2. Full Space `Stage` ([ContainerIds.IMMERSIVE_STAGE]) — `Progressive` immersion + feathered Portal
- *    revealing the 2.5D curved mountain dome.
+ * 2. Full Space `Stage` ([ContainerIds.IMMERSIVE_STAGE]) — `StageStyle.Mixed` keeping 100% crisp
+ *    real-room passthrough outside our feathered Portal and 100% vivid virtual mountain & sky inside
+ *    without OS ceiling/floor progressive fade.
  * 3. Floating HUD `WindowContainer` ([ContainerIds.IMMERSIVE_HUD]) — coexists inside Full Space.
  *
  * v1 data channel defaults to [DemoQuotaDataSource] per user specification; switch to
@@ -156,7 +156,7 @@ fun SpatialAppScope.mainApp() {
                         scope.launch {
                             val openResult = navigator.openStage(
                                 ContainerIds.IMMERSIVE_STAGE,
-                                StageStyle.Progressive,
+                                StageStyle.Mixed,
                                 Bundle(),
                                 UpperLimbRenderMode.Default
                             )
@@ -173,10 +173,7 @@ fun SpatialAppScope.mainApp() {
         }
     }
 
-    Stage(
-        id = ContainerIds.IMMERSIVE_STAGE,
-        immersion = Immersion(default = 15, min = 0, max = 100)
-    ) {
+    Stage(id = ContainerIds.IMMERSIVE_STAGE) {
         val portalState by portalController.state.collectAsState()
         PicoTheme {
             PortalStageScene(

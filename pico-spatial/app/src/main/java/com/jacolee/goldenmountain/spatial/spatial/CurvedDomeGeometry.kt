@@ -2,7 +2,9 @@ package com.jacolee.goldenmountain.spatial.spatial
 
 import com.jacolee.goldenmountain.spatial.model.DomeGeometrySpec
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 /**
@@ -157,10 +159,19 @@ object CurvedDomeGeometry {
         }
     }
 
+    private const val PORTAL_SUPERELLIPSE_EXP = 2.0 / 3.6
+
+    private fun signedPow(value: Float, exponent: Double): Float {
+        val mag = abs(value).toDouble().pow(exponent).toFloat()
+        return if (value < 0f) -mag else mag
+    }
+
     /**
      * Builds a feathered annular mist ring placed slightly in front of the hard-clipped `PortalMaterial`
-     * aperture. Vertex color alpha smoothly fades 0 -> 1 -> 0 across the ring so even without a custom
-     * ShaderGraph `.bundle` it already provides soft-edge visual feathering.
+     * aperture. Uses a soft superellipse (`n = 3.6`) matching [buildEllipticalPortalAperture] so top
+     * and bottom edges stay wide and flat across the mountain summit and meadow, with lush cloud
+     * feathering on left/right doorway sides (`0.88 -> outerScale`) and ultra-tight vertical feathering
+     * (`0.16x` radial span) so zero fog overlaps the summit or grass.
      */
     fun buildFeatheredMistAnnulus(
         innerWidthMeters: Float,
@@ -170,12 +181,10 @@ object CurvedDomeGeometry {
         rimColorRgb: Triple<Float, Float, Float> = Triple(1.0f, 0.88f, 0.68f)
     ): MeshData {
         require(segments >= 12) { "segments must be >= 12" }
-        // 5 concentric rings: lush side feathering (0.86 -> outerScale) with tightly compressed
-        // top/bottom feathering (0.38x radial span) so summit peaks & meadows stay sharp and clear.
         val outerMid = 1.0f + (outerScale - 1.0f) * 0.42f
         val rings = listOf(
-            Triple(0.86f, 0.00f, 0.00f),
-            Triple(0.94f, 0.25f, 0.62f),
+            Triple(0.88f, 0.00f, 0.00f),
+            Triple(0.95f, 0.26f, 0.58f),
             Triple(1.00f, 0.46f, 0.96f),
             Triple(outerMid, 0.74f, 0.44f),
             Triple(outerScale, 1.00f, 0.00f)
@@ -195,12 +204,14 @@ object CurvedDomeGeometry {
         for ((scale, vCoord, alpha) in rings) {
             val delta = scale - 1.0f
             val scaleX = 1.0f + delta
-            val scaleY = 1.0f + delta * 0.38f
+            val scaleY = 1.0f + delta * 0.16f
             for (s in 0..segments) {
                 val uCoord = s.toFloat() / segments
                 val angle = (uCoord * 2.0 * PI).toFloat()
-                positions[vi * 3] = cos(angle) * rx * scaleX
-                positions[vi * 3 + 1] = sin(angle) * ry * scaleY
+                val sx = signedPow(cos(angle), PORTAL_SUPERELLIPSE_EXP)
+                val sy = signedPow(sin(angle), PORTAL_SUPERELLIPSE_EXP)
+                positions[vi * 3] = sx * rx * scaleX
+                positions[vi * 3 + 1] = sy * ry * scaleY
                 positions[vi * 3 + 2] = 0.015f // slightly in front of portal plane to avoid z-fighting
 
                 normals[vi * 3] = 0f
@@ -238,8 +249,9 @@ object CurvedDomeGeometry {
     }
 
     /**
-     * Builds an inward/forward-facing elliptical disc in the XY plane (facing +Z toward the viewer)
-     * matching the inner opening of [buildFeatheredMistAnnulus] so no rectangular corners poke out.
+     * Builds an inward/forward-facing rounded-arch (superellipse `n = 3.6`) disc in the XY plane
+     * facing +Z toward the viewer, matching the inner contour of [buildFeatheredMistAnnulus] so
+     * mountain summits and foreground meadows stay wide and unclipped across the full doorway width.
      */
     fun buildEllipticalPortalAperture(
         widthMeters: Float,
@@ -267,19 +279,19 @@ object CurvedDomeGeometry {
         val ry = heightMeters * 0.5f
         for (s in 0 until segments) {
             val angle = (s.toFloat() / segments * 2.0 * PI).toFloat()
-            val c = cos(angle)
-            val sn = sin(angle)
+            val sx = signedPow(cos(angle), PORTAL_SUPERELLIPSE_EXP)
+            val sy = signedPow(sin(angle), PORTAL_SUPERELLIPSE_EXP)
             val vi = s + 1
-            positions[vi * 3] = c * rx
-            positions[vi * 3 + 1] = sn * ry
+            positions[vi * 3] = sx * rx
+            positions[vi * 3 + 1] = sy * ry
             positions[vi * 3 + 2] = 0f
 
             normals[vi * 3] = 0f
             normals[vi * 3 + 1] = 0f
             normals[vi * 3 + 2] = 1f
 
-            uvs[vi * 2] = 0.5f + 0.5f * c
-            uvs[vi * 2 + 1] = 0.5f + 0.5f * sn
+            uvs[vi * 2] = 0.5f + 0.5f * sx
+            uvs[vi * 2 + 1] = 0.5f + 0.5f * sy
 
             val next = if (s + 1 == segments) 1 else s + 2
             indices[s * 3] = 0

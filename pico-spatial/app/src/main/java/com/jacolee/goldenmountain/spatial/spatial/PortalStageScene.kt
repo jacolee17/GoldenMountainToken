@@ -54,6 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -63,7 +64,7 @@ import kotlin.math.sin
 
 private const val TAG = "PortalStage"
 private const val EYE_HEIGHT_METERS = 1.55f
-private const val PORTAL_CENTER_Y_METERS = EYE_HEIGHT_METERS - 0.12f
+private const val PORTAL_CENTER_Y_METERS = EYE_HEIGHT_METERS - 0.06f
 private const val PORTAL_Z_METERS = -2.20f
 private const val MIST_RIM_Z_OFFSET = 0.025f
 private const val SKY_DOME_RADIUS_METERS = 130.0f
@@ -547,7 +548,8 @@ private fun buildPortalTextures(
         MountainRenderStyle.MONET_PRISM -> 0.94f
         else -> 1.0f
     }
-    val valleyMistAlpha = if (peak.isMirrorLake || peak.foregroundSnowBaseNorm != null) 0.08f else 0.16f
+    // Keep foreground meadow, grass, wildflowers, and mirror lakes 100% razor-sharp without extra white haze.
+    val valleyMistAlpha = 0.0f
 
     return PreparedPortalTextures(
         key = key,
@@ -1042,8 +1044,8 @@ private fun renderValleyMistBitmap(
 
 /**
  * Generates a 256×256 cloud-feathered annulus strip with lush side feathering and
- * anisotropically lighter top/bottom feathering (`sin²(angle)` attenuation) so mountain
- * summits and foreground meadows stay crisp and clearly visible inside the Portal.
+ * ultra-light top/bottom feathering (`|sin(angle)|^1.12` matching the `n = 3.6` superellipse flat
+ * top/bottom edges down to 12% whisper opacity) so summits and meadows stay completely unobstructed.
  */
 private fun renderMistRimBitmap(isPinkAlpenglow: Boolean, daylight: Float): Bitmap {
     val w = 256
@@ -1077,12 +1079,11 @@ private fun renderMistRimBitmap(isPinkAlpenglow: Boolean, daylight: Float): Bitm
         for (x in 0 until w) {
             val u = x.toFloat() / w
             val angle = (u * 2.0 * PI).toFloat()
-            // vertWeight = 0 on left/right doorway sides, 1 at top summit & bottom meadow edges
-            val sinA = sin(angle)
-            val vertWeight = sinA * sinA
-            val bellPower = 1.45f + 0.95f * vertWeight
+            // vertWeight = 0 on left/right doorway sides, ~0.85..1.0 across the flat top & bottom edges
+            val vertWeight = abs(sin(angle)).toDouble().pow(1.12).toFloat()
+            val bellPower = 1.45f + 1.35f * vertWeight
             val verticalAlpha = rawBell.pow(bellPower)
-            val dirOpacity = 1.0f - 0.58f * vertWeight
+            val dirOpacity = 1.0f - 0.88f * vertWeight
             val wave1 = sin(u * 2.0 * PI * 5.0 + v * 1.4).toFloat()
             val wave2 = cos(u * 2.0 * PI * 9.0 - v * 2.6).toFloat()
             val cloudMix = (0.86f + 0.10f * wave1 + 0.06f * wave2).coerceIn(0.68f, 1.0f)
