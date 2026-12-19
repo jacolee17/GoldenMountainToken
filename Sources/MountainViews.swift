@@ -2817,7 +2817,9 @@ struct LiquidGlassMountainLayer: View {
         }
     }
 
-    private struct SpineEntry {
+    private struct DepthCurveEntry {
+        let kind: GlassDepthCurve.Kind
+        let weight: Double
         let frontPath: Path
         let frontPts: [CGPoint]
         let shadowPath: Path
@@ -2826,6 +2828,8 @@ struct LiquidGlassMountainLayer: View {
         let midPts: [CGPoint]
         let innerPath: Path
         let innerPts: [CGPoint]
+        let veilPath: Path?
+        let veilPts: [CGPoint]?
     }
 
     private struct TraceGeometry {
@@ -2839,7 +2843,9 @@ struct LiquidGlassMountainLayer: View {
         let skyInnerPath: Path
         let skyWarmDispPath: Path?
         let skyCoolDispPath: Path?
-        let primarySpine: SpineEntry?
+        let depthSpines: [DepthCurveEntry]
+        let mirrorEchoPath: Path?
+        let mirrorEchoY: CGFloat
         let wallDepth: CGFloat
         let ribDepth: CGFloat
         let warmStops: [Gradient.Stop]
@@ -2955,16 +2961,31 @@ struct LiquidGlassMountainLayer: View {
             skyCoolDispPath = nil
         }
 
-        let primarySpine: SpineEntry?
-        if let sp = mainline.primarySpine {
-            let p0 = mapPt(sp.0)
-            let p1 = mapPt(sp.1)
-            let p2 = mapPt(sp.2)
+        var depthSpines: [DepthCurveEntry] = []
+        depthSpines.reserveCapacity(mainline.depthCurves.count)
+        let layerVeilDepth = max(4.2, wallDepth * 1.40)
+        for curve in mainline.depthCurves {
+            let p0 = mapPt(curve.p0)
+            let p1 = mapPt(curve.control)
+            let p2 = mapPt(curve.p2)
             let spPts = sampleQuadraticBezier(p0: p0, control: p1, p2: p2, steps: 20)
-            let shPts = offsetRibPoints(spPts, depth: ribDepth * 1.18)
-            let midPts = offsetRibPoints(spPts, depth: ribDepth * 0.48)
-            let inPts = offsetRibPoints(spPts, depth: ribDepth)
-            primarySpine = SpineEntry(
+            let cDepth = ribDepth * CGFloat(0.68 + 0.42 * curve.weight)
+            let shPts = offsetDepthCurvePoints(spPts, depth: cDepth * 1.18, kind: curve.kind)
+            let midPts = offsetDepthCurvePoints(spPts, depth: cDepth * 0.48, kind: curve.kind)
+            let inPts = offsetDepthCurvePoints(spPts, depth: cDepth, kind: curve.kind)
+            let veilPath: Path?
+            let veilPts: [CGPoint]?
+            if curve.kind == .layer {
+                let vPts = offsetDepthCurvePoints(spPts, depth: layerVeilDepth, kind: .layer)
+                veilPath = polylinePath(vPts)
+                veilPts = vPts
+            } else {
+                veilPath = nil
+                veilPts = nil
+            }
+            depthSpines.append(DepthCurveEntry(
+                kind: curve.kind,
+                weight: curve.weight,
                 frontPath: polylinePath(spPts),
                 frontPts: spPts,
                 shadowPath: polylinePath(shPts),
@@ -2972,10 +2993,25 @@ struct LiquidGlassMountainLayer: View {
                 midPath: polylinePath(midPts),
                 midPts: midPts,
                 innerPath: polylinePath(inPts),
-                innerPts: inPts
-            )
+                innerPts: inPts,
+                veilPath: veilPath,
+                veilPts: veilPts
+            ))
+        }
+
+        let mirrorEchoPath: Path?
+        let mirrorEchoY: CGFloat
+        if let shoreNorm = mainline.mirrorShoreNorm {
+            let shoreY = oy + CGFloat(shoreNorm) * fillSide
+            let reflectedPts: [CGPoint] = skylinePts.map { pt in
+                let h = max(0, shoreY - pt.y)
+                return CGPoint(x: pt.x, y: shoreY + h * 0.72)
+            }
+            mirrorEchoPath = polylinePath(reflectedPts)
+            mirrorEchoY = shoreY + CGFloat(max(0.08, shoreNorm - mainline.visiblePeakTop)) * fillSide * 0.42
         } else {
-            primarySpine = nil
+            mirrorEchoPath = nil
+            mirrorEchoY = size.height * 0.78
         }
 
         // Smooth unified top-to-bottom quota dissolve across the etched glass mountain (zero lake stripe!)
@@ -3009,7 +3045,9 @@ struct LiquidGlassMountainLayer: View {
             skyInnerPath: skyInnerPath,
             skyWarmDispPath: skyWarmDispPath,
             skyCoolDispPath: skyCoolDispPath,
-            primarySpine: primarySpine,
+            depthSpines: depthSpines,
+            mirrorEchoPath: mirrorEchoPath,
+            mirrorEchoY: mirrorEchoY,
             wallDepth: wallDepth,
             ribDepth: ribDepth,
             warmStops: warmStops,
@@ -3087,11 +3125,28 @@ struct LiquidGlassMountainLayer: View {
                     with: skylineShading(grooveCol, effectivePeakTop: geom.effectivePeakTop, size: geom.size, edgeAlpha: 0.08, crownAlpha: 0.22),
                     style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
                 )
-                if let sp = geom.primarySpine {
+                for sp in geom.depthSpines {
+                    let lw = CGFloat(0.95 + 0.65 * sp.weight)
                     dCtx.stroke(
                         sp.shadowPath,
-                        with: ribShading(grooveCol, pts: sp.shadowPts, peakAlpha: 0.14),
-                        style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round)
+                        with: depthCurveShading(grooveCol, pts: sp.shadowPts, kind: sp.kind, peakAlpha: 0.16 * sp.weight),
+                        style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)
+                    )
+                }
+            }
+
+            // 1A-Layer. Soft downward receding depth shadow veil beneath overlapping foreground terrain ridges
+            var layerVeil = layer
+            layerVeil.clip(to: geom.mountainPath)
+            layerVeil.addFilter(.blur(radius: 4.2))
+            layerVeil.drawLayer { vCtx in
+                let veilWidth = max(4.8, geom.wallDepth * 1.95)
+                for sp in geom.depthSpines {
+                    guard let vPath = sp.veilPath, let vPts = sp.veilPts else { continue }
+                    vCtx.stroke(
+                        vPath,
+                        with: depthCurveShading(grooveCol, pts: vPts, kind: .layer, peakAlpha: 0.105 * sp.weight),
+                        style: StrokeStyle(lineWidth: veilWidth, lineCap: .round, lineJoin: .round)
                     )
                 }
             }
@@ -3107,12 +3162,13 @@ struct LiquidGlassMountainLayer: View {
                     with: skylineShading(grooveCol, effectivePeakTop: geom.effectivePeakTop, size: geom.size, edgeAlpha: 0.09, crownAlpha: wallAlpha),
                     style: StrokeStyle(lineWidth: max(2.1, geom.wallDepth * 0.80), lineCap: .round, lineJoin: .round)
                 )
-                if let sp = geom.primarySpine {
-                    let ribWallAlpha = (isWarm ? 0.13 : 0.11) + 0.04 * rNorm
+                let ribWallBase: Double = (isWarm ? 0.15 : 0.13) + 0.05 * rNorm
+                for sp in geom.depthSpines {
+                    let lw = max(0.85, geom.ribDepth * CGFloat(0.46 + 0.30 * sp.weight))
                     tCtx.stroke(
                         sp.midPath,
-                        with: ribShading(grooveCol, pts: sp.midPts, peakAlpha: ribWallAlpha),
-                        style: StrokeStyle(lineWidth: max(1.15, geom.ribDepth * 0.68), lineCap: .round, lineJoin: .round)
+                        with: depthCurveShading(grooveCol, pts: sp.midPts, kind: sp.kind, peakAlpha: ribWallBase * sp.weight),
+                        style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)
                     )
                 }
             }
@@ -3125,11 +3181,15 @@ struct LiquidGlassMountainLayer: View {
                 with: skylineShading(grooveCol, effectivePeakTop: geom.effectivePeakTop, size: geom.size, edgeAlpha: 0.13, crownAlpha: isWarm ? 0.30 : 0.28),
                 style: StrokeStyle(lineWidth: 1.08, lineCap: .round, lineJoin: .round)
             )
-            if let sp = geom.primarySpine {
-                vCutCtx.stroke(
+            var clippedVCut = layer
+            clippedVCut.clip(to: geom.mountainPath)
+            clippedVCut.translateBy(x: 0.44, y: 0.60)
+            for sp in geom.depthSpines {
+                let lw = CGFloat(0.52 + 0.30 * sp.weight)
+                clippedVCut.stroke(
                     sp.frontPath,
-                    with: ribShading(grooveCol, pts: sp.frontPts, peakAlpha: 0.18),
-                    style: StrokeStyle(lineWidth: 0.72, lineCap: .round, lineJoin: .round)
+                    with: depthCurveShading(grooveCol, pts: sp.frontPts, kind: sp.kind, peakAlpha: 0.21 * sp.weight),
+                    style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)
                 )
             }
         }
@@ -3199,7 +3259,7 @@ struct LiquidGlassMountainLayer: View {
             }
         }
 
-        // 2C. Vibrant beveled skyline & single primary spine recessed inner-wall contrast sheen
+        // 2C. Vibrant beveled skyline & 3D structural depth curves recessed inner-wall contrast sheen
         drawQuotaSplit(ctx: &ctx, geom: geom) { layer, isWarm in
             let ovCol: Color = isWarm
                 ? (isPink ? Color(red: 1.00, green: 0.88, blue: 0.93) : Color(red: 1.00, green: 0.90, blue: 0.64))
@@ -3214,11 +3274,13 @@ struct LiquidGlassMountainLayer: View {
                     with: skylineShading(ovCol, effectivePeakTop: geom.effectivePeakTop, size: geom.size, edgeAlpha: 0.08, crownAlpha: isWarm ? 0.20 : 0.16),
                     style: StrokeStyle(lineWidth: 1.15, lineCap: .round, lineJoin: .round)
                 )
-                if let sp = geom.primarySpine {
+                let innerRibBase: Double = isWarm ? 0.15 : 0.12
+                for sp in geom.depthSpines {
+                    let lw = CGFloat(0.52 + 0.28 * sp.weight)
                     iCtx.stroke(
                         sp.innerPath,
-                        with: ribShading(ovCol, pts: sp.innerPts, peakAlpha: isWarm ? 0.13 : 0.10),
-                        style: StrokeStyle(lineWidth: 0.72, lineCap: .round, lineJoin: .round)
+                        with: depthCurveShading(ovCol, pts: sp.innerPts, kind: sp.kind, peakAlpha: innerRibBase * sp.weight),
+                        style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)
                     )
                 }
             }
@@ -3230,11 +3292,16 @@ struct LiquidGlassMountainLayer: View {
                 with: skylineShading(ovCol, effectivePeakTop: geom.effectivePeakTop, size: geom.size, edgeAlpha: 0.10, crownAlpha: isWarm ? 0.24 : 0.18),
                 style: StrokeStyle(lineWidth: 0.96, lineCap: .round, lineJoin: .round)
             )
-            if let sp = geom.primarySpine {
-                frontOv.stroke(
+            var clippedFrontOv = layer
+            clippedFrontOv.clip(to: geom.mountainPath)
+            clippedFrontOv.translateBy(x: -0.20, y: -0.28)
+            let frontRibBase: Double = isWarm ? 0.19 : 0.14
+            for sp in geom.depthSpines {
+                let lw = CGFloat(0.54 + 0.28 * sp.weight)
+                clippedFrontOv.stroke(
                     sp.frontPath,
-                    with: ribShading(ovCol, pts: sp.frontPts, peakAlpha: isWarm ? 0.16 : 0.12),
-                    style: StrokeStyle(lineWidth: 0.72, lineCap: .round, lineJoin: .round)
+                    with: depthCurveShading(ovCol, pts: sp.frontPts, kind: sp.kind, peakAlpha: frontRibBase * sp.weight),
+                    style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)
                 )
             }
         }
@@ -3339,11 +3406,13 @@ struct LiquidGlassMountainLayer: View {
                     with: skylineShading(dodgeCol, effectivePeakTop: geom.effectivePeakTop, size: geom.size, edgeAlpha: 0.07, crownAlpha: isWarm ? 0.20 : 0.16),
                     style: StrokeStyle(lineWidth: 1.02, lineCap: .round, lineJoin: .round)
                 )
-                if let sp = geom.primarySpine {
+                let innerDodgeBase: Double = isWarm ? 0.14 : 0.11
+                for sp in geom.depthSpines {
+                    let lw = CGFloat(0.48 + 0.26 * sp.weight)
                     iCtx.stroke(
                         sp.innerPath,
-                        with: ribShading(dodgeCol, pts: sp.innerPts, peakAlpha: isWarm ? 0.12 : 0.09),
-                        style: StrokeStyle(lineWidth: 0.66, lineCap: .round, lineJoin: .round)
+                        with: depthCurveShading(dodgeCol, pts: sp.innerPts, kind: sp.kind, peakAlpha: innerDodgeBase * sp.weight),
+                        style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)
                     )
                 }
             }
@@ -3358,11 +3427,26 @@ struct LiquidGlassMountainLayer: View {
                     with: skylineShading(dodgeCol, effectivePeakTop: geom.effectivePeakTop, size: geom.size, edgeAlpha: haloAlpha * 0.36, crownAlpha: haloAlpha),
                     style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)
                 )
-                if let sp = geom.primarySpine {
+            }
+
+            var clippedHalo = layer
+            clippedHalo.clip(to: geom.mountainPath)
+            clippedHalo.addFilter(.blur(radius: 2.0))
+            clippedHalo.drawLayer { hCtx in
+                let haloAlpha: Double = isWarm ? 0.22 : 0.15
+                for sp in geom.depthSpines {
+                    let lw = CGFloat(1.05 + 0.65 * sp.weight)
                     hCtx.stroke(
                         sp.frontPath,
-                        with: ribShading(dodgeCol, pts: sp.frontPts, peakAlpha: haloAlpha * 0.55),
-                        style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+                        with: depthCurveShading(dodgeCol, pts: sp.frontPts, kind: sp.kind, peakAlpha: haloAlpha * 0.62 * sp.weight),
+                        style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)
+                    )
+                }
+                if let echoPath = geom.mirrorEchoPath {
+                    hCtx.stroke(
+                        echoPath,
+                        with: mirrorEchoShading(dodgeCol, yRef: geom.mirrorEchoY, size: geom.size, peakAlpha: isWarm ? 0.15 : 0.11),
+                        style: StrokeStyle(lineWidth: 2.0, lineCap: .round, lineJoin: .round)
                     )
                 }
             }
@@ -3398,7 +3482,7 @@ struct LiquidGlassMountainLayer: View {
                 ? (isPink ? Color(red: 1.00, green: 0.88, blue: 0.92) : Color(red: 1.00, green: 0.93, blue: 0.74))
                 : Color(red: 0.90, green: 0.96, blue: 1.00)
 
-            // 4A. Recessed inner-glass wall luminous catch-light
+            // 4A. Recessed inner-glass wall luminous catch-light & authentic mirror-lake reflection catch-light
             var innerLight = layer
             innerLight.clip(to: geom.mountainPath)
             innerLight.addFilter(.blur(radius: 0.52))
@@ -3408,11 +3492,20 @@ struct LiquidGlassMountainLayer: View {
                     with: skylineShading(innerCol, effectivePeakTop: geom.effectivePeakTop, size: geom.size, edgeAlpha: 0.08, crownAlpha: isWarm ? 0.24 : 0.18),
                     style: StrokeStyle(lineWidth: 0.96, lineCap: .round, lineJoin: .round)
                 )
-                if let sp = geom.primarySpine {
+                let innerRibBase: Double = isWarm ? 0.18 : 0.13
+                for sp in geom.depthSpines {
+                    let lw = CGFloat(0.48 + 0.24 * sp.weight)
                     iCtx.stroke(
                         sp.innerPath,
-                        with: ribShading(innerCol, pts: sp.innerPts, peakAlpha: isWarm ? 0.15 : 0.11),
-                        style: StrokeStyle(lineWidth: 0.64, lineCap: .round, lineJoin: .round)
+                        with: depthCurveShading(innerCol, pts: sp.innerPts, kind: sp.kind, peakAlpha: innerRibBase * sp.weight),
+                        style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)
+                    )
+                }
+                if let echoPath = geom.mirrorEchoPath {
+                    iCtx.stroke(
+                        echoPath,
+                        with: mirrorEchoShading(innerCol, yRef: geom.mirrorEchoY, size: geom.size, peakAlpha: isWarm ? 0.24 : 0.18),
+                        style: StrokeStyle(lineWidth: 0.92, lineCap: .round, lineJoin: .round)
                     )
                 }
             }
@@ -3435,11 +3528,16 @@ struct LiquidGlassMountainLayer: View {
                 with: skylineShading(specSkyCol, effectivePeakTop: geom.effectivePeakTop, size: geom.size, edgeAlpha: isWarm ? 0.20 : 0.16, crownAlpha: isWarm ? 0.44 : 0.36),
                 style: StrokeStyle(lineWidth: 0.96, lineCap: .round, lineJoin: .round)
             )
-            if let sp = geom.primarySpine {
-                specCtx.stroke(
+            var clippedSpec = layer
+            clippedSpec.clip(to: geom.mountainPath)
+            clippedSpec.translateBy(x: -0.24, y: -0.34)
+            let specRibBase: Double = isWarm ? 0.35 : 0.28
+            for sp in geom.depthSpines {
+                let lw = CGFloat(0.52 + 0.28 * sp.weight)
+                clippedSpec.stroke(
                     sp.frontPath,
-                    with: ribShading(specRibCol, pts: sp.frontPts, peakAlpha: isWarm ? 0.30 : 0.24),
-                    style: StrokeStyle(lineWidth: 0.68, lineCap: .round, lineJoin: .round)
+                    with: depthCurveShading(specRibCol, pts: sp.frontPts, kind: sp.kind, peakAlpha: specRibBase * sp.weight),
+                    style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)
                 )
             }
         }
@@ -3507,7 +3605,7 @@ struct LiquidGlassMountainLayer: View {
             }
         }
 
-        // Whisper structural hairline crest & faint inner-wall anchor
+        // Whisper structural hairline crest, 3D depth anchors & faint mirror-lake echo anchor
         drawQuotaSplit(ctx: &ctx, geom: geom) { layer, isWarm in
             let anchorCol: Color = isWarm
                 ? (isPink ? Color(red: 1.00, green: 0.90, blue: 0.93) : Color(red: 1.00, green: 0.92, blue: 0.72))
@@ -3520,6 +3618,15 @@ struct LiquidGlassMountainLayer: View {
                 with: skylineShading(anchorCol, effectivePeakTop: geom.effectivePeakTop, size: geom.size, edgeAlpha: 0.03, crownAlpha: isWarm ? 0.08 : 0.06),
                 style: StrokeStyle(lineWidth: 0.80, lineCap: .round, lineJoin: .round)
             )
+            if let echoPath = geom.mirrorEchoPath {
+                var echoAnchor = innerAnchor
+                echoAnchor.addFilter(.blur(radius: 0.40))
+                echoAnchor.stroke(
+                    echoPath,
+                    with: mirrorEchoShading(anchorCol, yRef: geom.mirrorEchoY, size: geom.size, peakAlpha: isWarm ? 0.09 : 0.07),
+                    style: StrokeStyle(lineWidth: 0.72, lineCap: .round, lineJoin: .round)
+                )
+            }
 
             var frontAnchor = layer
             frontAnchor.translateBy(x: -0.24, y: -0.34)
@@ -3528,11 +3635,16 @@ struct LiquidGlassMountainLayer: View {
                 with: skylineShading(anchorCol, effectivePeakTop: geom.effectivePeakTop, size: geom.size, edgeAlpha: isWarm ? 0.10 : 0.08, crownAlpha: isWarm ? 0.24 : 0.18),
                 style: StrokeStyle(lineWidth: 0.80, lineCap: .round, lineJoin: .round)
             )
-            if let sp = geom.primarySpine {
-                frontAnchor.stroke(
+            var clippedFrontAnchor = layer
+            clippedFrontAnchor.clip(to: geom.mountainPath)
+            clippedFrontAnchor.translateBy(x: -0.24, y: -0.34)
+            let anchorRibBase: Double = isWarm ? 0.19 : 0.14
+            for sp in geom.depthSpines {
+                let lw = CGFloat(0.46 + 0.24 * sp.weight)
+                clippedFrontAnchor.stroke(
                     sp.frontPath,
-                    with: ribShading(anchorCol, pts: sp.frontPts, peakAlpha: isWarm ? 0.16 : 0.12),
-                    style: StrokeStyle(lineWidth: 0.60, lineCap: .round, lineJoin: .round)
+                    with: depthCurveShading(anchorCol, pts: sp.frontPts, kind: sp.kind, peakAlpha: anchorRibBase * sp.weight),
+                    style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)
                 )
             }
         }
@@ -3554,16 +3666,48 @@ struct LiquidGlassMountainLayer: View {
         )
     }
 
-    private func ribShading(_ col: Color, pts: [CGPoint], peakAlpha: Double) -> GraphicsContext.Shading {
+    private func depthCurveShading(
+        _ col: Color,
+        pts: [CGPoint],
+        kind: GlassDepthCurve.Kind,
+        peakAlpha: Double
+    ) -> GraphicsContext.Shading {
         guard let first = pts.first, let last = pts.last else { return .color(col.opacity(peakAlpha)) }
+        switch kind {
+        case .arete:
+            return .linearGradient(
+                Gradient(stops: [
+                    .init(color: col.opacity(peakAlpha), location: 0.00),
+                    .init(color: col.opacity(peakAlpha * 0.56), location: 0.52),
+                    .init(color: col.opacity(0.0), location: 1.00)
+                ]),
+                startPoint: first,
+                endPoint: last
+            )
+        case .layer:
+            return .linearGradient(
+                Gradient(stops: [
+                    .init(color: col.opacity(0.0), location: 0.00),
+                    .init(color: col.opacity(peakAlpha), location: 0.22),
+                    .init(color: col.opacity(peakAlpha), location: 0.78),
+                    .init(color: col.opacity(0.0), location: 1.00)
+                ]),
+                startPoint: first,
+                endPoint: last
+            )
+        }
+    }
+
+    private func mirrorEchoShading(_ col: Color, yRef: CGFloat, size: CGSize, peakAlpha: Double) -> GraphicsContext.Shading {
         return .linearGradient(
             Gradient(stops: [
-                .init(color: col.opacity(peakAlpha), location: 0.00),
-                .init(color: col.opacity(peakAlpha * 0.55), location: 0.52),
+                .init(color: col.opacity(0.0), location: 0.00),
+                .init(color: col.opacity(peakAlpha), location: 0.22),
+                .init(color: col.opacity(peakAlpha), location: 0.78),
                 .init(color: col.opacity(0.0), location: 1.00)
             ]),
-            startPoint: first,
-            endPoint: last
+            startPoint: CGPoint(x: 0, y: yRef),
+            endPoint: CGPoint(x: size.width, y: yRef)
         )
     }
 
@@ -3675,9 +3819,25 @@ struct LiquidGlassMountainLayer: View {
         return out
     }
 
-    private func offsetRibPoints(_ pts: [CGPoint], depth: CGFloat) -> [CGPoint] {
+    private func offsetDepthCurvePoints(_ pts: [CGPoint], depth: CGFloat, kind: GlassDepthCurve.Kind) -> [CGPoint] {
         let count = pts.count
-        guard count >= 2 else { return pts }
+        guard count >= 2, let first = pts.first, let last = pts.last else { return pts }
+        // Determine a single consistent normal orientation per curve from its chord so curved S-ridges never flip mid-curve
+        let cdx = last.x - first.x
+        let cdy = last.y - first.y
+        let cnx = -cdy
+        let cny = cdx
+        let orientSign: CGFloat
+        switch kind {
+        case .layer:
+            // Foreground ridge bevels & receding depth veils always project downward into the nearer terrain plane
+            orientSign = (cny < 0) ? -1.0 : 1.0
+        case .arete:
+            // Summit arêtes project away from top-left light (+0.65, +0.76) for consistent sculptural glass relief
+            let lightDot = cnx * 0.65 + cny * 0.76
+            orientSign = (lightDot < 0) ? -1.0 : 1.0
+        }
+
         var segNormals: [CGPoint] = []
         segNormals.reserveCapacity(count - 1)
         for i in 0..<(count - 1) {
@@ -3687,13 +3847,7 @@ struct LiquidGlassMountainLayer: View {
             if len < 1e-5 {
                 segNormals.append(CGPoint(x: 0, y: 1))
             } else {
-                var nx = -dy / len
-                var ny = dx / len
-                if ny < -0.08 || (abs(ny) <= 0.08 && nx < 0) {
-                    nx = -nx
-                    ny = -ny
-                }
-                segNormals.append(CGPoint(x: nx, y: ny))
+                segNormals.append(CGPoint(x: orientSign * (-dy / len), y: orientSign * (dx / len)))
             }
         }
         var out: [CGPoint] = []

@@ -641,16 +641,34 @@ enum FamousPeakGeometryCatalog {
     )
 }
 
-// MARK: - Refined Clean Main-Line Glass Profiles (All 11 Famous Peaks)
-// Authentic peak-preserving smoothed silhouettes with ONLY the primary skyline contour +
-// at most 1 clean curved primary summit spine (zero clutter ribs, zero lake/ripple lines).
+// MARK: - Pure Liquid Glass Sculptural Depth Profiles (All 11 Famous Peaks)
+// 3-tier architectural glass linework: Tier 1 authentic smoothed skyline contour,
+// Tier 2 curved geological summit arêtes, Tier 3 overlapping foreground terrain sweeps,
+// plus authentic vertically-mirrored skyline echoes on mirror-lake peaks (zero clutter).
+
+struct GlassDepthCurve {
+    enum Kind {
+        /// Descending summit/shoulder arête spine (strong at apex, tapers smoothly to 0 at base).
+        case arete
+        /// Overlapping foreground/midground terrain ridge separating 3D planes (fades at both ends + soft downward depth veil).
+        case layer
+    }
+
+    let kind: Kind
+    let weight: Double
+    let p0: (Double, Double)
+    let control: (Double, Double)
+    let p2: (Double, Double)
+}
 
 struct GlassMainlineProfile {
     let visiblePeakTop: Double
     let peakX: Double
     let skyline: [(Double, Double)]
-    /// Optional single primary summit ridge spine as 3 quadratic Bezier control points (start, control, end).
-    let primarySpine: ((Double, Double), (Double, Double), (Double, Double))?
+    /// Purposeful 3D depth curves (Tier 2 summit arêtes + Tier 3 overlapping foreground terrain sweeps).
+    let depthCurves: [GlassDepthCurve]
+    /// Normalized shoreline Y for authentic vertically-mirrored skyline echo on mirror-lake peaks (nil on dry peaks).
+    let mirrorShoreNorm: Double?
 }
 
 extension FamousPeakGeometryCatalog {
@@ -683,7 +701,14 @@ extension FamousPeakGeometryCatalog {
             (0.7958, 0.4655), (0.8168, 0.4572), (0.8429, 0.4501), (0.8639, 0.4564), (0.8848, 0.4581), (0.9110, 0.4524),
             (0.9319, 0.4477), (0.9529, 0.4443), (0.9791, 0.4555), (1.0000, 0.4672), (1.0200, 0.4672)
         ],
-        primarySpine: ((0.5079, 0.2903), (0.5339, 0.5103), (0.5699, 0.7303))
+        depthCurves: [
+            GlassDepthCurve(kind: .arete, weight: 0.80, p0: (0.5079, 0.2903), control: (0.5450, 0.4600), p2: (0.6180, 0.6800)),
+            GlassDepthCurve(kind: .arete, weight: 0.62, p0: (0.3720, 0.3730), control: (0.3350, 0.4950), p2: (0.2520, 0.6400)),
+            GlassDepthCurve(kind: .arete, weight: 0.58, p0: (0.6180, 0.4150), control: (0.6780, 0.5250), p2: (0.7680, 0.6450)),
+            GlassDepthCurve(kind: .layer, weight: 0.62, p0: (0.0400, 0.5650), control: (0.2800, 0.6450), p2: (0.5300, 0.7800)),
+            GlassDepthCurve(kind: .layer, weight: 0.56, p0: (0.9600, 0.5750), control: (0.7550, 0.6650), p2: (0.5450, 0.7900))
+        ],
+        mirrorShoreNorm: nil
     )
 
     private static let fujiGlassMainline = GlassMainlineProfile(
@@ -699,7 +724,14 @@ extension FamousPeakGeometryCatalog {
             (0.7958, 0.5442), (0.8168, 0.5548), (0.8429, 0.5689), (0.8639, 0.5804), (0.8848, 0.5911), (0.9110, 0.6034),
             (0.9319, 0.6129), (0.9529, 0.6216), (0.9791, 0.6315), (1.0000, 0.6356), (1.0200, 0.6356)
         ],
-        primarySpine: nil
+        depthCurves: [
+            GlassDepthCurve(kind: .arete, weight: 0.72, p0: (0.5445, 0.4014), control: (0.6020, 0.5600), p2: (0.7480, 0.7700)),
+            GlassDepthCurve(kind: .arete, weight: 0.68, p0: (0.4800, 0.4055), control: (0.4150, 0.5550), p2: (0.2620, 0.7650)),
+            GlassDepthCurve(kind: .arete, weight: 0.50, p0: (0.5120, 0.4045), control: (0.4950, 0.5600), p2: (0.4550, 0.7400)),
+            GlassDepthCurve(kind: .arete, weight: 0.46, p0: (0.4350, 0.4350), control: (0.3100, 0.5750), p2: (0.1450, 0.7200)),
+            GlassDepthCurve(kind: .arete, weight: 0.46, p0: (0.5880, 0.4350), control: (0.7050, 0.5700), p2: (0.8750, 0.7100))
+        ],
+        mirrorShoreNorm: nil
     )
 
     private static let everestGlassMainline = GlassMainlineProfile(
@@ -715,7 +747,14 @@ extension FamousPeakGeometryCatalog {
             (0.7958, 0.5675), (0.8168, 0.5710), (0.8429, 0.5753), (0.8639, 0.5810), (0.8848, 0.5808), (0.9110, 0.5779),
             (0.9319, 0.5758), (0.9529, 0.5728), (0.9791, 0.5730), (1.0000, 0.5750), (1.0200, 0.5750)
         ],
-        primarySpine: ((0.5183, 0.3814), (0.4783, 0.6414), (0.4303, 0.8814))
+        depthCurves: [
+            GlassDepthCurve(kind: .arete, weight: 0.80, p0: (0.5183, 0.3814), control: (0.5550, 0.5150), p2: (0.6380, 0.6650)),
+            GlassDepthCurve(kind: .arete, weight: 0.64, p0: (0.3620, 0.4365), control: (0.4250, 0.5250), p2: (0.5080, 0.6180)),
+            GlassDepthCurve(kind: .arete, weight: 0.52, p0: (0.6450, 0.4880), control: (0.6950, 0.5650), p2: (0.7720, 0.6520)),
+            GlassDepthCurve(kind: .layer, weight: 0.66, p0: (0.0400, 0.5680), control: (0.3450, 0.6200), p2: (0.6500, 0.7900)),
+            GlassDepthCurve(kind: .layer, weight: 0.58, p0: (0.9600, 0.6000), control: (0.7600, 0.6750), p2: (0.5700, 0.7950))
+        ],
+        mirrorShoreNorm: nil
     )
 
     private static let matterhornGlassMainline = GlassMainlineProfile(
@@ -731,7 +770,14 @@ extension FamousPeakGeometryCatalog {
             (0.7958, 0.5968), (0.8168, 0.6065), (0.8429, 0.6145), (0.8639, 0.6213), (0.8848, 0.6254), (0.9110, 0.6286),
             (0.9319, 0.6341), (0.9529, 0.6358), (0.9791, 0.6367), (1.0000, 0.6373), (1.0200, 0.6373)
         ],
-        primarySpine: ((0.4764, 0.2708), (0.4384, 0.5008), (0.3944, 0.7708))
+        depthCurves: [
+            GlassDepthCurve(kind: .arete, weight: 0.82, p0: (0.4764, 0.2708), control: (0.4450, 0.4650), p2: (0.3650, 0.6850)),
+            GlassDepthCurve(kind: .arete, weight: 0.62, p0: (0.4920, 0.2880), control: (0.5580, 0.4650), p2: (0.6600, 0.6550)),
+            GlassDepthCurve(kind: .arete, weight: 0.48, p0: (0.3980, 0.4750), control: (0.3350, 0.5850), p2: (0.2450, 0.6950)),
+            GlassDepthCurve(kind: .layer, weight: 0.56, p0: (0.1800, 0.7350), control: (0.3800, 0.6550), p2: (0.6200, 0.7650)),
+            GlassDepthCurve(kind: .layer, weight: 0.56, p0: (0.5750, 0.5450), control: (0.7300, 0.6300), p2: (0.9100, 0.7450))
+        ],
+        mirrorShoreNorm: nil
     )
 
     private static let gonggaGlassMainline = GlassMainlineProfile(
@@ -747,7 +793,14 @@ extension FamousPeakGeometryCatalog {
             (0.7958, 0.4630), (0.8168, 0.4727), (0.8429, 0.4821), (0.8639, 0.4947), (0.8848, 0.5105), (0.9110, 0.5294),
             (0.9319, 0.5336), (0.9529, 0.5262), (0.9791, 0.5147), (1.0000, 0.5060), (1.0200, 0.5060)
         ],
-        primarySpine: ((0.5026, 0.2851), (0.4806, 0.5051), (0.4666, 0.7251))
+        depthCurves: [
+            GlassDepthCurve(kind: .arete, weight: 0.78, p0: (0.5026, 0.2851), control: (0.4800, 0.4650), p2: (0.4620, 0.6700)),
+            GlassDepthCurve(kind: .arete, weight: 0.60, p0: (0.3720, 0.3400), control: (0.3450, 0.4850), p2: (0.3080, 0.6400)),
+            GlassDepthCurve(kind: .arete, weight: 0.60, p0: (0.6020, 0.3490), control: (0.6500, 0.4900), p2: (0.6920, 0.6400)),
+            GlassDepthCurve(kind: .layer, weight: 0.64, p0: (0.0400, 0.5850), control: (0.2600, 0.6750), p2: (0.4450, 0.8000)),
+            GlassDepthCurve(kind: .layer, weight: 0.64, p0: (0.9600, 0.5250), control: (0.7550, 0.6550), p2: (0.5600, 0.8000))
+        ],
+        mirrorShoreNorm: nil
     )
 
     private static let yangmaiyongGlassMainline = GlassMainlineProfile(
@@ -763,7 +816,13 @@ extension FamousPeakGeometryCatalog {
             (0.7958, 0.5222), (0.8168, 0.5359), (0.8429, 0.5373), (0.8639, 0.5319), (0.8848, 0.5276), (0.9110, 0.5240),
             (0.9319, 0.5257), (0.9529, 0.5294), (0.9791, 0.5340), (1.0000, 0.5364), (1.0200, 0.5364)
         ],
-        primarySpine: ((0.5288, 0.3278), (0.5388, 0.5078), (0.5468, 0.6878))
+        depthCurves: [
+            GlassDepthCurve(kind: .arete, weight: 0.80, p0: (0.5288, 0.3278), control: (0.5520, 0.4680), p2: (0.5980, 0.6250)),
+            GlassDepthCurve(kind: .arete, weight: 0.62, p0: (0.5288, 0.3278), control: (0.4550, 0.4480), p2: (0.3720, 0.5650)),
+            GlassDepthCurve(kind: .layer, weight: 0.66, p0: (0.0400, 0.4550), control: (0.3050, 0.5300), p2: (0.5850, 0.6400)),
+            GlassDepthCurve(kind: .layer, weight: 0.54, p0: (0.9600, 0.5680), control: (0.7850, 0.6050), p2: (0.6350, 0.6450))
+        ],
+        mirrorShoreNorm: 0.6520
     )
 
     private static let kingspeakGlassMainline = GlassMainlineProfile(
@@ -779,7 +838,14 @@ extension FamousPeakGeometryCatalog {
             (0.7958, 0.5816), (0.8168, 0.5943), (0.8429, 0.6052), (0.8639, 0.6057), (0.8848, 0.6018), (0.9110, 0.5952),
             (0.9319, 0.5931), (0.9529, 0.5929), (0.9791, 0.5879), (1.0000, 0.5831), (1.0200, 0.5831)
         ],
-        primarySpine: ((0.4974, 0.3281), (0.4754, 0.5181), (0.4894, 0.7181))
+        depthCurves: [
+            GlassDepthCurve(kind: .arete, weight: 0.80, p0: (0.4974, 0.3281), control: (0.4720, 0.4800), p2: (0.5480, 0.6500)),
+            GlassDepthCurve(kind: .arete, weight: 0.58, p0: (0.4974, 0.3281), control: (0.5950, 0.4680), p2: (0.7250, 0.6150)),
+            GlassDepthCurve(kind: .arete, weight: 0.66, p0: (0.4020, 0.4780), control: (0.3400, 0.5400), p2: (0.2500, 0.6080)),
+            GlassDepthCurve(kind: .arete, weight: 0.62, p0: (0.4020, 0.4780), control: (0.4550, 0.5620), p2: (0.5280, 0.6600)),
+            GlassDepthCurve(kind: .layer, weight: 0.54, p0: (0.0400, 0.6550), control: (0.3800, 0.6820), p2: (0.8400, 0.8050))
+        ],
+        mirrorShoreNorm: nil
     )
 
     private static let chomolonzoGlassMainline = GlassMainlineProfile(
@@ -795,7 +861,14 @@ extension FamousPeakGeometryCatalog {
             (0.7958, 0.4727), (0.8168, 0.4694), (0.8429, 0.4712), (0.8639, 0.4818), (0.8848, 0.4815), (0.9110, 0.4725),
             (0.9319, 0.4680), (0.9529, 0.4714), (0.9791, 0.4635), (1.0000, 0.4560), (1.0200, 0.4560)
         ],
-        primarySpine: ((0.5026, 0.3258), (0.5166, 0.4958), (0.5266, 0.6658))
+        depthCurves: [
+            GlassDepthCurve(kind: .arete, weight: 0.78, p0: (0.5026, 0.3258), control: (0.5000, 0.4350), p2: (0.4850, 0.5600)),
+            GlassDepthCurve(kind: .arete, weight: 0.62, p0: (0.4084, 0.3380), control: (0.3600, 0.4400), p2: (0.2950, 0.5500)),
+            GlassDepthCurve(kind: .arete, weight: 0.60, p0: (0.5916, 0.3495), control: (0.6480, 0.4450), p2: (0.7180, 0.5500)),
+            GlassDepthCurve(kind: .layer, weight: 0.58, p0: (0.0600, 0.4650), control: (0.2650, 0.5200), p2: (0.4450, 0.5750)),
+            GlassDepthCurve(kind: .layer, weight: 0.54, p0: (0.9400, 0.4950), control: (0.7550, 0.5380), p2: (0.5650, 0.5750))
+        ],
+        mirrorShoreNorm: 0.5960
     )
 
     private static let cuoxuerenmaGlassMainline = GlassMainlineProfile(
@@ -811,7 +884,14 @@ extension FamousPeakGeometryCatalog {
             (0.7958, 0.4762), (0.8168, 0.4621), (0.8429, 0.4512), (0.8639, 0.4489), (0.8848, 0.4463), (0.9162, 0.4273),
             (0.9319, 0.4417), (0.9529, 0.4706), (0.9791, 0.4757), (1.0000, 0.4751), (1.0200, 0.4751)
         ],
-        primarySpine: nil
+        depthCurves: [
+            GlassDepthCurve(kind: .arete, weight: 0.68, p0: (0.5236, 0.4647), control: (0.5580, 0.5150), p2: (0.6100, 0.5660)),
+            GlassDepthCurve(kind: .arete, weight: 0.62, p0: (0.1571, 0.4570), control: (0.1980, 0.5120), p2: (0.2520, 0.5640)),
+            GlassDepthCurve(kind: .arete, weight: 0.62, p0: (0.8429, 0.4512), control: (0.7980, 0.5120), p2: (0.7400, 0.5660)),
+            GlassDepthCurve(kind: .arete, weight: 0.60, p0: (0.4820, 0.5020), control: (0.4350, 0.5380), p2: (0.3750, 0.5680)),
+            GlassDepthCurve(kind: .arete, weight: 0.56, p0: (0.4820, 0.5020), control: (0.5220, 0.5380), p2: (0.5680, 0.5680))
+        ],
+        mirrorShoreNorm: 0.5700
     )
 
     private static let zhudongcoGlassMainline = GlassMainlineProfile(
@@ -827,7 +907,14 @@ extension FamousPeakGeometryCatalog {
             (0.7958, 0.3403), (0.8168, 0.3405), (0.8429, 0.3479), (0.8639, 0.3572), (0.8848, 0.3648), (0.9110, 0.3824),
             (0.9319, 0.3941), (0.9529, 0.4035), (0.9791, 0.4206), (1.0000, 0.4255), (1.0200, 0.4255)
         ],
-        primarySpine: ((0.7644, 0.3344), (0.7324, 0.5144), (0.6994, 0.6944))
+        depthCurves: [
+            GlassDepthCurve(kind: .arete, weight: 0.78, p0: (0.7644, 0.3344), control: (0.7280, 0.4350), p2: (0.6780, 0.5480)),
+            GlassDepthCurve(kind: .arete, weight: 0.64, p0: (0.5445, 0.3572), control: (0.5020, 0.4480), p2: (0.4520, 0.5480)),
+            GlassDepthCurve(kind: .arete, weight: 0.60, p0: (0.2723, 0.3831), control: (0.3180, 0.4600), p2: (0.3680, 0.5480)),
+            GlassDepthCurve(kind: .layer, weight: 0.56, p0: (0.0400, 0.4700), control: (0.1850, 0.5180), p2: (0.3350, 0.5580)),
+            GlassDepthCurve(kind: .layer, weight: 0.58, p0: (0.9600, 0.4680), control: (0.8250, 0.5080), p2: (0.7050, 0.5580))
+        ],
+        mirrorShoreNorm: 0.5620
     )
 
     private static let genyenGlassMainline = GlassMainlineProfile(
@@ -843,7 +930,14 @@ extension FamousPeakGeometryCatalog {
             (0.7958, 0.3985), (0.8168, 0.3825), (0.8429, 0.3576), (0.8639, 0.3462), (0.8848, 0.3395), (0.9110, 0.3412),
             (0.9319, 0.3423), (0.9529, 0.3445), (0.9791, 0.3530), (1.0000, 0.3595), (1.0200, 0.3595)
         ],
-        primarySpine: ((0.4450, 0.2946), (0.4690, 0.4746), (0.4890, 0.6546))
+        depthCurves: [
+            GlassDepthCurve(kind: .arete, weight: 0.78, p0: (0.4450, 0.2946), control: (0.4820, 0.4550), p2: (0.5180, 0.6120)),
+            GlassDepthCurve(kind: .arete, weight: 0.64, p0: (0.2251, 0.3081), control: (0.2520, 0.4550), p2: (0.2920, 0.6250)),
+            GlassDepthCurve(kind: .arete, weight: 0.62, p0: (0.8848, 0.3395), control: (0.8180, 0.4720), p2: (0.7420, 0.6180)),
+            GlassDepthCurve(kind: .arete, weight: 0.56, p0: (0.1550, 0.4580), control: (0.2050, 0.5450), p2: (0.2650, 0.6350)),
+            GlassDepthCurve(kind: .layer, weight: 0.66, p0: (0.0200, 0.7450), control: (0.5000, 0.5780), p2: (0.9800, 0.6850))
+        ],
+        mirrorShoreNorm: nil
     )
 
 }
