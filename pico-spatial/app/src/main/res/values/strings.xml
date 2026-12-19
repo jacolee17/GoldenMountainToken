@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">日照金山 Spatial</string>
+    <string name="enter_immersive">沉浸展开</string>
+    <string name="exit_immersive">返回共享空间</string>
+    <string name="connect_mac">连接 Mac</string>
+    <string name="mode_demo">DEMO 演示</string>
+    <string name="glass_tier1">系统毛玻璃 (Tier 1)</string>
+    <string name="glass_tier2">VST 实景琉璃 (Tier 2)</string>
+</resources>
