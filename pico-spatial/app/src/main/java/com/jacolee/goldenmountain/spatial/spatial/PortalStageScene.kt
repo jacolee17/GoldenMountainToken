@@ -51,6 +51,7 @@ import com.pico.spatial.core.math.Vector2
 import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.ui.foundation.content.SpatialView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.cos
@@ -63,8 +64,8 @@ import kotlin.math.sin
 private const val TAG = "PortalStage"
 private const val EYE_HEIGHT_METERS = 1.55f
 private const val PORTAL_Z_METERS = -2.20f
-private const val MIST_RIM_Z_OFFSET = 0.018f
-private const val SKY_DOME_RADIUS_METERS = 14.0f
+private const val MIST_RIM_Z_OFFSET = 0.025f
+private const val SKY_DOME_RADIUS_METERS = 130.0f
 private const val FLIP_MOUNTAIN_UV_V = false
 
 private data class PreparedPortalTextures(
@@ -364,6 +365,7 @@ fun PortalStageScene(
 
     val sceneHolder = remember { PortalSceneHolder() }
     var preparedTextures by remember { mutableStateOf<PreparedPortalTextures?>(null) }
+    var texturesUploaded by remember { mutableStateOf(false) }
 
     // Cache decoded source PNGs per (peak, style) outside Compose snapshots (safe on Dispatchers.IO).
     val bitmapCache = remember { PeakBitmapCache() }
@@ -409,6 +411,23 @@ fun PortalStageScene(
         preparedTextures = next
     }
 
+    // Play the feathered Portal opening ONLY after the Stage has mounted and textures are uploaded,
+    // holding the floating doorway visibly in the room before smoothly blooming to the 100m vista.
+    LaunchedEffect(texturesUploaded, state.portalPlayToken) {
+        if (!texturesUploaded) return@LaunchedEffect
+        if (!controller.state.value.autoExpandActive) return@LaunchedEffect
+
+        controller.applyExpansionProgress(0.0f)
+        delay(1_400L)
+
+        val steps = 70
+        for (i in 1..steps) {
+            if (!controller.state.value.autoExpandActive) break
+            controller.applyExpansionProgress(i.toFloat() / steps)
+            delay(40L)
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             sceneHolder.close()
@@ -420,10 +439,18 @@ fun PortalStageScene(
         initial = { content, _ ->
             content.addEntity(sceneHolder.sceneRoot)
             sceneHolder.setup(controller, preparedTextures)
+            if (sceneHolder.appliedTextureKey != null) {
+                texturesUploaded = true
+            }
             sceneHolder.updateDynamicParams(portalScale, state.mistRimAlpha)
         },
         update = { _, _ ->
-            preparedTextures?.let { sceneHolder.applyTextures(it) }
+            preparedTextures?.let {
+                sceneHolder.applyTextures(it)
+                if (sceneHolder.appliedTextureKey != null && !texturesUploaded) {
+                    texturesUploaded = true
+                }
+            }
             sceneHolder.updateDynamicParams(portalScale, state.mistRimAlpha)
         }
     )
@@ -493,7 +520,7 @@ private fun buildPortalTextures(
     ridgeBmp: Bitmap?
 ): PreparedPortalTextures {
     val sky = renderSkyDomeBitmap(style, peak.isPinkAlpenglow, quotaFraction)
-    val mistRim = renderMistRimBitmap(peak.isPinkAlpenglow)
+    val mistRim = renderMistRimBitmap(peak.isPinkAlpenglow, quotaFraction)
     val halo = renderAlpenglowHaloBitmap(peak, style, quotaFraction)
     val hero = composeHeroMountainBitmap(
         peak = peak,
@@ -1013,30 +1040,47 @@ private fun renderValleyMistBitmap(
 }
 
 /**
- * Generates a smooth cloud-feathered annulus strip (`v=0` inner aperture edge -> `v=1` outer mist edge)
- * with subtle organic harmonic ripple around `u` so the Portal dissolves into warm alpine haze.
+ * Generates a lush 256×256 cloud-feathered annulus strip (`v=0` inner aperture at 0.78 ->
+ * peak mist right over the `r=1.00` hard portal edge at `v=0.46` -> `v=1` outer edge at 1.52)
+ * with multi-harmonic organic cloud ripples and daylight/night color adaptation.
  */
-private fun renderMistRimBitmap(isPinkAlpenglow: Boolean): Bitmap {
-    val w = 128
-    val h = 128
+private fun renderMistRimBitmap(isPinkAlpenglow: Boolean, daylight: Float): Bitmap {
+    val w = 256
+    val h = 256
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val pixels = IntArray(w * h)
-    val rCol = 255
-    val gCol = if (isPinkAlpenglow) 202 else 224
-    val bCol = if (isPinkAlpenglow) 216 else 182
+    val isNight = daylight < 0.25f
+    val rCol = when {
+        isNight -> 178
+        else -> 255
+    }
+    val gCol = when {
+        isNight -> 206
+        isPinkAlpenglow -> 206
+        else -> 228
+    }
+    val bCol = when {
+        isNight -> 250
+        isPinkAlpenglow -> 222
+        else -> 192
+    }
 
+    val peakV = 0.46f
     for (y in 0 until h) {
-        val v = y.toFloat() / (h - 1)
+        // Align with OpenGL/PICO bottom-up UV so v=0 maps to inner ring (0.78) and v=1 to outer ring (1.52).
+        val v = 1f - y.toFloat() / (h - 1)
         val rawBell = when {
-            v < 0.42f -> sin((v / 0.42f) * (PI * 0.5)).toFloat()
-            else -> sin(((1f - v) / 0.58f) * (PI * 0.5)).toFloat()
+            v < peakV -> sin((v / peakV) * (PI * 0.5)).toFloat()
+            else -> sin(((1f - v) / (1f - peakV)) * (PI * 0.5)).toFloat()
         }
-        val verticalAlpha = rawBell * rawBell
+        // Broad plateau near the r=1.00 boundary so zero hard PortalMaterial edge shows through.
+        val verticalAlpha = rawBell.pow(1.45f)
         for (x in 0 until w) {
             val u = x.toFloat() / w
-            val wave = 0.84f + 0.16f * sin(u * 2.0 * PI * 5.0).toFloat() *
-                cos(u * 2.0 * PI * 3.0 + v * 2.2).toFloat()
-            val a = (verticalAlpha * wave * 235f).toInt().coerceIn(0, 255)
+            val wave1 = sin(u * 2.0 * PI * 5.0 + v * 1.4).toFloat()
+            val wave2 = cos(u * 2.0 * PI * 9.0 - v * 2.6).toFloat()
+            val cloudMix = (0.86f + 0.10f * wave1 + 0.06f * wave2).coerceIn(0.68f, 1.0f)
+            val a = (verticalAlpha * cloudMix * 246f).roundToInt().coerceIn(0, 255)
             pixels[y * w + x] = AndroidColor.argb(a, rCol, gCol, bCol)
         }
     }

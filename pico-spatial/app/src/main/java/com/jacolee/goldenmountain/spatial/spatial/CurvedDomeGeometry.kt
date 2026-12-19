@@ -165,16 +165,20 @@ object CurvedDomeGeometry {
     fun buildFeatheredMistAnnulus(
         innerWidthMeters: Float,
         innerHeightMeters: Float,
-        outerScale: Float = 1.38f,
+        outerScale: Float = 1.52f,
         segments: Int = 64,
-        rimColorRgb: Triple<Float, Float, Float> = Triple(1.0f, 0.86f, 0.64f)
+        rimColorRgb: Triple<Float, Float, Float> = Triple(1.0f, 0.88f, 0.68f)
     ): MeshData {
         require(segments >= 12) { "segments must be >= 12" }
-        // 3 concentric rings: inner fade-in (alpha 0), crest (alpha 0.92), outer feather (alpha 0)
+        // 5 concentric rings overlapping inside (0.78) and billowing outside (outerScale) to
+        // completely dissolve the crisp PortalMaterial geometric edge into soft alpine mist.
+        val outerMid = 1.0f + (outerScale - 1.0f) * 0.42f
         val rings = listOf(
-            Triple(0.92f, 0.0f, 0.0f),
-            Triple(1.00f, 0.5f, 0.92f),
-            Triple(outerScale, 1.0f, 0.0f)
+            Triple(0.78f, 0.00f, 0.00f),
+            Triple(0.90f, 0.25f, 0.68f),
+            Triple(1.00f, 0.46f, 0.98f),
+            Triple(outerMid, 0.74f, 0.48f),
+            Triple(outerScale, 1.00f, 0.00f)
         )
         val ringVerts = segments + 1
         val vertCount = rings.size * ringVerts

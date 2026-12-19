@@ -40,6 +40,7 @@ fun ImmersiveHudPanel(
     state: PortalSceneState,
     demoScenarioZh: String,
     onCycleDemoScenario: () -> Unit,
+    onReplayPortal: () -> Unit,
     onSelectPeak: (FamousMountainPeak) -> Unit,
     onSelectStyle: (MountainRenderStyle) -> Unit,
     onImmersionChange: (Int) -> Unit,
@@ -81,7 +82,7 @@ fun ImmersiveHudPanel(
                     )
                 )
                 Text(
-                    text = "2.5D 弧面山穹 · 日照 $quotaPct% · $demoScenarioZh",
+                    text = "100m 弧面山穹 · 日照 $quotaPct% · $demoScenarioZh",
                     color = Color(0xCCFFE5AE),
                     style = PicoTheme.typography.bodySmall.copy(fontSize = 11.sp)
                 )
@@ -113,11 +114,31 @@ fun ImmersiveHudPanel(
 
         // Immersion slider (drives feathered Portal aperture expansion + mist rim fade)
         Column {
-            Text(
-                text = "Portal 羽化展开: ${state.stageImmersion}%  (雾环不透明度: ${(state.mistRimAlpha * 100).toInt()}%)",
-                color = Color(0xE6FFE5AE),
-                style = PicoTheme.typography.bodySmall.copy(fontSize = 12.sp)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Portal 羽化展开: ${state.stageImmersion}%  (雾环: ${(state.mistRimAlpha * 100).toInt()}%)",
+                    color = Color(0xE6FFE5AE),
+                    style = PicoTheme.typography.bodySmall.copy(fontSize = 12.sp)
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(Color(0x33FFB84D))
+                        .border(1.dp, Color(0x66FFB84D), RoundedCornerShape(9.dp))
+                        .clickable(onClick = onReplayPortal)
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "重播传送门",
+                        color = Color(0xFFFFE5AE),
+                        style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
+                    )
+                }
+            }
             Slider(
                 value = state.stageImmersion / 100f,
                 onValueChange = { onImmersionChange((it * 100f).toInt()) }

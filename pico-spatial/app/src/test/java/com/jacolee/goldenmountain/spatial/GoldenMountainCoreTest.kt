@@ -73,6 +73,17 @@ class GoldenMountainCoreTest {
             assertTrue(mesh.indices.all { it in 0 until mesh.vertexCount })
         }
 
+        // Verify hero mountain shell sits at 100m while keeping exact 78x78 deg angular FOV
+        val heroShell = layers[1]
+        val eyeHeight = 1.55f
+        val x0 = heroShell.positions[0]
+        val y0 = heroShell.positions[1] - eyeHeight
+        val z0 = heroShell.positions[2]
+        val radialDist = kotlin.math.sqrt(x0 * x0 + y0 * y0 + z0 * z0)
+        assertEquals(100.0f, radialDist, 0.05f)
+        val halfHorizDeg = kotlin.math.abs(Math.toDegrees(kotlin.math.atan2(x0.toDouble(), (-z0).toDouble())))
+        assertEquals(39.0, halfHorizDeg, 0.25)
+
         val mist = CurvedDomeGeometry.buildFeatheredMistAnnulus(1.15f, 1.45f)
         assertTrue(mist.colors != null)
         assertEquals(mist.vertexCount * 4, mist.colors!!.size)

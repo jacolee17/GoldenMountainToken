@@ -49,6 +49,10 @@ data class PortalSceneState(
     val activePeak: FamousMountainPeak = FamousMountainPeak.MEILI,
     val activeStyle: MountainRenderStyle = MountainRenderStyle.MONET_PRISM,
     val quotaFraction: Float = 0.65f,
+    /** Incremented on each immersive entry or manual replay to run the feathered Portal opening after GPU textures mount. */
+    val portalPlayToken: Int = 0,
+    /** True while the automatic Portal-to-panorama bloom animation owns expansionProgress; cleared on manual slider drag. */
+    val autoExpandActive: Boolean = false,
     val glassOptics: GlassOpticsParams = GlassOpticsParams(),
     val spatialMlAvailable: Boolean = false,
     val spatialMlActive: Boolean = false
@@ -56,17 +60,19 @@ data class PortalSceneState(
 
 /**
  * Geometric specification for the v1 2.5D curved panorama / dome inside the Portal World.
+ * Placed at 100m distance for relaxed optical-infinity stereo vergence while keeping the exact
+ * same 78°×78° angular FOV as closer previews.
  */
 data class DomeGeometrySpec(
-    val radiusMeters: Float = 8.0f,
+    val radiusMeters: Float = 100.0f,
     val horizontalArcDegrees: Float = 78f,
     val verticalArcDegrees: Float = 78f,
     val radialSegments: Int = 48,
     val verticalSegments: Int = 24,
-    /** Z-depth offsets (meters) creating stereo parallax between ridge, lit, base, and void layers. */
-    val layerOffsetsMeters: List<Float> = listOf(0.0f, -0.35f, -0.75f, -1.10f),
+    /** Radial offsets (meters): foreground mist 94m, hero mountain 100m, reserve 104m, alpenglow halo 106m. */
+    val layerOffsetsMeters: List<Float> = listOf(6.0f, 0.0f, -4.0f, -6.0f),
     val portalApertureWidthMeters: Float = 1.15f,
     val portalApertureHeightMeters: Float = 1.45f,
-    val mistRingInnerRatio: Float = 0.88f,
-    val mistRingOuterRatio: Float = 1.38f
+    val mistRingInnerRatio: Float = 0.78f,
+    val mistRingOuterRatio: Float = 1.52f
 )

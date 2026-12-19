@@ -63,7 +63,24 @@ class PortalSceneController(
                 activePeak = peak,
                 activeStyle = style,
                 quotaFraction = quotaFraction.coerceIn(0f, 1f),
+                portalPlayToken = it.portalPlayToken + 1,
+                autoExpandActive = true,
                 glassOptics = nextGlass,
+                expansionProgress = 0.0f,
+                stageImmersion = 0,
+                mistRimAlpha = 1.0f,
+                ambientWindVolume = 0.15f
+            )
+        }
+    }
+
+    /** Replays the floating feathered Portal -> 100m panoramic mountain bloom animation on demand. */
+    fun replayPortalOpening() {
+        _state.update {
+            it.copy(
+                phase = PortalTransitionPhase.OPENING_STAGE,
+                portalPlayToken = it.portalPlayToken + 1,
+                autoExpandActive = true,
                 expansionProgress = 0.0f,
                 stageImmersion = 0,
                 mistRimAlpha = 1.0f,
@@ -81,19 +98,20 @@ class PortalSceneController(
     }
 
     /**
-     * Updates transition curve from `t = 0f` (card-sized feathered portal) to `t = 1f`
-     * (full 2.5D curved panorama dome with `Stage` immersion = 100).
+     * Updates transition curve from `t = 0f` (floating feathered elliptical Portal in the room)
+     * to `t = 1f` (full panoramic vista unveiling the 100m mountain dome).
      */
     fun applyExpansionProgress(rawProgress: Float) {
         val t = rawProgress.coerceIn(0f, 1f)
         // Smoothstep easing for cinematic aperture bloom
         val smooth = t * t * (3f - 2f * t)
         val immersion = (smooth * 100f).roundToInt().coerceIn(0, 100)
-        // Mist rim stays strongest while the portal edge is visible, fades gently once full dome closes around user
-        val mistAlpha = if (t < 0.72f) {
-            (0.65f + 0.35f * (t / 0.72f)).coerceIn(0f, 1f)
+        // Keep the feathered mist ring fully luminous while the Portal doorway is visible,
+        // dissolving softly once the aperture sweeps past peripheral vision.
+        val mistAlpha = if (t < 0.75f) {
+            1.0f
         } else {
-            ((1f - t) / 0.28f).coerceIn(0f, 1f)
+            ((1f - t) / 0.25f).coerceIn(0f, 1f)
         }
         val phase = when {
             t <= 0.01f -> PortalTransitionPhase.SHARED_SPACE_CARD
@@ -131,6 +149,7 @@ class PortalSceneController(
 
     fun setStageImmersionManual(immersion: Int) {
         val clamped = immersion.coerceIn(0, 100)
+        _state.update { it.copy(autoExpandActive = false) }
         applyExpansionProgress(clamped / 100f)
     }
 
@@ -140,6 +159,7 @@ class PortalSceneController(
             it.copy(
                 isStageOpen = false,
                 phase = PortalTransitionPhase.SHARED_SPACE_CARD,
+                autoExpandActive = false,
                 expansionProgress = 0f,
                 stageImmersion = 0,
                 mistRimAlpha = 0f,
@@ -149,10 +169,14 @@ class PortalSceneController(
         }
     }
 
-    /** Computes current portal uniform scale from 0.42m aperture up to expansive vista width. */
+    /**
+     * Smoothly scales the elliptical Portal from a 1.15m×1.45m doorway (`1.0x`) at `t = 0`
+     * up to a sweeping full-hemisphere aperture (`13.0x`) at `t = 1` without abrupt jumps.
+     */
     fun currentPortalScale(progress: Float): Float {
         val t = progress.coerceIn(0f, 1f)
-        return 1.0f + t * 6.5f
+        val smooth = t * t * (3f - 2f * t)
+        return 1.0f + 2.2f * smooth + 9.8f * smooth * smooth
     }
 
     fun release() {

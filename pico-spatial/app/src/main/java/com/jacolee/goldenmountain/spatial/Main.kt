@@ -37,7 +37,6 @@ import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -167,12 +166,6 @@ fun SpatialAppScope.mainApp() {
                                 ContainerIds.IMMERSIVE_HUD,
                                 Bundle()
                             )
-                            // Smoothly animate aperture bloom: feathered Portal -> expansive 2.5D curved dome
-                            val steps = 40
-                            for (i in 0..steps) {
-                                portalController.applyExpansionProgress(i.toFloat() / steps)
-                                delay(24L)
-                            }
                         }
                     }
                 )
@@ -182,7 +175,7 @@ fun SpatialAppScope.mainApp() {
 
     Stage(
         id = ContainerIds.IMMERSIVE_STAGE,
-        immersion = Immersion(default = 55, min = 0, max = 100)
+        immersion = Immersion(default = 15, min = 0, max = 100)
     ) {
         val portalState by portalController.state.collectAsState()
         PicoTheme {
@@ -219,6 +212,9 @@ fun SpatialAppScope.mainApp() {
                         if (previewFrac != null) {
                             portalController.updateQuotaFraction(previewFrac)
                         }
+                    },
+                    onReplayPortal = {
+                        portalController.replayPortalOpening()
                     },
                     onSelectPeak = { peak ->
                         portalController.selectPeakAndStyle(peak, portalState.activeStyle)
