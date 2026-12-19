@@ -74,11 +74,11 @@ fun PeakCardWindow(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(32.dp))
-            .background(Color(0x1810182C))
+            .background(Color(0x9E0B1222))
             .border(
                 width = 1.dp,
                 brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                    colors = listOf(Color(0x78FFFFFF), Color(0x1FFFFFFF), Color(0x48FFD699))
+                    colors = listOf(Color(0x88FFFFFF), Color(0x22FFFFFF), Color(0x52FFD699))
                 ),
                 shape = RoundedCornerShape(32.dp)
             )
@@ -183,7 +183,12 @@ fun PeakCardWindow(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) Color(0xFFFFB84D) else Color(0x28FFFFFF))
+                            .background(if (selected) Color(0xFFFFB84D) else Color(0x6E141E36))
+                            .border(
+                                width = 0.75.dp,
+                                color = if (selected) Color(0xAAFFE2A8) else Color(0x36FFFFFF),
+                                shape = RoundedCornerShape(12.dp)
+                            )
                             .clickable { onConfigChange(config.copy(renderStyle = style)) }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {

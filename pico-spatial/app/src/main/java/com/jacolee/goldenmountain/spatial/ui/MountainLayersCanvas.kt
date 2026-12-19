@@ -94,39 +94,15 @@ fun MountainLayersCanvas(
     }
 
     val clampedQuota = quotaFraction.coerceIn(0f, 1f)
-    val isPureGlass = renderStyle == MountainRenderStyle.LIQUID_GLASS
-    val isMonetGlass = renderStyle == MountainRenderStyle.EASTERN_SHANSHUI ||
-        renderStyle == MountainRenderStyle.MONET_PRISM
 
-    // Translucent atmospheric sky wash lets PICO OS 6 frosted glass breathe through the card
-    val skyBrush = when {
-        isPureGlass -> Brush.verticalGradient(
-            colors = listOf(
-                Color(0x149CC9F5),
-                Color(0x1E1B2A48),
-                Color(0x2C10182C)
-            )
-        )
-        isMonetGlass -> Brush.verticalGradient(
-            colors = listOf(
-                Color(0x2E182442),
-                Color(0x3A2E3A64),
-                Color(0x4C513D58)
-            )
-        )
-        renderStyle == MountainRenderStyle.UKIYO_E -> Brush.verticalGradient(
-            colors = listOf(
-                Color(0x5A142C4A),
-                Color(0x52214060),
-                Color(0x3ADCCCB4)
-            )
-        )
-        else -> Brush.verticalGradient(
-            colors = listOf(
-                Color(0x480A1020),
-                Color(0x5817233D),
-                Color(0x642B2235)
-            )
+    // Ported from Sources/MountainThemePalette.swift: rich opaque skies for A/D/E/F/G,
+    // smoky crystal-glass veils for B/C/H so PICO OS 6's bright-gray frosted window never washes out the sky.
+    val skyBrush = remember(renderStyle, peak.isPinkAlpenglow, clampedQuota) {
+        val (top, mid, horizon) = macOsSkyStops(renderStyle, peak.isPinkAlpenglow, clampedQuota)
+        Brush.verticalGradient(
+            0.0f to top,
+            0.52f to mid,
+            0.94f to horizon
         )
     }
 
@@ -561,3 +537,117 @@ private fun buildAlpenglowMaskStops(
         y.toFloat() to Color.White.copy(alpha = finalAlpha.toFloat().coerceIn(0f, 1f))
     }
 }
+
+private fun lerpColor(a: Color, b: Color, t: Float): Color {
+    val k = t.coerceIn(0f, 1f)
+    return Color(
+        red = a.red + (b.red - a.red) * k,
+        green = a.green + (b.green - a.green) * k,
+        blue = a.blue + (b.blue - a.blue) * k,
+        alpha = a.alpha + (b.alpha - a.alpha) * k
+    )
+}
+
+private fun daylight3(night: Color, dusk: Color, dawn: Color, level: Float): Color {
+    val k = level.coerceIn(0f, 1f)
+    return if (k < 0.5f) {
+        lerpColor(night, dusk, k / 0.5f)
+    } else {
+        lerpColor(dusk, dawn, (k - 0.5f) / 0.5f)
+    }
+}
+
+private fun macOsSkyStops(
+    style: MountainRenderStyle,
+    isPinkAlpenglow: Boolean,
+    daylight: Float
+): Triple<Color, Color, Color> {
+    if (style == MountainRenderStyle.LIQUID_GLASS) {
+        val top = daylight3(
+            night = Color(0.03f, 0.05f, 0.12f, 0.56f),
+            dusk = Color(0.16f, 0.20f, 0.36f, 0.48f),
+            dawn = Color(0.24f, 0.44f, 0.70f, 0.42f),
+            level = daylight
+        )
+        val mid = daylight3(
+            night = Color(0.05f, 0.09f, 0.19f, 0.52f),
+            dusk = Color(0.32f, 0.27f, 0.44f, 0.44f),
+            dawn = Color(0.62f, 0.70f, 0.84f, 0.34f),
+            level = daylight
+        )
+        val horizon = daylight3(
+            night = Color(0.08f, 0.12f, 0.24f, 0.58f),
+            dusk = Color(0.56f, 0.38f, 0.42f, 0.48f),
+            dawn = Color(0.84f, 0.72f, 0.60f, 0.36f),
+            level = daylight
+        )
+        return Triple(top, mid, horizon)
+    }
+
+    if (style == MountainRenderStyle.EASTERN_SHANSHUI || style == MountainRenderStyle.MONET_PRISM) {
+        val glassAlpha = if (style == MountainRenderStyle.MONET_PRISM) 0.70f else 0.78f
+        val top = daylight3(
+            night = Color(0.055f, 0.078f, 0.185f, glassAlpha),
+            dusk = Color(0.205f, 0.255f, 0.465f, glassAlpha),
+            dawn = Color(0.215f, 0.365f, 0.615f, glassAlpha),
+            level = daylight
+        )
+        val mid = daylight3(
+            night = Color(0.095f, 0.125f, 0.255f, glassAlpha),
+            dusk = if (isPinkAlpenglow) Color(0.745f, 0.565f, 0.725f, glassAlpha) else Color(0.685f, 0.615f, 0.765f, glassAlpha),
+            dawn = Color(0.805f, 0.835f, 0.905f, glassAlpha),
+            level = daylight
+        )
+        val horizon = daylight3(
+            night = Color(0.145f, 0.165f, 0.305f, glassAlpha),
+            dusk = Color(0.84f, 0.64f, 0.60f, glassAlpha),
+            dawn = Color(0.95f, 0.82f, 0.74f, glassAlpha),
+            level = daylight
+        )
+        return Triple(top, mid, horizon)
+    }
+
+    return when (style) {
+        MountainRenderStyle.THANGKA -> Triple(
+            daylight3(Color(0.025f, 0.025f, 0.045f), Color(0.07f, 0.11f, 0.24f), Color(0.08f, 0.16f, 0.36f), daylight),
+            daylight3(Color(0.035f, 0.032f, 0.062f), Color(0.15f, 0.13f, 0.26f), Color(0.12f, 0.28f, 0.44f), daylight),
+            daylight3(Color(0.09f, 0.07f, 0.11f), Color(0.46f, 0.28f, 0.26f), Color(0.68f, 0.48f, 0.30f), daylight)
+        )
+        MountainRenderStyle.UKIYO_E -> Triple(
+            daylight3(Color(0.050f, 0.125f, 0.235f), Color(0.785f, 0.425f, 0.345f), Color(0.105f, 0.295f, 0.445f), daylight),
+            daylight3(Color(0.095f, 0.215f, 0.355f), Color(0.945f, 0.725f, 0.515f), Color(0.885f, 0.870f, 0.770f), daylight),
+            daylight3(Color(0.145f, 0.265f, 0.405f), Color(0.960f, 0.855f, 0.695f), Color(0.955f, 0.915f, 0.815f), daylight)
+        )
+        MountainRenderStyle.INK_WASH -> Triple(
+            daylight3(Color(0.046f, 0.054f, 0.070f), Color(0.212f, 0.228f, 0.240f), Color(0.235f, 0.252f, 0.258f), daylight),
+            daylight3(Color(0.092f, 0.114f, 0.148f), Color(0.810f, 0.802f, 0.775f), Color(0.935f, 0.922f, 0.888f), daylight),
+            daylight3(Color(0.145f, 0.165f, 0.195f), Color(0.885f, 0.865f, 0.820f), Color(0.960f, 0.948f, 0.916f), daylight)
+        )
+        MountainRenderStyle.GONGBI -> Triple(
+            daylight3(Color(0.042f, 0.092f, 0.135f), Color(0.165f, 0.235f, 0.285f), Color(0.125f, 0.258f, 0.298f), daylight),
+            daylight3(Color(0.095f, 0.180f, 0.235f), Color(0.795f, 0.715f, 0.585f), Color(0.865f, 0.810f, 0.685f), daylight),
+            daylight3(Color(0.155f, 0.245f, 0.290f), Color(0.890f, 0.785f, 0.650f), Color(0.935f, 0.875f, 0.765f), daylight)
+        )
+        else -> Triple(
+            daylight3(
+                night = if (isPinkAlpenglow) Color(0.04f, 0.045f, 0.10f) else Color(0.02f, 0.04f, 0.08f),
+                dusk = if (isPinkAlpenglow) Color(0.14f, 0.18f, 0.37f) else Color(0.09f, 0.22f, 0.45f),
+                dawn = if (isPinkAlpenglow) Color(0.25f, 0.35f, 0.59f) else Color(0.07f, 0.28f, 0.52f),
+                level = daylight
+            ),
+            daylight3(
+                night = if (isPinkAlpenglow) Color(0.065f, 0.07f, 0.14f) else Color(0.05f, 0.08f, 0.14f),
+                dusk = if (isPinkAlpenglow) Color(0.36f, 0.30f, 0.48f) else Color(0.24f, 0.25f, 0.38f),
+                dawn = if (isPinkAlpenglow) Color(0.51f, 0.52f, 0.70f) else Color(0.22f, 0.46f, 0.66f),
+                level = daylight
+            ),
+            daylight3(
+                night = if (isPinkAlpenglow) Color(0.14f, 0.12f, 0.22f) else Color(0.11f, 0.15f, 0.26f),
+                dusk = if (isPinkAlpenglow) Color(0.76f, 0.46f, 0.48f) else Color(0.72f, 0.44f, 0.30f),
+                dawn = if (isPinkAlpenglow) Color(0.95f, 0.72f, 0.66f) else Color(0.94f, 0.72f, 0.48f),
+                level = daylight
+            )
+        )
+    }
+}
+
