@@ -207,13 +207,13 @@ private class PortalSceneHolder : AutoCloseable {
             }
             portalApertureEntity.components.set(ModelComponent(apertureMesh, pMat))
             portalApertureEntity.components.set(
-                PortalComponent().apply {
-                    setTargetEntity(portalWorldEntity)
-                    setEnable(true)
-                    setDoubleSide(true)
-                    setAllowClipping(true)
-                    setAllowEntityCrossing(true)
-                }
+                PortalComponent(
+                    portalWorldEntity,
+                    true,
+                    true,
+                    true,
+                    true
+                )
             )
             portalApertureEntity.components[TransformComponent::class.java]?.apply {
                 setPosition(Vector3(0f, EYE_HEIGHT_METERS, PORTAL_Z_METERS))
@@ -456,7 +456,7 @@ private fun MeshData.toMeshResource(flipV: Boolean): MeshResource {
     )
     val model = MeshModel(
         positions = posList,
-        indices = this.indices.toList(),
+        triangleIndices = this.indices.toList(),
         normals = normList,
         uv0 = uvList
     )
