@@ -69,8 +69,8 @@ fun SpatialAppScope.mainApp() {
 
     WindowContainer(
         id = ContainerIds.MAIN_CARD,
-        form = Form.Volumetric,
-        defaultSize = WindowContainerSize(width = 560.dp, height = 760.dp, depth = 120.dp),
+        form = Form.Planar,
+        defaultSize = WindowContainerSize(560.dp, 760.dp),
         resizeType = ContainerResizeType.ContentSize,
         enableMaterialBackground = true
     ) {
@@ -109,8 +109,7 @@ fun SpatialAppScope.mainApp() {
             Box(
                 modifier = Modifier.windowConstraints(
                     width = 560.dp,
-                    height = 760.dp,
-                    depth = 120.dp
+                    height = 760.dp
                 )
             ) {
                 PeakCardWindow(
