@@ -38,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 object ContainerIds {
@@ -48,22 +49,20 @@ object ContainerIds {
 
 /**
  * Root PICO Spatial SDK application graph declaring:
- * 1. Shared Space Volumetric `WindowContainer` ([ContainerIds.MAIN_CARD]) — default launch container.
+ * 1. Shared Space Planar `WindowContainer` ([ContainerIds.MAIN_CARD]) — default launch container.
  * 2. Full Space `Stage` ([ContainerIds.IMMERSIVE_STAGE]) — `Progressive` immersion + feathered Portal
- *    revealing the 4-layer 2.5D curved mountain dome.
+ *    revealing the 2.5D curved mountain dome.
  * 3. Floating HUD `WindowContainer` ([ContainerIds.IMMERSIVE_HUD]) — coexists inside Full Space.
  *
  * v1 data channel defaults to [DemoQuotaDataSource] per user specification; switch to
  * [MacBridgeClient] from the pairing sheet once `tools/pico-bridge-server.py` is running on Mac.
- *
- * TODO(pico-sdk-verify): Confirm exact `WindowContainer` `form`/`defaultSize`, `Stage` `immersion`
- * and `openStage`/`closeStage` parameter signatures against local `pico-dev-knowledge` MCP (SDK 6.3.4).
  */
 fun SpatialAppScope.mainApp() {
     val demoSource = DemoQuotaDataSource()
     val bridgeClient = MacBridgeClient(context = GoldenMountainApplication.instance)
     val quotaEngine = QuotaEngine()
     val portalController = PortalSceneController()
+    val sharedDemoScenario = MutableStateFlow(DemoScenario.DAYLIGHT_CYCLE)
 
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -85,7 +84,7 @@ fun SpatialAppScope.mainApp() {
             )
         }
         var activeSource by remember { mutableStateOf<QuotaDataSource>(demoSource) }
-        var demoScenario by remember { mutableStateOf(DemoScenario.DAYLIGHT_CYCLE) }
+        val demoScenario by sharedDemoScenario.collectAsState()
         var latestSnapshot by remember { mutableStateOf(demoSource.simulator.snapshotAt(0.0)) }
         var showPairingSheet by remember { mutableStateOf(false) }
 
@@ -130,7 +129,7 @@ fun SpatialAppScope.mainApp() {
                     bridgeClient = bridgeClient,
                     onConfigChange = { cardConfig = it },
                     onDemoScenarioChange = { next ->
-                        demoScenario = next
+                        sharedDemoScenario.value = next
                         demoSource.simulator.scenario = next
                         activeSource = demoSource
                         latestSnapshot = demoSource.simulator.snapshotAt(0.0)
@@ -183,7 +182,7 @@ fun SpatialAppScope.mainApp() {
 
     Stage(
         id = ContainerIds.IMMERSIVE_STAGE,
-        immersion = Immersion(default = 35, min = 0, max = 100)
+        immersion = Immersion(default = 55, min = 0, max = 100)
     ) {
         val portalState by portalController.state.collectAsState()
         PicoTheme {
@@ -197,18 +196,30 @@ fun SpatialAppScope.mainApp() {
     WindowContainer(
         id = ContainerIds.IMMERSIVE_HUD,
         form = Form.Planar,
-        defaultSize = WindowContainerSize(540.dp, 360.dp),
+        defaultSize = WindowContainerSize(640.dp, 380.dp),
         resizeType = ContainerResizeType.ContentSize,
         enableMaterialBackground = true
     ) {
         val navigator = LocalSpatialNavigator.current
         val portalState by portalController.state.collectAsState()
+        val activeDemoScenario by sharedDemoScenario.collectAsState()
         PicoTheme {
             Box(
-                modifier = Modifier.windowConstraints(width = 540.dp, height = 360.dp)
+                modifier = Modifier.windowConstraints(width = 640.dp, height = 380.dp)
             ) {
                 ImmersiveHudPanel(
                     state = portalState,
+                    demoScenarioZh = activeDemoScenario.zhName,
+                    onCycleDemoScenario = {
+                        val all = DemoScenario.entries
+                        val next = all[(activeDemoScenario.ordinal + 1) % all.size]
+                        demoSource.simulator.scenario = next
+                        sharedDemoScenario.value = next
+                        val previewFrac = demoSource.simulator.snapshotAt(0.0).groups.firstOrNull()?.sprintFraction?.toFloat()
+                        if (previewFrac != null) {
+                            portalController.updateQuotaFraction(previewFrac)
+                        }
+                    },
                     onSelectPeak = { peak ->
                         portalController.selectPeakAndStyle(peak, portalState.activeStyle)
                     },

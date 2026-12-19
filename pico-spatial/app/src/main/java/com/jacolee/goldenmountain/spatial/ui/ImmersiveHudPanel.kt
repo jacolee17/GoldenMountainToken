@@ -38,12 +38,15 @@ import com.jacolee.goldenmountain.spatial.model.PortalSceneState
 @Composable
 fun ImmersiveHudPanel(
     state: PortalSceneState,
+    demoScenarioZh: String,
+    onCycleDemoScenario: () -> Unit,
     onSelectPeak: (FamousMountainPeak) -> Unit,
     onSelectStyle: (MountainRenderStyle) -> Unit,
     onImmersionChange: (Int) -> Unit,
     onGlassTierChange: (GlassTier) -> Unit,
     onExitImmersive: () -> Unit
 ) {
+    val quotaPct = (state.quotaFraction * 100f).toInt().coerceIn(0, 100)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -65,10 +68,10 @@ fun ImmersiveHudPanel(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "沉浸景观 · ${state.activePeak.zhName}",
                     color = Color.White,
@@ -78,26 +81,40 @@ fun ImmersiveHudPanel(
                     )
                 )
                 Text(
-                    text = "Portal 2.5D 弧面多层穹顶 · 阶段 ${state.phase.name}",
-                    color = Color(0xBBFFFFFF),
+                    text = "2.5D 弧面山穹 · 日照 $quotaPct% · $demoScenarioZh",
+                    color = Color(0xCCFFE5AE),
                     style = PicoTheme.typography.bodySmall.copy(fontSize = 11.sp)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0x3393C5FD))
+                    .border(1.dp, Color(0x6693C5FD), RoundedCornerShape(10.dp))
+                    .clickable(onClick = onCycleDemoScenario)
+                    .padding(horizontal = 10.dp, vertical = 7.dp)
+            ) {
+                Text(
+                    text = "切换昼夜",
+                    color = Color(0xFFBFDBFE),
+                    style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
                 )
             }
             Button(
                 onClick = onExitImmersive,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0x33FFFFFF),
+                    containerColor = Color(0x38FFFFFF),
                     contentColor = Color.White
                 )
             ) {
-                Text("返回共享空间")
+                Text("退出沉浸")
             }
         }
 
-        // Immersion slider (drives StageStyle.Progressive 0..100 + feathered mist rim fade)
+        // Immersion slider (drives feathered Portal aperture expansion + mist rim fade)
         Column {
             Text(
-                text = "沉浸度 / 羽化展开: ${state.stageImmersion}%  (雾环不透明度: ${(state.mistRimAlpha * 100).toInt()}%)",
+                text = "Portal 羽化展开: ${state.stageImmersion}%  (雾环不透明度: ${(state.mistRimAlpha * 100).toInt()}%)",
                 color = Color(0xE6FFE5AE),
                 style = PicoTheme.typography.bodySmall.copy(fontSize = 12.sp)
             )
