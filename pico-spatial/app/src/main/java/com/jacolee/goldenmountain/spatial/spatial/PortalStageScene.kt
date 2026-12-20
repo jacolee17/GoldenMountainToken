@@ -31,6 +31,7 @@ import com.jacolee.goldenmountain.spatial.model.MountainRenderStyle
 import com.jacolee.goldenmountain.spatial.model.PortalSceneState
 import com.jacolee.goldenmountain.spatial.ui.buildAlpenglowMaskStops
 import com.jacolee.goldenmountain.spatial.ui.macOsSkyStops
+import com.pico.spatial.core.annotation.ExperimentalSpatialApi
 import com.pico.spatial.core.ecs.BoundingBox
 import com.pico.spatial.core.ecs.DrawOrderGroup
 import com.pico.spatial.core.ecs.DrawOrderGroupComponent
@@ -39,6 +40,7 @@ import com.pico.spatial.core.ecs.ModelComponent
 import com.pico.spatial.core.ecs.PortalComponent
 import com.pico.spatial.core.ecs.PortalWorldComponent
 import com.pico.spatial.core.ecs.TransformComponent
+import com.pico.spatial.core.ecs.portal.PortalBackgroundMode
 import com.pico.spatial.core.ecs.resource.BlendingMode
 import com.pico.spatial.core.ecs.resource.MaterialCullingMode
 import com.pico.spatial.core.ecs.resource.MeshModel
@@ -195,6 +197,7 @@ private class PortalSceneHolder : AutoCloseable {
                 true,
                 true
             )
+            configurePortalPassthroughBackground(portalComp)
             portalApertureEntity.components.set(ModelComponent(apertureMesh, pMat))
             portalApertureEntity.components.set(portalComp)
             portalApertureEntity.components[TransformComponent::class.java]?.apply {
@@ -310,6 +313,16 @@ private class PortalSceneHolder : AutoCloseable {
         }.onFailure { err ->
             Log.w(TAG, "Error releasing PortalStage resources", err)
         }
+    }
+}
+
+@OptIn(ExperimentalSpatialApi::class)
+private fun configurePortalPassthroughBackground(portalComp: PortalComponent) {
+    try {
+        portalComp.backgroundMode = PortalBackgroundMode.PASSTHROUGH
+        Log.i(TAG, "PortalComponent backgroundMode set to ${portalComp.backgroundMode}")
+    } catch (err: IllegalStateException) {
+        Log.w(TAG, "PortalBackgroundMode.PASSTHROUGH requires pico.spatial.use_experimental_api=1: ${err.message}")
     }
 }
 

@@ -21,6 +21,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GoldenMountainSpatial">
 
+        <!-- Required runtime gate for @ExperimentalSpatialApi PortalBackgroundMode.PASSTHROUGH -->
+        <meta-data
+            android:name="pico.spatial.use_experimental_api"
+            android:value="1" />
+
         <activity
             android:name=".platform.LaunchActivity"
             android:exported="true"
