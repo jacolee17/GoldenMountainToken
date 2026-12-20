@@ -1865,7 +1865,7 @@ private fun renderHeroTypographyDualPass(
         baseCanvas.drawText(
             text, x, y,
             Paint(ref).apply {
-                style = Paint.Style.STROKE
+                this.style = Paint.Style.STROKE
                 strokeWidth = strokePx
                 shader = LinearGradient(
                     0f, numTopY, 0f, numBotY,
