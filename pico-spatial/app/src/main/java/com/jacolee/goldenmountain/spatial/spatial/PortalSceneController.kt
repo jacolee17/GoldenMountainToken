@@ -14,10 +14,10 @@ import kotlinx.coroutines.flow.update
 import kotlin.math.roundToInt
 
 /**
- * Orchestrates the Shared Space -> Full Space immersive expansion with a 7-plane 3D sculpted
- * panoramic depth stack inside the feathered Portal (`128m` sky -> `116m` ADD halo ->
- * `104.4m/104.0m` monumental dual-pass Liquid Glass typography -> `26m–112m` sculpted 3D rock-relief
- * mountain -> `42m` mid-valley cloud veil -> `14m` shimmering snow/sun-dust motes).
+ * Orchestrates the Shared Space -> Full Space immersive expansion with a 6-plane 3D stereo depth
+ * stack inside the feathered Portal (`115m` sky -> `106m` halo -> `100m` mountain -> `54m` cloud
+ * wisps -> `26m` macOS Liquid Glass hero typography -> `8.5m` floating snow/sun-dust motes) behind
+ * the `2.2m` Portal doorway so leaning or walking produces rich 3D parallax peek-through.
  */
 class PortalSceneController(
     val domeSpec: DomeGeometrySpec = DomeGeometrySpec(),
@@ -35,48 +35,38 @@ class PortalSceneController(
     val domeLayerMeshes: List<MeshData> = CurvedDomeGeometry.buildFourLayerMountainDome(domeSpec)
     val portalSkyShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "portal_feathered_sky_shell",
-        radiusMeters = 128.0f,
+        radiusMeters = domeSpec.radiusMeters + 15.0f,
         horizontalArcDegrees = 102.0f,
         minPitchDegrees = -39.0f,
         maxPitchDegrees = 55.0f,
         radialSegments = domeSpec.radialSegments,
         verticalSegments = domeSpec.verticalSegments
     )
-    /** Sheer hollow-core frosted-glass base for monumental mountain-distance hero typography (`104.4m`, `66°×20°`). */
-    val heroTypographyBaseShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
-        name = "hero_quota_typography_base_shell",
-        radiusMeters = 104.4f,
-        horizontalArcDegrees = 66.0f,
-        minPitchDegrees = 16.5f,
-        maxPitchDegrees = 36.5f,
-        radialSegments = 28,
-        verticalSegments = 8
-    )
-    /** GPU `BlendingMode.ADD` luminous light-fusion layer for monumental sky typography (`104.0m`, `66°×20°`). */
-    val heroTypographyGlowShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
-        name = "hero_quota_typography_glow_shell",
-        radiusMeters = 104.0f,
-        horizontalArcDegrees = 66.0f,
-        minPitchDegrees = 16.5f,
-        maxPitchDegrees = 36.5f,
-        radialSegments = 28,
-        verticalSegments = 8
-    )
-    /** Mid-altitude alpine valley cloud veil floating at `42m` separating foreground foothills from the `100m` summit. */
+    /** Mid-altitude alpine cloud wisps floating 46m in front of the 100m snow peak for 3D stereo parallax. */
     val midgroundCloudShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "midground_cloud_sea_shell",
-        radiusMeters = 42.0f,
-        horizontalArcDegrees = 86.0f,
-        minPitchDegrees = -28.0f,
+        radiusMeters = 54.0f,
+        horizontalArcDegrees = 82.0f,
+        minPitchDegrees = -26.0f,
         maxPitchDegrees = 6.0f,
         radialSegments = 36,
         verticalSegments = 12
     )
-    /** Delicate near-field alpine snow / golden sun-dust motes at `14m` for panoramic foreground stereo depth. */
+    /** Floating 3D Liquid Glass hero typography (`1w · 56%`) suspended at 26m right above the summit. */
+    val heroTypographyShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
+        name = "hero_quota_typography_shell",
+        radiusMeters = 26.0f,
+        horizontalArcDegrees = 34.0f,
+        minPitchDegrees = 18.5f,
+        maxPitchDegrees = 28.5f,
+        radialSegments = 20,
+        verticalSegments = 6
+    )
+    /** Delicate near-field alpine snow / golden sun-dust motes at 8.5m for instant Portal peek-through depth. */
     val nearMotesShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "near_atmosphere_motes_shell",
-        radiusMeters = 14.0f,
-        horizontalArcDegrees = 72.0f,
+        radiusMeters = 8.5f,
+        horizontalArcDegrees = 70.0f,
         minPitchDegrees = -24.0f,
         maxPitchDegrees = 38.0f,
         radialSegments = 28,
@@ -131,6 +121,12 @@ class PortalSceneController(
                 ambientWindVolume = 0.15f
             )
         }
+    }
+
+    /** Holds the Portal doorway at an ideal floating window size (`z = -2.2m`) for 3D peek-through parallax. */
+    fun enterPeekPortalMode() {
+        _state.update { it.copy(autoExpandActive = false) }
+        applyExpansionProgress(0.24f)
     }
 
     /** Expands the Portal cleanly to the full 100m rounded-corner feathered panorama. */

@@ -86,37 +86,18 @@ class GoldenMountainCoreTest {
 
         val skyShell = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
             name = "portal_feathered_sky_shell",
-            radiusMeters = 128.0f,
+            radiusMeters = 115.0f,
             horizontalArcDegrees = 102.0f,
             minPitchDegrees = -39.0f,
             maxPitchDegrees = 55.0f
         )
         assertTrue(skyShell.vertexCount > 0)
         assertTrue(skyShell.indices.all { it in 0 until skyShell.vertexCount })
-        val botPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[1] - eyeHeight) / 128.0f).toDouble()))
+        val botPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[1] - eyeHeight) / 115.0f).toDouble()))
         val topIdx = (skyShell.vertexCount - 1) * 3
-        val topPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[topIdx + 1] - eyeHeight) / 128.0f).toDouble()))
+        val topPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[topIdx + 1] - eyeHeight) / 115.0f).toDouble()))
         assertEquals(-39.0, botPitch, 0.25)
         assertEquals(55.0, topPitch, 0.25)
-
-        // Verify 3D relief-displaced shell keeps exact 78x78 deg angular FOV even with varying rock radii
-        val reliefSegs = 8
-        val reliefRadii = FloatArray((reliefSegs + 1) * (reliefSegs + 1)) { idx ->
-            44.0f + (idx % (reliefSegs + 1)) * 7.5f
-        }
-        val reliefMesh = CurvedDomeGeometry.buildReliefPanoramaShell(
-            name = "test_relief_mountain",
-            radiiMeters = reliefRadii,
-            radialSegments = reliefSegs,
-            verticalSegments = reliefSegs,
-            horizontalArcDegrees = 78.0f,
-            verticalArcDegrees = 78.0f
-        )
-        assertEquals((reliefSegs + 1) * (reliefSegs + 1), reliefMesh.vertexCount)
-        assertTrue(reliefMesh.indices.all { it in 0 until reliefMesh.vertexCount })
-        val rx0 = reliefMesh.positions[0]
-        val rz0 = reliefMesh.positions[2]
-        assertEquals(39.0, kotlin.math.abs(Math.toDegrees(kotlin.math.atan2(rx0.toDouble(), (-rz0).toDouble()))), 0.25)
 
         val mist = CurvedDomeGeometry.buildFeatheredMistAnnulus(1.24f, 2.15f)
         assertTrue(mist.colors != null)
@@ -132,8 +113,7 @@ class GoldenMountainCoreTest {
     @Test
     fun portalControllerProgressivelyExpandsAndCollapsesMistRim() {
         val controller = PortalSceneController()
-        // Verify strict 7-plane monumental depth stack:
-        // sky(128m) > halo(116m) > typoBase(104.4m) > typoGlow(104m) > hero(100m) > clouds(42m) > motes(14m)
+        // Verify strict 6-layer 3D depth separation: sky(115m) > halo(106m) > hero(100m) > clouds(54m) > text(26m) > motes(8.5m)
         fun radiusOf(m: com.jacolee.goldenmountain.spatial.spatial.MeshData): Double {
             val x = m.positions[0].toDouble()
             val y = (m.positions[1] - 1.55f).toDouble()
@@ -141,15 +121,19 @@ class GoldenMountainCoreTest {
             return kotlin.math.sqrt(x * x + y * y + z * z)
         }
         assertTrue(radiusOf(controller.portalSkyShellMesh) > radiusOf(controller.domeLayerMeshes[3]))
-        assertTrue(radiusOf(controller.domeLayerMeshes[3]) > radiusOf(controller.heroTypographyBaseShellMesh))
-        assertTrue(radiusOf(controller.heroTypographyBaseShellMesh) > radiusOf(controller.heroTypographyGlowShellMesh))
-        assertTrue(radiusOf(controller.heroTypographyGlowShellMesh) > radiusOf(controller.domeLayerMeshes[1]))
+        assertTrue(radiusOf(controller.domeLayerMeshes[3]) > radiusOf(controller.domeLayerMeshes[1]))
         assertTrue(radiusOf(controller.domeLayerMeshes[1]) > radiusOf(controller.midgroundCloudShellMesh))
-        assertTrue(radiusOf(controller.midgroundCloudShellMesh) > radiusOf(controller.nearMotesShellMesh))
+        assertTrue(radiusOf(controller.midgroundCloudShellMesh) > radiusOf(controller.heroTypographyShellMesh))
+        assertTrue(radiusOf(controller.heroTypographyShellMesh) > radiusOf(controller.nearMotesShellMesh))
 
         controller.applyExpansionProgress(0.0f)
         assertEquals(0, controller.state.value.stageImmersion)
         assertEquals(1.0f, controller.currentPortalScale(0.0f), 1e-4f)
+
+        controller.enterPeekPortalMode()
+        val peekScale = controller.currentPortalScale(controller.state.value.expansionProgress)
+        assertTrue(peekScale in 1.2f..2.6f)
+        assertTrue(controller.state.value.mistRimAlpha > 0.9f)
 
         controller.applyExpansionProgress(0.5f)
         assertTrue(controller.state.value.stageImmersion in 40..60)

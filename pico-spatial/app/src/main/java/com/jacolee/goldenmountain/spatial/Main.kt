@@ -226,6 +226,9 @@ fun SpatialAppScope.mainApp() {
                             portalController.updateQuotaFraction(previewFrac)
                         }
                     },
+                    onPeekPortal = {
+                        portalController.enterPeekPortalMode()
+                    },
                     onExpandVista = {
                         portalController.expandFullVista()
                     },

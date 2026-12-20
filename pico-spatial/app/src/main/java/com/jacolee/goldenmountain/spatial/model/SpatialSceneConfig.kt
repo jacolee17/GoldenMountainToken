@@ -70,8 +70,8 @@ data class DomeGeometrySpec(
     val verticalArcDegrees: Float = 78f,
     val radialSegments: Int = 48,
     val verticalSegments: Int = 24,
-    /** Radial offsets (meters): foreground 94m, hero mountain 100m, reserve 108m, alpenglow halo 116m. */
-    val layerOffsetsMeters: List<Float> = listOf(6.0f, 0.0f, -8.0f, -16.0f),
+    /** Radial offsets (meters): foreground mist 94m, hero mountain 100m, reserve 104m, alpenglow halo 106m. */
+    val layerOffsetsMeters: List<Float> = listOf(6.0f, 0.0f, -4.0f, -6.0f),
     val portalApertureWidthMeters: Float = 1.24f,
     val portalApertureHeightMeters: Float = 2.15f,
     val mistRingInnerRatio: Float = 0.82f,
