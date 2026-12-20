@@ -226,7 +226,7 @@ private class PortalSceneHolder : AutoCloseable {
 
             Log.i(
                 TAG,
-                "Feathered PortalStage initialized: meshes=${ownedMeshes.size}, portalBg=${portalComp.backgroundMode}"
+                "Feathered PortalStage initialized: meshes=${ownedMeshes.size}, apertureZ=$PORTAL_Z_METERS"
             )
             if (initialPrepared != null) {
                 applyTextures(initialPrepared)
