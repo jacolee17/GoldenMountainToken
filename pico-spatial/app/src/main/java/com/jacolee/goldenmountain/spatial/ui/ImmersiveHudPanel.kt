@@ -41,7 +41,6 @@ fun ImmersiveHudPanel(
     demoScenarioZh: String,
     onToggleMetricWindow: () -> Unit,
     onCycleDemoScenario: () -> Unit,
-    onPeekPortal: () -> Unit,
     onExpandVista: () -> Unit,
     onReplayPortal: () -> Unit,
     onSelectPeak: (FamousMountainPeak) -> Unit,
@@ -85,7 +84,7 @@ fun ImmersiveHudPanel(
                     )
                 )
                 Text(
-                    text = "6 层 3D 景深 (8.5m–115m) · ${state.activeWindow.id} · $quotaPct% · $demoScenarioZh",
+                    text = "沉浸全景 (100m) · ${state.activeWindow.id} · $quotaPct% · $demoScenarioZh",
                     color = Color(0xCCFFE5AE),
                     style = PicoTheme.typography.bodySmall.copy(fontSize = 11.sp)
                 )
@@ -129,7 +128,7 @@ fun ImmersiveHudPanel(
             }
         }
 
-        // Immersion slider (drives feathered Portal aperture expansion + peek-through window)
+        // Immersion slider (drives feathered Portal aperture expansion)
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -142,20 +141,6 @@ fun ImmersiveHudPanel(
                     style = PicoTheme.typography.bodySmall.copy(fontSize = 12.sp)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(Color(0x3338BDF8))
-                            .border(1.dp, Color(0x6638BDF8), RoundedCornerShape(9.dp))
-                            .clickable(onClick = onPeekPortal)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "窥探门洞",
-                            color = Color(0xFFBAE6FD),
-                            style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
-                        )
-                    }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))

@@ -113,7 +113,7 @@ class GoldenMountainCoreTest {
     @Test
     fun portalControllerProgressivelyExpandsAndCollapsesMistRim() {
         val controller = PortalSceneController()
-        // Verify strict 6-layer 3D depth separation: sky(115m) > halo(106m) > hero(100m) > clouds(54m) > text(26m) > motes(8.5m)
+        // Verify strict 6-layer 3D depth separation: sky(115m) > halo(106m) > text(103m) > hero(100m) > clouds(54m) > motes(8.5m)
         fun radiusOf(m: com.jacolee.goldenmountain.spatial.spatial.MeshData): Double {
             val x = m.positions[0].toDouble()
             val y = (m.positions[1] - 1.55f).toDouble()
@@ -121,19 +121,14 @@ class GoldenMountainCoreTest {
             return kotlin.math.sqrt(x * x + y * y + z * z)
         }
         assertTrue(radiusOf(controller.portalSkyShellMesh) > radiusOf(controller.domeLayerMeshes[3]))
-        assertTrue(radiusOf(controller.domeLayerMeshes[3]) > radiusOf(controller.domeLayerMeshes[1]))
+        assertTrue(radiusOf(controller.domeLayerMeshes[3]) > radiusOf(controller.heroTypographyShellMesh))
+        assertTrue(radiusOf(controller.heroTypographyShellMesh) > radiusOf(controller.domeLayerMeshes[1]))
         assertTrue(radiusOf(controller.domeLayerMeshes[1]) > radiusOf(controller.midgroundCloudShellMesh))
-        assertTrue(radiusOf(controller.midgroundCloudShellMesh) > radiusOf(controller.heroTypographyShellMesh))
-        assertTrue(radiusOf(controller.heroTypographyShellMesh) > radiusOf(controller.nearMotesShellMesh))
+        assertTrue(radiusOf(controller.midgroundCloudShellMesh) > radiusOf(controller.nearMotesShellMesh))
 
         controller.applyExpansionProgress(0.0f)
         assertEquals(0, controller.state.value.stageImmersion)
         assertEquals(1.0f, controller.currentPortalScale(0.0f), 1e-4f)
-
-        controller.enterPeekPortalMode()
-        val peekScale = controller.currentPortalScale(controller.state.value.expansionProgress)
-        assertTrue(peekScale in 1.2f..2.6f)
-        assertTrue(controller.state.value.mistRimAlpha > 0.9f)
 
         controller.applyExpansionProgress(0.5f)
         assertTrue(controller.state.value.stageImmersion in 40..60)

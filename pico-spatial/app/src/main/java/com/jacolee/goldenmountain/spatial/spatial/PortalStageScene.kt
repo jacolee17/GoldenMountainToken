@@ -172,9 +172,9 @@ private class PortalSceneHolder : AutoCloseable {
             val vistaSpecs = listOf(
                 Triple(portalSkyEntity, controller.portalSkyShellMesh, 1),
                 Triple(alpenglowHaloEntity, shells.getOrNull(3), 2),
-                Triple(heroMountainEntity, shells.getOrNull(1), 3),
-                Triple(midgroundCloudEntity, controller.midgroundCloudShellMesh, 4),
-                Triple(heroTypographyEntity, controller.heroTypographyShellMesh, 5),
+                Triple(heroTypographyEntity, controller.heroTypographyShellMesh, 3),
+                Triple(heroMountainEntity, shells.getOrNull(1), 4),
+                Triple(midgroundCloudEntity, controller.midgroundCloudShellMesh, 5),
                 Triple(nearMotesEntity, controller.nearMotesShellMesh, 6)
             )
 
@@ -197,9 +197,9 @@ private class PortalSceneHolder : AutoCloseable {
                 when (idx) {
                     0 -> skyMaterial = mat
                     1 -> haloMaterial = mat
-                    2 -> heroMaterial = mat
-                    3 -> cloudsMaterial = mat
-                    4 -> typographyMaterial = mat
+                    2 -> typographyMaterial = mat
+                    3 -> heroMaterial = mat
+                    4 -> cloudsMaterial = mat
                     5 -> motesMaterial = mat
                 }
                 entity.components.set(ModelComponent(mesh, mat))
@@ -1204,13 +1204,13 @@ private fun daylight3Rgb(night: RgbF, dusk: RgbF, dawn: RgbF, level: Float): Rgb
 
 /**
  * Ports macOS `LiquidGlassSplitHeroText` (`Sources/MountainViews.swift`) + `deepPrefixTint` /
- * `brightHighlightRGB` (`Sources/MountainThemePalette.swift`) onto a crisp 1024×300 RGBA texture
- * floating at `26m` right above the `100m` mountain peak:
- * - Prefix tag (`5h` / `1w`): sky-harmonic lifted tint (or luminous crystal on Liquid Glass),
- *   4-pass blurred halo + grounding shadow + vertical crystal gradient + additive specular glow.
- * - Middle dot (`·`): balanced subtle translucent dot.
- * - Hero percentage (`56%`): bright crystal-sky-crystal 3-stop vertical gradient with warm alpenglow
- *   / moonlight back-halo and additive top specular highlight.
+ * `brightHighlightRGB` (`Sources/MountainThemePalette.swift`) onto a crisp `1536×480` RGBA texture
+ * suspended at mountain distance (`103m`, `62°×18°`) right behind the `100m` summit:
+ * - Proven bright single-pass `BlendingMode.TRANSPARENT` (`opacity = 1.0f`) with zero muddy dark
+ *   shadow so the typography stays bright, airy, and optically integrated into the alpine sky.
+ * - 3-tier monumental `sans-serif-light` proportions (`148px` prefix · `128px` dot · `228px` numeral
+ *   · `114px` elevated `%`) with generous warm/sky atmospheric halo + sky-horizon Liquid Glass
+ *   refraction + Android Canvas `PorterDuff.Mode.ADD` upper-bevel specular catchlight.
  */
 private fun renderHeroTypographyBitmap(
     window: PrimaryMetricWindow,
@@ -1219,8 +1219,8 @@ private fun renderHeroTypographyBitmap(
     daylight: Float,
     quotaPct: Int
 ): Bitmap {
-    val w = 1024
-    val h = 300
+    val w = 1536
+    val h = 480
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
 
@@ -1231,166 +1231,248 @@ private fun renderHeroTypographyBitmap(
 
     val warmLight = if (isPinkAlpenglow) {
         daylight3Rgb(
-            night = RgbF(0.82f, 0.86f, 0.98f),
-            dusk = RgbF(1.00f, 0.78f, 0.82f),
-            dawn = RgbF(1.00f, 0.88f, 0.76f),
+            night = RgbF(0.84f, 0.89f, 1.00f),
+            dusk = RgbF(1.00f, 0.80f, 0.85f),
+            dawn = RgbF(1.00f, 0.90f, 0.78f),
             level = daylight
         )
     } else {
         daylight3Rgb(
-            night = RgbF(0.78f, 0.87f, 0.98f),
-            dusk = RgbF(1.00f, 0.84f, 0.48f),
-            dawn = RgbF(1.00f, 0.92f, 0.64f),
+            night = RgbF(0.80f, 0.90f, 1.00f),
+            dusk = RgbF(1.00f, 0.86f, 0.52f),
+            dawn = RgbF(1.00f, 0.94f, 0.68f),
             level = daylight
         )
     }
 
     val isPureLiquidGlass = style == MountainRenderStyle.LIQUID_GLASS
-    val prefixTint = if (isPureLiquidGlass) {
-        if (isPinkAlpenglow) {
-            daylight3Rgb(
-                night = RgbF(0.88f, 0.91f, 1.00f),
-                dusk = RgbF(0.99f, 0.90f, 0.94f),
-                dawn = RgbF(1.00f, 0.95f, 0.96f),
-                level = daylight
-            )
-        } else {
-            daylight3Rgb(
-                night = RgbF(0.86f, 0.92f, 1.00f),
-                dusk = RgbF(0.98f, 0.91f, 0.80f),
-                dawn = RgbF(1.00f, 0.96f, 0.88f),
-                level = daylight
-            )
+    val isInkWashDay = style == MountainRenderStyle.INK_WASH && daylight >= 0.30f
+    val prefixTint = when {
+        isInkWashDay -> RgbF(0.20f, 0.23f, 0.27f)
+        isPureLiquidGlass -> {
+            if (isPinkAlpenglow) {
+                daylight3Rgb(
+                    night = RgbF(0.90f, 0.93f, 1.00f),
+                    dusk = RgbF(0.99f, 0.91f, 0.95f),
+                    dawn = RgbF(1.00f, 0.96f, 0.97f),
+                    level = daylight
+                )
+            } else {
+                daylight3Rgb(
+                    night = RgbF(0.88f, 0.94f, 1.00f),
+                    dusk = RgbF(0.99f, 0.92f, 0.82f),
+                    dawn = RgbF(1.00f, 0.97f, 0.90f),
+                    level = daylight
+                )
+            }
         }
-    } else {
-        // Sample upper sky behind hero typography (exact macOS Rec.709 luminance lift + chroma gain)
-        val bg = lerpRgb(skyTop, skyMid, 0.38f)
-        val bgL = 0.2126f * bg.r + 0.7152f * bg.g + 0.0722f * bg.b
-        val targetL = (bgL + 0.38f).coerceIn(0.70f, 0.88f)
-        val chromaGain = 1.55f
-        val lifted = RgbF(
-            r = (targetL + (bg.r - bgL) * chromaGain).coerceIn(0f, 1f),
-            g = (targetL + (bg.g - bgL) * chromaGain).coerceIn(0f, 1f),
-            b = (targetL + (bg.b - bgL) * chromaGain).coerceIn(0f, 1f)
-        )
-        val hiMix = 0.10f + 0.07f * daylight.coerceIn(0f, 1f)
-        lerpRgb(lifted, warmLight, hiMix)
+        else -> {
+            // Sample upper sky behind hero typography (exact macOS Rec.709 luminance lift + chroma gain)
+            val bg = lerpRgb(skyTop, skyMid, 0.38f)
+            val bgL = 0.2126f * bg.r + 0.7152f * bg.g + 0.0722f * bg.b
+            val targetL = (bgL + 0.42f).coerceIn(0.76f, 0.92f)
+            val chromaGain = 1.55f
+            val lifted = RgbF(
+                r = (targetL + (bg.r - bgL) * chromaGain).coerceIn(0f, 1f),
+                g = (targetL + (bg.g - bgL) * chromaGain).coerceIn(0f, 1f),
+                b = (targetL + (bg.b - bgL) * chromaGain).coerceIn(0f, 1f)
+            )
+            val hiMix = 0.12f + 0.08f * daylight.coerceIn(0f, 1f)
+            lerpRgb(lifted, warmLight, hiMix)
+        }
     }
 
     val isDimmed = daylight < 0.05f
-    val tagAlpha = if (isDimmed) 0.56f else 0.76f
-    val dotAlpha = if (isDimmed) 0.42f else 0.58f
-    val numAlpha = if (isDimmed) 0.58f else 0.86f
+    val tagAlpha = if (isDimmed) 0.74f else 0.88f
+    val dotAlpha = if (isDimmed) 0.56f else 0.72f
+    val numAlpha = if (isDimmed) 0.82f else 0.96f
+    val pctAlpha = if (isDimmed) 0.72f else 0.86f
 
-    val typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-    val basePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-        this.typeface = typeface
-        textSize = 118f
-        letterSpacing = 0.14f
-        textAlign = Paint.Align.LEFT
-    }
+    val lightFace = Typeface.create("sans-serif-light", Typeface.NORMAL)
+    fun makePaint(size: Float, tracking: Float): Paint =
+        Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            typeface = lightFace
+            textSize = size
+            letterSpacing = tracking
+            textAlign = Paint.Align.LEFT
+        }
+
+    // Monumental architectural proportions for 103m sky scale (always bright & crisp)
+    val tagPaintRef = makePaint(148f, 0.16f)
+    val dotPaintRef = makePaint(128f, 0.10f)
+    val numPaintRef = makePaint(228f, 0.09f)
+    val pctPaintRef = makePaint(114f, 0.06f)
 
     val tagText = window.id
-    val dotText = " · "
-    val numText = "$quotaPct%"
+    val dotText = "  ·  "
+    val numText = "$quotaPct"
+    val pctText = "%"
 
-    val wTag = basePaint.measureText(tagText)
-    val wDot = basePaint.measureText(dotText)
-    val wNum = basePaint.measureText(numText)
-    val totalW = wTag + wDot + wNum
+    val wTag = tagPaintRef.measureText(tagText)
+    val wDot = dotPaintRef.measureText(dotText)
+    val wNum = numPaintRef.measureText(numText)
+    val wPct = pctPaintRef.measureText(pctText)
+    val totalW = wTag + wDot + wNum + wPct + 10f
     val startX = (w - totalW) * 0.5f
-    val fm = basePaint.fontMetrics
-    val baselineY = h * 0.52f - (fm.ascent + fm.descent) * 0.5f
-    val topY = baselineY + fm.ascent
-    val botY = baselineY + fm.descent
 
-    fun clonePaint(): Paint = Paint(basePaint)
+    val fm = numPaintRef.fontMetrics
+    val numBaselineY = h * 0.55f - (fm.ascent + fm.descent) * 0.5f
+    val topY = numBaselineY + fm.ascent
+    val botY = numBaselineY + fm.descent
+    val tagBaselineY = numBaselineY - 12f
+    val dotBaselineY = numBaselineY - 16f
+    val pctBaselineY = numBaselineY - 60f
 
-    // 1. Adaptive / Crystal Window Tag ("5h" / "1w")
-    val tagHaloPaint = clonePaint().apply {
-        color = prefixTint.toArgb(if (isDimmed) 0.12f else 0.22f)
-        maskFilter = BlurMaskFilter(14f, BlurMaskFilter.Blur.NORMAL)
-    }
-    canvas.drawText(tagText, startX, baselineY, tagHaloPaint)
-
-    val tagShadowPaint = clonePaint().apply {
-        color = AndroidColor.argb(if (isPureLiquidGlass) 38 else 28, 0, 0, 0)
-        maskFilter = BlurMaskFilter(9f, BlurMaskFilter.Blur.NORMAL)
-    }
-    canvas.drawText(tagText, startX, baselineY + 3f, tagShadowPaint)
-
-    val tagBodyPaint = clonePaint().apply {
-        shader = LinearGradient(
-            0f, topY, 0f, botY,
-            intArrayOf(prefixTint.toArgb(tagAlpha), prefixTint.toArgb(tagAlpha * 0.78f)),
-            floatArrayOf(0f, 1f),
-            Shader.TileMode.CLAMP
-        )
-    }
-    canvas.drawText(tagText, startX, baselineY, tagBodyPaint)
-
-    val tagSpecPaint = clonePaint().apply {
-        color = prefixTint.toArgb(if (isDimmed) 0.10f else 0.20f)
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
-    }
-    canvas.drawText(tagText, startX, baselineY, tagSpecPaint)
-
-    // 2. Balanced middle dot separator (" · ")
-    val dotX = startX + wTag
-    val dotShadowPaint = clonePaint().apply {
-        color = AndroidColor.argb(24, 0, 0, 0)
-        maskFilter = BlurMaskFilter(7f, BlurMaskFilter.Blur.NORMAL)
-    }
-    canvas.drawText(dotText, dotX, baselineY + 2.5f, dotShadowPaint)
-
-    val dotPaint = clonePaint().apply {
-        color = prefixTint.toArgb(dotAlpha)
-    }
-    canvas.drawText(dotText, dotX, baselineY, dotPaint)
-
-    // 3. Luminous Liquid Glass Hero Numeral ("56%") — macOS 3-stop White -> SkyTint -> White refraction
+    val tagX = startX
+    val dotX = tagX + wTag
     val numX = dotX + wDot
-    val numHaloPaint = clonePaint().apply {
-        color = warmLight.toArgb(if (isDimmed) 0.18f else 0.34f)
-        maskFilter = BlurMaskFilter(18f, BlurMaskFilter.Blur.NORMAL)
-    }
-    canvas.drawText(numText, numX, baselineY, numHaloPaint)
+    val pctX = numX + wNum + 10f
 
-    val numShadowPaint = clonePaint().apply {
-        color = AndroidColor.argb(34, 0, 0, 0)
-        maskFilter = BlurMaskFilter(10f, BlurMaskFilter.Blur.NORMAL)
+    val coreLight = if (isInkWashDay) RgbF(0.16f, 0.19f, 0.24f) else RgbF(1f, 1f, 1f)
+    val midGlassColor = if (isInkWashDay) {
+        RgbF(0.32f, 0.35f, 0.40f)
+    } else {
+        lerpRgb(RgbF(1f, 1f, 1f), skyHorizon, 0.36f)
     }
-    canvas.drawText(numText, numX, baselineY + 3f, numShadowPaint)
+    val botGlassColor = if (isInkWashDay) {
+        RgbF(0.22f, 0.25f, 0.30f)
+    } else {
+        lerpRgb(RgbF(1f, 1f, 1f), warmLight, 0.24f)
+    }
+    val haloLight = if (isInkWashDay) RgbF(0.96f, 0.94f, 0.88f) else warmLight
+    val tagHaloColor = if (isInkWashDay) RgbF(0.96f, 0.94f, 0.88f) else prefixTint
 
-    val midGlassColor = lerpRgb(RgbF(1f, 1f, 1f), skyHorizon, 0.44f)
-    val numBodyPaint = clonePaint().apply {
-        shader = LinearGradient(
-            0f, topY, 0f, botY,
-            intArrayOf(
-                RgbF(1f, 1f, 1f).toArgb(numAlpha * 0.98f),
-                midGlassColor.toArgb(numAlpha * 0.86f),
-                RgbF(1f, 1f, 1f).toArgb(numAlpha * 0.90f)
-            ),
-            floatArrayOf(0f, 0.50f, 1f),
-            Shader.TileMode.CLAMP
+    // 1. Adaptive / Crystal Window Tag ("5h" / "1w") — soft bloom + sky-harmonic body + additive gleam
+    canvas.drawText(
+        tagText, tagX, tagBaselineY,
+        Paint(tagPaintRef).apply {
+            color = tagHaloColor.toArgb(if (isDimmed) 0.24f else 0.34f)
+            maskFilter = BlurMaskFilter(26f, BlurMaskFilter.Blur.NORMAL)
+        }
+    )
+    canvas.drawText(
+        tagText, tagX, tagBaselineY,
+        Paint(tagPaintRef).apply {
+            shader = LinearGradient(
+                0f, topY, 0f, botY,
+                intArrayOf(
+                    prefixTint.toArgb(tagAlpha),
+                    prefixTint.toArgb(tagAlpha * 0.72f),
+                    prefixTint.toArgb(tagAlpha * 0.86f)
+                ),
+                floatArrayOf(0f, 0.52f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+    )
+    if (!isInkWashDay) {
+        canvas.drawText(
+            tagText, tagX, tagBaselineY,
+            Paint(tagPaintRef).apply {
+                shader = LinearGradient(
+                    0f, topY, 0f, botY,
+                    intArrayOf(prefixTint.toArgb(0.28f), prefixTint.toArgb(0.02f)),
+                    floatArrayOf(0f, 0.58f),
+                    Shader.TileMode.CLAMP
+                )
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+            }
         )
     }
-    canvas.drawText(numText, numX, baselineY, numBodyPaint)
 
-    val numSpecPaint = clonePaint().apply {
-        shader = LinearGradient(
-            0f, topY, 0f, botY,
-            intArrayOf(
-                RgbF(1f, 1f, 1f).toArgb(if (isDimmed) 0.20f else 0.36f),
-                RgbF(1f, 1f, 1f).toArgb(0.06f),
-                RgbF(1f, 1f, 1f).toArgb(if (isDimmed) 0.08f else 0.16f)
-            ),
-            floatArrayOf(0f, 0.55f, 1f),
-            Shader.TileMode.CLAMP
+    // 2. Balanced middle jewel dot ("  ·  ")
+    canvas.drawText(
+        dotText, dotX, dotBaselineY,
+        Paint(dotPaintRef).apply {
+            color = tagHaloColor.toArgb(0.22f)
+            maskFilter = BlurMaskFilter(18f, BlurMaskFilter.Blur.NORMAL)
+        }
+    )
+    canvas.drawText(
+        dotText, dotX, dotBaselineY,
+        Paint(dotPaintRef).apply {
+            color = prefixTint.toArgb(dotAlpha)
+        }
+    )
+
+    // 3. Monumental Luminous Liquid Glass Numeral ("56") + Elevated "%"
+    canvas.drawText(
+        numText, numX, numBaselineY,
+        Paint(numPaintRef).apply {
+            color = haloLight.toArgb(if (isDimmed) 0.32f else 0.46f)
+            maskFilter = BlurMaskFilter(34f, BlurMaskFilter.Blur.NORMAL)
+        }
+    )
+    canvas.drawText(
+        numText, numX, numBaselineY,
+        Paint(numPaintRef).apply {
+            shader = LinearGradient(
+                0f, topY, 0f, botY,
+                intArrayOf(
+                    coreLight.toArgb(numAlpha),
+                    midGlassColor.toArgb(numAlpha * 0.76f),
+                    botGlassColor.toArgb(numAlpha * 0.90f)
+                ),
+                floatArrayOf(0f, 0.50f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+    )
+    if (!isInkWashDay) {
+        canvas.drawText(
+            numText, numX, numBaselineY,
+            Paint(numPaintRef).apply {
+                shader = LinearGradient(
+                    0f, topY, 0f, botY,
+                    intArrayOf(
+                        RgbF(1f, 1f, 1f).toArgb(if (isDimmed) 0.28f else 0.42f),
+                        RgbF(1f, 1f, 1f).toArgb(0.04f),
+                        warmLight.toArgb(if (isDimmed) 0.10f else 0.18f)
+                    ),
+                    floatArrayOf(0f, 0.52f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+            }
         )
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
     }
-    canvas.drawText(numText, numX, baselineY, numSpecPaint)
+
+    canvas.drawText(
+        pctText, pctX, pctBaselineY,
+        Paint(pctPaintRef).apply {
+            color = haloLight.toArgb(if (isDimmed) 0.24f else 0.34f)
+            maskFilter = BlurMaskFilter(22f, BlurMaskFilter.Blur.NORMAL)
+        }
+    )
+    canvas.drawText(
+        pctText, pctX, pctBaselineY,
+        Paint(pctPaintRef).apply {
+            shader = LinearGradient(
+                0f, topY, 0f, botY,
+                intArrayOf(
+                    coreLight.toArgb(pctAlpha),
+                    midGlassColor.toArgb(pctAlpha * 0.74f),
+                    botGlassColor.toArgb(pctAlpha * 0.86f)
+                ),
+                floatArrayOf(0f, 0.52f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+    )
+    if (!isInkWashDay) {
+        canvas.drawText(
+            pctText, pctX, pctBaselineY,
+            Paint(pctPaintRef).apply {
+                shader = LinearGradient(
+                    0f, topY, 0f, botY,
+                    intArrayOf(RgbF(1f, 1f, 1f).toArgb(0.32f), RgbF(1f, 1f, 1f).toArgb(0.03f)),
+                    floatArrayOf(0f, 0.58f),
+                    Shader.TileMode.CLAMP
+                )
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+            }
+        )
+    }
 
     return bmp
 }

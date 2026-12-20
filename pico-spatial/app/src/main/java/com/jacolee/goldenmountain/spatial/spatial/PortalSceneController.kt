@@ -15,9 +15,8 @@ import kotlin.math.roundToInt
 
 /**
  * Orchestrates the Shared Space -> Full Space immersive expansion with a 6-plane 3D stereo depth
- * stack inside the feathered Portal (`115m` sky -> `106m` halo -> `100m` mountain -> `54m` cloud
- * wisps -> `26m` macOS Liquid Glass hero typography -> `8.5m` floating snow/sun-dust motes) behind
- * the `2.2m` Portal doorway so leaning or walking produces rich 3D parallax peek-through.
+ * stack inside the feathered Portal (`115m` sky -> `106m` halo -> `103m` monumental Liquid Glass
+ * typography -> `100m` mountain -> `54m` valley cloud wisps -> `8.5m` floating snow/sun-dust motes).
  */
 class PortalSceneController(
     val domeSpec: DomeGeometrySpec = DomeGeometrySpec(),
@@ -52,17 +51,17 @@ class PortalSceneController(
         radialSegments = 36,
         verticalSegments = 12
     )
-    /** Floating 3D Liquid Glass hero typography (`1w · 56%`) suspended at 26m right above the summit. */
+    /** Monumental mountain-distance Liquid Glass hero typography (`1w · 56%`) suspended at 103m above the summit. */
     val heroTypographyShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "hero_quota_typography_shell",
-        radiusMeters = 26.0f,
-        horizontalArcDegrees = 34.0f,
-        minPitchDegrees = 18.5f,
-        maxPitchDegrees = 28.5f,
-        radialSegments = 20,
-        verticalSegments = 6
+        radiusMeters = 103.0f,
+        horizontalArcDegrees = 62.0f,
+        minPitchDegrees = 16.5f,
+        maxPitchDegrees = 34.5f,
+        radialSegments = 28,
+        verticalSegments = 8
     )
-    /** Delicate near-field alpine snow / golden sun-dust motes at 8.5m for instant Portal peek-through depth. */
+    /** Delicate near-field alpine snow / golden sun-dust motes at 8.5m for foreground stereo depth. */
     val nearMotesShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "near_atmosphere_motes_shell",
         radiusMeters = 8.5f,
@@ -121,12 +120,6 @@ class PortalSceneController(
                 ambientWindVolume = 0.15f
             )
         }
-    }
-
-    /** Holds the Portal doorway at an ideal floating window size (`z = -2.2m`) for 3D peek-through parallax. */
-    fun enterPeekPortalMode() {
-        _state.update { it.copy(autoExpandActive = false) }
-        applyExpansionProgress(0.24f)
     }
 
     /** Expands the Portal cleanly to the full 100m rounded-corner feathered panorama. */
