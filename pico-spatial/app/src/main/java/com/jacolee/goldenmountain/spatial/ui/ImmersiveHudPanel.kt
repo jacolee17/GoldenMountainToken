@@ -39,7 +39,10 @@ import com.jacolee.goldenmountain.spatial.model.PortalSceneState
 fun ImmersiveHudPanel(
     state: PortalSceneState,
     demoScenarioZh: String,
+    onToggleMetricWindow: () -> Unit,
     onCycleDemoScenario: () -> Unit,
+    onPeekPortal: () -> Unit,
+    onExpandVista: () -> Unit,
     onReplayPortal: () -> Unit,
     onSelectPeak: (FamousMountainPeak) -> Unit,
     onSelectStyle: (MountainRenderStyle) -> Unit,
@@ -69,7 +72,7 @@ fun ImmersiveHudPanel(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -82,9 +85,23 @@ fun ImmersiveHudPanel(
                     )
                 )
                 Text(
-                    text = "100m 弧面山穹 · 日照 $quotaPct% · $demoScenarioZh",
+                    text = "6 层 3D 景深 (8.5m–115m) · ${state.activeWindow.id} · $quotaPct% · $demoScenarioZh",
                     color = Color(0xCCFFE5AE),
                     style = PicoTheme.typography.bodySmall.copy(fontSize = 11.sp)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0x33FFD699))
+                    .border(1.dp, Color(0x66FFD699), RoundedCornerShape(10.dp))
+                    .clickable(onClick = onToggleMetricWindow)
+                    .padding(horizontal = 9.dp, vertical = 7.dp)
+            ) {
+                Text(
+                    text = "${state.activeWindow.id} · $quotaPct%",
+                    color = Color(0xFFFFE5AE),
+                    style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
                 )
             }
             Box(
@@ -93,7 +110,7 @@ fun ImmersiveHudPanel(
                     .background(Color(0x3393C5FD))
                     .border(1.dp, Color(0x6693C5FD), RoundedCornerShape(10.dp))
                     .clickable(onClick = onCycleDemoScenario)
-                    .padding(horizontal = 10.dp, vertical = 7.dp)
+                    .padding(horizontal = 9.dp, vertical = 7.dp)
             ) {
                 Text(
                     text = "切换昼夜",
@@ -112,7 +129,7 @@ fun ImmersiveHudPanel(
             }
         }
 
-        // Immersion slider (drives feathered Portal aperture expansion + mist rim fade)
+        // Immersion slider (drives feathered Portal aperture expansion + peek-through window)
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -120,23 +137,53 @@ fun ImmersiveHudPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Portal 羽化展开: ${state.stageImmersion}%  (雾环: ${(state.mistRimAlpha * 100).toInt()}%)",
+                    text = "Portal 展开: ${state.stageImmersion}%  (雾环: ${(state.mistRimAlpha * 100).toInt()}%)",
                     color = Color(0xE6FFE5AE),
                     style = PicoTheme.typography.bodySmall.copy(fontSize = 12.sp)
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(Color(0x33FFB84D))
-                        .border(1.dp, Color(0x66FFB84D), RoundedCornerShape(9.dp))
-                        .clickable(onClick = onReplayPortal)
-                        .padding(horizontal = 9.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "重播传送门",
-                        color = Color(0xFFFFE5AE),
-                        style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(Color(0x3338BDF8))
+                            .border(1.dp, Color(0x6638BDF8), RoundedCornerShape(9.dp))
+                            .clickable(onClick = onPeekPortal)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "窥探门洞",
+                            color = Color(0xFFBAE6FD),
+                            style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(Color(0x28FFFFFF))
+                            .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(9.dp))
+                            .clickable(onClick = onExpandVista)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "全景展开",
+                            color = Color.White,
+                            style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(Color(0x33FFB84D))
+                            .border(1.dp, Color(0x66FFB84D), RoundedCornerShape(9.dp))
+                            .clickable(onClick = onReplayPortal)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "重播传送门",
+                            color = Color(0xFFFFE5AE),
+                            style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
+                        )
+                    }
                 }
             }
             Slider(

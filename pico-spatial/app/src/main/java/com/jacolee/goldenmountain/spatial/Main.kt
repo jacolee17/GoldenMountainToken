@@ -108,8 +108,8 @@ fun SpatialAppScope.mainApp() {
             com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow.ONE_WEEK -> telemetry.displayedWeeklyFraction
         }.toFloat()
 
-        LaunchedEffect(currentQuotaFraction) {
-            portalController.updateQuotaFraction(currentQuotaFraction)
+        LaunchedEffect(cardConfig.primaryWindow, currentQuotaFraction) {
+            portalController.updateMetricWindowAndQuota(cardConfig.primaryWindow, currentQuotaFraction)
         }
 
         PicoTheme {
@@ -151,6 +151,7 @@ fun SpatialAppScope.mainApp() {
                         portalController.beginEnterImmersive(
                             peak = cardConfig.peak,
                             style = cardConfig.renderStyle,
+                            window = cardConfig.primaryWindow,
                             quotaFraction = activeFraction
                         )
                         scope.launch {
@@ -200,15 +201,36 @@ fun SpatialAppScope.mainApp() {
                 ImmersiveHudPanel(
                     state = portalState,
                     demoScenarioZh = activeDemoScenario.zhName,
+                    onToggleMetricWindow = {
+                        val nextWindow = portalState.activeWindow.toggled()
+                        val snapGroup = demoSource.simulator.snapshotAt(0.0).groups.firstOrNull()
+                        val nextFrac = when (nextWindow) {
+                            com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow.FIVE_HOUR ->
+                                snapGroup?.sprintFraction?.toFloat() ?: portalState.quotaFraction
+                            com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow.ONE_WEEK ->
+                                snapGroup?.weeklyFraction?.toFloat() ?: portalState.quotaFraction
+                        }
+                        portalController.updateMetricWindowAndQuota(nextWindow, nextFrac)
+                    },
                     onCycleDemoScenario = {
                         val all = DemoScenario.entries
                         val next = all[(activeDemoScenario.ordinal + 1) % all.size]
                         demoSource.simulator.scenario = next
                         sharedDemoScenario.value = next
-                        val previewFrac = demoSource.simulator.snapshotAt(0.0).groups.firstOrNull()?.sprintFraction?.toFloat()
+                        val snapGroup = demoSource.simulator.snapshotAt(0.0).groups.firstOrNull()
+                        val previewFrac = when (portalState.activeWindow) {
+                            com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow.FIVE_HOUR -> snapGroup?.sprintFraction?.toFloat()
+                            com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow.ONE_WEEK -> snapGroup?.weeklyFraction?.toFloat()
+                        }
                         if (previewFrac != null) {
                             portalController.updateQuotaFraction(previewFrac)
                         }
+                    },
+                    onPeekPortal = {
+                        portalController.enterPeekPortalMode()
+                    },
+                    onExpandVista = {
+                        portalController.expandFullVista()
                     },
                     onReplayPortal = {
                         portalController.replayPortalOpening()

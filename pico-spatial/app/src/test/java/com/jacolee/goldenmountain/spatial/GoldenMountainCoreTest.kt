@@ -86,16 +86,16 @@ class GoldenMountainCoreTest {
 
         val skyShell = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
             name = "portal_feathered_sky_shell",
-            radiusMeters = 108.0f,
-            horizontalArcDegrees = 96.0f,
+            radiusMeters = 115.0f,
+            horizontalArcDegrees = 102.0f,
             minPitchDegrees = -39.0f,
             maxPitchDegrees = 55.0f
         )
         assertTrue(skyShell.vertexCount > 0)
         assertTrue(skyShell.indices.all { it in 0 until skyShell.vertexCount })
-        val botPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[1] - eyeHeight) / 108.0f).toDouble()))
+        val botPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[1] - eyeHeight) / 115.0f).toDouble()))
         val topIdx = (skyShell.vertexCount - 1) * 3
-        val topPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[topIdx + 1] - eyeHeight) / 108.0f).toDouble()))
+        val topPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[topIdx + 1] - eyeHeight) / 115.0f).toDouble()))
         assertEquals(-39.0, botPitch, 0.25)
         assertEquals(55.0, topPitch, 0.25)
 
@@ -113,15 +113,33 @@ class GoldenMountainCoreTest {
     @Test
     fun portalControllerProgressivelyExpandsAndCollapsesMistRim() {
         val controller = PortalSceneController()
+        // Verify strict 6-layer 3D depth separation: sky(115m) > halo(106m) > hero(100m) > clouds(54m) > text(26m) > motes(8.5m)
+        fun radiusOf(m: com.jacolee.goldenmountain.spatial.spatial.MeshData): Double {
+            val x = m.positions[0].toDouble()
+            val y = (m.positions[1] - 1.55f).toDouble()
+            val z = m.positions[2].toDouble()
+            return kotlin.math.sqrt(x * x + y * y + z * z)
+        }
+        assertTrue(radiusOf(controller.portalSkyShellMesh) > radiusOf(controller.domeLayerMeshes[3]))
+        assertTrue(radiusOf(controller.domeLayerMeshes[3]) > radiusOf(controller.domeLayerMeshes[1]))
+        assertTrue(radiusOf(controller.domeLayerMeshes[1]) > radiusOf(controller.midgroundCloudShellMesh))
+        assertTrue(radiusOf(controller.midgroundCloudShellMesh) > radiusOf(controller.heroTypographyShellMesh))
+        assertTrue(radiusOf(controller.heroTypographyShellMesh) > radiusOf(controller.nearMotesShellMesh))
+
         controller.applyExpansionProgress(0.0f)
         assertEquals(0, controller.state.value.stageImmersion)
         assertEquals(1.0f, controller.currentPortalScale(0.0f), 1e-4f)
+
+        controller.enterPeekPortalMode()
+        val peekScale = controller.currentPortalScale(controller.state.value.expansionProgress)
+        assertTrue(peekScale in 1.2f..2.6f)
+        assertTrue(controller.state.value.mistRimAlpha > 0.9f)
 
         controller.applyExpansionProgress(0.5f)
         assertTrue(controller.state.value.stageImmersion in 40..60)
         assertTrue(controller.state.value.mistRimAlpha > 0.7f)
 
-        controller.applyExpansionProgress(1.0f)
+        controller.expandFullVista()
         assertEquals(100, controller.state.value.stageImmersion)
         assertEquals(0f, controller.state.value.mistRimAlpha, 1e-5f)
         assertEquals(13.0f, controller.currentPortalScale(1.0f), 1e-4f)

@@ -48,6 +48,7 @@ data class PortalSceneState(
     val ambientWindVolume: Float = 0f,
     val activePeak: FamousMountainPeak = FamousMountainPeak.MEILI,
     val activeStyle: MountainRenderStyle = MountainRenderStyle.MONET_PRISM,
+    val activeWindow: PrimaryMetricWindow = PrimaryMetricWindow.ONE_WEEK,
     val quotaFraction: Float = 0.65f,
     /** Incremented on each immersive entry or manual replay to run the feathered Portal opening after GPU textures mount. */
     val portalPlayToken: Int = 0,
