@@ -140,6 +140,119 @@ object CurvedDomeGeometry {
     }
 
     /**
+     * Builds a dense 3D relief-displaced curved panoramic shell where each grid vertex `(c, r)` is
+     * displaced strictly along its view ray from `(0, eyeHeightMeters, 0)` according to `radiiMeters`.
+     * Because displacement stays on the view ray, the mountain keeps its exact `78°×78°` angular FOV
+     * from center while revealing genuine stereoscopic rock ridges, shadowed gullies, foreground
+     * meadow slopes, and mirror-lake depth planes in 3D.
+     */
+    fun buildReliefPanoramaShell(
+        name: String,
+        radiiMeters: FloatArray,
+        radialSegments: Int,
+        verticalSegments: Int,
+        horizontalArcDegrees: Float,
+        verticalArcDegrees: Float,
+        eyeHeightMeters: Float = 1.55f
+    ): MeshData {
+        require(radialSegments >= 2 && verticalSegments >= 2) { "segments must be >= 2" }
+        val cols = radialSegments + 1
+        val rows = verticalSegments + 1
+        val vertCount = cols * rows
+        require(radiiMeters.size == vertCount) {
+            "radiiMeters size ${radiiMeters.size} must equal $vertCount"
+        }
+
+        val positions = FloatArray(vertCount * 3)
+        val normals = FloatArray(vertCount * 3)
+        val uvs = FloatArray(vertCount * 2)
+        val indices = IntArray(radialSegments * verticalSegments * 6)
+
+        val hArcRad = (horizontalArcDegrees * PI / 180.0).toFloat()
+        val vArcRad = (verticalArcDegrees * PI / 180.0).toFloat()
+
+        var vi = 0
+        for (r in 0..verticalSegments) {
+            val v = r.toFloat() / verticalSegments
+            val pitch = (v - 0.5f) * vArcRad
+            val cosP = cos(pitch)
+            val sinP = sin(pitch)
+
+            for (c in 0..radialSegments) {
+                val u = c.toFloat() / radialSegments
+                val yaw = (u - 0.5f) * hArcRad
+                val dirX = sin(yaw) * cosP
+                val dirY = sinP
+                val dirZ = -cos(yaw) * cosP
+                val radius = radiiMeters[vi].coerceAtLeast(1.0f)
+
+                positions[vi * 3] = dirX * radius
+                positions[vi * 3 + 1] = eyeHeightMeters + dirY * radius
+                positions[vi * 3 + 2] = dirZ * radius
+
+                uvs[vi * 2] = u
+                uvs[vi * 2 + 1] = v
+                vi++
+            }
+        }
+
+        // Compute true sculpted surface normals from neighboring grid finite differences
+        for (r in 0..verticalSegments) {
+            val rPrev = (r - 1).coerceAtLeast(0)
+            val rNext = (r + 1).coerceAtMost(verticalSegments)
+            for (c in 0..radialSegments) {
+                val cPrev = (c - 1).coerceAtLeast(0)
+                val cNext = (c + 1).coerceAtMost(radialSegments)
+                val idx = r * cols + c
+                val iL = r * cols + cPrev
+                val iR = r * cols + cNext
+                val iD = rPrev * cols + c
+                val iU = rNext * cols + c
+
+                val tux = positions[iR * 3] - positions[iL * 3]
+                val tuy = positions[iR * 3 + 1] - positions[iL * 3 + 1]
+                val tuz = positions[iR * 3 + 2] - positions[iL * 3 + 2]
+
+                val tvx = positions[iU * 3] - positions[iD * 3]
+                val tvy = positions[iU * 3 + 1] - positions[iD * 3 + 1]
+                val tvz = positions[iU * 3 + 2] - positions[iD * 3 + 2]
+
+                // Inward normal = cross(tu, tv) pointing toward viewer (+Z)
+                var nx = tuy * tvz - tuz * tvy
+                var ny = tuz * tvx - tux * tvz
+                var nz = tux * tvy - tuy * tvx
+                val len = kotlin.math.sqrt(nx * nx + ny * ny + nz * nz)
+                if (len > 1e-5f) {
+                    nx /= len; ny /= len; nz /= len
+                } else {
+                    nx = 0f; ny = 0f; nz = 1f
+                }
+                normals[idx * 3] = nx
+                normals[idx * 3 + 1] = ny
+                normals[idx * 3 + 2] = nz
+            }
+        }
+
+        var ii = 0
+        for (r in 0 until verticalSegments) {
+            for (c in 0 until radialSegments) {
+                val bl = r * cols + c
+                val br = bl + 1
+                val tl = bl + cols
+                val tr = tl + 1
+                indices[ii++] = bl
+                indices[ii++] = br
+                indices[ii++] = tr
+                indices[ii++] = bl
+                indices[ii++] = tr
+                indices[ii++] = tl
+            }
+        }
+
+        return MeshData(name, positions, normals, uvs, null, indices)
+    }
+
+    /**
      * Builds an inward-facing curved panoramic shell with independent bottom/top pitch bounds
      * (used by the feathered Portal sky shell so the sky extends generously high above the summit
      * while aligning its bottom edge precisely with the meadow floor at -39°).
