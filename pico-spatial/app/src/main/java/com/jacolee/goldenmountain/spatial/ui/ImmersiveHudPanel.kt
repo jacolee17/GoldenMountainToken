@@ -2,10 +2,8 @@ package com.jacolee.goldenmountain.spatial.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,11 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.pico.spatial.ui.design.Button
-import com.pico.spatial.ui.design.ButtonDefaults
-import com.pico.spatial.ui.design.PicoTheme
-import com.pico.spatial.ui.design.Slider
-import com.pico.spatial.ui.design.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,10 +23,17 @@ import com.jacolee.goldenmountain.spatial.model.FamousMountainPeak
 import com.jacolee.goldenmountain.spatial.model.GlassTier
 import com.jacolee.goldenmountain.spatial.model.MountainRenderStyle
 import com.jacolee.goldenmountain.spatial.model.PortalSceneState
+import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.ButtonDefaults
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.Slider
+import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 
 /**
  * Floating Planar HUD panel that coexists alongside the Full Space `Stage`.
- * Controls peak, A–H art style, `Progressive` immersion (0..100), and Tier 1/2 glass backend.
+ * Controls peak, A–H art style, `Progressive` expansion (0..100), and Tier 1/2 glass backend,
+ * with native PICO `spatialHoverEffect` and tactile click states on every control.
  */
 @Composable
 fun ImmersiveHudPanel(
@@ -56,14 +56,12 @@ fun ImmersiveHudPanel(
             .clip(RoundedCornerShape(24.dp))
             .background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    colors = listOf(Color(0x680E1729), Color(0x8A080F1C))
+                    colors = listOf(Color(0x520E1729), Color(0x74080F1C))
                 )
             )
             .border(
-                width = 1.dp,
-                brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                    colors = listOf(Color(0x99FFFFFF), Color(0x26FFFFFF), Color(0x58FFD699))
-                ),
+                width = 0.75.dp,
+                color = Color(0x28FFFFFF),
                 shape = RoundedCornerShape(24.dp)
             )
             .padding(18.dp),
@@ -89,36 +87,23 @@ fun ImmersiveHudPanel(
                     style = PicoTheme.typography.bodySmall.copy(fontSize = 11.sp)
                 )
             }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0x33FFD699))
-                    .border(1.dp, Color(0x66FFD699), RoundedCornerShape(10.dp))
-                    .clickable(onClick = onToggleMetricWindow)
-                    .padding(horizontal = 9.dp, vertical = 7.dp)
-            ) {
-                Text(
-                    text = "${state.activeWindow.id} · $quotaPct%",
-                    color = Color(0xFFFFE5AE),
-                    style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0x3393C5FD))
-                    .border(1.dp, Color(0x6693C5FD), RoundedCornerShape(10.dp))
-                    .clickable(onClick = onCycleDemoScenario)
-                    .padding(horizontal = 9.dp, vertical = 7.dp)
-            ) {
-                Text(
-                    text = "切换昼夜",
-                    color = Color(0xFFBFDBFE),
-                    style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
-                )
-            }
+            SpatialInteractivePill(
+                text = "${state.activeWindow.id} · $quotaPct%",
+                accent = Color(0xFFFFD699),
+                selected = false,
+                onClick = onToggleMetricWindow
+            )
+            SpatialInteractivePill(
+                text = "切换昼夜",
+                accent = Color(0xFF93C5FD),
+                selected = false,
+                onClick = onCycleDemoScenario
+            )
             Button(
                 onClick = onExitImmersive,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(22.dp))
+                    .spatialHoverEffect(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0x38FFFFFF),
                     contentColor = Color.White
@@ -128,7 +113,7 @@ fun ImmersiveHudPanel(
             }
         }
 
-        // Immersion slider (drives feathered Portal aperture expansion)
+        // Progressive expansion slider (smoothly unfolds from in front of viewer out to 30m panorama)
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -136,39 +121,25 @@ fun ImmersiveHudPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Portal 展开: ${state.stageImmersion}%  (雾环: ${(state.mistRimAlpha * 100).toInt()}%)",
+                    text = "Progressive 展开: ${state.stageImmersion}%",
                     color = Color(0xE6FFE5AE),
                     style = PicoTheme.typography.bodySmall.copy(fontSize = 12.sp)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(Color(0x28FFFFFF))
-                            .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(9.dp))
-                            .clickable(onClick = onExpandVista)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "全景展开",
-                            color = Color.White,
-                            style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(Color(0x33FFB84D))
-                            .border(1.dp, Color(0x66FFB84D), RoundedCornerShape(9.dp))
-                            .clickable(onClick = onReplayPortal)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "重播传送门",
-                            color = Color(0xFFFFE5AE),
-                            style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
-                        )
-                    }
+                    SpatialInteractivePill(
+                        text = "全景展开",
+                        accent = Color(0xFFE5E7EB),
+                        selected = false,
+                        verticalPadding = 5.dp,
+                        onClick = onExpandVista
+                    )
+                    SpatialInteractivePill(
+                        text = "重播展开",
+                        accent = Color(0xFFFFB84D),
+                        selected = false,
+                        verticalPadding = 5.dp,
+                        onClick = onReplayPortal
+                    )
                 }
             }
             Slider(
@@ -182,18 +153,14 @@ fun ImmersiveHudPanel(
             GlassTier.entries.forEach { tier ->
                 val active = state.glassOptics.tier == tier
                 val enabled = !tier.requiresPhysicalDevice || state.spatialMlAvailable
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (active) Color(0xFF38BDF8) else Color(0x22FFFFFF))
-                        .clickable(enabled = enabled) { onGlassTierChange(tier) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                SpatialInteractivePill(
+                    text = if (enabled) tier.zhLabel else "${tier.zhLabel}（需真机）",
+                    accent = Color(0xFF38BDF8),
+                    selected = active,
+                    enabled = enabled,
+                    verticalPadding = 6.dp
                 ) {
-                    Text(
-                        text = if (enabled) tier.zhLabel else "${tier.zhLabel}（需真机）",
-                        color = if (active) Color(0xFF0A1220) else if (enabled) Color.White else Color(0x77FFFFFF),
-                        style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
-                    )
+                    onGlassTierChange(tier)
                 }
             }
         }
@@ -206,19 +173,13 @@ fun ImmersiveHudPanel(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             FamousMountainPeak.entries.forEach { peak ->
-                val selected = peak == state.activePeak
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) Color(0xFFFFB84D) else Color(0x22FFFFFF))
-                        .clickable { onSelectPeak(peak) }
-                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                SpatialInteractivePill(
+                    text = peak.zhName,
+                    accent = Color(0xFFFFB84D),
+                    selected = peak == state.activePeak,
+                    verticalPadding = 6.dp
                 ) {
-                    Text(
-                        text = peak.zhName,
-                        color = if (selected) Color(0xFF141824) else Color.White,
-                        style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
-                    )
+                    onSelectPeak(peak)
                 }
             }
         }
@@ -231,19 +192,13 @@ fun ImmersiveHudPanel(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             MountainRenderStyle.entries.forEach { style ->
-                val selected = style == state.activeStyle
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) Color(0xFFFFB84D) else Color(0x22FFFFFF))
-                        .clickable { onSelectStyle(style) }
-                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                SpatialInteractivePill(
+                    text = "${style.code} ${style.zhName}",
+                    accent = Color(0xFFFFB84D),
+                    selected = style == state.activeStyle,
+                    verticalPadding = 6.dp
                 ) {
-                    Text(
-                        text = "${style.code} ${style.zhName}",
-                        color = if (selected) Color(0xFF141824) else Color.White,
-                        style = PicoTheme.typography.labelMedium.copy(fontSize = 11.sp)
-                    )
+                    onSelectStyle(style)
                 }
             }
         }

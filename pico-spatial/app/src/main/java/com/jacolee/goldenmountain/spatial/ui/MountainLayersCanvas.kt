@@ -467,15 +467,15 @@ fun MountainLayersCanvas(
                             val sunStrength = ((clampedQuota - 0.12f) / 0.88f).coerceIn(0f, 1f)
                             val lunarStrength = ((0.55f - clampedQuota) / 0.55f).coerceIn(0f, 1f)
 
-                            // Pass 1 (Multiply): subtle deep-indigo rear trough anchoring lower valley contrast
-                            val troughAlpha = if (renderStyle.usesOpticalGlass) 0.28f else 0.18f
+                            // Pass 1 (SrcAtop): subtle deep-indigo rear trough anchoring lower valley contrast without alpha loss
+                            val troughAlpha = if (renderStyle.usesOpticalGlass) 0.24f else 0.15f
                             drawRect(
                                 brush = Brush.verticalGradient(
-                                    0.0f to Color.White,
-                                    0.58f to Color.White,
-                                    1.0f to Color(0xFF101B36).copy(alpha = troughAlpha)
+                                    0.0f to Color.Transparent,
+                                    0.62f to Color.Transparent,
+                                    1.0f to Color(0xFF0E1832).copy(alpha = troughAlpha)
                                 ),
-                                blendMode = BlendMode.Multiply
+                                blendMode = BlendMode.SrcAtop
                             )
 
                             // Pass 2 (Overlay): sculpted facet contrast relief amplifying crystal planes
@@ -483,37 +483,17 @@ fun MountainLayersCanvas(
                                 drawRect(
                                     brush = Brush.linearGradient(
                                         colors = listOf(
-                                            Color(0x58DDF4FF),
-                                            Color(0x1CFFFFFF),
-                                            Color(0x3A0C1930),
-                                            Color(0x4CFFD288)
+                                            Color(0x52DDF4FF),
+                                            Color(0x18FFFFFF),
+                                            Color(0x320C1930),
+                                            Color(0x44FFD288)
                                         )
                                     ),
                                     blendMode = BlendMode.Overlay
                                 )
                             }
 
-                            // Pass 3 (ColorDodge): crisp backlit sunlit snow-crest sparkle on upper summit facets
-                            if (sunStrength > 0.05f && renderStyle != MountainRenderStyle.INK_WASH) {
-                                val crestCore = if (peak.isPinkAlpenglow) Color(0xFFFFC0BA) else Color(0xFFFFE08A)
-                                val crestGain = if (renderStyle.usesOpticalGlass) 0.28f else 0.20f
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            crestCore.copy(alpha = crestGain * sunStrength),
-                                            crestCore.copy(alpha = crestGain * 0.36f * sunStrength),
-                                            Color.Transparent
-                                        ),
-                                        center = Offset(size.width * 0.48f, peakTopY + size.height * 0.04f),
-                                        radius = size.minDimension * 0.34f
-                                    ),
-                                    radius = size.minDimension * 0.34f,
-                                    center = Offset(size.width * 0.48f, peakTopY + size.height * 0.04f),
-                                    blendMode = BlendMode.ColorDodge
-                                )
-                            }
-
-                            // Pass 4 (Screen): directional warm alpenglow bloom bathing lit snow facets
+                            // Pass 3 (Screen): sunlit snow-crest highlight + directional warm alpenglow bloom
                             if (sunStrength > 0.01f) {
                                 val core = if (peak.isPinkAlpenglow) Color(0xFFFFB4B0) else Color(0xFFFFD878)
                                 val edge = if (peak.isPinkAlpenglow) Color(0xFFF06C84) else Color(0xFFFF963C)
@@ -552,7 +532,7 @@ fun MountainLayersCanvas(
                                 )
                             }
 
-                            // Pass 5 (Plus Lighter): sunrise terminator scatter ribbon along the live quota edge
+                            // Pass 4 (Plus Lighter): sunrise terminator scatter ribbon along the live quota edge
                             if (clampedQuota in 0.03f..0.97f) {
                                 val baseNorm = (snowBaseNorm ?: 1.0).toFloat()
                                 val span = max(0.05f, baseNorm - effectivePeakTop.toFloat())
@@ -649,32 +629,21 @@ fun MountainLayersCanvas(
             }
         }
 
-        // GPU AGSL analytical SDF Liquid Glass bezel rim (Fresnel + Cauchy prism + caustic sweep)
+        // GPU AGSL analytical SDF hairline rim matching macOS 0.95pt border delicacy
         Canvas(modifier = Modifier.fillMaxSize()) {
             val accentColor = if (peak.isPinkAlpenglow) Color(0xFFFFA8B8) else Color(0xFFFFD080)
-            val glassMode = if (renderStyle.usesOpticalGlass) 1.0f else 0.35f
+            val glassMode = if (renderStyle.usesOpticalGlass) 1.0f else 0.0f
             val rimShader = MountainOpticalShaders.createLiquidGlassRimShader(
                 widthPx = size.width,
                 heightPx = size.height,
                 cornerRadiusPx = cornerRadiusPx,
+                densityPx = density.density,
                 glassMode = glassMode,
                 phase = animPhase,
                 accentColor = accentColor
             )
             if (rimShader != null) {
                 drawRect(brush = ShaderBrush(rimShader))
-            } else if (renderStyle.usesOpticalGlass) {
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color(0x40DDF2FF),
-                            Color(0x08FFFFFF),
-                            Color.Transparent,
-                            Color(0x28FFD89A)
-                        )
-                    ),
-                    blendMode = BlendMode.Screen
-                )
             }
         }
     }

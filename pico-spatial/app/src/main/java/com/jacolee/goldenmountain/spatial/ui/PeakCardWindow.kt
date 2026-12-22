@@ -8,11 +8,17 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
 import android.graphics.Typeface
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,8 +42,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jacolee.goldenmountain.spatial.data.DemoScenario
@@ -56,17 +65,18 @@ import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.windows.Subwindow
-import com.pico.spatial.ui.foundation.material.backgroundMaterial
-import com.pico.spatial.ui.platform.Material
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import kotlin.math.roundToInt
 
 /**
  * Pure frameless macOS-parity Tall Card (`400dp × 560dp`) in Shared Space:
- * - Default state shows **ONLY ONE clean glass mountain frame** with centered Liquid Glass hero
- *   typography (`1w · 56` / `5h · 56`) and whisper-light caption (`AGY · 4d 18h`).
- * - Backed by PICO OS 6 native 90Hz VST frosted glass (`Modifier.backgroundMaterial(true, Material.Thin)`).
- * - **Pinch / Tap anywhere on the card** summons PICO OS 6's native floating [Subwindow] beside
- *   the card for Shared Space 3D expansion, Full Space Stage, peak/style switching, and Mac pairing.
+ * - Default state shows **ONLY ONE clean glass mountain frame** with macOS-thin 0.95dp hairline
+ *   bezel (relying on `DefaultWindowContainer`'s native OS 6 `materialbackground = 1` without a
+ *   thick double nested rim).
+ * - **Tap / Pinch the centered hero metric (`5h · 56%` / `1w · 56%`)** to toggle `5h ↔ 1w`
+ *   directly (exact macOS parity!) with native PICO `spatialHoverEffect` & tactile press scale.
+ * - **Pinch / Tap anywhere else on the card** to summon PICO OS 6's native floating [Subwindow]
+ *   menu right beside the card, where every menu item has native gaze hover + press feedback.
  */
 @Composable
 fun PeakCardWindow(
@@ -102,12 +112,11 @@ fun PeakCardWindow(
         FrameShapeStyle.TALL_CARD -> RoundedCornerShape(32.dp)
     }
 
-    // Frameless edge-to-edge Tall Card (pinch/tap anywhere to summon/hide the Subwindow detail menu)
+    // Frameless edge-to-edge Tall Card (pinch/tap card to toggle Subwindow menu; tap metric numbers to toggle 1w/5h)
     Box(
         modifier = Modifier
             .fillMaxSize()
             .clip(cardShape)
-            .backgroundMaterial(true, Material.Thin)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -128,32 +137,65 @@ fun PeakCardWindow(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Centered macOS-parity Liquid Glass split typography (`5h · 56` + `AGY · 4d 18h`)
-        MacOsHeroTypographyOverlay(
-            window = config.primaryWindow,
-            quotaPct = quotaPct,
-            providerLabel = config.provider.shortLabel,
-            countdownText = countdownText,
-            isDemo = sourceMode == TelemetrySourceMode.DEMO_SIMULATION,
-            renderStyle = config.renderStyle,
-            isPinkAlpenglow = config.peak.isPinkAlpenglow,
-            daylight = activeFraction.toFloat(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(142.dp)
-                .align(Alignment.TopCenter)
-                .padding(top = 26.dp)
+        // Centered macOS-parity Liquid Glass split typography — independently clickable to toggle 1w <-> 5h!
+        val heroInteraction = remember { MutableInteractionSource() }
+        val heroHovered by heroInteraction.collectIsHoveredAsState()
+        val heroPressed by heroInteraction.collectIsPressedAsState()
+        val heroScale by animateFloatAsState(
+            targetValue = when {
+                heroPressed -> 0.94f
+                heroHovered -> 1.035f
+                else -> 1.0f
+            },
+            animationSpec = tween(durationMillis = 120),
+            label = "heroMetricScale"
         )
+        val heroHitShape = RoundedCornerShape(22.dp)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 24.dp)
+                .width(256.dp)
+                .height(112.dp)
+                .graphicsLayer(scaleX = heroScale, scaleY = heroScale)
+                .clip(heroHitShape)
+                .background(
+                    when {
+                        heroPressed -> Color(0x28FFFFFF)
+                        heroHovered -> Color(0x16FFFFFF)
+                        else -> Color.Transparent
+                    }
+                )
+                .hoverable(heroInteraction)
+                .spatialHoverEffect()
+                .clickable(
+                    interactionSource = heroInteraction,
+                    indication = LocalIndication.current
+                ) {
+                    onConfigChange(config.copy(primaryWindow = config.primaryWindow.toggled()))
+                }
+        ) {
+            MacOsHeroTypographyOverlay(
+                window = config.primaryWindow,
+                quotaPct = quotaPct,
+                providerLabel = config.provider.shortLabel,
+                countdownText = countdownText,
+                isDemo = sourceMode == TelemetrySourceMode.DEMO_SIMULATION,
+                renderStyle = config.renderStyle,
+                isPinkAlpenglow = config.peak.isPinkAlpenglow,
+                daylight = activeFraction.toFloat(),
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 
-    // Native PICO OS 6 Subwindow floating beside the card when user pinches the card
+    // Native PICO OS 6 Subwindow floating beside the card (inherits native OS frosted glass automatically)
     if (showDetailMenu || showPairingSheet) {
         Subwindow {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(28.dp))
-                    .backgroundMaterial(true, Material.Thin)
                     .padding(18.dp)
             ) {
                 if (showPairingSheet) {
@@ -213,7 +255,7 @@ private fun PeakDetailSubwindowContent(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header: Peak title + live telemetry summary + Close button
+        // Header: Peak title + live telemetry summary + Close pill
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -234,17 +276,25 @@ private fun PeakDetailSubwindowContent(
                     style = PicoTheme.typography.bodySmall.copy(fontSize = 11.sp)
                 )
             }
-            MenuPill(text = "收起", accent = Color(0xFFD1D5DB), selected = false, onClick = onClose)
+            SpatialInteractivePill(
+                text = "收起",
+                accent = Color(0xFFD1D5DB),
+                selected = false,
+                onClick = onClose
+            )
         }
 
-        // Primary Spatial Expansion CTAs: Shared Space 3D Volume (recommended) + Full Space Stage
+        // Primary Spatial Expansion CTAs with native PICO hover + click states
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
                 onClick = onEnterSharedImmersive,
-                modifier = Modifier.weight(1.35f),
+                modifier = Modifier
+                    .weight(1.35f)
+                    .clip(RoundedCornerShape(24.dp))
+                    .spatialHoverEffect(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFFFFB84D),
                     contentColor = Color(0xFF141824)
@@ -260,7 +310,10 @@ private fun PeakDetailSubwindowContent(
             }
             Button(
                 onClick = onEnterFullStage,
-                modifier = Modifier.weight(0.95f),
+                modifier = Modifier
+                    .weight(0.95f)
+                    .clip(RoundedCornerShape(24.dp))
+                    .spatialHoverEffect(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0x36FFFFFF),
                     contentColor = Color.White
@@ -281,7 +334,7 @@ private fun PeakDetailSubwindowContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            MenuPill(
+            SpatialInteractivePill(
                 text = "${config.primaryWindow.id} · $quotaPct% ($countdownText)",
                 accent = Color(0xFFFFD699),
                 selected = false,
@@ -289,7 +342,7 @@ private fun PeakDetailSubwindowContent(
             ) {
                 onConfigChange(config.copy(primaryWindow = config.primaryWindow.toggled()))
             }
-            MenuPill(
+            SpatialInteractivePill(
                 text = demoScenario.zhName,
                 accent = Color(0xFF93C5FD),
                 selected = false
@@ -297,7 +350,7 @@ private fun PeakDetailSubwindowContent(
                 val all = DemoScenario.entries
                 onDemoScenarioChange(all[(demoScenario.ordinal + 1) % all.size])
             }
-            MenuPill(
+            SpatialInteractivePill(
                 text = if (sourceMode == TelemetrySourceMode.DEMO_SIMULATION) "连接 Mac" else sourceMode.badgeText,
                 accent = if (sourceMode == TelemetrySourceMode.DEMO_SIMULATION) Color(0xFFE5E7EB) else Color(0xFF4ADE80),
                 selected = false,
@@ -314,7 +367,7 @@ private fun PeakDetailSubwindowContent(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     rowItems.forEach { style ->
-                        MenuPill(
+                        SpatialInteractivePill(
                             text = "${style.code} ${style.zhName}",
                             accent = Color(0xFFFFB84D),
                             selected = style == config.renderStyle,
@@ -336,7 +389,7 @@ private fun PeakDetailSubwindowContent(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     rowPeaks.forEach { peak ->
-                        MenuPill(
+                        SpatialInteractivePill(
                             text = peak.zhName,
                             accent = Color(0xFFFFB84D),
                             selected = peak == config.peak,
@@ -358,7 +411,7 @@ private fun PeakDetailSubwindowContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            MenuPill(
+            SpatialInteractivePill(
                 text = "空山: ${config.emptyPeakStyle.zhName}",
                 accent = Color(0xFFBAE6FD),
                 selected = false,
@@ -368,7 +421,7 @@ private fun PeakDetailSubwindowContent(
                 val next = all[(config.emptyPeakStyle.ordinal + 1) % all.size]
                 onConfigChange(config.copy(emptyPeakStyle = next))
             }
-            MenuPill(
+            SpatialInteractivePill(
                 text = "天象: ${config.celestialStyle.zhName}",
                 accent = Color(0xFFDDD6FE),
                 selected = false,
@@ -394,34 +447,84 @@ private fun SectionLabel(text: String) {
     )
 }
 
+/**
+ * Shared spatial pill with full PICO OS 6 gaze/hand hover glow (`spatialHoverEffect`),
+ * smooth animated hover/press scale, dynamic surface & border luminance lift, and click ripple.
+ */
 @Composable
-private fun MenuPill(
+internal fun SpatialInteractivePill(
     text: String,
     accent: Color,
     selected: Boolean,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    cornerRadius: Dp = 12.dp,
+    horizontalPadding: Dp = 9.dp,
+    verticalPadding: Dp = 7.dp,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val scale by animateFloatAsState(
+        targetValue = when {
+            !enabled -> 1.0f
+            isPressed -> 0.94f
+            isHovered -> 1.035f
+            else -> 1.0f
+        },
+        animationSpec = tween(durationMillis = 110),
+        label = "pillScale"
+    )
+
+    val bgColor = when {
+        !enabled -> Color(0x16FFFFFF)
+        selected && isPressed -> accent.copy(alpha = 0.82f)
+        selected && isHovered -> accent.copy(alpha = 1.0f)
+        selected -> accent.copy(alpha = 0.92f)
+        isPressed -> accent.copy(alpha = 0.42f)
+        isHovered -> accent.copy(alpha = 0.28f)
+        else -> Color(0x26FFFFFF)
+    }
+    val borderColor = when {
+        !enabled -> Color(0x20FFFFFF)
+        selected -> Color(0xCCFFFFFF)
+        isPressed -> Color(0xDDFFFFFF)
+        isHovered -> accent.copy(alpha = 0.88f)
+        else -> Color(0x34FFFFFF)
+    }
+    val textColor = when {
+        !enabled -> Color(0x66FFFFFF)
+        selected -> Color(0xFF141824)
+        else -> Color.White
+    }
+    val shape = RoundedCornerShape(cornerRadius)
+
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(11.dp))
-            .background(if (selected) accent else Color(0x28FFFFFF))
-            .border(
-                width = 0.8.dp,
-                color = if (selected) accent.copy(alpha = 0.90f) else Color(0x36FFFFFF),
-                shape = RoundedCornerShape(11.dp)
+            .graphicsLayer(scaleX = scale, scaleY = scale)
+            .clip(shape)
+            .background(bgColor)
+            .border(width = if (isHovered || isPressed || selected) 1.dp else 0.75.dp, color = borderColor, shape = shape)
+            .hoverable(interactionSource = interactionSource, enabled = enabled)
+            .spatialHoverEffect()
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClick = onClick
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            color = if (selected) Color(0xFF141824) else Color.White,
+            color = textColor,
             maxLines = 1,
             style = PicoTheme.typography.labelMedium.copy(
-                fontSize = 11.sp,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                fontSize = 11.5.sp,
+                fontWeight = if (selected || isHovered) FontWeight.SemiBold else FontWeight.Medium
             )
         )
     }
@@ -429,9 +532,7 @@ private fun MenuPill(
 
 /**
  * Faithful Android/Skia port of macOS `LiquidGlassSplitHeroText` + `VibrantGlassCaption`
- * (`Sources/MountainViews.swift`):
- * - Uses soft `BlurMaskFilter` halo, delicate whisper drop-shadow, 3-stop sky-horizon Liquid Glass
- *   vertical refraction gradient, and additive (`PorterDuff.Mode.ADD`) upper-bevel catchlight.
+ * (`Sources/MountainViews.swift`).
  */
 @Composable
 private fun MacOsHeroTypographyOverlay(
@@ -457,7 +558,7 @@ private fun MacOsHeroTypographyOverlay(
 
         val isInkWashDay = renderStyle == MountainRenderStyle.INK_WASH && daylight >= 0.30f
         val isDimmed = daylight < 0.08f
-        val dScale = (w / 400f).coerceIn(0.65f, 1.8f)
+        val dScale = (w / 256f).coerceIn(0.65f, 1.8f)
 
         fun argb(r: Float, g: Float, b: Float, a: Float): Int = AndroidColor.argb(
             (a.coerceIn(0f, 1f) * 255f).roundToInt(),
@@ -466,7 +567,7 @@ private fun MacOsHeroTypographyOverlay(
             (b.coerceIn(0f, 1f) * 255f).roundToInt()
         )
 
-        val warmR = if (isPinkAlpenglow) 1.0f else 1.0f
+        val warmR = 1.0f
         val warmG = if (isPinkAlpenglow) 0.84f else 0.90f
         val warmB = if (isPinkAlpenglow) 0.86f else 0.64f
 
@@ -512,7 +613,7 @@ private fun MacOsHeroTypographyOverlay(
         val startX = (w - totalW) * 0.5f
 
         val fm = numPaint.fontMetrics
-        val baselineY = h * 0.44f - (fm.ascent + fm.descent) * 0.5f
+        val baselineY = h * 0.48f - (fm.ascent + fm.descent) * 0.5f
         val topY = baselineY + fm.ascent
         val botY = baselineY + fm.descent
         val tagY = baselineY - 3f * dScale

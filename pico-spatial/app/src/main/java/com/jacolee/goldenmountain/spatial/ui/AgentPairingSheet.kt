@@ -14,6 +14,7 @@ import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.TextField
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -87,19 +88,14 @@ fun AgentPairingSheet(
                 style = PicoTheme.typography.bodySmall.copy(fontSize = 11.sp)
             )
             discovered.forEach { mac ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0x22FFFFFF))
-                        .clickable { baseUrl = "http://${mac.host}:${mac.port}" }
-                        .padding(10.dp)
+                SpatialInteractivePill(
+                    text = "${mac.serviceName}  (${mac.host}:${mac.port})",
+                    accent = Color(0xFF93C5FD),
+                    selected = false,
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalPadding = 9.dp
                 ) {
-                    Text(
-                        text = "${mac.serviceName}  (${mac.host}:${mac.port})",
-                        color = Color.White,
-                        style = PicoTheme.typography.bodySmall.copy(fontSize = 12.sp)
-                    )
+                    baseUrl = "http://${mac.host}:${mac.port}"
                 }
             }
         }
@@ -134,6 +130,7 @@ fun AgentPairingSheet(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
+                modifier = Modifier.clip(RoundedCornerShape(20.dp)).spatialHoverEffect(),
                 onClick = {
                     scope.launch {
                         val result = bridgeClient.confirmPairing(baseUrl, pinCode)
@@ -142,8 +139,14 @@ fun AgentPairingSheet(
                     }
                 }
             ) { Text("确认配对") }
-            Button(onClick = onUseDemo) { Text("保持 DEMO") }
-            Button(onClick = onDismiss) { Text("关闭") }
+            Button(
+                modifier = Modifier.clip(RoundedCornerShape(20.dp)).spatialHoverEffect(),
+                onClick = onUseDemo
+            ) { Text("保持 DEMO") }
+            Button(
+                modifier = Modifier.clip(RoundedCornerShape(20.dp)).spatialHoverEffect(),
+                onClick = onDismiss
+            ) { Text("关闭") }
         }
     }
 }

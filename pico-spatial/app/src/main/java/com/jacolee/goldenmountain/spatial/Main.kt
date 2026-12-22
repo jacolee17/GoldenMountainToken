@@ -433,23 +433,13 @@ private fun VolumeToolbarPill(
     accent: Color,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(accent.copy(alpha = 0.22f))
-            .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = Color.White,
-            maxLines = 1,
-            style = PicoTheme.typography.labelMedium.copy(
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
-            )
-        )
-    }
+    com.jacolee.goldenmountain.spatial.ui.SpatialInteractivePill(
+        text = text,
+        accent = accent,
+        selected = false,
+        cornerRadius = 18.dp,
+        horizontalPadding = 13.dp,
+        verticalPadding = 8.dp,
+        onClick = onClick
+    )
 }
