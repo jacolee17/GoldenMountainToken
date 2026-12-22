@@ -72,7 +72,7 @@ object CurvedDomeGeometry {
         verticalArcDegrees: Float,
         radialSegments: Int = 48,
         verticalSegments: Int = 24,
-        eyeHeightMeters: Float = 1.55f
+        eyeHeightMeters: Float = 1.38f
     ): MeshData {
         require(radiusMeters > 0.1f) { "radiusMeters must be > 0.1f" }
         require(radialSegments >= 2 && verticalSegments >= 2) { "segments must be >= 2" }
@@ -152,7 +152,7 @@ object CurvedDomeGeometry {
         maxPitchDegrees: Float,
         radialSegments: Int = 48,
         verticalSegments: Int = 24,
-        eyeHeightMeters: Float = 1.55f
+        eyeHeightMeters: Float = 1.38f
     ): MeshData {
         require(radiusMeters > 0.1f) { "radiusMeters must be > 0.1f" }
         require(maxPitchDegrees > minPitchDegrees) { "maxPitchDegrees must exceed minPitchDegrees" }
@@ -191,6 +191,87 @@ object CurvedDomeGeometry {
                 normals[vi * 3] = -dirX
                 normals[vi * 3 + 1] = -dirY
                 normals[vi * 3 + 2] = -dirZ
+
+                uvs[vi * 2] = u
+                uvs[vi * 2 + 1] = v
+                vi++
+            }
+        }
+
+        var ii = 0
+        for (r in 0 until verticalSegments) {
+            for (c in 0 until radialSegments) {
+                val bl = r * cols + c
+                val br = bl + 1
+                val tl = bl + cols
+                val tr = tl + 1
+                indices[ii++] = bl
+                indices[ii++] = br
+                indices[ii++] = tr
+                indices[ii++] = bl
+                indices[ii++] = tr
+                indices[ii++] = tl
+            }
+        }
+
+        return MeshData(name, positions, normals, uvs, null, indices)
+    }
+
+    /**
+     * Builds a gently concave curved 3D panorama panel bounded strictly inside a Shared Space
+     * `Form.Volumetric` `WindowContainer` (`[-width/2..+width/2, -height/2..+height/2]`, facing +Z).
+     * Stacking 6 curved panels across `zCenterMeters` delivers vivid real-room stereoscopic depth
+     * while staying 100% inside PICO OS 6 Shared Space alongside other apps.
+     */
+    fun buildVolumeCurvedPanel(
+        name: String,
+        widthMeters: Float,
+        heightMeters: Float,
+        curveDepthMeters: Float,
+        zCenterMeters: Float,
+        yOffsetMeters: Float = 0f,
+        radialSegments: Int = 36,
+        verticalSegments: Int = 18
+    ): MeshData {
+        require(widthMeters > 0.05f && heightMeters > 0.05f) { "panel dimensions must be > 0.05m" }
+        require(radialSegments >= 2 && verticalSegments >= 2) { "segments must be >= 2" }
+
+        val cols = radialSegments + 1
+        val rows = verticalSegments + 1
+        val vertCount = cols * rows
+        val positions = FloatArray(vertCount * 3)
+        val normals = FloatArray(vertCount * 3)
+        val uvs = FloatArray(vertCount * 2)
+        val indices = IntArray(radialSegments * verticalSegments * 6)
+
+        val halfW = widthMeters * 0.5f
+        val halfH = heightMeters * 0.5f
+
+        var vi = 0
+        for (r in 0..verticalSegments) {
+            val v = r.toFloat() / verticalSegments
+            val y = yOffsetMeters + (v - 0.5f) * heightMeters
+            val ny = (v - 0.5f) * 2f
+
+            for (c in 0..radialSegments) {
+                val u = c.toFloat() / radialSegments
+                val nx = (u - 0.5f) * 2f // -1..+1
+                val x = nx * halfW
+                // Concave wrap: side edges curve gently toward viewer (+Z) while center recesses into depth
+                val zCurve = curveDepthMeters * (nx * nx + 0.18f * ny * ny)
+                val z = zCenterMeters + zCurve
+
+                positions[vi * 3] = x
+                positions[vi * 3 + 1] = y
+                positions[vi * 3 + 2] = z
+
+                // Approximate inward normal facing viewer (+Z)
+                val dZdx = (2f * curveDepthMeters * nx) / halfW
+                val dZdy = (0.36f * curveDepthMeters * ny) / halfH
+                val invLen = 1f / kotlin.math.sqrt(dZdx * dZdx + dZdy * dZdy + 1f)
+                normals[vi * 3] = -dZdx * invLen
+                normals[vi * 3 + 1] = -dZdy * invLen
+                normals[vi * 3 + 2] = invLen
 
                 uvs[vi * 2] = u
                 uvs[vi * 2 + 1] = v

@@ -19,7 +19,7 @@ android {
 
     defaultConfig {
         applicationId = "com.jacolee.goldenmountain.spatial"
-        minSdk = 31
+        minSdk = 35
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0-alpha"

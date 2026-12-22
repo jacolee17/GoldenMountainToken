@@ -73,31 +73,47 @@ class GoldenMountainCoreTest {
             assertTrue(mesh.indices.all { it in 0 until mesh.vertexCount })
         }
 
-        // Verify hero mountain shell sits at 100m while keeping exact 78x78 deg angular FOV
+        // Verify hero mountain shell sits at 30m (inside swan farClip) while keeping exact 78x78 deg angular FOV
         val heroShell = layers[1]
-        val eyeHeight = 1.55f
+        val eyeHeight = 1.38f
         val x0 = heroShell.positions[0]
         val y0 = heroShell.positions[1] - eyeHeight
         val z0 = heroShell.positions[2]
         val radialDist = kotlin.math.sqrt(x0 * x0 + y0 * y0 + z0 * z0)
-        assertEquals(100.0f, radialDist, 0.05f)
+        assertEquals(30.0f, radialDist, 0.05f)
         val halfHorizDeg = kotlin.math.abs(Math.toDegrees(kotlin.math.atan2(x0.toDouble(), (-z0).toDouble())))
         assertEquals(39.0, halfHorizDeg, 0.25)
 
         val skyShell = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
             name = "portal_feathered_sky_shell",
-            radiusMeters = 115.0f,
+            radiusMeters = 38.0f,
             horizontalArcDegrees = 102.0f,
             minPitchDegrees = -39.0f,
             maxPitchDegrees = 55.0f
         )
         assertTrue(skyShell.vertexCount > 0)
         assertTrue(skyShell.indices.all { it in 0 until skyShell.vertexCount })
-        val botPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[1] - eyeHeight) / 115.0f).toDouble()))
+        val botPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[1] - eyeHeight) / 38.0f).toDouble()))
         val topIdx = (skyShell.vertexCount - 1) * 3
-        val topPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[topIdx + 1] - eyeHeight) / 115.0f).toDouble()))
+        val topPitch = Math.toDegrees(kotlin.math.asin(((skyShell.positions[topIdx + 1] - eyeHeight) / 38.0f).toDouble()))
         assertEquals(-39.0, botPitch, 0.25)
         assertEquals(55.0, topPitch, 0.25)
+
+        // Verify Shared Space Form.Volumetric curved panel stays strictly bounded and faces +Z
+        val volPanel = CurvedDomeGeometry.buildVolumeCurvedPanel(
+            name = "vol_hero_mountain",
+            widthMeters = 1.2f,
+            heightMeters = 1.2f,
+            curveDepthMeters = 0.14f,
+            zCenterMeters = -0.10f
+        )
+        assertTrue(volPanel.vertexCount > 0)
+        assertTrue(volPanel.indices.all { it in 0 until volPanel.vertexCount })
+        for (i in 0 until volPanel.vertexCount) {
+            assertTrue(volPanel.positions[i * 3] in -0.601f..0.601f)
+            assertTrue(volPanel.positions[i * 3 + 1] in -0.601f..0.601f)
+            assertTrue(volPanel.normals[i * 3 + 2] > 0f)
+        }
 
         val mist = CurvedDomeGeometry.buildFeatheredMistAnnulus(1.24f, 2.15f)
         assertTrue(mist.colors != null)
@@ -113,18 +129,29 @@ class GoldenMountainCoreTest {
     @Test
     fun portalControllerProgressivelyExpandsAndCollapsesMistRim() {
         val controller = PortalSceneController()
-        // Verify strict 6-layer 3D depth separation: sky(115m) > halo(106m) > text(103m) > hero(100m) > clouds(54m) > motes(8.5m)
+        // Verify strict 6-layer 3D depth separation inside 50m farClip:
+        // sky(38m) > halo(34m) > text(31.5m) > hero(30m) > clouds(16m) > motes(5.5m)
         fun radiusOf(m: com.jacolee.goldenmountain.spatial.spatial.MeshData): Double {
             val x = m.positions[0].toDouble()
-            val y = (m.positions[1] - 1.55f).toDouble()
+            val y = (m.positions[1] - 1.38f).toDouble()
             val z = m.positions[2].toDouble()
             return kotlin.math.sqrt(x * x + y * y + z * z)
         }
+        assertTrue(radiusOf(controller.portalSkyShellMesh) < 50.0)
         assertTrue(radiusOf(controller.portalSkyShellMesh) > radiusOf(controller.domeLayerMeshes[3]))
         assertTrue(radiusOf(controller.domeLayerMeshes[3]) > radiusOf(controller.heroTypographyShellMesh))
         assertTrue(radiusOf(controller.heroTypographyShellMesh) > radiusOf(controller.domeLayerMeshes[1]))
         assertTrue(radiusOf(controller.domeLayerMeshes[1]) > radiusOf(controller.midgroundCloudShellMesh))
         assertTrue(radiusOf(controller.midgroundCloudShellMesh) > radiusOf(controller.nearMotesShellMesh))
+
+        controller.beginEnterSharedVolume(
+            peak = com.jacolee.goldenmountain.spatial.model.FamousMountainPeak.FUJI,
+            style = com.jacolee.goldenmountain.spatial.model.MountainRenderStyle.LIQUID_GLASS
+        )
+        assertTrue(controller.state.value.isVolumeOpen)
+        assertFalse(controller.state.value.isStageOpen)
+        controller.exitSharedVolume()
+        assertFalse(controller.state.value.isVolumeOpen)
 
         controller.applyExpansionProgress(0.0f)
         assertEquals(0, controller.state.value.stageImmersion)

@@ -36,9 +36,10 @@ enum class PortalTransitionPhase {
  * Runtime state shared between Shared Space cards, the immersive Stage, and the floating HUD.
  */
 data class PortalSceneState(
+    val isVolumeOpen: Boolean = false,
     val isStageOpen: Boolean = false,
     val phase: PortalTransitionPhase = PortalTransitionPhase.SHARED_SPACE_CARD,
-    /** 0f = Shared Space card aperture (0.42m), 1f = expanded 2.5D curved dome (8.5m radius). */
+    /** 0f = initial mist bloom aperture, 1f = expanded 2.5D curved panorama vista. */
     val expansionProgress: Float = 0f,
     /** PICO OS 6 Stage Progressive immersion parameter: 0..100. */
     val stageImmersion: Int = 0,
@@ -50,9 +51,9 @@ data class PortalSceneState(
     val activeStyle: MountainRenderStyle = MountainRenderStyle.MONET_PRISM,
     val activeWindow: PrimaryMetricWindow = PrimaryMetricWindow.ONE_WEEK,
     val quotaFraction: Float = 0.65f,
-    /** Incremented on each immersive entry or manual replay to run the feathered Portal opening after GPU textures mount. */
+    /** Incremented on each immersive entry or manual replay to run the feathered mist-bloom opening. */
     val portalPlayToken: Int = 0,
-    /** True while the automatic Portal-to-panorama bloom animation owns expansionProgress; cleared on manual slider drag. */
+    /** True while the automatic bloom animation owns expansionProgress; cleared on manual slider drag. */
     val autoExpandActive: Boolean = false,
     val glassOptics: GlassOpticsParams = GlassOpticsParams(),
     val spatialMlAvailable: Boolean = false,
@@ -60,18 +61,18 @@ data class PortalSceneState(
 )
 
 /**
- * Geometric specification for the v1 2.5D curved panorama / dome inside the Portal World.
- * Placed at 100m distance for relaxed optical-infinity stereo vergence while keeping the exact
- * same 78°×78° angular FOV as closer previews.
+ * Geometric specification for the 2.5D curved panorama / dome in Full Space Stage.
+ * Placed at 30m distance (safely inside physical PICO Space Pro `swan` 50m camera farClip) for
+ * relaxed ~0.12° optical-infinity stereo vergence while keeping the exact 78°×78° angular FOV.
  */
 data class DomeGeometrySpec(
-    val radiusMeters: Float = 100.0f,
+    val radiusMeters: Float = 30.0f,
     val horizontalArcDegrees: Float = 78f,
     val verticalArcDegrees: Float = 78f,
     val radialSegments: Int = 48,
     val verticalSegments: Int = 24,
-    /** Radial offsets (meters): foreground mist 94m, hero mountain 100m, reserve 104m, alpenglow halo 106m. */
-    val layerOffsetsMeters: List<Float> = listOf(6.0f, 0.0f, -4.0f, -6.0f),
+    /** Radial offsets (meters): foreground mist 28m, hero mountain 30m, reserve 32.5m, alpenglow halo 34m. */
+    val layerOffsetsMeters: List<Float> = listOf(2.0f, 0.0f, -2.5f, -4.0f),
     val portalApertureWidthMeters: Float = 1.24f,
     val portalApertureHeightMeters: Float = 2.15f,
     val mistRingInnerRatio: Float = 0.82f,

@@ -3,6 +3,7 @@ package com.jacolee.goldenmountain.spatial.spatial
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BlendMode as AndroidBlendMode
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
@@ -34,21 +35,16 @@ import com.jacolee.goldenmountain.spatial.model.PortalSceneState
 import com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow
 import com.jacolee.goldenmountain.spatial.ui.buildAlpenglowMaskStops
 import com.jacolee.goldenmountain.spatial.ui.macOsSkyStops
-import com.pico.spatial.core.annotation.ExperimentalSpatialApi
 import com.pico.spatial.core.ecs.BoundingBox
 import com.pico.spatial.core.ecs.DrawOrderGroup
 import com.pico.spatial.core.ecs.DrawOrderGroupComponent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.ModelComponent
-import com.pico.spatial.core.ecs.PortalComponent
-import com.pico.spatial.core.ecs.PortalWorldComponent
 import com.pico.spatial.core.ecs.TransformComponent
-import com.pico.spatial.core.ecs.portal.PortalBackgroundMode
 import com.pico.spatial.core.ecs.resource.BlendingMode
 import com.pico.spatial.core.ecs.resource.MaterialCullingMode
 import com.pico.spatial.core.ecs.resource.MeshModel
 import com.pico.spatial.core.ecs.resource.MeshResource
-import com.pico.spatial.core.ecs.resource.PortalMaterial
 import com.pico.spatial.core.ecs.resource.TextureResource
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Color4
@@ -70,10 +66,9 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 private const val TAG = "PortalStage"
-private const val EYE_HEIGHT_METERS = 1.55f
-private const val PORTAL_CENTER_Y_METERS = EYE_HEIGHT_METERS - 0.03f
+private const val EYE_HEIGHT_METERS = 1.38f
+private const val PORTAL_CENTER_Y_METERS = EYE_HEIGHT_METERS - 0.02f
 private const val PORTAL_Z_METERS = -2.20f
-private const val MIST_RIM_Z_OFFSET = 0.025f
 private const val FLIP_MOUNTAIN_UV_V = false
 
 private data class PreparedPortalTextures(
@@ -102,80 +97,79 @@ private class PeakBitmapCache {
     var frostBodyBmp: Bitmap? = null
 }
 
+private data class VistaMeshBundle(
+    val sky: MeshData,
+    val halo: MeshData?,
+    val typography: MeshData,
+    val hero: MeshData?,
+    val clouds: MeshData,
+    val motes: MeshData,
+    val mistRim: MeshData,
+    val mistPosition: Vector3,
+    val isSharedVolume: Boolean
+)
+
 /**
- * Owns all ECS entities, meshes, materials, and global GPU textures for the `StageStyle.Mixed`
- * feathered Portal vista.
- *
- * Combines two complementary mechanisms:
- * 1. **True 3D Portal doorway & peek-through (`z = -2.20m`)**:
- *    `portalApertureEntity` (`PortalMaterial` + `PortalComponent` with `PASSTHROUGH` background)
- *    + `mistRimEntity` float in front of the user, blooming uniformly (`1.0× -> 13.0×`) or holding
- *    at peek size (`0.24`) so leaning sideways reveals dramatic parallax across all 6 depth planes.
- * 2. **6-plane stereo depth stack inside `portalWorldEntity` (ascending `DrawOrderGroup` `1 -> 6`)**:
- *    - `115m` (`order 1`): big-rounded-corner (`sdRoundedBox`) deep-feathered alpine sky + stars.
- *    - `106m` (`order 2`): sunrise / moonlight summit corona behind the peak.
- *    - `100m` (`order 3`): macOS-parity hero mountain (exact `78°×78°` FOV).
- *    - `54m`  (`order 4`): translucent mid-altitude drifting valley cloud wisps.
- *    - `26m`  (`order 5`): floating macOS Liquid Glass hero typography (`1w · 56%` / `5h · 56%`).
- *    - `8.5m` (`order 6`): delicate near-field floating snow / golden sun-dust motes.
+ * Unified non-experimental 6-layer feathered 3D panorama holder powering BOTH:
+ * 1. **Shared Space `Form.Volumetric` diorama** ([PortalVolumeScene]) — stays 100% in PICO OS 6
+ *    Shared Space alongside other apps, bounded cleanly inside the Volumetric `WindowContainer`.
+ * 2. **Full Space `Stage` (`StageStyle.Mixed`) panorama** ([PortalStageScene]) — placed safely at
+ *    `5.5m..38m` (well inside physical PICO Space Pro `swan` camera `farClip`), using native GPU
+ *    `sdRoundedBox` alpha-to-passthrough feathering with zero fragile experimental `PortalComponent`.
  */
-private class PortalSceneHolder : AutoCloseable {
+private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     var initialized = false
     var closed = false
     var appliedTextureKey: String? = null
+    private var isSharedVolume = false
 
-    val sceneRoot = Entity().apply { setName("golden_mountain_stage_root") }
-    val portalWorldEntity = Entity().apply { setName("mountain_portal_world") }
-    val portalApertureEntity = Entity().apply { setName("portal_aperture") }
-    val mistRimEntity = Entity().apply { setName("feathered_mist_rim") }
-    val portalSkyEntity = Entity().apply { setName("portal_feathered_sky_shell") }
-    val alpenglowHaloEntity = Entity().apply { setName("alpenglow_halo_shell") }
-    val heroMountainEntity = Entity().apply { setName("hero_mountain_shell") }
-    val midgroundCloudEntity = Entity().apply { setName("midground_cloud_sea_shell") }
-    val heroTypographyEntity = Entity().apply { setName("hero_quota_typography_shell") }
-    val nearMotesEntity = Entity().apply { setName("near_atmosphere_motes_shell") }
+    val sceneRoot = Entity().apply { setName("${sceneName}_root") }
+    val vistaRoot = Entity().apply { setName("${sceneName}_vista_root") }
+    val portalSkyEntity = Entity().apply { setName("${sceneName}_sky") }
+    val alpenglowHaloEntity = Entity().apply { setName("${sceneName}_halo") }
+    val heroTypographyEntity = Entity().apply { setName("${sceneName}_typography") }
+    val heroMountainEntity = Entity().apply { setName("${sceneName}_hero") }
+    val midgroundCloudEntity = Entity().apply { setName("${sceneName}_clouds") }
+    val nearMotesEntity = Entity().apply { setName("${sceneName}_motes") }
+    val mistRimEntity = Entity().apply { setName("${sceneName}_mist_rim") }
 
     private val ownedMeshes = mutableListOf<MeshResource>()
     private val ownedMaterials = mutableListOf<UnlitMaterial>()
-    private var portalMaterial: PortalMaterial? = null
 
     private var skyTexture: TextureResource? = null
     private var haloTexture: TextureResource? = null
+    private var typographyTexture: TextureResource? = null
     private var heroTexture: TextureResource? = null
     private var cloudsTexture: TextureResource? = null
-    private var typographyTexture: TextureResource? = null
     private var motesTexture: TextureResource? = null
     private var mistRimTexture: TextureResource? = null
 
     private var skyMaterial: UnlitMaterial? = null
     private var haloMaterial: UnlitMaterial? = null
+    private var typographyMaterial: UnlitMaterial? = null
     private var heroMaterial: UnlitMaterial? = null
     private var cloudsMaterial: UnlitMaterial? = null
-    private var typographyMaterial: UnlitMaterial? = null
     private var motesMaterial: UnlitMaterial? = null
     private var mistRimMaterial: UnlitMaterial? = null
 
-    private var mistCurrentAlpha = 1.0f
+    private var mistCurrentAlpha = 0.9f
 
-    fun setup(controller: PortalSceneController, initialPrepared: PreparedPortalTextures?) {
+    fun setup(meshes: VistaMeshBundle, initialPrepared: PreparedPortalTextures?) {
         if (initialized || closed) return
         initialized = true
+        isSharedVolume = meshes.isSharedVolume
 
         runCatching {
-            val portalDrawGroup = DrawOrderGroup.create()
+            val drawGroup = DrawOrderGroup.create()
+            sceneRoot.addChild(vistaRoot)
 
-            // 1. Stationary Portal World holding the 6-plane 3D stereo depth stack (115m -> 8.5m)
-            portalWorldEntity.components.set(PortalWorldComponent())
-            sceneRoot.addChild(portalWorldEntity)
-
-            val shells = controller.domeLayerMeshes
             val vistaSpecs = listOf(
-                Triple(portalSkyEntity, controller.portalSkyShellMesh, 1),
-                Triple(alpenglowHaloEntity, shells.getOrNull(3), 2),
-                Triple(heroTypographyEntity, controller.heroTypographyShellMesh, 3),
-                Triple(heroMountainEntity, shells.getOrNull(1), 4),
-                Triple(midgroundCloudEntity, controller.midgroundCloudShellMesh, 5),
-                Triple(nearMotesEntity, controller.nearMotesShellMesh, 6)
+                Triple(portalSkyEntity, meshes.sky, 1),
+                Triple(alpenglowHaloEntity, meshes.halo, 2),
+                Triple(heroTypographyEntity, meshes.typography, 3),
+                Triple(heroMountainEntity, meshes.hero, 4),
+                Triple(midgroundCloudEntity, meshes.clouds, 5),
+                Triple(nearMotesEntity, meshes.motes, 6)
             )
 
             vistaSpecs.forEachIndexed { idx, (entity, meshData, drawOrder) ->
@@ -203,36 +197,12 @@ private class PortalSceneHolder : AutoCloseable {
                     5 -> motesMaterial = mat
                 }
                 entity.components.set(ModelComponent(mesh, mat))
-                entity.components.set(DrawOrderGroupComponent(portalDrawGroup, drawOrder))
-                portalWorldEntity.addChild(entity)
+                entity.components.set(DrawOrderGroupComponent(drawGroup, drawOrder))
+                vistaRoot.addChild(entity)
             }
 
-            // 2. Smooth oval Portal aperture pointing at stationary portalWorldEntity
-            val apertureMesh = controller.portalApertureMesh.toMeshResource(flipV = false).also {
-                it.toGlobal()
-                ownedMeshes.add(it)
-            }
-            val pMat = PortalMaterial().apply {
-                toGlobal()
-                portalMaterial = this
-            }
-            val portalComp = PortalComponent(
-                portalWorldEntity,
-                true,
-                true,
-                true,
-                true
-            )
-            configurePortalPassthroughBackground(portalComp)
-            portalApertureEntity.components.set(ModelComponent(apertureMesh, pMat))
-            portalApertureEntity.components.set(portalComp)
-            portalApertureEntity.components[TransformComponent::class.java]?.apply {
-                setPosition(Vector3(0f, PORTAL_CENTER_Y_METERS, PORTAL_Z_METERS))
-            }
-            sceneRoot.addChild(portalApertureEntity)
-
-            // 3. Matching feathered cloud-mist annulus 2.5cm in front of the portal doorway
-            val mistMesh = controller.mistAnnulusMesh.toMeshResource(flipV = false).also {
+            // Luminous feathered cloud-mist ring framing the entrance bloom before dissolving cleanly
+            val mistMesh = meshes.mistRim.toMeshResource(flipV = false).also {
                 it.toGlobal()
                 ownedMeshes.add(it)
             }
@@ -242,26 +212,27 @@ private class PortalSceneHolder : AutoCloseable {
                 setDepthTest(true)
                 setDepthWrite(false)
                 setApplyToneMapping(false)
-                setOpacity(1.0f)
-                setBaseColor(Color4(1f, 0.90f, 0.72f, 1f))
+                setOpacity(0.95f)
+                setBaseColor(Color4(1f, 0.90f, 0.74f, 1f))
                 ownedMaterials.add(this)
             }
             mistRimMaterial = mMat
             mistRimEntity.components.set(ModelComponent(mistMesh, mMat))
+            mistRimEntity.components.set(DrawOrderGroupComponent(drawGroup, 7))
             mistRimEntity.components[TransformComponent::class.java]?.apply {
-                setPosition(Vector3(0f, PORTAL_CENTER_Y_METERS, PORTAL_Z_METERS + MIST_RIM_Z_OFFSET))
+                setPosition(meshes.mistPosition)
             }
             sceneRoot.addChild(mistRimEntity)
 
             Log.i(
                 TAG,
-                "Feathered 6-depth PortalStage initialized: meshes=${ownedMeshes.size}, apertureZ=$PORTAL_Z_METERS"
+                "Initialized $sceneName (sharedVolume=$isSharedVolume, meshes=${ownedMeshes.size})"
             )
             if (initialPrepared != null) {
                 applyTextures(initialPrepared)
             }
         }.onFailure { err ->
-            Log.e(TAG, "Failed to initialize PortalStage scene", err)
+            Log.e(TAG, "Failed to initialize $sceneName scene", err)
         }
     }
 
@@ -272,32 +243,45 @@ private class PortalSceneHolder : AutoCloseable {
         runCatching {
             skyTexture = replaceTexture(skyMaterial, skyTexture, prepared.portalSky, opacity = 1f)
             haloTexture = replaceTexture(haloMaterial, haloTexture, prepared.alpenglowHalo, opacity = prepared.haloOpacity)
+            typographyTexture = replaceTexture(typographyMaterial, typographyTexture, prepared.heroTypography, opacity = 1f)
             heroTexture = replaceTexture(heroMaterial, heroTexture, prepared.heroMountain, opacity = prepared.heroOpacity)
             cloudsTexture = replaceTexture(cloudsMaterial, cloudsTexture, prepared.midgroundClouds, opacity = prepared.cloudsOpacity)
-            typographyTexture = replaceTexture(typographyMaterial, typographyTexture, prepared.heroTypography, opacity = 1f)
             motesTexture = replaceTexture(motesMaterial, motesTexture, prepared.nearMotes, opacity = prepared.motesOpacity)
             mistRimTexture = replaceTexture(mistRimMaterial, mistRimTexture, prepared.mistRim, opacity = mistCurrentAlpha)
 
             alpenglowHaloEntity.enabled = prepared.haloOpacity > 0.01f
+            heroTypographyEntity.enabled = true
             heroMountainEntity.enabled = prepared.heroMountain != null && prepared.heroOpacity > 0.01f
             midgroundCloudEntity.enabled = prepared.cloudsOpacity > 0.01f
-            heroTypographyEntity.enabled = true
             nearMotesEntity.enabled = prepared.motesOpacity > 0.01f
             Log.i(
                 TAG,
-                "Applied 6-depth portal textures key=${prepared.key} hero=${prepared.heroMountain != null} haloAlpha=${prepared.haloOpacity}"
+                "Applied $sceneName textures key=${prepared.key} hero=${prepared.heroMountain != null}"
             )
         }.onFailure { err ->
-            Log.e(TAG, "Failed to upload portal textures for key=${prepared.key}", err)
+            Log.e(TAG, "Failed to upload $sceneName textures key=${prepared.key}", err)
         }
     }
 
-    fun updateDynamicParams(portalScale: Float, mistRimAlpha: Float) {
+    fun updateDynamicParams(expansionProgress: Float, mistRimAlpha: Float) {
         if (!initialized || closed) return
-        val clampedScale = portalScale.coerceAtLeast(0.5f)
-        val scaleVec = Vector3(clampedScale, clampedScale, 1f)
-        portalApertureEntity.components.get<TransformComponent>()?.scaleVector = scaleVec
-        mistRimEntity.components.get<TransformComponent>()?.scaleVector = scaleVec
+        val t = expansionProgress.coerceIn(0f, 1f)
+        val smooth = t * t * (3f - 2f * t)
+
+        if (isSharedVolume) {
+            // Smoothly unfold the 6-layer curved mountain diorama from 0.56x -> 1.0x inside the Volume
+            val vistaScale = 0.56f + 0.44f * smooth
+            vistaRoot.components.get<TransformComponent>()?.scaleVector =
+                Vector3(vistaScale, vistaScale, 0.72f + 0.28f * smooth)
+            val mistScale = 0.72f + 0.85f * smooth
+            mistRimEntity.components.get<TransformComponent>()?.scaleVector =
+                Vector3(mistScale, mistScale, 1f)
+        } else {
+            // Stage stays stationary at 30m..38m (zero head-lock!) while the mist ring peels open 1x -> 11x
+            val mistScale = 1.0f + 2.0f * smooth + 8.0f * smooth * smooth
+            mistRimEntity.components.get<TransformComponent>()?.scaleVector =
+                Vector3(mistScale, mistScale, 1f)
+        }
 
         mistCurrentAlpha = mistRimAlpha.coerceIn(0f, 1f)
         mistRimMaterial?.setOpacity(mistCurrentAlpha)
@@ -349,30 +333,112 @@ private class PortalSceneHolder : AutoCloseable {
             ownedMeshes.clear()
             ownedMaterials.forEach { it.close() }
             ownedMaterials.clear()
-            portalMaterial?.close()
-            portalMaterial = null
-            Log.i(TAG, "PortalStage resources released")
+            Log.i(TAG, "$sceneName resources released")
         }.onFailure { err ->
-            Log.w(TAG, "Error releasing PortalStage resources", err)
+            Log.w(TAG, "Error releasing $sceneName resources", err)
         }
     }
 }
 
-@OptIn(ExperimentalSpatialApi::class)
-private fun configurePortalPassthroughBackground(portalComp: PortalComponent) {
-    try {
-        portalComp.backgroundMode = PortalBackgroundMode.PASSTHROUGH
-        Log.i(TAG, "PortalComponent backgroundMode set to ${portalComp.backgroundMode}")
-    } catch (err: IllegalStateException) {
-        Log.w(TAG, "PortalBackgroundMode.PASSTHROUGH requires pico.spatial.use_experimental_api=1: ${err.message}")
+/**
+ * Shared Space **Volumetric (`Form.Volumetric`) 6-layer feathered 3D curved mountain diorama**:
+ * - Opens in **Shared Space** alongside all other PICO OS 6 apps (no Full Space isolation!).
+ * - Automatically sizes its 6 curved layers to exact meters via [widthMeters], [heightMeters],
+ *   and [depthMeters] while maintaining an exact 1:1 square aspect ratio for the hero mountain so
+ *   Mt. Fuji and all 11 peaks never distort.
+ */
+@Composable
+fun PortalVolumeScene(
+    state: PortalSceneState,
+    controller: PortalSceneController,
+    widthMeters: Float,
+    heightMeters: Float,
+    depthMeters: Float,
+    modifier: Modifier = Modifier
+) {
+    val safeW = widthMeters.coerceIn(0.60f, 3.20f)
+    val safeH = heightMeters.coerceIn(0.50f, 2.40f)
+    val safeD = depthMeters.coerceIn(0.35f, 1.40f)
+    val heroSide = min(safeW * 0.90f, safeH * 0.94f)
+
+    val meshBundle = remember(safeW, safeH, safeD) {
+        VistaMeshBundle(
+            sky = CurvedDomeGeometry.buildVolumeCurvedPanel(
+                name = "vol_feathered_sky",
+                widthMeters = safeW * 0.96f,
+                heightMeters = safeH * 0.96f,
+                curveDepthMeters = safeD * 0.20f,
+                zCenterMeters = -safeD * 0.34f
+            ),
+            halo = CurvedDomeGeometry.buildVolumeCurvedPanel(
+                name = "vol_alpenglow_halo",
+                widthMeters = heroSide * 1.06f,
+                heightMeters = heroSide * 1.06f,
+                curveDepthMeters = safeD * 0.18f,
+                zCenterMeters = -safeD * 0.25f
+            ),
+            typography = CurvedDomeGeometry.buildVolumeCurvedPanel(
+                name = "vol_hero_typography",
+                widthMeters = heroSide * 0.78f,
+                heightMeters = heroSide * 0.24f,
+                curveDepthMeters = safeD * 0.13f,
+                zCenterMeters = -safeD * 0.17f,
+                yOffsetMeters = safeH * 0.27f,
+                radialSegments = 24,
+                verticalSegments = 8
+            ),
+            hero = CurvedDomeGeometry.buildVolumeCurvedPanel(
+                name = "vol_hero_mountain",
+                widthMeters = heroSide,
+                heightMeters = heroSide,
+                curveDepthMeters = safeD * 0.16f,
+                zCenterMeters = -safeD * 0.08f,
+                yOffsetMeters = -safeH * 0.02f
+            ),
+            clouds = CurvedDomeGeometry.buildVolumeCurvedPanel(
+                name = "vol_midground_clouds",
+                widthMeters = safeW * 0.84f,
+                heightMeters = safeH * 0.36f,
+                curveDepthMeters = safeD * 0.15f,
+                zCenterMeters = safeD * 0.07f,
+                yOffsetMeters = -safeH * 0.14f,
+                radialSegments = 28,
+                verticalSegments = 10
+            ),
+            motes = CurvedDomeGeometry.buildVolumeCurvedPanel(
+                name = "vol_near_motes",
+                widthMeters = safeW * 0.84f,
+                heightMeters = safeH * 0.76f,
+                curveDepthMeters = safeD * 0.13f,
+                zCenterMeters = safeD * 0.19f,
+                radialSegments = 24,
+                verticalSegments = 12
+            ),
+            mistRim = CurvedDomeGeometry.buildFeatheredMistAnnulus(
+                innerWidthMeters = safeW * 0.56f,
+                innerHeightMeters = safeH * 0.66f,
+                outerScale = 1.44f
+            ),
+            mistPosition = Vector3(0f, 0f, safeD * 0.26f),
+            isSharedVolume = true
+        )
     }
+
+    VistaSpatialCanvas(
+        sceneName = "shared_volume_panorama",
+        state = state,
+        controller = controller,
+        meshBundle = meshBundle,
+        holdMsBeforeExpand = 450L,
+        expandSteps = 45,
+        modifier = modifier
+    )
 }
 
 /**
- * Full Space `Stage` (`StageStyle.Mixed`) ECS scene combining a uniform-bloom / peek-through
- * oval Portal doorway (`PortalComponent` + `PASSTHROUGH` background + glowing mist rim) with a
- * 6-plane 3D stereo depth alpine panorama (`115m` sky -> `106m` halo -> `100m` mountain ->
- * `54m` cloud wisps -> `26m` macOS Liquid Glass `1w · 56%` typography -> `8.5m` near motes).
+ * Full Space `Stage` (`StageStyle.Mixed`) 6-layer feathered 3D alpine panorama positioned safely
+ * at `5.5m..38m` (well inside physical PICO Space Pro `swan` camera `farClip`), keeping exact
+ * `78°×78°` angular FOV and relaxed optical-infinity stereo vergence with zero experimental APIs.
  */
 @Composable
 fun PortalStageScene(
@@ -380,13 +446,48 @@ fun PortalStageScene(
     controller: PortalSceneController,
     modifier: Modifier = Modifier
 ) {
+    val meshBundle = remember(controller) {
+        val shells = controller.domeLayerMeshes
+        VistaMeshBundle(
+            sky = controller.portalSkyShellMesh,
+            halo = shells.getOrNull(3),
+            typography = controller.heroTypographyShellMesh,
+            hero = shells.getOrNull(1),
+            clouds = controller.midgroundCloudShellMesh,
+            motes = controller.nearMotesShellMesh,
+            mistRim = controller.mistAnnulusMesh,
+            mistPosition = Vector3(0f, PORTAL_CENTER_Y_METERS, PORTAL_Z_METERS),
+            isSharedVolume = false
+        )
+    }
+
+    VistaSpatialCanvas(
+        sceneName = "full_stage_panorama",
+        state = state,
+        controller = controller,
+        meshBundle = meshBundle,
+        holdMsBeforeExpand = 700L,
+        expandSteps = 55,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun VistaSpatialCanvas(
+    sceneName: String,
+    state: PortalSceneState,
+    controller: PortalSceneController,
+    meshBundle: VistaMeshBundle,
+    holdMsBeforeExpand: Long,
+    expandSteps: Int,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
-    val portalScale = controller.currentPortalScale(state.expansionProgress)
     val quotaPct = (state.quotaFraction.coerceIn(0f, 1f) * 100f).roundToInt()
     val quantizedQuota = quotaPct / 100f
     val textureKey = "${state.activePeak.assetKey}_${state.activeStyle.id}_${state.activeWindow.id}_$quotaPct"
 
-    val sceneHolder = remember { PortalSceneHolder() }
+    val sceneHolder = remember(sceneName) { VistaSceneHolder(sceneName) }
     var preparedTextures by remember { mutableStateOf<PreparedPortalTextures?>(null) }
     var texturesUploaded by remember { mutableStateOf(false) }
 
@@ -436,24 +537,22 @@ fun PortalStageScene(
         preparedTextures = next
     }
 
-    // Play the feathered Portal doorway bloom ONLY after Stage mounts and textures upload,
-    // holding the oval doorway visibly in the room before smoothly peeling open over the 100m vista.
+    // Play the feathered mist bloom animation once textures mount
     LaunchedEffect(texturesUploaded, state.portalPlayToken) {
         if (!texturesUploaded) return@LaunchedEffect
         if (!controller.state.value.autoExpandActive) return@LaunchedEffect
 
         controller.applyExpansionProgress(0.0f)
-        delay(1_400L)
+        delay(holdMsBeforeExpand)
 
-        val steps = 70
-        for (i in 1..steps) {
+        for (i in 1..expandSteps) {
             if (!controller.state.value.autoExpandActive) break
-            controller.applyExpansionProgress(i.toFloat() / steps)
-            delay(40L)
+            controller.applyExpansionProgress(i.toFloat() / expandSteps)
+            delay(33L)
         }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(sceneName) {
         onDispose {
             sceneHolder.close()
         }
@@ -463,11 +562,11 @@ fun PortalStageScene(
         modifier = modifier.fillMaxSize(),
         initial = { content, _ ->
             content.addEntity(sceneHolder.sceneRoot)
-            sceneHolder.setup(controller, preparedTextures)
+            sceneHolder.setup(meshBundle, preparedTextures)
             if (sceneHolder.appliedTextureKey != null) {
                 texturesUploaded = true
             }
-            sceneHolder.updateDynamicParams(portalScale, state.mistRimAlpha)
+            sceneHolder.updateDynamicParams(state.expansionProgress, state.mistRimAlpha)
         },
         update = { _, _ ->
             preparedTextures?.let {
@@ -476,7 +575,7 @@ fun PortalStageScene(
                     texturesUploaded = true
                 }
             }
-            sceneHolder.updateDynamicParams(portalScale, state.mistRimAlpha)
+            sceneHolder.updateDynamicParams(state.expansionProgress, state.mistRimAlpha)
         }
     )
 }
@@ -724,7 +823,7 @@ private fun composeHeroMountainBitmap(
         }
     }
 
-    // 2. Optical Screen / Add / Overlay lighting inside the mountain silhouette
+    // 2. Optical 5-pass multi-BlendMode lighting inside the mountain silhouette (macOS parity!)
     val peakTopY = h * peak.peakTopNormalized.toFloat()
     val sunX = w * 0.46f
     val sunY = peakTopY + h * 0.05f
@@ -733,15 +832,33 @@ private fun composeHeroMountainBitmap(
     val sunStrength = ((quotaFraction - 0.12f) / 0.88f).coerceIn(0f, 1f)
     val lunarStrength = ((0.55f - quotaFraction) / 0.55f).coerceIn(0f, 1f)
 
+    // Pass 1 (Multiply): subtle deep-indigo rear trough anchoring lower valley contrast
+    val troughAlpha = ((if (style.usesOpticalGlass) 0.28f else 0.18f) * 255f).roundToInt()
+    val troughPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(
+            0f, 0f, 0f, h.toFloat(),
+            intArrayOf(
+                AndroidColor.WHITE,
+                AndroidColor.WHITE,
+                AndroidColor.argb(troughAlpha, 16, 27, 54)
+            ),
+            floatArrayOf(0f, 0.58f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY)
+    }
+    canvas.drawRect(fullRect, troughPaint)
+
+    // Pass 2 (Overlay): sculpted facet contrast relief for optical glass styles
     if (style.usesOpticalGlass) {
         val overlayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, w.toFloat(), h.toFloat(),
                 intArrayOf(
-                    AndroidColor.argb(82, 221, 244, 255),
-                    AndroidColor.argb(24, 255, 255, 255),
-                    AndroidColor.argb(54, 12, 25, 48),
-                    AndroidColor.argb(72, 255, 210, 136)
+                    AndroidColor.argb(88, 221, 244, 255),
+                    AndroidColor.argb(28, 255, 255, 255),
+                    AndroidColor.argb(58, 12, 25, 48),
+                    AndroidColor.argb(76, 255, 210, 136)
                 ),
                 floatArrayOf(0f, 0.35f, 0.68f, 1f),
                 Shader.TileMode.CLAMP
@@ -751,8 +868,28 @@ private fun composeHeroMountainBitmap(
         canvas.drawRect(fullRect, overlayPaint)
     }
 
+    // Pass 3 (ColorDodge): backlit sunlit snow crest highlight across upper facets
+    if (sunStrength > 0.05f && style != MountainRenderStyle.INK_WASH) {
+        val crestGain = if (style.usesOpticalGlass) 0.28f else 0.20f
+        val crestA = (crestGain * sunStrength * 255f).roundToInt().coerceIn(0, 255)
+        val crestMidA = (crestGain * 0.36f * sunStrength * 255f).roundToInt().coerceIn(0, 255)
+        val crestCore = if (peak.isPinkAlpenglow) AndroidColor.argb(crestA, 255, 192, 186) else AndroidColor.argb(crestA, 255, 224, 138)
+        val crestMid = if (peak.isPinkAlpenglow) AndroidColor.argb(crestMidA, 255, 192, 186) else AndroidColor.argb(crestMidA, 255, 224, 138)
+        val dodgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                w * 0.48f, peakTopY + h * 0.04f, min(w, h) * 0.34f,
+                intArrayOf(crestCore, crestMid, AndroidColor.TRANSPARENT),
+                floatArrayOf(0f, 0.45f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            blendMode = AndroidBlendMode.COLOR_DODGE
+        }
+        canvas.drawRect(fullRect, dodgePaint)
+    }
+
+    // Pass 4 (Screen): directional warm alpenglow bloom + nocturnal moonlight glint
     if (sunStrength > 0.01f) {
-        val gain = if (style == MountainRenderStyle.INK_WASH) 0.16f else 0.30f
+        val gain = if (style == MountainRenderStyle.INK_WASH) 0.16f else 0.32f
         val coreA = (gain * sunStrength * 255f).roundToInt().coerceIn(0, 255)
         val edgeA = (gain * 0.52f * sunStrength * 255f).roundToInt().coerceIn(0, 255)
         val coreColor = if (peak.isPinkAlpenglow) AndroidColor.argb(coreA, 255, 180, 176) else AndroidColor.argb(coreA, 255, 216, 120)
@@ -770,8 +907,8 @@ private fun composeHeroMountainBitmap(
     }
 
     if (lunarStrength > 0.01f) {
-        val coreA = (0.24f * lunarStrength * 255f).roundToInt().coerceIn(0, 255)
-        val edgeA = (0.11f * lunarStrength * 255f).roundToInt().coerceIn(0, 255)
+        val coreA = (0.26f * lunarStrength * 255f).roundToInt().coerceIn(0, 255)
+        val edgeA = (0.12f * lunarStrength * 255f).roundToInt().coerceIn(0, 255)
         val moonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
                 moonX, moonY, min(w, h) * 0.55f,
@@ -788,13 +925,14 @@ private fun composeHeroMountainBitmap(
         canvas.drawRect(fullRect, moonPaint)
     }
 
+    // Pass 5 (Plus Lighter): sunrise terminator scatter ribbon along live quota edge
     if (quotaFraction in 0.03f..0.97f) {
         val baseNorm = (snowBaseNorm ?: 1.0).toFloat()
         val span = max(0.05f, baseNorm - peak.peakTopNormalized.toFloat())
         val lineY = baseNorm - quotaFraction * span
         val centerY = h * lineY
         val bandHalf = h * 0.055f
-        val glowA = (0.24f * 255f).roundToInt()
+        val glowA = (0.26f * 255f).roundToInt()
         val glowColor = if (peak.isPinkAlpenglow) AndroidColor.argb(glowA, 255, 154, 178) else AndroidColor.argb(glowA, 255, 201, 102)
         val termPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
@@ -826,6 +964,9 @@ private fun composeHeroMountainBitmap(
         if (rimAlpha > 0.01f) {
             val ridgePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
                 alpha = (rimAlpha * 255f).roundToInt().coerceIn(0, 255)
+                if (style == MountainRenderStyle.LIQUID_GLASS) {
+                    xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+                }
             }
             if (style == MountainRenderStyle.LIQUID_GLASS) {
                 drawScaled(bmp, ridgePaint)

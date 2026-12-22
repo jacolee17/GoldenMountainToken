@@ -84,7 +84,7 @@ fun ImmersiveHudPanel(
                     )
                 )
                 Text(
-                    text = "沉浸全景 (100m) · ${state.activeWindow.id} · $quotaPct% · $demoScenarioZh",
+                    text = "全空间全景 (30m) · ${state.activeWindow.id} · $quotaPct% · $demoScenarioZh",
                     color = Color(0xCCFFE5AE),
                     style = PicoTheme.typography.bodySmall.copy(fontSize = 11.sp)
                 )

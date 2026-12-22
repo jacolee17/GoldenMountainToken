@@ -21,15 +21,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GoldenMountainSpatial">
 
-        <!-- Required runtime gate for @ExperimentalSpatialApi PortalBackgroundMode.PASSTHROUGH -->
-        <meta-data
-            android:name="pico.spatial.use_experimental_api"
-            android:value="1" />
-
         <activity
             android:name=".platform.LaunchActivity"
             android:exported="true"
-            android:launchMode="singleTask"
+            android:theme="@style/Theme.GoldenMountainSpatial"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|uiMode|keyboardHidden|navigation|keyboard">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -38,14 +33,15 @@
 
             <meta-data
                 android:name="pico.spatial.windowcontainer.id"
-                android:value="peak_card_main" />
-            <!-- 1 = Planar -->
+                android:value="Default" />
+            <!-- 1 = Planar (Shared Space) -->
             <meta-data
                 android:name="pico.spatial.windowcontainer.style"
                 android:value="1" />
+            <!-- Frameless macOS Tall Card aspect ratio (400x560 dp) -->
             <meta-data
                 android:name="pico.spatial.windowcontainer.defaultsize"
-                android:value="560x760" />
+                android:value="400x560" />
             <!-- 2 = ContentSize -->
             <meta-data
                 android:name="pico.spatial.windowcontainer.resizetype"
@@ -54,7 +50,7 @@
             <meta-data
                 android:name="pico.spatial.windowcontainer.worldscaletype"
                 android:value="1" />
-            <!-- 1 = Enable OS 6 material glass background -->
+            <!-- 1 = Enable OS 6 native VST frosted glass background -->
             <meta-data
                 android:name="pico.spatial.windowcontainer.materialbackground"
                 android:value="1" />

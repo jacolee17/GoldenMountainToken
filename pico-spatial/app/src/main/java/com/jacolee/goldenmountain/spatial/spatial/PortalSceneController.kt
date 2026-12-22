@@ -34,37 +34,37 @@ class PortalSceneController(
     val domeLayerMeshes: List<MeshData> = CurvedDomeGeometry.buildFourLayerMountainDome(domeSpec)
     val portalSkyShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "portal_feathered_sky_shell",
-        radiusMeters = domeSpec.radiusMeters + 15.0f,
+        radiusMeters = domeSpec.radiusMeters + 8.0f,
         horizontalArcDegrees = 102.0f,
         minPitchDegrees = -39.0f,
         maxPitchDegrees = 55.0f,
         radialSegments = domeSpec.radialSegments,
         verticalSegments = domeSpec.verticalSegments
     )
-    /** Mid-altitude alpine cloud wisps floating 46m in front of the 100m snow peak for 3D stereo parallax. */
+    /** Mid-altitude alpine cloud wisps floating 14m in front of the 30m snow peak for stereo parallax. */
     val midgroundCloudShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "midground_cloud_sea_shell",
-        radiusMeters = 54.0f,
+        radiusMeters = 16.0f,
         horizontalArcDegrees = 82.0f,
         minPitchDegrees = -26.0f,
         maxPitchDegrees = 6.0f,
         radialSegments = 36,
         verticalSegments = 12
     )
-    /** Monumental mountain-distance Liquid Glass hero typography (`1w · 56%`) suspended at 103m above the summit. */
+    /** Monumental mountain-distance Liquid Glass hero typography (`1w · 56%`) suspended at 31.5m above the summit. */
     val heroTypographyShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "hero_quota_typography_shell",
-        radiusMeters = 103.0f,
+        radiusMeters = domeSpec.radiusMeters + 1.5f,
         horizontalArcDegrees = 62.0f,
         minPitchDegrees = 16.5f,
         maxPitchDegrees = 34.5f,
         radialSegments = 28,
         verticalSegments = 8
     )
-    /** Delicate near-field alpine snow / golden sun-dust motes at 8.5m for foreground stereo depth. */
+    /** Delicate near-field alpine snow / golden sun-dust motes at 5.5m for foreground stereo depth. */
     val nearMotesShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "near_atmosphere_motes_shell",
-        radiusMeters = 8.5f,
+        radiusMeters = 5.5f,
         horizontalArcDegrees = 70.0f,
         minPitchDegrees = -24.0f,
         maxPitchDegrees = 38.0f,
@@ -80,6 +80,40 @@ class PortalSceneController(
         widthMeters = domeSpec.portalApertureWidthMeters,
         heightMeters = domeSpec.portalApertureHeightMeters
     )
+
+    fun beginEnterSharedVolume(
+        peak: FamousMountainPeak,
+        style: MountainRenderStyle,
+        window: PrimaryMetricWindow = _state.value.activeWindow,
+        quotaFraction: Float = _state.value.quotaFraction
+    ) {
+        val nextGlass = glassController.recommendedParamsFor(style, _state.value.glassOptics)
+        _state.update {
+            it.copy(
+                isVolumeOpen = true,
+                activePeak = peak,
+                activeStyle = style,
+                activeWindow = window,
+                quotaFraction = quotaFraction.coerceIn(0f, 1f),
+                portalPlayToken = it.portalPlayToken + 1,
+                autoExpandActive = true,
+                glassOptics = nextGlass,
+                expansionProgress = 0.0f,
+                stageImmersion = 0,
+                mistRimAlpha = 1.0f,
+                ambientWindVolume = 0.15f
+            )
+        }
+    }
+
+    fun exitSharedVolume() {
+        _state.update {
+            it.copy(
+                isVolumeOpen = false,
+                autoExpandActive = false
+            )
+        }
+    }
 
     fun beginEnterImmersive(
         peak: FamousMountainPeak,
@@ -107,7 +141,7 @@ class PortalSceneController(
         }
     }
 
-    /** Replays the floating feathered Portal -> 100m panoramic mountain bloom animation on demand. */
+    /** Replays the feathered mist -> panoramic mountain bloom animation on demand. */
     fun replayPortalOpening() {
         _state.update {
             it.copy(

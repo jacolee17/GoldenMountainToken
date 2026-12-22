@@ -4,18 +4,16 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,11 +29,13 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.jacolee.goldenmountain.spatial.model.CelestialAccentStyle
@@ -44,21 +44,24 @@ import com.jacolee.goldenmountain.spatial.model.FamousMountainPeak
 import com.jacolee.goldenmountain.spatial.model.FrameShapeStyle
 import com.jacolee.goldenmountain.spatial.model.MountainRenderStyle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * Loads synced 768x768 / 800x800 aligned RGBA mountain layers from `app/src/main/assets/peaks/`
- * and matches the native macOS alpenglow rendering:
- * - Uses cubic smoothstep vertical alpha masking (`alpenglowMaskStops` + `BlendMode.DstIn`)
- *   instead of a hard horizontal `clipRect`.
- * - Keeps painterly/woodblock styles (`B/D/E/F/G/H`) paired with a twilight color-graded version
- *   of the *same* artwork PNG rather than leaking photorealistic `cold` rock beneath the summit.
- * - Keeps `C 玻璃` and sky layers translucent so PICO OS 6 frosted glass shows through.
- * - Places the square artwork stack in a `1:1` bottom-aligned box so silhouettes never crop.
+ * and renders macOS-caliber optical quality on PICO Space Pro micro-OLED displays:
+ * - GPU AGSL `RuntimeShader` alpine sky with sub-LSB IGN dithering (zero 8-bit sky banding).
+ * - 5-pass multi-BlendMode mountain lighting (`Multiply` rear trough, `Overlay` facet relief,
+ *   `ColorDodge` backlit sunlit snow crests, `Screen` directional alpenglow/moonlight, `Plus`
+ *   terminator scatter & etched ridge rim).
+ * - Analytical SDF AGSL Liquid Glass bezel rim with Fresnel sheen & Cauchy RGB edge dispersion.
+ * - Gentle 12fps sinusoidal starfield twinkle & glass caustic drift (idle 0fps on static scenes).
  */
 @Composable
 fun MountainLayersCanvas(
@@ -71,10 +74,17 @@ fun MountainLayersCanvas(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val cornerRadiusDp = when (frameShape) {
+        FrameShapeStyle.CIRCLE -> 200.dp
+        FrameShapeStyle.SQUIRCLE -> 36.dp
+        FrameShapeStyle.TALL_CARD -> 32.dp
+    }
+    val cornerRadiusPx = with(density) { cornerRadiusDp.toPx() }
     val shape = when (frameShape) {
         FrameShapeStyle.CIRCLE -> CircleShape
-        FrameShapeStyle.SQUIRCLE -> RoundedCornerShape(32.dp)
-        FrameShapeStyle.TALL_CARD -> RoundedCornerShape(28.dp)
+        FrameShapeStyle.SQUIRCLE -> RoundedCornerShape(36.dp)
+        FrameShapeStyle.TALL_CARD -> RoundedCornerShape(32.dp)
     }
 
     var coldBitmap by remember(peak) { mutableStateOf<Bitmap?>(null) }
@@ -98,16 +108,23 @@ fun MountainLayersCanvas(
     }
 
     val clampedQuota = quotaFraction.coerceIn(0f, 1f)
+    val starStrength = if (clampedQuota >= 0.45f) 0f else ((0.45f - clampedQuota) / 0.45f).pow(1.25f)
+    val shouldAnimate = (celestialStyle == CelestialAccentStyle.STARRY_SKY && starStrength > 0.02f) ||
+        renderStyle.usesOpticalGlass
+    var animPhase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(shouldAnimate) {
+        if (!shouldAnimate) return@LaunchedEffect
+        while (true) {
+            delay(83L) // ~12fps silky ambient twinkle & glass sheen
+            animPhase += 0.083f
+        }
+    }
 
-    // Ported from Sources/MountainThemePalette.swift: rich opaque skies for A/D/E/F/G,
-    // smoky crystal-glass veils for B/C/H so PICO OS 6's bright-gray frosted window never washes out the sky.
-    val skyBrush = remember(renderStyle, peak.isPinkAlpenglow, clampedQuota) {
-        val (top, mid, horizon) = macOsSkyStops(renderStyle, peak.isPinkAlpenglow, clampedQuota)
-        Brush.verticalGradient(
-            0.0f to top,
-            0.52f to mid,
-            0.94f to horizon
-        )
+    val (skyTop, skyMid, skyHorizon) = remember(renderStyle, peak.isPinkAlpenglow, clampedQuota) {
+        macOsSkyStops(renderStyle, peak.isPinkAlpenglow, clampedQuota)
+    }
+    val fallbackSkyBrush = remember(skyTop, skyMid, skyHorizon) {
+        Brush.verticalGradient(0.0f to skyTop, 0.52f to skyMid, 0.94f to skyHorizon)
     }
 
     // Build macOS-parity smoothstep vertical alpha masks aligned to 1:1 PNG coordinates
@@ -156,12 +173,12 @@ fun MountainLayersCanvas(
     }
     // Crisp saturation + contrast lift for sunlit artwork & photo layers (counters OS 6 frosted haze)
     val vividLitFilter = remember {
-        val sat = 1.22f
+        val sat = 1.24f
         val invSat = 1f - sat
         val rW = 0.213f * invSat
         val gW = 0.715f * invSat
         val bW = 0.072f * invSat
-        val c = 1.07f
+        val c = 1.08f
         val t = -128f * (c - 1f) + 3f
         ColorFilter.colorMatrix(
             ColorMatrix(
@@ -194,76 +211,74 @@ fun MountainLayersCanvas(
     }
 
     Box(
-        modifier = modifier
-            .clip(shape)
-            .background(skyBrush)
+        modifier = modifier.clip(shape)
     ) {
-        // Atmospheric sky aura + alpine starfield / sun corona behind summit
+        // 1. GPU AGSL dithered alpine sky + integrated solar/lunar corona + twinkling starfield
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Subtle horizon sunrise aura behind summit when quota > 35% (macOS SkyAndCelestialLayer parity)
-            if (clampedQuota > 0.35f && renderStyle != MountainRenderStyle.LIQUID_GLASS) {
-                val baseAura = min(1f, (clampedQuota - 0.35f) / 0.65f)
-                val auraAlpha = baseAura * when (renderStyle) {
-                    MountainRenderStyle.INK_WASH -> 0.20f
+            val auraStrength = if (clampedQuota > 0.30f && renderStyle != MountainRenderStyle.LIQUID_GLASS) {
+                val baseAura = min(1f, (clampedQuota - 0.30f) / 0.70f)
+                baseAura * when (renderStyle) {
+                    MountainRenderStyle.INK_WASH -> 0.18f
                     MountainRenderStyle.MONET_PRISM -> 0.44f
-                    else -> 0.54f
+                    else -> 0.56f
                 }
-                val center = Offset(size.width * 0.50f, size.height * 0.56f)
-                val auraColors = if (peak.isPinkAlpenglow) {
-                    listOf(
-                        Color(0xFFFFD6C7).copy(alpha = auraAlpha),
-                        Color(0xFFFA8FA8).copy(alpha = auraAlpha * 0.38f),
-                        Color.Transparent
-                    )
-                } else {
-                    listOf(
-                        Color(0xFFFFE39E).copy(alpha = auraAlpha),
-                        Color(0xFFFFAD4C).copy(alpha = auraAlpha * 0.32f),
-                        Color.Transparent
-                    )
-                }
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = auraColors,
-                        center = center,
-                        radius = size.width * 0.56f
-                    ),
-                    radius = size.width * 0.56f,
-                    center = center,
-                    blendMode = BlendMode.Screen
-                )
+            } else {
+                0f
+            }
+            val auraColor = if (peak.isPinkAlpenglow) Color(0xFFFFC4C0) else Color(0xFFFFDE96)
+            val nightMw = if (celestialStyle == CelestialAccentStyle.STARRY_SKY) starStrength * 0.32f else 0f
+
+            val skyShader = MountainOpticalShaders.createAlpineSkyShader(
+                widthPx = size.width,
+                heightPx = size.height,
+                top = skyTop,
+                mid = skyMid,
+                horizon = skyHorizon,
+                auraColor = auraColor,
+                auraStrength = auraStrength,
+                nightMilkyWay = nightMw
+            )
+            if (skyShader != null) {
+                drawRect(brush = ShaderBrush(skyShader))
+            } else {
+                drawRect(brush = fallbackSkyBrush)
             }
 
             when (celestialStyle) {
                 CelestialAccentStyle.STARRY_SKY -> {
-                    val starStrength = if (clampedQuota >= 0.45f) 0f else ((0.45f - clampedQuota) / 0.45f).pow(1.25f)
                     if (starStrength > 0.02f) {
-                        // Subtle deep-indigo Milky Way dust glow at low quota night
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0xFF7AA3EB).copy(alpha = 0.22f * starStrength),
-                                    Color(0xFF42629E).copy(alpha = 0.08f * starStrength),
-                                    Color.Transparent
-                                ),
-                                center = Offset(size.width * 0.52f, size.height * 0.24f),
-                                radius = size.width * 0.46f
-                            ),
-                            radius = size.width * 0.46f,
-                            center = Offset(size.width * 0.52f, size.height * 0.24f),
-                            blendMode = BlendMode.Screen
-                        )
                         val stars = listOf(
                             0.12f to 0.14f, 0.24f to 0.21f, 0.36f to 0.09f, 0.48f to 0.17f,
                             0.62f to 0.11f, 0.74f to 0.22f, 0.86f to 0.13f, 0.19f to 0.31f,
                             0.42f to 0.28f, 0.68f to 0.30f, 0.81f to 0.28f, 0.55f to 0.07f,
-                            0.30f to 0.13f, 0.78f to 0.07f, 0.08f to 0.24f, 0.91f to 0.22f
+                            0.30f to 0.13f, 0.78f to 0.07f, 0.08f to 0.24f, 0.91f to 0.22f,
+                            0.15f to 0.08f, 0.46f to 0.24f, 0.64f to 0.19f, 0.88f to 0.31f
                         )
                         stars.forEachIndexed { idx, (rx, ry) ->
+                            val twinkle = 0.68f + 0.32f * sin(animPhase * (1.4f + (idx % 5) * 0.45f) + idx * 1.3f)
+                            val alpha = ((if (idx % 3 == 0) 0.95f else 0.58f) * starStrength * twinkle).coerceIn(0f, 1f)
+                            val center = Offset(size.width * rx, size.height * ry)
+                            val r = if (idx % 4 == 0) 2.2f else if (idx % 2 == 0) 1.5f else 1.0f
+                            if (idx % 4 == 0) {
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            Color(0xFFFFFFFF).copy(alpha = alpha * 0.75f),
+                                            Color(0xFFBFD9FF).copy(alpha = alpha * 0.25f),
+                                            Color.Transparent
+                                        ),
+                                        center = center,
+                                        radius = r * 4.2f
+                                    ),
+                                    radius = r * 4.2f,
+                                    center = center,
+                                    blendMode = BlendMode.Plus
+                                )
+                            }
                             drawCircle(
-                                color = Color(0xFFF2F6FF).copy(alpha = (if (idx % 3 == 0) 0.92f else 0.56f) * starStrength),
-                                radius = if (idx % 4 == 0) 2.5f else if (idx % 2 == 0) 1.7f else 1.15f,
-                                center = Offset(size.width * rx, size.height * ry)
+                                color = Color(0xFFF6FAFF).copy(alpha = alpha),
+                                radius = r,
+                                center = center
                             )
                         }
                     }
@@ -273,13 +288,13 @@ fun MountainLayersCanvas(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFFFFDE92).copy(alpha = 0.76f),
+                                Color(0xFFFFE4A4).copy(alpha = 0.80f),
                                 Color(0xFFFFA64D).copy(alpha = 0.0f)
                             ),
                             center = center,
-                            radius = size.minDimension * 0.24f
+                            radius = size.minDimension * 0.25f
                         ),
-                        radius = size.minDimension * 0.24f,
+                        radius = size.minDimension * 0.25f,
                         center = center,
                         blendMode = BlendMode.Screen
                     )
@@ -444,7 +459,7 @@ fun MountainLayersCanvas(
                             }
                         }
 
-                        // Optical multi-blend-mode sunlight, moonlight, crystal relief & terminator scatter (macOS parity!)
+                        // Optical 5-pass multi-BlendMode sunlight, moonlight, crystal relief & terminator scatter (macOS parity!)
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val peakTopY = size.height * effectivePeakTop.toFloat()
                             val sunCenter = Offset(size.width * 0.46f, peakTopY + size.height * 0.05f)
@@ -452,26 +467,57 @@ fun MountainLayersCanvas(
                             val sunStrength = ((clampedQuota - 0.12f) / 0.88f).coerceIn(0f, 1f)
                             val lunarStrength = ((0.55f - clampedQuota) / 0.55f).coerceIn(0f, 1f)
 
+                            // Pass 1 (Multiply): subtle deep-indigo rear trough anchoring lower valley contrast
+                            val troughAlpha = if (renderStyle.usesOpticalGlass) 0.28f else 0.18f
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0.0f to Color.White,
+                                    0.58f to Color.White,
+                                    1.0f to Color(0xFF101B36).copy(alpha = troughAlpha)
+                                ),
+                                blendMode = BlendMode.Multiply
+                            )
+
+                            // Pass 2 (Overlay): sculpted facet contrast relief amplifying crystal planes
                             if (renderStyle.usesOpticalGlass) {
-                                // Overlay contrast relief amplifying crystal facets without graying out shadows
                                 drawRect(
                                     brush = Brush.linearGradient(
                                         colors = listOf(
-                                            Color(0x52DDF4FF),
-                                            Color(0x18FFFFFF),
-                                            Color(0x360C1930),
-                                            Color(0x46FFD288)
+                                            Color(0x58DDF4FF),
+                                            Color(0x1CFFFFFF),
+                                            Color(0x3A0C1930),
+                                            Color(0x4CFFD288)
                                         )
                                     ),
                                     blendMode = BlendMode.Overlay
                                 )
                             }
 
-                            // Screen-blended directional warm alpenglow bloom bathing lit snow facets
+                            // Pass 3 (ColorDodge): crisp backlit sunlit snow-crest sparkle on upper summit facets
+                            if (sunStrength > 0.05f && renderStyle != MountainRenderStyle.INK_WASH) {
+                                val crestCore = if (peak.isPinkAlpenglow) Color(0xFFFFC0BA) else Color(0xFFFFE08A)
+                                val crestGain = if (renderStyle.usesOpticalGlass) 0.28f else 0.20f
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            crestCore.copy(alpha = crestGain * sunStrength),
+                                            crestCore.copy(alpha = crestGain * 0.36f * sunStrength),
+                                            Color.Transparent
+                                        ),
+                                        center = Offset(size.width * 0.48f, peakTopY + size.height * 0.04f),
+                                        radius = size.minDimension * 0.34f
+                                    ),
+                                    radius = size.minDimension * 0.34f,
+                                    center = Offset(size.width * 0.48f, peakTopY + size.height * 0.04f),
+                                    blendMode = BlendMode.ColorDodge
+                                )
+                            }
+
+                            // Pass 4 (Screen): directional warm alpenglow bloom bathing lit snow facets
                             if (sunStrength > 0.01f) {
                                 val core = if (peak.isPinkAlpenglow) Color(0xFFFFB4B0) else Color(0xFFFFD878)
                                 val edge = if (peak.isPinkAlpenglow) Color(0xFFF06C84) else Color(0xFFFF963C)
-                                val gain = if (renderStyle == MountainRenderStyle.INK_WASH) 0.16f else 0.30f
+                                val gain = if (renderStyle == MountainRenderStyle.INK_WASH) 0.16f else 0.32f
                                 drawCircle(
                                     brush = Brush.radialGradient(
                                         colors = listOf(
@@ -493,8 +539,8 @@ fun MountainLayersCanvas(
                                 drawCircle(
                                     brush = Brush.radialGradient(
                                         colors = listOf(
-                                            Color(0xFFC7E4FF).copy(alpha = 0.24f * lunarStrength),
-                                            Color(0xFF5D92CF).copy(alpha = 0.11f * lunarStrength),
+                                            Color(0xFFC7E4FF).copy(alpha = 0.26f * lunarStrength),
+                                            Color(0xFF5D92CF).copy(alpha = 0.12f * lunarStrength),
                                             Color.Transparent
                                         ),
                                         center = moonCenter,
@@ -506,7 +552,7 @@ fun MountainLayersCanvas(
                                 )
                             }
 
-                            // Additive (Plus Lighter) sunrise terminator scatter ribbon along the live quota edge
+                            // Pass 5 (Plus Lighter): sunrise terminator scatter ribbon along the live quota edge
                             if (clampedQuota in 0.03f..0.97f) {
                                 val baseNorm = (snowBaseNorm ?: 1.0).toFloat()
                                 val span = max(0.05f, baseNorm - effectivePeakTop.toFloat())
@@ -518,7 +564,7 @@ fun MountainLayersCanvas(
                                     brush = Brush.verticalGradient(
                                         colors = listOf(
                                             Color.Transparent,
-                                            glowColor.copy(alpha = 0.24f),
+                                            glowColor.copy(alpha = 0.26f),
                                             Color.Transparent
                                         ),
                                         startY = centerY - bandHalf,
@@ -530,7 +576,7 @@ fun MountainLayersCanvas(
                         }
                     }
 
-                    // Crisp moonlight / etched-crystal ridge rim drawn on top via additive blend feel
+                    // Crisp moonlight / etched-crystal ridge rim drawn on top
                     ridgeBitmap?.let { bmp ->
                         val rimAlpha = when {
                             renderStyle == MountainRenderStyle.LIQUID_GLASS -> 0.88f
@@ -543,18 +589,30 @@ fun MountainLayersCanvas(
                             else -> 0f
                         }
                         if (rimAlpha > 0.01f) {
-                            Image(
-                                bitmap = bmp.asImageBitmap(),
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
-                                alpha = rimAlpha,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .then(
-                                        if (renderStyle == MountainRenderStyle.LIQUID_GLASS) Modifier
-                                        else Modifier.verticalAlphaMask(unlitStops)
+                            if (renderStyle == MountainRenderStyle.LIQUID_GLASS) {
+                                // Pure etched-crystal specular ridge using additive Plus blend (macOS Liquid Glass parity)
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val dstW = size.width.roundToInt().coerceAtLeast(1)
+                                    val dstH = size.height.roundToInt().coerceAtLeast(1)
+                                    drawImage(
+                                        image = bmp.asImageBitmap(),
+                                        srcSize = IntSize(bmp.width, bmp.height),
+                                        dstSize = IntSize(dstW, dstH),
+                                        alpha = rimAlpha,
+                                        blendMode = BlendMode.Plus
                                     )
-                            )
+                                }
+                            } else {
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    alpha = rimAlpha,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .verticalAlphaMask(unlitStops)
+                                )
+                            }
                         }
                     }
                 } else {
@@ -591,9 +649,21 @@ fun MountainLayersCanvas(
             }
         }
 
-        // Optical glass Fresnel highlight sheen for glass styles
-        if (renderStyle.usesOpticalGlass) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
+        // GPU AGSL analytical SDF Liquid Glass bezel rim (Fresnel + Cauchy prism + caustic sweep)
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val accentColor = if (peak.isPinkAlpenglow) Color(0xFFFFA8B8) else Color(0xFFFFD080)
+            val glassMode = if (renderStyle.usesOpticalGlass) 1.0f else 0.35f
+            val rimShader = MountainOpticalShaders.createLiquidGlassRimShader(
+                widthPx = size.width,
+                heightPx = size.height,
+                cornerRadiusPx = cornerRadiusPx,
+                glassMode = glassMode,
+                phase = animPhase,
+                accentColor = accentColor
+            )
+            if (rimShader != null) {
+                drawRect(brush = ShaderBrush(rimShader))
+            } else if (renderStyle.usesOpticalGlass) {
                 drawRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
