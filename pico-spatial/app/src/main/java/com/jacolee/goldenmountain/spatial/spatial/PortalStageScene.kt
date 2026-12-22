@@ -51,9 +51,11 @@ import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.Vector2
 import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.ui.foundation.content.SpatialView
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -72,6 +74,14 @@ private const val SKY_RENDER_SIZE = 2048
 private const val TYPO_RENDER_W = 3072
 private const val TYPO_RENDER_H = 960
 
+/** Single-threaded sequential worker so heavy 2x/4x texture synthesis never races or spikes heap. */
+internal val spatialTextureDispatcher = Executors.newSingleThreadExecutor { r ->
+    Thread(r, "GoldenMountainTex").apply {
+        isDaemon = true
+        priority = Thread.NORM_PRIORITY - 1
+    }
+}.asCoroutineDispatcher()
+
 private data class PreparedPortalTextures(
     val key: String,
     val portalSky: Bitmap,
@@ -86,28 +96,65 @@ private data class PreparedPortalTextures(
     val motesOpacity: Float
 )
 
-internal class PeakBitmapCache {
-    var sourceKey: String? = null
-    var voidBmp: Bitmap? = null
-    var coldBmp: Bitmap? = null
-    var goldenBmp: Bitmap? = null
-    var artworkBmp: Bitmap? = null
-    var ridgeBmp: Bitmap? = null
-    var twilightBaseBmp: Bitmap? = null
-    var frostBodyBmp: Bitmap? = null
+/**
+ * Immutable thread-safe snapshot of repaired source peak PNGs.
+ * Never manually recycled while in-flight coroutines may reference it — Android API 35's
+ * NativeAllocationRegistry reclaims native pixel memory automatically and safely via GC.
+ */
+internal data class PeakSourceSet(
+    val sourceKey: String,
+    val voidBmp: Bitmap?,
+    val coldBmp: Bitmap?,
+    val goldenBmp: Bitmap?,
+    val artworkBmp: Bitmap?,
+    val ridgeBmp: Bitmap?,
+    val twilightBaseBmp: Bitmap?,
+    val frostBodyBmp: Bitmap?
+)
 
-    fun recycleAll() {
-        listOf(voidBmp, coldBmp, goldenBmp, artworkBmp, ridgeBmp, twilightBaseBmp, frostBodyBmp)
-            .distinct()
-            .forEach { bmp -> if (bmp != null && !bmp.isRecycled) bmp.recycle() }
-        voidBmp = null
-        coldBmp = null
-        goldenBmp = null
-        artworkBmp = null
-        ridgeBmp = null
-        twilightBaseBmp = null
-        frostBodyBmp = null
-        sourceKey = null
+internal class PeakBitmapCache {
+    @Volatile
+    private var cached: PeakSourceSet? = null
+
+    @Synchronized
+    fun getOrLoad(
+        context: Context,
+        peak: FamousMountainPeak,
+        style: MountainRenderStyle
+    ): PeakSourceSet {
+        val key = "${peak.assetKey}_${style.id}"
+        val existing = cached
+        if (existing != null && existing.sourceKey == key) return existing
+
+        val voidBmp = PeakAssetEnhancer.loadRepairedSource(context, peak, "void")
+        val coldBmp = PeakAssetEnhancer.loadRepairedSource(context, peak, "cold")
+        val goldenBmp = PeakAssetEnhancer.loadRepairedSource(context, peak, "golden")
+        val artworkBmp = when (style.assetSuffix) {
+            "golden" -> goldenBmp
+            "cold" -> coldBmp
+            else -> PeakAssetEnhancer.loadRepairedSource(context, peak, style.assetSuffix) ?: goldenBmp
+        }
+        val ridgeBmp = PeakAssetEnhancer.loadRepairedSource(context, peak, "ridge")
+        val loaded = PeakSourceSet(
+            sourceKey = key,
+            voidBmp = voidBmp,
+            coldBmp = coldBmp,
+            goldenBmp = goldenBmp,
+            artworkBmp = artworkBmp,
+            ridgeBmp = ridgeBmp,
+            twilightBaseBmp = artworkBmp?.let { buildTwilightBaseBitmap(it) },
+            frostBodyBmp = voidBmp?.let { buildFrostGlassBitmap(it) }
+        )
+        cached = loaded
+        Log.i(
+            TAG,
+            "Loaded repaired source PNGs for $key (void=${voidBmp != null}, cold=${coldBmp != null}, golden=${goldenBmp != null}, art=${artworkBmp != null}, ridge=${ridgeBmp != null})"
+        )
+        return loaded
+    }
+
+    fun clear() {
+        cached = null
     }
 }
 
@@ -250,16 +297,6 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
             heroTexture = replaceTexture(heroMaterial, heroTexture, prepared.heroMountain)
             cloudsTexture = replaceTexture(cloudsMaterial, cloudsTexture, prepared.midgroundClouds)
             motesTexture = replaceTexture(motesMaterial, motesTexture, prepared.nearMotes)
-
-            // Recycle CPU-side 4x bitmaps once uploaded to native GPU textures to keep JVM heap lean
-            listOfNotNull(
-                prepared.portalSky,
-                prepared.alpenglowHalo,
-                prepared.heroTypography,
-                prepared.heroMountain,
-                prepared.midgroundClouds,
-                prepared.nearMotes
-            ).forEach { bmp -> if (!bmp.isRecycled) bmp.recycle() }
 
             updateDynamicParams(lastExpansionProgress)
             Log.i(
@@ -502,36 +539,10 @@ private fun VistaSpatialCanvas(
     val bitmapCache = remember { PeakBitmapCache() }
 
     LaunchedEffect(state.activePeak, state.activeStyle, state.activeWindow, quotaPct) {
-        val next = withContext(Dispatchers.IO) {
-            val sourceKey = "${state.activePeak.assetKey}_${state.activeStyle.id}"
-            if (bitmapCache.sourceKey != sourceKey) {
-                bitmapCache.recycleAll()
-                val voidBmp = PeakAssetEnhancer.loadRepairedSource(context, state.activePeak, "void")
-                val coldBmp = PeakAssetEnhancer.loadRepairedSource(context, state.activePeak, "cold")
-                val goldenBmp = PeakAssetEnhancer.loadRepairedSource(context, state.activePeak, "golden")
-                val artworkBmp = if (state.activeStyle.assetSuffix == "golden") {
-                    goldenBmp
-                } else if (state.activeStyle.assetSuffix == "cold") {
-                    coldBmp
-                } else {
-                    PeakAssetEnhancer.loadRepairedSource(context, state.activePeak, state.activeStyle.assetSuffix)
-                        ?: goldenBmp
-                }
-                val ridgeBmp = PeakAssetEnhancer.loadRepairedSource(context, state.activePeak, "ridge")
-                bitmapCache.voidBmp = voidBmp
-                bitmapCache.coldBmp = coldBmp
-                bitmapCache.goldenBmp = goldenBmp
-                bitmapCache.artworkBmp = artworkBmp
-                bitmapCache.ridgeBmp = ridgeBmp
-                bitmapCache.twilightBaseBmp = artworkBmp?.let { buildTwilightBaseBitmap(it) }
-                bitmapCache.frostBodyBmp = voidBmp?.let { buildFrostGlassBitmap(it) }
-                bitmapCache.sourceKey = sourceKey
-                Log.i(
-                    TAG,
-                    "Loaded repaired source PNGs for $sourceKey (void=${voidBmp != null}, cold=${coldBmp != null}, golden=${goldenBmp != null}, art=${artworkBmp != null}, ridge=${ridgeBmp != null})"
-                )
-            }
-
+        val next = withContext(spatialTextureDispatcher) {
+            ensureActive()
+            val sources = bitmapCache.getOrLoad(context, state.activePeak, state.activeStyle)
+            ensureActive()
             buildPortalTextures(
                 key = textureKey,
                 peak = state.activePeak,
@@ -539,13 +550,13 @@ private fun VistaSpatialCanvas(
                 window = state.activeWindow,
                 quotaFraction = quantizedQuota,
                 quotaPct = quotaPct,
-                voidBmp = bitmapCache.voidBmp,
-                coldBmp = bitmapCache.coldBmp,
-                goldenBmp = bitmapCache.goldenBmp,
-                artworkBmp = bitmapCache.artworkBmp,
-                twilightBaseBmp = bitmapCache.twilightBaseBmp,
-                frostBodyBmp = bitmapCache.frostBodyBmp,
-                ridgeBmp = bitmapCache.ridgeBmp
+                voidBmp = sources.voidBmp,
+                coldBmp = sources.coldBmp,
+                goldenBmp = sources.goldenBmp,
+                artworkBmp = sources.artworkBmp,
+                twilightBaseBmp = sources.twilightBaseBmp,
+                frostBodyBmp = sources.frostBodyBmp,
+                ridgeBmp = sources.ridgeBmp
             )
         }
         preparedTextures = next
@@ -567,7 +578,7 @@ private fun VistaSpatialCanvas(
     DisposableEffect(sceneName) {
         onDispose {
             sceneHolder.close()
-            bitmapCache.recycleAll()
+            bitmapCache.clear()
         }
     }
 

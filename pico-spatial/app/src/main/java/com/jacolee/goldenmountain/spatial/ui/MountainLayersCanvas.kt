@@ -98,7 +98,6 @@ fun MountainLayersCanvas(
             fun loadEnhanced(suffix: String, sharpen: Boolean = true): Bitmap? {
                 val repaired = PeakAssetEnhancer.loadRepairedSource(context, peak, suffix) ?: return null
                 val hi = PeakAssetEnhancer.upscaleMultiStage(repaired, PeakAssetEnhancer.WIDGET_RENDER_SIZE)
-                if (repaired !== hi && !repaired.isRecycled) repaired.recycle()
                 if (sharpen) PeakAssetEnhancer.applyLuminanceSharpen(hi, scale4x = false)
                 return hi
             }

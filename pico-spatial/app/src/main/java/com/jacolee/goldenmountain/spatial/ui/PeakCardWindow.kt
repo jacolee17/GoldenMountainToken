@@ -115,17 +115,23 @@ fun PeakCardWindow(
         PrimaryMetricWindow.ONE_WEEK -> telemetry.group?.weeklyBucket
     }
     val countdownText = activeBucket?.formattedCountdown() ?: "--"
+    val cardCornerDp = when (config.frameShape) {
+        FrameShapeStyle.CIRCLE -> 200.dp
+        FrameShapeStyle.SQUIRCLE -> 36.dp
+        FrameShapeStyle.TALL_CARD -> 32.dp
+    }
+    val cardCornerMeters = converter.dpToLength(cardCornerDp, LengthUnit.Meters)
     val cardShape = when (config.frameShape) {
         FrameShapeStyle.CIRCLE -> CircleShape
         FrameShapeStyle.SQUIRCLE -> RoundedCornerShape(36.dp)
         FrameShapeStyle.TALL_CARD -> RoundedCornerShape(32.dp)
     }
 
-    // Frameless edge-to-edge Tall Card (visionOS 3D Spatial Photo diorama behind z=0, crisp typography at z=0)
+    // Intact Shared Space Tall Card window with GPU-stenciled in-window 3D Portal peek-through
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .then(if (spatialPhoto3D) Modifier else Modifier.clip(cardShape))
+            .clip(cardShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -140,10 +146,17 @@ fun PeakCardWindow(
             SpatialWidgetDioramaView(
                 peak = config.peak,
                 renderStyle = config.renderStyle,
+                frameShape = config.frameShape,
                 celestialStyle = config.celestialStyle,
+                primaryWindow = config.primaryWindow,
                 quotaFraction = activeFraction.toFloat(),
+                quotaPct = quotaPct,
+                providerLabel = config.provider.shortLabel,
+                countdownText = countdownText,
+                isDemo = sourceMode == TelemetrySourceMode.DEMO_SIMULATION,
                 widthMeters = cardWidthMeters,
                 heightMeters = cardHeightMeters,
+                cornerRadiusMeters = cardCornerMeters,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
@@ -158,7 +171,7 @@ fun PeakCardWindow(
             )
         }
 
-        // Centered macOS-parity Liquid Glass split typography — independently clickable to toggle 1w <-> 5h!
+        // Centered macOS-parity Liquid Glass split typography hit zone — independently clickable to toggle 1w <-> 5h!
         val heroInteraction = remember { MutableInteractionSource() }
         val heroHovered by heroInteraction.collectIsHoveredAsState()
         val heroPressed by heroInteraction.collectIsPressedAsState()
@@ -196,17 +209,19 @@ fun PeakCardWindow(
                     onConfigChange(config.copy(primaryWindow = config.primaryWindow.toggled()))
                 }
         ) {
-            MacOsHeroTypographyOverlay(
-                window = config.primaryWindow,
-                quotaPct = quotaPct,
-                providerLabel = config.provider.shortLabel,
-                countdownText = countdownText,
-                isDemo = sourceMode == TelemetrySourceMode.DEMO_SIMULATION,
-                renderStyle = config.renderStyle,
-                isPinkAlpenglow = config.peak.isPinkAlpenglow,
-                daylight = activeFraction.toFloat(),
-                modifier = Modifier.fillMaxSize()
-            )
+            if (!spatialPhoto3D) {
+                MacOsHeroTypographyOverlay(
+                    window = config.primaryWindow,
+                    quotaPct = quotaPct,
+                    providerLabel = config.provider.shortLabel,
+                    countdownText = countdownText,
+                    isDemo = sourceMode == TelemetrySourceMode.DEMO_SIMULATION,
+                    renderStyle = config.renderStyle,
+                    isPinkAlpenglow = config.peak.isPinkAlpenglow,
+                    daylight = activeFraction.toFloat(),
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
     }
 

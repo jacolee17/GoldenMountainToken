@@ -51,10 +51,10 @@
             <meta-data
                 android:name="pico.spatial.windowcontainer.worldscaletype"
                 android:value="1" />
-            <!-- 0 = Disable flat opaque/frosted window backing so recessed 3D Spatial Photo edges blur directly into passthrough -->
+            <!-- 1 = Keep native PICO OS 6 frosted glass window container intact while 3D Portal peeks strictly inside -->
             <meta-data
                 android:name="pico.spatial.windowcontainer.materialbackground"
-                android:value="0" />
+                android:value="1" />
         </activity>
 
     </application>

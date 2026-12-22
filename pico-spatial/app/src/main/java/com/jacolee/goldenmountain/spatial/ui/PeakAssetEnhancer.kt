@@ -390,6 +390,10 @@ object PeakAssetEnhancer {
      * single-jump bilinear blockiness and recycles every transient step immediately.
      */
     fun upscaleMultiStage(source: Bitmap, targetSize: Int): Bitmap {
+        if (source.isRecycled) {
+            Log.w(ENHANCER_TAG, "upscaleMultiStage received recycled source; returning transparent fallback")
+            return Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
+        }
         if (source.width == targetSize && source.height == targetSize) {
             return source.copy(Bitmap.Config.ARGB_8888, true)
         }
@@ -505,22 +509,24 @@ object PeakAssetEnhancer {
     }
 
     /**
-     * Synthesizes the iconic **visionOS Photos Spatial Photo soft-blur floating edge** on a widget
-     * layer bitmap:
+     * Synthesizes the **visionOS Photos Spatial Photo soft-blur outer perimeter**:
      * - Central rounded-rect core stays 100% razor-sharp.
-     * - Pixels approaching and extending past the photo boundary crossfade smoothly from sharp ->
-     *   multi-pass Gaussian blur -> feathered transparent mist into the real room.
+     * - Extended outer regions (revealed when peeking sideways through the window Portal)
+     *   crossfade smoothly from sharp -> multi-pass Gaussian blur -> optional feathered alpha.
+     * - Set `fadeAlphaToZero = false` for the recessed Portal sky so peeking at steep angles
+     *   always transitions smoothly through dreamy bokeh blur without exposing black Portal void.
      */
     fun applyVisionOsBlurredPerimeter(
         sharpSource: Bitmap,
         cornerRadiusNorm: Float = 0.14f,
-        blurStartNorm: Float = 0.72f,
-        fadeStartNorm: Float = 0.80f
+        blurStartNorm: Float = 0.66f,
+        fadeStartNorm: Float = 0.84f,
+        fadeAlphaToZero: Boolean = true
     ): Bitmap {
         val w = sharpSource.width
         val h = sharpSource.height
 
-        // Fast silky Gaussian-like blur pyramid (`w -> w/10 -> w/20 -> w/8 -> w`)
+        // Fast silky Gaussian-like blur pyramid (`w -> w/10 -> w/22 -> w/6 -> w`)
         val s1 = Bitmap.createScaledBitmap(sharpSource, max(16, w / 10), max(16, h / 10), true)
         val s2 = Bitmap.createScaledBitmap(s1, max(12, w / 22), max(12, h / 22), true)
         val s3 = Bitmap.createScaledBitmap(s2, max(24, w / 6), max(24, h / 6), true)
@@ -555,17 +561,20 @@ object PeakAssetEnhancer {
 
                 val idx = row + x
                 if (distIn >= blurSpanPx) {
-                    // 100% razor-sharp interior core
                     outPx[idx] = sharpPx[idx]
                 } else {
                     val blurMix = 1f - smootherstep(0f, blurSpanPx, distIn)
-                    val outerAlpha = smootherstep(-fadeSpanPx * 0.15f, fadeSpanPx, distIn)
                     val cSharp = sharpPx[idx]
                     val cBlur = blurPx[idx]
-                    val blended = lerpArgb(cSharp, cBlur, blurMix * 0.88f)
-                    val baseA = (blended ushr 24) and 0xFF
-                    val finalA = (baseA * outerAlpha).roundToInt().coerceIn(0, 255)
-                    outPx[idx] = (finalA shl 24) or (blended and 0x00FFFFFF)
+                    val blended = lerpArgb(cSharp, cBlur, blurMix * 0.92f)
+                    if (fadeAlphaToZero) {
+                        val outerAlpha = smootherstep(-fadeSpanPx * 0.12f, fadeSpanPx, distIn)
+                        val baseA = (blended ushr 24) and 0xFF
+                        val finalA = (baseA * outerAlpha).roundToInt().coerceIn(0, 255)
+                        outPx[idx] = (finalA shl 24) or (blended and 0x00FFFFFF)
+                    } else {
+                        outPx[idx] = blended
+                    }
                 }
             }
         }
