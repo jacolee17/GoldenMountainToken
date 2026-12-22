@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
@@ -55,6 +56,17 @@ object PeakAssetEnhancer {
         peak: FamousMountainPeak,
         suffix: String
     ): Bitmap? {
+        // Matterhorn & Yangmaiyong source ridge PNGs have comb spikes / broken dotted slopes:
+        // synthesize a silky unbroken ridge contour directly from their repaired golden silhouette.
+        if (suffix == "ridge" && (peak == FamousMountainPeak.MATTERHORN || peak == FamousMountainPeak.YANGMAIYONG)) {
+            val repairedGolden = loadRepairedSource(context, peak, "golden")
+            if (repairedGolden != null) {
+                val ridge = synthesizeCleanRidgeFromSilhouette(repairedGolden)
+                if (!repairedGolden.isRecycled) repairedGolden.recycle()
+                return ridge
+            }
+        }
+
         val raw = runCatching {
             context.assets.open(peak.assetPath(suffix)).use { BitmapFactory.decodeStream(it) }
         }.onFailure {
@@ -200,6 +212,17 @@ object PeakAssetEnhancer {
                     px[row + x] = lerpArgb(px[row + x], px[row + srcX], 0.65f + 0.35f * blend)
                 }
             }
+            // Refresh topY across the repaired flanks so step 6 anti-aliases them cleanly too
+            for (x in 0 until w) {
+                var ty = h
+                for (y in 0 until h) {
+                    if (((px[y * w + x] ushr 24) and 0xFF) >= 120) {
+                        ty = y
+                        break
+                    }
+                }
+                topY[x] = ty
+            }
         }
 
         // 6. Smooth 1-bit jagged silhouette boundaries strictly along ±2px around topY[x]
@@ -230,6 +253,72 @@ object PeakAssetEnhancer {
 
         out.setPixels(px, 0, w, 0, 0, w, h)
         return out
+    }
+
+    /**
+     * Synthesizes a silky, unbroken anti-aliased alpine ridge contour from a repaired peak
+     * silhouette (eliminating dotted slope gaps on Yangmaiyong and comb spikes on Matterhorn).
+     */
+    private fun synthesizeCleanRidgeFromSilhouette(repairedPeak: Bitmap): Bitmap {
+        val w = repairedPeak.width
+        val h = repairedPeak.height
+        val px = IntArray(w * h)
+        repairedPeak.getPixels(px, 0, w, 0, 0, w, h)
+
+        val rawY = FloatArray(w) { h.toFloat() }
+        for (x in 0 until w) {
+            for (y in 0 until h) {
+                if (((px[y * w + x] ushr 24) and 0xFF) >= 120) {
+                    rawY[x] = y.toFloat()
+                    break
+                }
+            }
+        }
+
+        // Light 5-tap binomial smooth so single-pixel staircase jaggies vanish
+        val smoothY = FloatArray(w) { x ->
+            val yM2 = rawY[max(0, x - 2)]
+            val yM1 = rawY[max(0, x - 1)]
+            val y0 = rawY[x]
+            val yP1 = rawY[min(w - 1, x + 1)]
+            val yP2 = rawY[min(w - 1, x + 2)]
+            (yM2 + 4f * yM1 + 6f * y0 + 4f * yP1 + yP2) / 16f
+        }
+
+        val ridgeBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(ridgeBmp)
+        val path = Path()
+        var started = false
+        for (x in 0 until w) {
+            val y = smoothY[x]
+            if (y < h - 2f) {
+                if (!started) {
+                    path.moveTo(x.toFloat(), y + 0.8f)
+                    started = true
+                } else {
+                    path.lineTo(x.toFloat(), y + 0.8f)
+                }
+            }
+        }
+        if (started) {
+            val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+                strokeWidth = 4.4f
+                color = AndroidColor.argb(92, 186, 220, 255)
+            }
+            val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+                strokeWidth = 1.75f
+                color = AndroidColor.argb(232, 236, 246, 255)
+            }
+            canvas.drawPath(path, glowPaint)
+            canvas.drawPath(path, corePaint)
+        }
+        return ridgeBmp
     }
 
     private fun fillHolesOnly(source: Bitmap): Bitmap {
