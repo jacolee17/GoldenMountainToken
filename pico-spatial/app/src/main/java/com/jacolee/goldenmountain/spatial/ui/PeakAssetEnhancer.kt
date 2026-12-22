@@ -11,10 +11,12 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.util.Log
+import androidx.compose.ui.graphics.Color
 import com.jacolee.goldenmountain.spatial.model.FamousMountainPeak
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -24,24 +26,29 @@ import kotlin.math.sqrt
 
 private const val ENHANCER_TAG = "PeakAssetEnhancer"
 
+/** Dominant real-pixel color palette extracted from the currently displayed mountain artwork. */
+data class PeakColorPalette(
+    val summit: Color,
+    val mid: Color,
+    val base: Color
+)
+
 /**
- * Unified PICO-side asset repair, anti-aliasing, anti-ringing 6-tap Lanczos-3 & streaming 4K
- * Catmull-Rom super-resolution, and seam-free AMD FidelityFX CAS (Contrast-Adaptive Sharpening):
+ * Unified PICO-side asset repair, anti-aliasing, anti-ringing 6-tap Lanczos-3 & streaming 4K/8K
+ * Catmull-Rom super-resolution, source-scale clarity enhancement, and Gaussian transition tools:
  *
  * 1. **Repairs source mountain defects without touching root macOS `Resources/`**:
- *    - Fills internal transparent holes across all 11 peaks/styles (e.g. `yangmaiyong_ukiyoe`,
- *      `matterhorn_gongbi`/`inkwash`/`monet`, `chomolonzo_ukiyoe`).
+ *    - Fills internal transparent holes across all 11 peaks/styles.
  *    - Clips Matterhorn's jagged blue-grey side-ridge comb cutouts cleanly using
  *      `matterhorn_monet_prism`'s clean silhouette mask and synthesizes unbroken anti-aliased
  *      ridge contours for Matterhorn & Yangmaiyong.
  *    - Shaves Yangmaiyong's vertical right-slope sky-cutout spikes and repairs its smeared
  *      far-left / far-right pixel-stretch bands with smooth mirrored alpine continuity.
- *    - Smooths 1-bit hard binary silhouette steps into silky anti-aliased edges.
  * 2. **Micro-OLED crisp super-resolution**:
  *    - Widget mode: **`2048×2048` anti-ringing Lanczos-3 + dual-scale FidelityFX CAS** rendered with
  *      `FilterQuality.High` on PICO Space Pro's 4K micro-OLED display.
- *    - Expanded 3D mode: **`2048×2048` style-scoped Lanczos-3+CAS cache → streaming `4096×4096` (4K
- *      power-of-two) Catmull-Rom + dual-scale CAS** (`<4 MB` temp heap, zero bilinear softening).
+ *    - Expanded 3D mode: **`2048×2048` Lanczos-3+CAS + source-scale edge clarity → streaming
+ *      `8192×8192` (8K POT, with automatic `4096×4096` 4K fallback)** using `<4 MB` temp heap.
  */
 object PeakAssetEnhancer {
 
@@ -49,6 +56,7 @@ object PeakAssetEnhancer {
     const val EXPANDED_SOURCE_CACHE_SIZE = 2048
     const val EXPANDED_4X_SIZE = 3072
     const val EXPANDED_4K_SIZE = 4096
+    const val EXPANDED_8K_SIZE = 8192
 
     /**
      * Loads and repairs a source asset PNG at its native source resolution (`768` or `800`),
@@ -1013,6 +1021,446 @@ object PeakAssetEnhancer {
             bmp.setPixels(dstBand, 0, w, 0, yStart, w, rows)
             yStart += rows
         }
+    }
+
+    /**
+     * Source-scale edge clarity + deterministic alpine micro-detail running on the `2048×2048`
+     * composite right before `4K`/`8K` super-resolution:
+     * - `stride = 3` CAS reaches across the true `768 -> 2048` (`2.67px`) source pixel pitch to
+     *   steepen soft upscaled rock/snow ramps back into crisp alpine ridges without halos.
+     * - `stride = 1` CAS locks in razor-sharp 1px edge contrast.
+     * - Optional gradient-coupled micro-detail adds delicate organic rock/snow crystal texture
+     *   strictly on textured opaque ridges (`grad >= 10`, `alpha >= 245`), zero sky/flat-snow noise.
+     */
+    fun applySourceScaleClarity(
+        bmp: Bitmap,
+        addMicroDetail: Boolean = true
+    ) {
+        applyContrastAdaptiveSharpen(bmp, sharpness = 0.96f, stride = 3)
+        applyContrastAdaptiveSharpen(bmp, sharpness = 0.92f, stride = 1)
+        if (!addMicroDetail) return
+
+        val w = bmp.width
+        val h = bmp.height
+        if (w < 8 || h < 8) return
+        val stripRows = 128
+        val overlapInts = w
+        val savedTop = IntArray(overlapInts)
+        val srcBand = IntArray(w * (stripRows + 2))
+        val dstBand = IntArray(w * stripRows)
+        bmp.getPixels(savedTop, 0, w, 0, 0, w, 1)
+
+        var yStart = 1
+        val yLimit = h - 1
+        while (yStart < yLimit) {
+            val rows = min(stripRows, yLimit - yStart)
+            System.arraycopy(savedTop, 0, srcBand, 0, overlapInts)
+            bmp.getPixels(srcBand, overlapInts, w, 0, yStart, w, rows + 1)
+            System.arraycopy(srcBand, rows * w, savedTop, 0, overlapInts)
+
+            for (ry in 0 until rows) {
+                val y = yStart + ry
+                val srcRow = (ry + 1) * w
+                val srcUp = srcRow - w
+                val srcDn = srcRow + w
+                val dstRow = ry * w
+                dstBand[dstRow] = srcBand[srcRow]
+                dstBand[dstRow + w - 1] = srcBand[srcRow + w - 1]
+
+                for (x in 1 until w - 1) {
+                    val idx = srcRow + x
+                    val c = srcBand[idx]
+                    val a = (c ushr 24) and 0xFF
+                    if (a < 245) {
+                        dstBand[dstRow + x] = c
+                        continue
+                    }
+                    val cL = srcBand[idx - 1]
+                    val cR = srcBand[idx + 1]
+                    val cU = srcBand[srcUp + x]
+                    val cD = srcBand[srcDn + x]
+                    if (((cL ushr 24) and 0xFF) < 245 || ((cR ushr 24) and 0xFF) < 245 ||
+                        ((cU ushr 24) and 0xFF) < 245 || ((cD ushr 24) and 0xFF) < 245
+                    ) {
+                        dstBand[dstRow + x] = c
+                        continue
+                    }
+
+                    val r = (c ushr 16) and 0xFF
+                    val g = (c ushr 8) and 0xFF
+                    val b = c and 0xFF
+                    val lL = (((cL ushr 16) and 0xFF) * 77 + ((cL ushr 8) and 0xFF) * 150 + (cL and 0xFF) * 29) shr 8
+                    val lR = (((cR ushr 16) and 0xFF) * 77 + ((cR ushr 8) and 0xFF) * 150 + (cR and 0xFF) * 29) shr 8
+                    val lU = (((cU ushr 16) and 0xFF) * 77 + ((cU ushr 8) and 0xFF) * 150 + (cU and 0xFF) * 29) shr 8
+                    val lD = (((cD ushr 16) and 0xFF) * 77 + ((cD ushr 8) and 0xFF) * 150 + (cD and 0xFF) * 29) shr 8
+                    val grad = abs(lR - lL) + abs(lD - lU)
+                    if (grad < 12) {
+                        dstBand[dstRow + x] = c
+                        continue
+                    }
+
+                    // Deterministic high-frequency mineral grain keyed strictly on (x, y) — zero flicker!
+                    var hVal = x * 374761393 + y * 668265263
+                    hVal = (hVal xor (hVal ushr 13)) * 1274126177
+                    val signed = ((hVal ushr 24) and 0xFF) - 128 // [-128, 127]
+                    val amp = min(6, (grad - 8) / 8)
+                    val delta = (signed * amp) shr 7
+                    if (delta == 0) {
+                        dstBand[dstRow + x] = c
+                        continue
+                    }
+                    val nr = (r + delta).coerceIn(0, 255)
+                    val ng = (g + delta).coerceIn(0, 255)
+                    val nb = (b + delta).coerceIn(0, 255)
+                    dstBand[dstRow + x] = (a shl 24) or (nr shl 16) or (ng shl 8) or nb
+                }
+            }
+            bmp.setPixels(dstBand, 0, w, 0, yStart, w, rows)
+            yStart += rows
+        }
+    }
+
+    /**
+     * Ultra-low-memory **streaming 4× Catmull-Rom super-resolution** (`2048×2048 -> 8192×8192` true 8K
+     * power-of-two) with exact integer-over-1024 weights:
+     * - Phase 0 (`t=5/8`): `(-45, 399, 745, -75)`
+     * - Phase 1 (`t=7/8`): `(-7, 93, 987, -49)`
+     * - Phase 2 (`t=1/8`): `(-49, 987, 93, -7)`
+     * - Phase 3 (`t=3/8`): `(-75, 745, 399, -45)`
+     * Processes 16 source rows (64 output rows) at a time using `<3.0 MB` temporary Java heap and
+     * optionally multiplies an inline panorama feather mask without a second 67M-pixel Canvas pass!
+     */
+    fun upscale4xStreamingBicubic(
+        source: Bitmap,
+        featherMaskAlpha: ByteArray? = null,
+        featherMaskSize: Int = 0
+    ): Bitmap {
+        val srcW = source.width
+        val srcH = source.height
+        val dstW = srcW * 4
+        val dstH = srcH * 4
+        val out = Bitmap.createBitmap(dstW, dstH, Bitmap.Config.ARGB_8888)
+        if (source.isRecycled || srcW < 4 || srcH < 4) return out
+
+        val maxSrcX = srcW - 1
+        val maxSrcY = srcH - 1
+        val srcStrip = 16
+        val tmpRowsCount = srcStrip + 4 // [sy0 - 2 .. sy0 + rows + 1]
+        val srcRowBuf = IntArray(srcW)
+        val tmpRows = IntArray(tmpRowsCount * dstW)
+        val dstBand = IntArray(srcStrip * 4 * dstW)
+        val useMask = featherMaskAlpha != null && featherMaskSize > 1 &&
+            featherMaskAlpha.size >= featherMaskSize * featherMaskSize
+
+        fun evalPremulCatmull(c0: Int, c1: Int, c2: Int, c3: Int, w0: Int, w1: Int, w2: Int, w3: Int): Int {
+            if ((c0 or c1 or c2 or c3) == 0) return 0
+            val a = ((((c0 ushr 24) and 0xFF) * w0 + ((c1 ushr 24) and 0xFF) * w1 +
+                ((c2 ushr 24) and 0xFF) * w2 + ((c3 ushr 24) and 0xFF) * w3 + 512) shr 10).coerceIn(0, 255)
+            if (a == 0) return 0
+            val r = ((((c0 ushr 16) and 0xFF) * w0 + ((c1 ushr 16) and 0xFF) * w1 +
+                ((c2 ushr 16) and 0xFF) * w2 + ((c3 ushr 16) and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            val g = ((((c0 ushr 8) and 0xFF) * w0 + ((c1 ushr 8) and 0xFF) * w1 +
+                ((c2 ushr 8) and 0xFF) * w2 + ((c3 ushr 8) and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            val b = (((c0 and 0xFF) * w0 + (c1 and 0xFF) * w1 +
+                (c2 and 0xFF) * w2 + (c3 and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            return (a shl 24) or (r shl 16) or (g shl 8) or b
+        }
+
+        fun evalUnpremulCatmull(
+            c0: Int, c1: Int, c2: Int, c3: Int,
+            w0: Int, w1: Int, w2: Int, w3: Int,
+            maskA: Int
+        ): Int {
+            if (maskA == 0 || (c0 or c1 or c2 or c3) == 0) return 0
+            val a = ((((c0 ushr 24) and 0xFF) * w0 + ((c1 ushr 24) and 0xFF) * w1 +
+                ((c2 ushr 24) and 0xFF) * w2 + ((c3 ushr 24) and 0xFF) * w3 + 512) shr 10).coerceIn(0, 255)
+            if (a == 0) return 0
+            val pr = ((((c0 ushr 16) and 0xFF) * w0 + ((c1 ushr 16) and 0xFF) * w1 +
+                ((c2 ushr 16) and 0xFF) * w2 + ((c3 ushr 16) and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            val pg = ((((c0 ushr 8) and 0xFF) * w0 + ((c1 ushr 8) and 0xFF) * w1 +
+                ((c2 ushr 8) and 0xFF) * w2 + ((c3 ushr 8) and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            val pb = (((c0 and 0xFF) * w0 + (c1 and 0xFF) * w1 +
+                (c2 and 0xFF) * w2 + (c3 and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            val oR = if (a == 255) pr else ((pr * 255 + (a shr 1)) / a).coerceIn(0, 255)
+            val oG = if (a == 255) pg else ((pg * 255 + (a shr 1)) / a).coerceIn(0, 255)
+            val oB = if (a == 255) pb else ((pb * 255 + (a shr 1)) / a).coerceIn(0, 255)
+            val finalA = if (maskA == 255) a else (a * maskA + 127) / 255
+            return if (finalA == 0) 0 else (finalA shl 24) or (oR shl 16) or (oG shl 8) or oB
+        }
+
+        fun loadHorizontalRow4x(srcY: Int, dstRowIndex: Int) {
+            val cy = srcY.coerceIn(0, maxSrcY)
+            source.getPixels(srcRowBuf, 0, srcW, 0, cy, srcW, 1)
+            for (x in 0 until srcW) {
+                val c = srcRowBuf[x]
+                val a = (c ushr 24) and 0xFF
+                if (a == 0) {
+                    srcRowBuf[x] = 0
+                } else if (a < 255) {
+                    val r = (((c ushr 16) and 0xFF) * a + 127) / 255
+                    val g = (((c ushr 8) and 0xFF) * a + 127) / 255
+                    val b = ((c and 0xFF) * a + 127) / 255
+                    srcRowBuf[x] = (a shl 24) or (r shl 16) or (g shl 8) or b
+                }
+            }
+            val rowOff = dstRowIndex * dstW
+            for (x in 0 until srcW) {
+                val cm2 = srcRowBuf[max(0, x - 2)]
+                val cm1 = srcRowBuf[max(0, x - 1)]
+                val c0 = srcRowBuf[x]
+                val cp1 = srcRowBuf[min(maxSrcX, x + 1)]
+                val cp2 = srcRowBuf[min(maxSrcX, x + 2)]
+                val bx = rowOff + x * 4
+                tmpRows[bx] = evalPremulCatmull(cm2, cm1, c0, cp1, -45, 399, 745, -75)
+                tmpRows[bx + 1] = evalPremulCatmull(cm2, cm1, c0, cp1, -7, 93, 987, -49)
+                tmpRows[bx + 2] = evalPremulCatmull(cm1, c0, cp1, cp2, -49, 987, 93, -7)
+                tmpRows[bx + 3] = evalPremulCatmull(cm1, c0, cp1, cp2, -75, 745, 399, -45)
+            }
+        }
+
+        // Precompute horizontal mask LUT so inline feather sampling has zero division inside inner loop
+        val maskXIdx = if (useMask) IntArray(dstW) { x -> ((x.toLong() * (featherMaskSize - 1)) / (dstW - 1)).toInt() } else null
+
+        var sy0 = 0
+        while (sy0 < srcH) {
+            val rows = min(srcStrip, srcH - sy0)
+            for (k in 0 until rows + 4) {
+                loadHorizontalRow4x(sy0 - 2 + k, k)
+            }
+
+            for (ry in 0 until rows) {
+                val rM2 = ry * dstW
+                val rM1 = (ry + 1) * dstW
+                val r0 = (ry + 2) * dstW
+                val rP1 = (ry + 3) * dstW
+                val rP2 = (ry + 4) * dstW
+
+                val outBaseY = (sy0 + ry) * 4
+                val d0 = (ry * 4) * dstW
+                val d1 = d0 + dstW
+                val d2 = d1 + dstW
+                val d3 = d2 + dstW
+
+                val mRow0 = if (useMask) (((outBaseY).toLong() * (featherMaskSize - 1)) / (dstH - 1)).toInt() * featherMaskSize else 0
+                val mRow1 = if (useMask) (((outBaseY + 1).toLong() * (featherMaskSize - 1)) / (dstH - 1)).toInt() * featherMaskSize else 0
+                val mRow2 = if (useMask) (((outBaseY + 2).toLong() * (featherMaskSize - 1)) / (dstH - 1)).toInt() * featherMaskSize else 0
+                val mRow3 = if (useMask) (((outBaseY + 3).toLong() * (featherMaskSize - 1)) / (dstH - 1)).toInt() * featherMaskSize else 0
+
+                for (x in 0 until dstW) {
+                    val cm2 = tmpRows[rM2 + x]
+                    val cm1 = tmpRows[rM1 + x]
+                    val c0 = tmpRows[r0 + x]
+                    val cp1 = tmpRows[rP1 + x]
+                    val cp2 = tmpRows[rP2 + x]
+                    if ((cm2 or cm1 or c0 or cp1 or cp2) == 0) {
+                        dstBand[d0 + x] = 0
+                        dstBand[d1 + x] = 0
+                        dstBand[d2 + x] = 0
+                        dstBand[d3 + x] = 0
+                        continue
+                    }
+                    val mx = maskXIdx?.get(x) ?: 0
+                    val ma0 = if (useMask) featherMaskAlpha!![mRow0 + mx].toInt() and 0xFF else 255
+                    val ma1 = if (useMask) featherMaskAlpha!![mRow1 + mx].toInt() and 0xFF else 255
+                    val ma2 = if (useMask) featherMaskAlpha!![mRow2 + mx].toInt() and 0xFF else 255
+                    val ma3 = if (useMask) featherMaskAlpha!![mRow3 + mx].toInt() and 0xFF else 255
+
+                    dstBand[d0 + x] = evalUnpremulCatmull(cm2, cm1, c0, cp1, -45, 399, 745, -75, ma0)
+                    dstBand[d1 + x] = evalUnpremulCatmull(cm2, cm1, c0, cp1, -7, 93, 987, -49, ma1)
+                    dstBand[d2 + x] = evalUnpremulCatmull(cm1, c0, cp1, cp2, -49, 987, 93, -7, ma2)
+                    dstBand[d3 + x] = evalUnpremulCatmull(cm1, c0, cp1, cp2, -75, 745, 399, -45, ma3)
+                }
+            }
+
+            out.setPixels(dstBand, 0, dstW, 0, sy0 * 4, dstW, rows * 4)
+            sy0 += rows
+        }
+        return out
+    }
+
+    /**
+     * Samples the actual opaque pixels of a mountain bitmap (upper summit, mid slope, lower base)
+     * in `<1ms` so peak-switch Gaussian blur transitions glow with the **current mountain's real colors**.
+     */
+    fun extractMountainPalette(
+        litBmp: Bitmap?,
+        coldBmp: Bitmap?,
+        fallbackSummit: Color,
+        fallbackBase: Color
+    ): PeakColorPalette {
+        val sampleBmp = litBmp ?: coldBmp
+        if (sampleBmp == null || sampleBmp.isRecycled) {
+            return PeakColorPalette(
+                summit = fallbackSummit,
+                mid = lerpComposeColor(fallbackSummit, fallbackBase, 0.5f),
+                base = fallbackBase
+            )
+        }
+        val w = sampleBmp.width
+        val h = sampleBmp.height
+        val grid = 24
+        var sumTopR = 0L; var sumTopG = 0L; var sumTopB = 0L; var cntTop = 0L
+        var sumMidR = 0L; var sumMidG = 0L; var sumMidB = 0L; var cntMid = 0L
+        var sumBotR = 0L; var sumBotG = 0L; var sumBotB = 0L; var cntBot = 0L
+
+        var firstOpaqueY = h
+        for (gy in 0 until grid) {
+            val y = ((gy + 0.5f) * h / grid).toInt().coerceIn(0, h - 1)
+            for (gx in 0 until grid) {
+                val x = ((gx + 0.5f) * w / grid).toInt().coerceIn(0, w - 1)
+                val c = sampleBmp.getPixel(x, y)
+                if (((c ushr 24) and 0xFF) >= 160 && y < firstOpaqueY) {
+                    firstOpaqueY = y
+                }
+            }
+        }
+        val spanY = max(1, h - firstOpaqueY)
+        for (gy in 0 until grid) {
+            val y = ((gy + 0.5f) * h / grid).toInt().coerceIn(0, h - 1)
+            if (y < firstOpaqueY) continue
+            val relY = (y - firstOpaqueY).toFloat() / spanY.toFloat()
+            for (gx in 0 until grid) {
+                val x = ((gx + 0.5f) * w / grid).toInt().coerceIn(0, w - 1)
+                val c = sampleBmp.getPixel(x, y)
+                if (((c ushr 24) and 0xFF) < 160) continue
+                val r = ((c ushr 16) and 0xFF).toLong()
+                val g = ((c ushr 8) and 0xFF).toLong()
+                val b = (c and 0xFF).toLong()
+                when {
+                    relY < 0.36f -> { sumTopR += r; sumTopG += g; sumTopB += b; cntTop++ }
+                    relY < 0.72f -> { sumMidR += r; sumMidG += g; sumMidB += b; cntMid++ }
+                    else -> { sumBotR += r; sumBotG += g; sumBotB += b; cntBot++ }
+                }
+            }
+        }
+
+        fun avg(r: Long, g: Long, b: Long, cnt: Long, fallback: Color): Color {
+            if (cnt <= 0L) return fallback
+            return Color(
+                red = (r.toFloat() / (cnt * 255f)).coerceIn(0f, 1f),
+                green = (g.toFloat() / (cnt * 255f)).coerceIn(0f, 1f),
+                blue = (b.toFloat() / (cnt * 255f)).coerceIn(0f, 1f),
+                alpha = 1f
+            )
+        }
+
+        val mid = avg(sumMidR, sumMidG, sumMidB, cntMid, lerpComposeColor(fallbackSummit, fallbackBase, 0.5f))
+        val summit = avg(sumTopR, sumTopG, sumTopB, cntTop, mid)
+        val base = avg(sumBotR, sumBotG, sumBotB, cntBot, mid)
+        return PeakColorPalette(summit = summit, mid = mid, base = base)
+    }
+
+    /**
+     * Generates a silky, premultiplied-alpha **2-pass separable Gaussian-blurred** (`<5ms`)
+     * transition snapshot of the currently displayed 3D mountain for expanded-mode peak switches.
+     */
+    fun createGaussianBlurredSnapshot(
+        source: Bitmap,
+        outSize: Int = 256,
+        blurRadius: Int = 11
+    ): Bitmap {
+        val small = Bitmap.createScaledBitmap(source, outSize, outSize, true)
+        val px = IntArray(outSize * outSize)
+        small.getPixels(px, 0, outSize, 0, 0, outSize, outSize)
+        if (small !== source && !small.isRecycled) small.recycle()
+
+        // Premultiply RGBA so transparent sky never introduces black halos during Gaussian blur
+        for (i in px.indices) {
+            val c = px[i]
+            val a = (c ushr 24) and 0xFF
+            if (a == 0) {
+                px[i] = 0
+            } else if (a < 255) {
+                val r = (((c ushr 16) and 0xFF) * a + 127) / 255
+                val g = (((c ushr 8) and 0xFF) * a + 127) / 255
+                val b = ((c and 0xFF) * a + 127) / 255
+                px[i] = (a shl 24) or (r shl 16) or (g shl 8) or b
+            }
+        }
+
+        val r = blurRadius.coerceIn(2, 24)
+        val sigma = r * 0.45
+        val rawK = DoubleArray(r * 2 + 1)
+        var kSum = 0.0
+        for (k in -r..r) {
+            val v = exp(-(k * k) / (2.0 * sigma * sigma))
+            rawK[k + r] = v
+            kSum += v
+        }
+        val kernel = IntArray(r * 2 + 1)
+        var qSum = 0
+        for (i in kernel.indices) {
+            val q = (rawK[i] * 4096.0 / kSum).roundToInt()
+            kernel[i] = q
+            qSum += q
+        }
+        kernel[r] += (4096 - qSum)
+
+        val tmp = IntArray(outSize * outSize)
+        val maxIdx = outSize - 1
+        // Pass 1: Horizontal Gaussian
+        for (y in 0 until outSize) {
+            val row = y * outSize
+            for (x in 0 until outSize) {
+                var sa = 0; var sr = 0; var sg = 0; var sb = 0
+                for (k in -r..r) {
+                    val c = px[row + (x + k).coerceIn(0, maxIdx)]
+                    if (c == 0) continue
+                    val w = kernel[k + r]
+                    sa += ((c ushr 24) and 0xFF) * w
+                    sr += ((c ushr 16) and 0xFF) * w
+                    sg += ((c ushr 8) and 0xFF) * w
+                    sb += (c and 0xFF) * w
+                }
+                val a = ((sa + 2048) shr 12).coerceIn(0, 255)
+                if (a == 0) continue
+                val pr = ((sr + 2048) shr 12).coerceIn(0, a)
+                val pg = ((sg + 2048) shr 12).coerceIn(0, a)
+                val pb = ((sb + 2048) shr 12).coerceIn(0, a)
+                tmp[row + x] = (a shl 24) or (pr shl 16) or (pg shl 8) or pb
+            }
+        }
+
+        // Pass 2: Vertical Gaussian + un-premultiply
+        val dst = IntArray(outSize * outSize)
+        for (y in 0 until outSize) {
+            val dstRow = y * outSize
+            for (x in 0 until outSize) {
+                var sa = 0; var sr = 0; var sg = 0; var sb = 0
+                for (k in -r..r) {
+                    val c = tmp[(y + k).coerceIn(0, maxIdx) * outSize + x]
+                    if (c == 0) continue
+                    val w = kernel[k + r]
+                    sa += ((c ushr 24) and 0xFF) * w
+                    sr += ((c ushr 16) and 0xFF) * w
+                    sg += ((c ushr 8) and 0xFF) * w
+                    sb += (c and 0xFF) * w
+                }
+                val a = ((sa + 2048) shr 12).coerceIn(0, 255)
+                if (a == 0) continue
+                val pr = ((sr + 2048) shr 12).coerceIn(0, a)
+                val pg = ((sg + 2048) shr 12).coerceIn(0, a)
+                val pb = ((sb + 2048) shr 12).coerceIn(0, a)
+                val oR = if (a == 255) pr else ((pr * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                val oG = if (a == 255) pg else ((pg * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                val oB = if (a == 255) pb else ((pb * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                dst[dstRow + x] = (a shl 24) or (oR shl 16) or (oG shl 8) or oB
+            }
+        }
+
+        val out = Bitmap.createBitmap(outSize, outSize, Bitmap.Config.ARGB_8888)
+        out.setPixels(dst, 0, outSize, 0, 0, outSize, outSize)
+        return out
+    }
+
+    private fun lerpComposeColor(a: Color, b: Color, t: Float): Color {
+        val k = t.coerceIn(0f, 1f)
+        return Color(
+            red = a.red + (b.red - a.red) * k,
+            green = a.green + (b.green - a.green) * k,
+            blue = a.blue + (b.blue - a.blue) * k,
+            alpha = a.alpha + (b.alpha - a.alpha) * k
+        )
     }
 
     private fun smootherstep(edge0: Float, edge1: Float, x: Float): Float {

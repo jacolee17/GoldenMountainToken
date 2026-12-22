@@ -2,7 +2,6 @@ package com.jacolee.goldenmountain.spatial.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -42,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import android.graphics.Bitmap
 import com.jacolee.goldenmountain.spatial.model.CelestialAccentStyle
 import com.jacolee.goldenmountain.spatial.model.EmptyPeakStyle
 import com.jacolee.goldenmountain.spatial.model.FamousMountainPeak
@@ -50,6 +50,7 @@ import com.jacolee.goldenmountain.spatial.model.MountainRenderStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.min
@@ -63,7 +64,11 @@ private data class LoadedMountainBundle(
     val golden: ImageBitmap?,
     val style: ImageBitmap?,
     val voidImg: ImageBitmap?,
-    val ridge: ImageBitmap?
+    val ridge: ImageBitmap?,
+    val rawColdPalette: PeakColorPalette,
+    val coldPalette: PeakColorPalette,
+    val goldenPalette: PeakColorPalette,
+    val litPalette: PeakColorPalette
 )
 
 /**
@@ -73,8 +78,8 @@ private data class LoadedMountainBundle(
  * - GPU AGSL `RuntimeShader` alpine sky with sub-LSB IGN dithering (zero 8-bit sky banding).
  * - Full macOS-parity [CelestialSkyRenderer] (real astronomical phase 3D lunar disc + `"清辉"`
  *   halo + behind-summit rising alpine sun + `LIQUID_GLASS` diffuse subsurface light pour).
- * - Smooth **GPU Gaussian blur → crisp fade-in** transition when switching peaks or styles
- *   (zero geometric fallback triangle!).
+ * - Smooth **current-mountain-colored GPU Gaussian blur → crisp fade-in** transition when switching
+ *   peaks or styles (extracts actual summit/mid/base pixel colors from the active mountain; zero fallback triangle!).
  * - `FilterQuality.High` sampling across every mountain & ridge layer + analytical SDF hairline rim.
  */
 @Composable
@@ -101,22 +106,12 @@ fun MountainLayersCanvas(
         FrameShapeStyle.TALL_CARD -> RoundedCornerShape(32.dp)
     }
 
-    // Persistent mountain bundle so peak switches Gaussian-blur the active mountain -> fade in new peak
+    // Persistent mountain bundle so peak switches Gaussian-blur the active mountain in its own colors -> fade in new peak
     var currentBundle by remember { mutableStateOf<LoadedMountainBundle?>(null) }
     var outgoingBundle by remember { mutableStateOf<LoadedMountainBundle?>(null) }
     var isLoadingBundle by remember { mutableStateOf(true) }
+    val blurVeilAnim = remember { Animatable(0f) }
     val revealAnim = remember { Animatable(0f) }
-
-    val loadingBlurDp by animateFloatAsState(
-        targetValue = if (isLoadingBundle && currentBundle != null) 18f else 0f,
-        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
-        label = "peakSwitchLoadingBlur"
-    )
-    val loadingAlpha by animateFloatAsState(
-        targetValue = if (isLoadingBundle && currentBundle != null) 0.78f else 1f,
-        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
-        label = "peakSwitchLoadingAlpha"
-    )
 
     // Pre-compute real astronomical lunar phase and warm the 3D lunar disc cache off the main thread
     var lunarState by remember { mutableStateOf(LunarEphemeris.stateForEpochMillis()) }
@@ -138,37 +133,125 @@ fun MountainLayersCanvas(
         val prev = currentBundle
         if (prev != null && prev.peak == peak && prev.renderStyle == renderStyle) {
             isLoadingBundle = false
+            outgoingBundle = null
+            blurVeilAnim.animateTo(0f, tween(durationMillis = 220, easing = FastOutSlowInEasing))
+            revealAnim.animateTo(1f, tween(durationMillis = 220, easing = FastOutSlowInEasing))
             return@LaunchedEffect
         }
+
+        val startBlur = when {
+            isLoadingBundle -> blurVeilAnim.value
+            outgoingBundle != null -> (1f - revealAnim.value) * blurVeilAnim.value
+            else -> 0f
+        }.coerceIn(0f, 1f)
+
         outgoingBundle = null
         isLoadingBundle = true
 
+        // Bloom the currently displayed mountain into a silky Gaussian blur tinted by its own colors
+        // concurrently while decoding & 2K Lanczos-3 upscaling the next peak on Dispatchers.IO.
+        val blurBloomJob = if (prev != null) {
+            blurVeilAnim.snapTo(startBlur)
+            launch {
+                blurVeilAnim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
+                )
+            }
+        } else {
+            blurVeilAnim.snapTo(0f)
+            null
+        }
+
         val loaded = withContext(Dispatchers.IO) {
-            fun loadSuperRes(suffix: String, sharpen: Boolean = true): ImageBitmap? {
+            fun loadSuperRes(suffix: String, sharpen: Boolean = true): Pair<ImageBitmap, Bitmap>? {
                 val repaired = PeakAssetEnhancer.loadRepairedSource(context, peak, suffix) ?: return null
                 val hi = PeakAssetEnhancer.upscaleLanczos3(repaired, PeakAssetEnhancer.WIDGET_RENDER_SIZE)
+                if (repaired !== hi && !repaired.isRecycled) {
+                    repaired.recycle()
+                }
                 if (sharpen) {
                     PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi, sharpness = 0.90f, stride = 1)
                     PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi, sharpness = 0.45f, stride = 2)
                 }
-                return hi.asImageBitmap()
+                return hi.asImageBitmap() to hi
             }
+
+            val fallbackLitSummit = if (peak.isPinkAlpenglow) Color(0xFFFFB2A8) else Color(0xFFFFCA74)
+            val fallbackLitBase = if (peak.isPinkAlpenglow) Color(0xFF42385C) else Color(0xFF344462)
+            val fallbackColdSummit = Color(0xFF445E86)
+            val fallbackColdBase = Color(0xFF141E38)
 
             val samePeak = prev != null && prev.peak == peak
             ensureActive()
-            val cImg = if (samePeak && prev?.cold != null) prev.cold else loadSuperRes("cold")
+            val cPair = if (samePeak && prev?.cold != null) null else loadSuperRes("cold")
+            val cImg = if (samePeak && prev?.cold != null) prev.cold else cPair?.first
+            val rawColdPalette = if (samePeak && prev != null) {
+                prev.rawColdPalette
+            } else {
+                PeakAssetEnhancer.extractMountainPalette(
+                    litBmp = cPair?.second,
+                    coldBmp = null,
+                    fallbackSummit = fallbackColdSummit,
+                    fallbackBase = fallbackColdBase
+                )
+            }
+
             ensureActive()
-            val gImg = if (samePeak && prev?.golden != null) prev.golden else loadSuperRes("golden")
+            val gPair = if (samePeak && prev?.golden != null) null else loadSuperRes("golden")
+            val gImg = if (samePeak && prev?.golden != null) prev.golden else gPair?.first
+            val goldenPalette = if (samePeak && prev != null) {
+                prev.goldenPalette
+            } else {
+                tintPaletteVivid(
+                    PeakAssetEnhancer.extractMountainPalette(
+                        litBmp = gPair?.second,
+                        coldBmp = cPair?.second,
+                        fallbackSummit = fallbackLitSummit,
+                        fallbackBase = fallbackLitBase
+                    )
+                )
+            }
+
             ensureActive()
+            val sPair: Pair<ImageBitmap, Bitmap>? = when (renderStyle.assetSuffix) {
+                "golden", "cold" -> null
+                else -> loadSuperRes(renderStyle.assetSuffix)
+            }
             val sImg = when (renderStyle.assetSuffix) {
                 "golden" -> gImg
                 "cold" -> cImg
-                else -> loadSuperRes(renderStyle.assetSuffix) ?: gImg
+                else -> sPair?.first ?: gImg
             }
+
+            // Compute actual rendered lit & cold palettes matching the active renderStyle's look
+            val rawStylePalette = when (renderStyle) {
+                MountainRenderStyle.CINEMATIC_PHOTO -> goldenPalette
+                MountainRenderStyle.LIQUID_GLASS -> tintPaletteCrystal(goldenPalette, peak.isPinkAlpenglow)
+                else -> {
+                    val extracted = if (sPair != null) {
+                        PeakAssetEnhancer.extractMountainPalette(
+                            litBmp = sPair.second,
+                            coldBmp = gPair?.second ?: cPair?.second,
+                            fallbackSummit = fallbackLitSummit,
+                            fallbackBase = fallbackLitBase
+                        )
+                    } else {
+                        goldenPalette
+                    }
+                    if (renderStyle == MountainRenderStyle.INK_WASH) extracted else tintPaletteVivid(extracted)
+                }
+            }
+            val effectiveColdPalette = when (renderStyle) {
+                MountainRenderStyle.CINEMATIC_PHOTO -> rawColdPalette
+                MountainRenderStyle.LIQUID_GLASS -> tintPaletteCrystal(rawColdPalette, peak.isPinkAlpenglow)
+                else -> tintPaletteTwilight(rawStylePalette)
+            }
+
             ensureActive()
-            val vImg = if (samePeak && prev?.voidImg != null) prev.voidImg else loadSuperRes("void", sharpen = false)
+            val vImg = if (samePeak && prev?.voidImg != null) prev.voidImg else loadSuperRes("void", sharpen = false)?.first
             ensureActive()
-            val rImg = if (samePeak && prev?.ridge != null) prev.ridge else loadSuperRes("ridge", sharpen = false)
+            val rImg = if (samePeak && prev?.ridge != null) prev.ridge else loadSuperRes("ridge", sharpen = false)?.first
 
             LoadedMountainBundle(
                 peak = peak,
@@ -177,11 +260,18 @@ fun MountainLayersCanvas(
                 golden = gImg,
                 style = sImg,
                 voidImg = vImg,
-                ridge = rImg
+                ridge = rImg,
+                rawColdPalette = rawColdPalette,
+                coldPalette = effectiveColdPalette,
+                goldenPalette = goldenPalette,
+                litPalette = rawStylePalette
             )
         }
 
-        // Cross-dissolve from Gaussian-blurred previous peak -> crisp newly loaded peak
+        // Wait for the brief Gaussian bloom to complete so fast style switches never jump
+        blurBloomJob?.join()
+
+        // Cross-dissolve from current-mountain-colored Gaussian blur -> crisp newly loaded 2K peak
         outgoingBundle = prev
         currentBundle = loaded
         isLoadingBundle = false
@@ -191,13 +281,22 @@ fun MountainLayersCanvas(
             animationSpec = tween(durationMillis = 440, easing = FastOutSlowInEasing)
         )
         outgoingBundle = null
+        blurVeilAnim.snapTo(0f)
     }
 
     val clampedQuota = quotaFraction.coerceIn(0f, 1f)
+    val reveal = revealAnim.value.coerceIn(0f, 1f)
+    val blurProgress = blurVeilAnim.value.coerceIn(0f, 1f)
+
+    // Keep sky & celestial accent anchored to the currently displayed mountain while loading,
+    // and smoothly cross-fade sky stops during the peak-switch dissolve.
+    val activeVisualPeak = if (isLoadingBundle && currentBundle != null) currentBundle!!.peak else peak
+    val activeVisualStyle = if (isLoadingBundle && currentBundle != null) currentBundle!!.renderStyle else renderStyle
+
     val starStrength = if (clampedQuota >= 0.45f) 0f else ((0.45f - clampedQuota) / 0.45f).pow(1.25f)
     val shouldAnimate = (celestialStyle == CelestialAccentStyle.STARRY_SKY && starStrength > 0.02f) ||
-        (celestialStyle == CelestialAccentStyle.SUN_AND_MOON && (starStrength > 0.02f || renderStyle.usesOpticalGlass)) ||
-        renderStyle.usesOpticalGlass
+        (celestialStyle == CelestialAccentStyle.SUN_AND_MOON && (starStrength > 0.02f || activeVisualStyle.usesOpticalGlass)) ||
+        activeVisualStyle.usesOpticalGlass
     var animPhase by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(shouldAnimate) {
         if (!shouldAnimate) return@LaunchedEffect
@@ -207,11 +306,37 @@ fun MountainLayersCanvas(
         }
     }
 
-    val (skyTop, skyMid, skyHorizon) = remember(renderStyle, peak.isPinkAlpenglow, clampedQuota) {
-        macOsSkyStops(renderStyle, peak.isPinkAlpenglow, clampedQuota)
+    val targetSky = remember(activeVisualStyle, activeVisualPeak.isPinkAlpenglow, clampedQuota) {
+        macOsSkyStops(activeVisualStyle, activeVisualPeak.isPinkAlpenglow, clampedQuota)
     }
+    val outgoingSky = remember(outgoingBundle?.renderStyle, outgoingBundle?.peak?.isPinkAlpenglow, clampedQuota) {
+        outgoingBundle?.let { out ->
+            macOsSkyStops(out.renderStyle, out.peak.isPinkAlpenglow, clampedQuota)
+        }
+    }
+    val skyTop = if (outgoingSky != null && reveal < 0.999f) lerpColor(outgoingSky.first, targetSky.first, reveal) else targetSky.first
+    val skyMid = if (outgoingSky != null && reveal < 0.999f) lerpColor(outgoingSky.second, targetSky.second, reveal) else targetSky.second
+    val skyHorizon = if (outgoingSky != null && reveal < 0.999f) lerpColor(outgoingSky.third, targetSky.third, reveal) else targetSky.third
     val fallbackSkyBrush = remember(skyTop, skyMid, skyHorizon) {
         Brush.verticalGradient(0.0f to skyTop, 0.52f to skyMid, 0.94f to skyHorizon)
+    }
+
+    // Current-mountain Gaussian blur color palette: always extracted from the active/outgoing mountain!
+    val blurSourceBundle = outgoingBundle ?: currentBundle
+    val blurVeilStrength = when {
+        isLoadingBundle && currentBundle != null -> blurProgress
+        outgoingBundle != null -> (1f - reveal) * blurProgress
+        else -> 0f
+    }.coerceIn(0f, 1f)
+    val currentMountainBlurPalette = remember(blurSourceBundle, clampedQuota) {
+        blurSourceBundle?.let { b ->
+            val dayWeight = (0.18f + 0.82f * clampedQuota).coerceIn(0f, 1f)
+            PeakColorPalette(
+                summit = lerpColor(b.coldPalette.summit, b.litPalette.summit, dayWeight),
+                mid = lerpColor(b.coldPalette.mid, b.litPalette.mid, dayWeight),
+                base = lerpColor(b.coldPalette.base, b.litPalette.base, dayWeight)
+            )
+        }
     }
 
     // Rich high-contrast cobalt twilight filter (prevents muddy gray shadows on painterly styles)
@@ -265,9 +390,9 @@ fun MountainLayersCanvas(
     ) {
         // 1. GPU AGSL dithered alpine sky + macOS-parity CelestialSkyRenderer (Sun, Real-Phase Moon & Stars)
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val auraStrength = if (clampedQuota > 0.30f && renderStyle != MountainRenderStyle.LIQUID_GLASS) {
+            val auraStrength = if (clampedQuota > 0.30f && activeVisualStyle != MountainRenderStyle.LIQUID_GLASS) {
                 val baseAura = min(1f, (clampedQuota - 0.30f) / 0.70f)
-                baseAura * when (renderStyle) {
+                baseAura * when (activeVisualStyle) {
                     MountainRenderStyle.INK_WASH -> 0.18f
                     MountainRenderStyle.MONET_PRISM -> 0.44f
                     else -> 0.56f
@@ -275,10 +400,10 @@ fun MountainLayersCanvas(
             } else {
                 0f
             }
-            val auraColor = if (peak.isPinkAlpenglow) Color(0xFFFFC4C0) else Color(0xFFFFDE96)
+            val auraColor = if (activeVisualPeak.isPinkAlpenglow) Color(0xFFFFC4C0) else Color(0xFFFFDE96)
             val nightMw = if (
                 (celestialStyle == CelestialAccentStyle.STARRY_SKY || celestialStyle == CelestialAccentStyle.SUN_AND_MOON) &&
-                renderStyle != MountainRenderStyle.LIQUID_GLASS
+                activeVisualStyle != MountainRenderStyle.LIQUID_GLASS
             ) {
                 starStrength * 0.30f
             } else {
@@ -304,29 +429,64 @@ fun MountainLayersCanvas(
             CelestialSkyRenderer.drawCelestialAccent(
                 drawScope = this,
                 celestialStyle = celestialStyle,
-                renderStyle = renderStyle,
+                renderStyle = activeVisualStyle,
                 frameShape = frameShape,
-                peak = peak,
+                peak = activeVisualPeak,
                 quotaFraction = clampedQuota,
                 animPhase = animPhase,
                 lunar = lunarState
             )
         }
 
-        // 2. Exact 1:1 square bottom-aligned mountain stage with Gaussian-blur -> fade-in transitions (zero fallback triangle!)
+        // 1.5 Current-mountain-colored Gaussian atmospheric veil during peak/style switch
+        if (blurVeilStrength > 0.005f && currentMountainBlurPalette != null) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur((16f + 16f * blurVeilStrength).dp)
+            ) {
+                val p = blurVeilStrength
+                // Vertical pigment wash derived strictly from the active/outgoing mountain's summit, mid & base pixels
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0.00f to currentMountainBlurPalette.summit.copy(alpha = 0.24f * p),
+                        0.42f to currentMountainBlurPalette.summit.copy(alpha = 0.48f * p),
+                        0.72f to currentMountainBlurPalette.mid.copy(alpha = 0.62f * p),
+                        1.00f to currentMountainBlurPalette.base.copy(alpha = 0.72f * p)
+                    )
+                )
+                // Luminous alpine body bloom wrapping the blurred mountain silhouette in its own hue
+                val center = Offset(size.width * 0.50f, size.height * 0.64f)
+                val radius = max(size.width, size.height) * 0.68f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        0.00f to currentMountainBlurPalette.summit.copy(alpha = 0.56f * p),
+                        0.48f to currentMountainBlurPalette.mid.copy(alpha = 0.42f * p),
+                        0.82f to currentMountainBlurPalette.base.copy(alpha = 0.26f * p),
+                        1.00f to Color.Transparent,
+                        center = center,
+                        radius = radius
+                    ),
+                    center = center,
+                    radius = radius
+                )
+            }
+        }
+
+        // 2. Exact 1:1 square bottom-aligned mountain stage with current-mountain-colored Gaussian blur -> fade-in
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val squareSide = if (maxWidth < maxHeight) maxWidth else maxHeight
-            val reveal = revealAnim.value
 
-            // Outgoing previous peak: stays softly Gaussian-blurred while dissolving out cleanly
+            // Outgoing previous peak: stays richly Gaussian-blurred in its own colors while dissolving out cleanly
             outgoingBundle?.let { prev ->
-                val outAlpha = ((1f - reveal) * 0.78f).coerceIn(0f, 1f)
+                val outAlpha = ((1f - reveal) * 0.94f).coerceIn(0f, 1f)
                 if (outAlpha > 0.005f) {
+                    val outBlurDp = (22f * blurProgress).coerceAtLeast(12f)
                     Box(
                         modifier = Modifier
                             .size(squareSide)
                             .align(Alignment.BottomCenter)
-                            .blur(18.dp)
+                            .blur(outBlurDp.dp)
                             .alpha(outAlpha)
                     ) {
                         RenderedMountainBundleLayer(
@@ -341,20 +501,21 @@ fun MountainLayersCanvas(
                 }
             }
 
-            // Active mountain: blurs while loading next peak, or glides from soft mist into tack-sharp 2K focus
+            // Active mountain: blooms into rich 22dp Gaussian blur while loading next peak,
+            // or glides stationary from soft mist into tack-sharp 2K focus
             currentBundle?.let { active ->
-                val incomingBlurDp = if (isLoadingBundle) {
-                    loadingBlurDp
+                val activeBlurDp = if (isLoadingBundle) {
+                    blurProgress * 22f
                 } else {
-                    (1f - reveal) * 10f
+                    (1f - reveal) * 12f
                 }
                 val activeAlpha = if (isLoadingBundle) {
-                    loadingAlpha
+                    1f - 0.06f * blurProgress // keeps mountain pigment rich (0.94f) while blurred
                 } else {
                     reveal.coerceIn(0f, 1f)
                 }
-                val blurModifier = if (incomingBlurDp > 0.15f) {
-                    Modifier.blur(incomingBlurDp.dp)
+                val blurModifier = if (activeBlurDp > 0.15f) {
+                    Modifier.blur(activeBlurDp.dp)
                 } else {
                     Modifier
                 }
@@ -379,8 +540,8 @@ fun MountainLayersCanvas(
 
         // 3. GPU AGSL analytical SDF hairline rim matching macOS 0.95pt border delicacy
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val accentColor = if (peak.isPinkAlpenglow) Color(0xFFFFA8B8) else Color(0xFFFFD080)
-            val glassMode = if (renderStyle.usesOpticalGlass) 1.0f else 0.0f
+            val accentColor = if (activeVisualPeak.isPinkAlpenglow) Color(0xFFFFA8B8) else Color(0xFFFFD080)
+            val glassMode = if (activeVisualStyle.usesOpticalGlass) 1.0f else 0.0f
             val rimShader = MountainOpticalShaders.createLiquidGlassRimShader(
                 widthPx = size.width,
                 heightPx = size.height,
@@ -837,6 +998,50 @@ private fun lerpColor(a: Color, b: Color, t: Float): Color {
         green = a.green + (b.green - a.green) * k,
         blue = a.blue + (b.blue - a.blue) * k,
         alpha = a.alpha + (b.alpha - a.alpha) * k
+    )
+}
+
+private fun tintColorVivid(c: Color): Color {
+    val sat = 1.24f
+    val invSat = 1f - sat
+    val rW = 0.213f * invSat
+    val gW = 0.715f * invSat
+    val bW = 0.072f * invSat
+    val gain = 1.08f
+    val bias = (-128f * (gain - 1f) + 3f) / 255f
+    val nr = (((rW + sat) * c.red + gW * c.green + bW * c.blue) * gain + bias).coerceIn(0f, 1f)
+    val ng = ((rW * c.red + (gW + sat) * c.green + bW * c.blue) * gain + bias).coerceIn(0f, 1f)
+    val nb = ((rW * c.red + gW * c.green + (bW + sat) * c.blue) * gain + bias).coerceIn(0f, 1f)
+    return Color(nr, ng, nb, 1f)
+}
+
+private fun tintPaletteVivid(p: PeakColorPalette): PeakColorPalette = PeakColorPalette(
+    summit = tintColorVivid(p.summit),
+    mid = tintColorVivid(p.mid),
+    base = tintColorVivid(p.base)
+)
+
+private fun tintColorTwilight(c: Color): Color {
+    val nr = (0.30f * c.red + 0.04f * c.green + 0.04f * c.blue - 18f / 255f).coerceIn(0f, 1f)
+    val ng = (0.04f * c.red + 0.40f * c.green + 0.08f * c.blue - 10f / 255f).coerceIn(0f, 1f)
+    val nb = (0.06f * c.red + 0.14f * c.green + 0.80f * c.blue + 10f / 255f).coerceIn(0f, 1f)
+    return Color(nr, ng, nb, 1f)
+}
+
+private fun tintPaletteTwilight(p: PeakColorPalette): PeakColorPalette = PeakColorPalette(
+    summit = tintColorTwilight(p.summit),
+    mid = tintColorTwilight(p.mid),
+    base = tintColorTwilight(p.base)
+)
+
+private fun tintPaletteCrystal(p: PeakColorPalette, isPinkAlpenglow: Boolean): PeakColorPalette {
+    val crystalSummit = if (isPinkAlpenglow) Color(0xFFE6B6CC) else Color(0xFF9ED4F6)
+    val crystalMid = Color(0xFF72AADE)
+    val crystalBase = Color(0xFF385A90)
+    return PeakColorPalette(
+        summit = lerpColor(p.summit, crystalSummit, 0.44f),
+        mid = lerpColor(p.mid, crystalMid, 0.44f),
+        base = lerpColor(p.base, crystalBase, 0.44f)
     )
 }
 

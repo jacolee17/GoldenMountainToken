@@ -35,9 +35,9 @@ class PortalSceneController(
     val portalSkyShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "portal_feathered_sky_shell",
         radiusMeters = domeSpec.radiusMeters + 8.0f,
-        horizontalArcDegrees = 102.0f,
-        minPitchDegrees = -39.0f,
-        maxPitchDegrees = 55.0f,
+        horizontalArcDegrees = 81.6f,
+        minPitchDegrees = -31.2f,
+        maxPitchDegrees = 44.0f,
         radialSegments = domeSpec.radialSegments,
         verticalSegments = domeSpec.verticalSegments
     )
@@ -45,9 +45,9 @@ class PortalSceneController(
     val midgroundCloudShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "midground_cloud_sea_shell",
         radiusMeters = 16.0f,
-        horizontalArcDegrees = 82.0f,
-        minPitchDegrees = -26.0f,
-        maxPitchDegrees = 6.0f,
+        horizontalArcDegrees = 65.6f,
+        minPitchDegrees = -20.8f,
+        maxPitchDegrees = 4.8f,
         radialSegments = 36,
         verticalSegments = 12
     )
@@ -55,9 +55,9 @@ class PortalSceneController(
     val heroTypographyShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "hero_quota_typography_shell",
         radiusMeters = domeSpec.radiusMeters + 1.5f,
-        horizontalArcDegrees = 62.0f,
-        minPitchDegrees = 16.5f,
-        maxPitchDegrees = 34.5f,
+        horizontalArcDegrees = 49.6f,
+        minPitchDegrees = 13.2f,
+        maxPitchDegrees = 27.6f,
         radialSegments = 28,
         verticalSegments = 8
     )
@@ -65,9 +65,9 @@ class PortalSceneController(
     val nearMotesShellMesh: MeshData = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
         name = "near_atmosphere_motes_shell",
         radiusMeters = 5.5f,
-        horizontalArcDegrees = 70.0f,
-        minPitchDegrees = -24.0f,
-        maxPitchDegrees = 38.0f,
+        horizontalArcDegrees = 56.0f,
+        minPitchDegrees = -19.2f,
+        maxPitchDegrees = 30.4f,
         radialSegments = 28,
         verticalSegments = 16
     )

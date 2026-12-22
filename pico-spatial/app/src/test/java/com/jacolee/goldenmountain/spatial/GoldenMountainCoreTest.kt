@@ -73,7 +73,7 @@ class GoldenMountainCoreTest {
             assertTrue(mesh.indices.all { it in 0 until mesh.vertexCount })
         }
 
-        // Verify hero mountain shell sits at 30m (inside swan farClip) while keeping exact 78x78 deg angular FOV
+        // Verify hero mountain shell sits at 30m (inside swan farClip) with refined 62.4x62.4 deg (-20%) FOV
         val heroShell = layers[1]
         val eyeHeight = 1.38f
         val x0 = heroShell.positions[0]
@@ -82,7 +82,7 @@ class GoldenMountainCoreTest {
         val radialDist = kotlin.math.sqrt(x0 * x0 + y0 * y0 + z0 * z0)
         assertEquals(30.0f, radialDist, 0.05f)
         val halfHorizDeg = kotlin.math.abs(Math.toDegrees(kotlin.math.atan2(x0.toDouble(), (-z0).toDouble())))
-        assertEquals(39.0, halfHorizDeg, 0.25)
+        assertEquals(31.2, halfHorizDeg, 0.25)
 
         val skyShell = CurvedDomeGeometry.buildAsymmetricPanoramaShell(
             name = "portal_feathered_sky_shell",

@@ -72,9 +72,9 @@ object ContainerIds {
 
 private val CARD_WIDTH = 400.dp
 private val CARD_HEIGHT = 560.dp
-private val VOLUME_WIDTH = 2200.dp
-private val VOLUME_HEIGHT = 1500.dp
-private val VOLUME_DEPTH = 1000.dp
+private val VOLUME_WIDTH = 1760.dp
+private val VOLUME_HEIGHT = 1200.dp
+private val VOLUME_DEPTH = 800.dp
 
 /**
  * Root PICO Spatial SDK 6.3.4 application graph engineered as a **true Shared Space app**:

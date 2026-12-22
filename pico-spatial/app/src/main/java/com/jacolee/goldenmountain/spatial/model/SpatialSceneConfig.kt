@@ -63,12 +63,13 @@ data class PortalSceneState(
 /**
  * Geometric specification for the 2.5D curved panorama / dome in Full Space Stage.
  * Placed at 30m distance (safely inside physical PICO Space Pro `swan` 50m camera farClip) for
- * relaxed ~0.12° optical-infinity stereo vergence while keeping the exact 78°×78° angular FOV.
+ * relaxed ~0.12° optical-infinity stereo vergence with a refined 62.4°×62.4° (-20%) angular FOV
+ * packing +25% higher micro-OLED PPD.
  */
 data class DomeGeometrySpec(
     val radiusMeters: Float = 30.0f,
-    val horizontalArcDegrees: Float = 78f,
-    val verticalArcDegrees: Float = 78f,
+    val horizontalArcDegrees: Float = 62.4f,
+    val verticalArcDegrees: Float = 62.4f,
     val radialSegments: Int = 48,
     val verticalSegments: Int = 24,
     /** Radial offsets (meters): foreground mist 28m, hero mountain 30m, reserve 32.5m, alpenglow halo 34m. */
