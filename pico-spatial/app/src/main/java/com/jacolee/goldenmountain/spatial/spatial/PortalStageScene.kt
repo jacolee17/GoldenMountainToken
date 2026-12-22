@@ -69,13 +69,13 @@ import kotlin.math.sqrt
 
 private const val TAG = "PortalStage"
 private const val FLIP_MOUNTAIN_UV_V = false
-/** Native 4× upscale of 768px mountain assets (3072×3072 = ~48 PPD across 64° micro-OLED FOV). */
-private const val HERO_RENDER_SIZE = PeakAssetEnhancer.EXPANDED_4X_SIZE
+/** True 4K power-of-two hero mountain texture (4096×4096 = ~52.5 PPD across 78° micro-OLED FOV). */
+private const val HERO_RENDER_SIZE = PeakAssetEnhancer.EXPANDED_4K_SIZE
 private const val SKY_RENDER_SIZE = 2048
-private const val TYPO_RENDER_W = 3072
-private const val TYPO_RENDER_H = 960
+private const val TYPO_RENDER_W = 4096
+private const val TYPO_RENDER_H = 1280
 
-/** Single-threaded sequential worker so heavy 4x texture synthesis never races or spikes heap. */
+/** Single-threaded sequential worker so heavy 4K texture synthesis never races or spikes heap. */
 internal val spatialTextureDispatcher = Executors.newSingleThreadExecutor { r ->
     Thread(r, "GoldenMountainTex").apply {
         isDaemon = true
@@ -105,9 +105,9 @@ private data class PreparedPortalTextures(
 )
 
 /**
- * Immutable thread-safe snapshot of repaired, pre-upscaled (`1536×1536` Catmull-Rom bicubic + CAS)
- * source peak layers. Never manually recycled while in-flight coroutines may reference it — Android
- * API 35's NativeAllocationRegistry reclaims native pixel memory automatically and safely via GC.
+ * Immutable thread-safe snapshot of repaired, pre-upscaled (`2048×2048` anti-ringing Lanczos-3 + CAS)
+ * style-scoped peak layers. Never manually recycled while in-flight coroutines may reference it —
+ * Android API 35's NativeAllocationRegistry reclaims native pixel memory automatically via GC.
  */
 internal data class PeakSourceSet(
     val sourceKey: String,
@@ -134,24 +134,60 @@ internal class PeakBitmapCache {
         val existing = cached
         if (existing != null && existing.sourceKey == key) return existing
 
-        fun loadBicubicCached(suffix: String, sharpen: Boolean): Bitmap? {
+        fun loadLanczosCached(suffix: String, sharpen: Boolean): Bitmap? {
             val repaired = PeakAssetEnhancer.loadRepairedSource(context, peak, suffix) ?: return null
-            val hi = PeakAssetEnhancer.upscaleBicubic(repaired, PeakAssetEnhancer.EXPANDED_SOURCE_CACHE_SIZE)
+            val hi = PeakAssetEnhancer.upscaleLanczos3(repaired, PeakAssetEnhancer.EXPANDED_SOURCE_CACHE_SIZE)
             if (sharpen) {
-                PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi, sharpness = 0.78f, stride = 1)
+                PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi, sharpness = 0.85f, stride = 1)
             }
             return hi
         }
 
-        val voidBmp = loadBicubicCached("void", sharpen = false)
-        val coldBmp = loadBicubicCached("cold", sharpen = true)
-        val goldenBmp = loadBicubicCached("golden", sharpen = true)
-        val artworkBmp = when (style.assetSuffix) {
-            "golden" -> goldenBmp
-            "cold" -> coldBmp
-            else -> loadBicubicCached(style.assetSuffix, sharpen = true) ?: goldenBmp
+        // Load strictly the layers required for the active style (saves ~50% heap at 2048px cache!)
+        val voidBmp = if (style == MountainRenderStyle.CINEMATIC_PHOTO || style == MountainRenderStyle.LIQUID_GLASS) {
+            loadLanczosCached("void", sharpen = false)
+        } else {
+            null
         }
-        val ridgeBmp = loadBicubicCached("ridge", sharpen = false)
+        val coldBmp = if (style == MountainRenderStyle.CINEMATIC_PHOTO) {
+            loadLanczosCached("cold", sharpen = true)
+        } else {
+            null
+        }
+        val goldenBmp = if (style == MountainRenderStyle.CINEMATIC_PHOTO || style == MountainRenderStyle.LIQUID_GLASS) {
+            loadLanczosCached("golden", sharpen = true)
+        } else {
+            null
+        }
+        val artworkBmp = when (style) {
+            MountainRenderStyle.CINEMATIC_PHOTO, MountainRenderStyle.LIQUID_GLASS -> goldenBmp
+            else -> loadLanczosCached(style.assetSuffix, sharpen = true)
+                ?: loadLanczosCached("golden", sharpen = true)
+        }
+        val ridgeBmp = if (
+            style == MountainRenderStyle.CINEMATIC_PHOTO ||
+            style == MountainRenderStyle.LIQUID_GLASS ||
+            style.usesOpticalGlass
+        ) {
+            loadLanczosCached("ridge", sharpen = false)
+        } else {
+            null
+        }
+
+        val twilightBaseBmp = if (
+            style != MountainRenderStyle.CINEMATIC_PHOTO &&
+            style != MountainRenderStyle.LIQUID_GLASS
+        ) {
+            artworkBmp?.let { buildTwilightBaseBitmap(it) }
+        } else {
+            null
+        }
+        val frostBodyBmp = if (style == MountainRenderStyle.LIQUID_GLASS) {
+            voidBmp?.let { buildFrostGlassBitmap(it) }
+        } else {
+            null
+        }
+
         val loaded = PeakSourceSet(
             sourceKey = key,
             voidBmp = voidBmp,
@@ -159,13 +195,13 @@ internal class PeakBitmapCache {
             goldenBmp = goldenBmp,
             artworkBmp = artworkBmp,
             ridgeBmp = ridgeBmp,
-            twilightBaseBmp = artworkBmp?.let { buildTwilightBaseBitmap(it) },
-            frostBodyBmp = voidBmp?.let { buildFrostGlassBitmap(it) }
+            twilightBaseBmp = twilightBaseBmp,
+            frostBodyBmp = frostBodyBmp
         )
         cached = loaded
         Log.i(
             TAG,
-            "Cached ${PeakAssetEnhancer.EXPANDED_SOURCE_CACHE_SIZE}px bicubic+CAS sources for $key " +
+            "Cached ${PeakAssetEnhancer.EXPANDED_SOURCE_CACHE_SIZE}px Lanczos3+CAS sources for $key " +
                 "(void=${voidBmp != null}, cold=${coldBmp != null}, golden=${goldenBmp != null}, art=${artworkBmp != null}, ridge=${ridgeBmp != null})"
         )
         return loaded
@@ -773,11 +809,12 @@ private fun buildPortalTextures(
 }
 
 /**
- * High-speed native `4×` (`3072×3072`) macOS-parity mountain compositor:
- * - Draws directly from pre-upscaled `1536×1536` Catmull-Rom bicubic + CAS cached layers
- *   (zero redundant 37 MB intermediate allocations per daylight tick -> `~140ms/frame`).
- * - Applies clean alpha-preserving optical lighting (`SRC_ATOP`, `OVERLAY`, `SCREEN`, `ADD`)
- *   and a streaming 128-row AMD FidelityFX CAS pass (<3 MB heap) with zero black dots or halos.
+ * True `4K` (`4096×4096` power-of-two) macOS-parity mountain compositor:
+ * 1. Composites 1:1 at `2048×2048` directly from style-scoped anti-ringing Lanczos-3 + CAS cached
+ *    sources with clean alpha-preserving optical lighting (`SRC_ATOP`, `OVERLAY`, `SCREEN`, `ADD`).
+ * 2. Upgrades `2048×2048 -> 4096×4096` via streaming 2× Catmull-Rom super-resolution (`<3.2 MB`
+ *    temp heap, zero bilinear softening) + dual-scale seam-free AMD FidelityFX CAS (`stride=1` & `2`).
+ * 3. Applies smooth rounded-corner passthrough feathering directly at full 4K resolution.
  */
 internal fun composeMountainBitmapForSize(
     targetSize: Int,
@@ -799,8 +836,9 @@ internal fun composeMountainBitmapForSize(
         else -> artworkBmp ?: goldenBmp
     } ?: return null
 
-    val w = targetSize
-    val h = targetSize
+    val workSize = min(targetSize, PeakAssetEnhancer.EXPANDED_SOURCE_CACHE_SIZE)
+    val w = workSize
+    val h = workSize
     val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(out)
     val fullRect = RectF(0f, 0f, w.toFloat(), h.toFloat())
@@ -898,9 +936,6 @@ internal fun composeMountainBitmapForSize(
             }
         }
     }
-
-    // Streaming 128-row FidelityFX CAS pass (<3 MB heap) at native 4x for crisp micro-OLED ridges
-    PeakAssetEnhancer.applyContrastAdaptiveSharpen(out, sharpness = 0.72f, stride = 2)
 
     // 2. Clean alpha-preserving multi-BlendMode lighting (ZERO CPU COLOR_DODGE, ZERO alpha-destroying MULTIPLY!)
     val peakTopY = h * peak.peakTopNormalized.toFloat()
@@ -1052,15 +1087,34 @@ internal fun composeMountainBitmapForSize(
         }
     }
 
-    // 5. Soft flank & bottom-lip alpha-to-passthrough feathering for expanded panoramas
+    // 5. Upgrade 2048px composite -> true 4K (4096×4096 POT) via streaming Catmull-Rom + dual-scale CAS
+    val finalOut: Bitmap = if (targetSize == workSize * 2) {
+        val hi4k = PeakAssetEnhancer.upscale2xStreamingBicubic(out)
+        out.recycle()
+        PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi4k, sharpness = 0.86f, stride = 1)
+        PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi4k, sharpness = 0.50f, stride = 2)
+        hi4k
+    } else if (targetSize != workSize) {
+        val hi = PeakAssetEnhancer.upscaleLanczos3(out, targetSize)
+        out.recycle()
+        PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi, sharpness = 0.82f, stride = 1)
+        hi
+    } else {
+        PeakAssetEnhancer.applyContrastAdaptiveSharpen(out, sharpness = 0.82f, stride = 1)
+        out
+    }
+
+    // 6. Soft flank & bottom-lip alpha-to-passthrough feathering directly at full 4K resolution
     if (applyPanoramaFeather) {
+        val finalCanvas = Canvas(finalOut)
+        val finalRect = RectF(0f, 0f, finalOut.width.toFloat(), finalOut.height.toFloat())
         val edgeFeatherPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
             xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
         }
-        canvas.drawBitmap(heroMountainFeatherMaskBmp, null, fullRect, edgeFeatherPaint)
+        finalCanvas.drawBitmap(heroMountainFeatherMaskBmp, null, finalRect, edgeFeatherPaint)
     }
 
-    return out
+    return finalOut
 }
 
 private fun smootherstep(edge0: Float, edge1: Float, x: Float): Float {

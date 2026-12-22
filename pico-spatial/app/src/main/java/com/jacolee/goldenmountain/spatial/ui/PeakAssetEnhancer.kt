@@ -19,13 +19,14 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 private const val ENHANCER_TAG = "PeakAssetEnhancer"
 
 /**
- * Unified PICO-side asset repair, anti-aliasing, true separable Catmull-Rom bicubic super-resolution,
- * and AMD FidelityFX CAS (Contrast-Adaptive Sharpening):
+ * Unified PICO-side asset repair, anti-aliasing, anti-ringing 6-tap Lanczos-3 & streaming 4K
+ * Catmull-Rom super-resolution, and seam-free AMD FidelityFX CAS (Contrast-Adaptive Sharpening):
  *
  * 1. **Repairs source mountain defects without touching root macOS `Resources/`**:
  *    - Fills internal transparent holes across all 11 peaks/styles (e.g. `yangmaiyong_ukiyoe`,
@@ -35,18 +36,19 @@ private const val ENHANCER_TAG = "PeakAssetEnhancer"
  *      ridge contours for Matterhorn & Yangmaiyong.
  *    - Shaves Yangmaiyong's vertical right-slope sky-cutout spikes and repairs its smeared
  *      far-left / far-right pixel-stretch bands with smooth mirrored alpine continuity.
- *    - Smooths 1-bit hard binary silhouette steps (`hardJumps`) into silky anti-aliased edges.
+ *    - Smooths 1-bit hard binary silhouette steps into silky anti-aliased edges.
  * 2. **Micro-OLED crisp super-resolution**:
- *    - Widget mode: **`2048×2048` Catmull-Rom bicubic + dual-scale FidelityFX CAS** rendered with
+ *    - Widget mode: **`2048×2048` anti-ringing Lanczos-3 + dual-scale FidelityFX CAS** rendered with
  *      `FilterQuality.High` on PICO Space Pro's 4K micro-OLED display.
- *    - Expanded 3D mode: **`1536×1536` cached bicubic+CAS base → `3072×3072` (`4×` native)**
- *      composited in `~150ms` per frame with zero livelock and zero ringing/black dots.
+ *    - Expanded 3D mode: **`2048×2048` style-scoped Lanczos-3+CAS cache → streaming `4096×4096` (4K
+ *      power-of-two) Catmull-Rom + dual-scale CAS** (`<4 MB` temp heap, zero bilinear softening).
  */
 object PeakAssetEnhancer {
 
     const val WIDGET_RENDER_SIZE = 2048
-    const val EXPANDED_SOURCE_CACHE_SIZE = 1536
+    const val EXPANDED_SOURCE_CACHE_SIZE = 2048
     const val EXPANDED_4X_SIZE = 3072
+    const val EXPANDED_4K_SIZE = 4096
 
     /**
      * Loads and repairs a source asset PNG at its native source resolution (`768` or `800`),
@@ -527,6 +529,366 @@ object PeakAssetEnhancer {
 
         val out = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
         out.setPixels(dstPx, 0, targetSize, 0, 0, targetSize, targetSize)
+        return out
+    }
+
+    /**
+     * Premultiplied-alpha **6-tap Lanczos-3 (`sinc(x)·sinc(x/3)`) super-resolution with soft
+     * local-extrema anti-ringing** (madVR / FSR EASU-style). Preserves fine snow ridges, rock
+     * micro-facets, and woodblock/ink brushstrokes crisply without white/dark halo ringing.
+     */
+    fun upscaleLanczos3(source: Bitmap, targetSize: Int): Bitmap {
+        if (source.isRecycled) {
+            Log.w(ENHANCER_TAG, "upscaleLanczos3 received recycled source; returning transparent fallback")
+            return Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
+        }
+        val srcW = source.width
+        val srcH = source.height
+        if (srcW == targetSize && srcH == targetSize) {
+            return source.copy(Bitmap.Config.ARGB_8888, true)
+        }
+
+        val srcPx = IntArray(srcW * srcH)
+        source.getPixels(srcPx, 0, srcW, 0, 0, srcW, srcH)
+
+        // Premultiply RGBA so transparent sky pixels never bleed dark rings into sunlit snow ridges
+        for (i in srcPx.indices) {
+            val c = srcPx[i]
+            val a = (c ushr 24) and 0xFF
+            if (a == 0) {
+                srcPx[i] = 0
+            } else if (a < 255) {
+                val r = (((c ushr 16) and 0xFF) * a + 127) / 255
+                val g = (((c ushr 8) and 0xFF) * a + 127) / 255
+                val b = ((c and 0xFF) * a + 127) / 255
+                srcPx[i] = (a shl 24) or (r shl 16) or (g shl 8) or b
+            }
+        }
+
+        fun lanczos3Kernel(d: Double): Double {
+            val ad = abs(d)
+            if (ad < 1e-7) return 1.0
+            if (ad >= 3.0) return 0.0
+            val px = PI * ad
+            val px3 = px / 3.0
+            return (sin(px) / px) * (sin(px3) / px3)
+        }
+
+        fun buildLut6(srcLen: Int, dstLen: Int): Pair<IntArray, IntArray> {
+            val idx = IntArray(dstLen * 6)
+            val wts = IntArray(dstLen * 6)
+            val scale = srcLen.toDouble() / dstLen.toDouble()
+            val maxIdx = srcLen - 1
+            val rawW = DoubleArray(6)
+            for (i in 0 until dstLen) {
+                val srcPos = (i + 0.5) * scale - 0.5
+                val base = floor(srcPos).toInt()
+                var sum = 0.0
+                for (k in 0 until 6) {
+                    val tap = base + k - 2
+                    val wVal = lanczos3Kernel(srcPos - tap)
+                    rawW[k] = wVal
+                    sum += wVal
+                }
+                val invSum = if (abs(sum) > 1e-8) 1024.0 / sum else 0.0
+                val o = i * 6
+                var qSum = 0
+                for (k in 0 until 6) {
+                    idx[o + k] = (base + k - 2).coerceIn(0, maxIdx)
+                    if (k < 5) {
+                        val q = (rawW[k] * invSum).roundToInt()
+                        wts[o + k] = q
+                        qSum += q
+                    } else {
+                        wts[o + 5] = 1024 - qSum
+                    }
+                }
+            }
+            return idx to wts
+        }
+
+        val (xIdx, xWts) = buildLut6(srcW, targetSize)
+        val (yIdx, yWts) = buildLut6(srcH, targetSize)
+
+        // Pass 1: Horizontal 6-tap Lanczos-3 with soft anti-ringing (`srcW x srcH -> targetSize x srcH`)
+        val tmpPx = IntArray(targetSize * srcH)
+        for (y in 0 until srcH) {
+            val srcRow = y * srcW
+            val tmpRow = y * targetSize
+            for (x in 0 until targetSize) {
+                val o = x * 6
+                val c0 = srcPx[srcRow + xIdx[o]]
+                val c1 = srcPx[srcRow + xIdx[o + 1]]
+                val c2 = srcPx[srcRow + xIdx[o + 2]]
+                val c3 = srcPx[srcRow + xIdx[o + 3]]
+                val c4 = srcPx[srcRow + xIdx[o + 4]]
+                val c5 = srcPx[srcRow + xIdx[o + 5]]
+                if ((c0 or c1 or c2 or c3 or c4 or c5) == 0) continue
+
+                val w0 = xWts[o]
+                val w1 = xWts[o + 1]
+                val w2 = xWts[o + 2]
+                val w3 = xWts[o + 3]
+                val w4 = xWts[o + 4]
+                val w5 = xWts[o + 5]
+
+                val a2 = (c2 ushr 24) and 0xFF
+                val a3 = (c3 ushr 24) and 0xFF
+                val aRaw = ((((c0 ushr 24) and 0xFF) * w0 + ((c1 ushr 24) and 0xFF) * w1 +
+                    a2 * w2 + a3 * w3 +
+                    ((c4 ushr 24) and 0xFF) * w4 + ((c5 ushr 24) and 0xFF) * w5 + 512) shr 10)
+                val a = aRaw.coerceIn(min(a2, a3), max(a2, a3)).coerceIn(0, 255)
+                if (a == 0) continue
+
+                val r2 = (c2 ushr 16) and 0xFF
+                val r3 = (c3 ushr 16) and 0xFF
+                val rRaw = ((((c0 ushr 16) and 0xFF) * w0 + ((c1 ushr 16) and 0xFF) * w1 +
+                    r2 * w2 + r3 * w3 +
+                    ((c4 ushr 16) and 0xFF) * w4 + ((c5 ushr 16) and 0xFF) * w5 + 512) shr 10)
+                val r = rRaw.coerceIn(min(r2, r3) - 6, max(r2, r3) + 6).coerceIn(0, a)
+
+                val g2 = (c2 ushr 8) and 0xFF
+                val g3 = (c3 ushr 8) and 0xFF
+                val gRaw = ((((c0 ushr 8) and 0xFF) * w0 + ((c1 ushr 8) and 0xFF) * w1 +
+                    g2 * w2 + g3 * w3 +
+                    ((c4 ushr 8) and 0xFF) * w4 + ((c5 ushr 8) and 0xFF) * w5 + 512) shr 10)
+                val g = gRaw.coerceIn(min(g2, g3) - 6, max(g2, g3) + 6).coerceIn(0, a)
+
+                val b2 = c2 and 0xFF
+                val b3 = c3 and 0xFF
+                val bRaw = (((c0 and 0xFF) * w0 + (c1 and 0xFF) * w1 +
+                    b2 * w2 + b3 * w3 +
+                    (c4 and 0xFF) * w4 + (c5 and 0xFF) * w5 + 512) shr 10)
+                val b = bRaw.coerceIn(min(b2, b3) - 6, max(b2, b3) + 6).coerceIn(0, a)
+
+                tmpPx[tmpRow + x] = (a shl 24) or (r shl 16) or (g shl 8) or b
+            }
+        }
+
+        // Pass 2: Vertical 6-tap Lanczos-3 with anti-ringing + un-premultiply
+        val dstPx = IntArray(targetSize * targetSize)
+        for (y in 0 until targetSize) {
+            val o = y * 6
+            val r0 = yIdx[o] * targetSize
+            val r1 = yIdx[o + 1] * targetSize
+            val r2 = yIdx[o + 2] * targetSize
+            val r3 = yIdx[o + 3] * targetSize
+            val r4 = yIdx[o + 4] * targetSize
+            val r5 = yIdx[o + 5] * targetSize
+            val w0 = yWts[o]
+            val w1 = yWts[o + 1]
+            val w2 = yWts[o + 2]
+            val w3 = yWts[o + 3]
+            val w4 = yWts[o + 4]
+            val w5 = yWts[o + 5]
+            val dstRow = y * targetSize
+
+            for (x in 0 until targetSize) {
+                val c0 = tmpPx[r0 + x]
+                val c1 = tmpPx[r1 + x]
+                val c2 = tmpPx[r2 + x]
+                val c3 = tmpPx[r3 + x]
+                val c4 = tmpPx[r4 + x]
+                val c5 = tmpPx[r5 + x]
+                if ((c0 or c1 or c2 or c3 or c4 or c5) == 0) continue
+
+                val a2 = (c2 ushr 24) and 0xFF
+                val a3 = (c3 ushr 24) and 0xFF
+                val aRaw = ((((c0 ushr 24) and 0xFF) * w0 + ((c1 ushr 24) and 0xFF) * w1 +
+                    a2 * w2 + a3 * w3 +
+                    ((c4 ushr 24) and 0xFF) * w4 + ((c5 ushr 24) and 0xFF) * w5 + 512) shr 10)
+                val a = aRaw.coerceIn(min(a2, a3), max(a2, a3)).coerceIn(0, 255)
+                if (a == 0) continue
+
+                val cr2 = (c2 ushr 16) and 0xFF
+                val cr3 = (c3 ushr 16) and 0xFF
+                val prRaw = ((((c0 ushr 16) and 0xFF) * w0 + ((c1 ushr 16) and 0xFF) * w1 +
+                    cr2 * w2 + cr3 * w3 +
+                    ((c4 ushr 16) and 0xFF) * w4 + ((c5 ushr 16) and 0xFF) * w5 + 512) shr 10)
+                val pr = prRaw.coerceIn(min(cr2, cr3) - 6, max(cr2, cr3) + 6).coerceIn(0, a)
+
+                val cg2 = (c2 ushr 8) and 0xFF
+                val cg3 = (c3 ushr 8) and 0xFF
+                val pgRaw = ((((c0 ushr 8) and 0xFF) * w0 + ((c1 ushr 8) and 0xFF) * w1 +
+                    cg2 * w2 + cg3 * w3 +
+                    ((c4 ushr 8) and 0xFF) * w4 + ((c5 ushr 8) and 0xFF) * w5 + 512) shr 10)
+                val pg = pgRaw.coerceIn(min(cg2, cg3) - 6, max(cg2, cg3) + 6).coerceIn(0, a)
+
+                val cb2 = c2 and 0xFF
+                val cb3 = c3 and 0xFF
+                val pbRaw = (((c0 and 0xFF) * w0 + (c1 and 0xFF) * w1 +
+                    cb2 * w2 + cb3 * w3 +
+                    (c4 and 0xFF) * w4 + (c5 and 0xFF) * w5 + 512) shr 10)
+                val pb = pbRaw.coerceIn(min(cb2, cb3) - 6, max(cb2, cb3) + 6).coerceIn(0, a)
+
+                val outR = if (a == 255) pr else ((pr * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                val outG = if (a == 255) pg else ((pg * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                val outB = if (a == 255) pb else ((pb * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                dstPx[dstRow + x] = (a shl 24) or (outR shl 16) or (outG shl 8) or outB
+            }
+        }
+
+        val out = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
+        out.setPixels(dstPx, 0, targetSize, 0, 0, targetSize, targetSize)
+        return out
+    }
+
+    /**
+     * Ultra-low-memory **streaming 2× Catmull-Rom bicubic super-resolution** (`2048×2048 -> 4096×4096`):
+     * Uses exact fixed-point weights `(-24, 232, 888, -72) / 1024` in 64-source-row bands (`~3.2 MB`
+     * temp Java heap instead of `>100 MB`), avoiding Skia's bilinear blur when upgrading to true 4K POT!
+     */
+    fun upscale2xStreamingBicubic(source: Bitmap): Bitmap {
+        val srcW = source.width
+        val srcH = source.height
+        val dstW = srcW * 2
+        val dstH = srcH * 2
+        val out = Bitmap.createBitmap(dstW, dstH, Bitmap.Config.ARGB_8888)
+        if (source.isRecycled || srcW < 4 || srcH < 4) return out
+
+        val maxSrcX = srcW - 1
+        val maxSrcY = srcH - 1
+        val srcStrip = 64
+        val tmpRowsCount = srcStrip + 4 // [sy0 - 2 .. sy0 + rows + 1]
+        val srcRowBuf = IntArray(srcW)
+        val tmpRows = IntArray(tmpRowsCount * dstW)
+        val dstBand = IntArray(srcStrip * 2 * dstW)
+
+        fun loadHorizontalPremulRow(srcY: Int, dstRowIndex: Int) {
+            val cy = srcY.coerceIn(0, maxSrcY)
+            source.getPixels(srcRowBuf, 0, srcW, 0, cy, srcW, 1)
+            for (x in 0 until srcW) {
+                val c = srcRowBuf[x]
+                val a = (c ushr 24) and 0xFF
+                if (a == 0) {
+                    srcRowBuf[x] = 0
+                } else if (a < 255) {
+                    val r = (((c ushr 16) and 0xFF) * a + 127) / 255
+                    val g = (((c ushr 8) and 0xFF) * a + 127) / 255
+                    val b = ((c and 0xFF) * a + 127) / 255
+                    srcRowBuf[x] = (a shl 24) or (r shl 16) or (g shl 8) or b
+                }
+            }
+            val rowOff = dstRowIndex * dstW
+            for (x in 0 until srcW) {
+                val cm2 = srcRowBuf[max(0, x - 2)]
+                val cm1 = srcRowBuf[max(0, x - 1)]
+                val c0 = srcRowBuf[x]
+                val cp1 = srcRowBuf[min(maxSrcX, x + 1)]
+                val cp2 = srcRowBuf[min(maxSrcX, x + 2)]
+
+                // Even pixel `2*x`: taps (x-2, x-1, x, x+1) weights (-24, 232, 888, -72)
+                if ((cm2 or cm1 or c0 or cp1) == 0) {
+                    tmpRows[rowOff + x * 2] = 0
+                } else {
+                    val a = ((((cm2 ushr 24) and 0xFF) * -24 + ((cm1 ushr 24) and 0xFF) * 232 +
+                        ((c0 ushr 24) and 0xFF) * 888 + ((cp1 ushr 24) and 0xFF) * -72 + 512) shr 10).coerceIn(0, 255)
+                    if (a == 0) {
+                        tmpRows[rowOff + x * 2] = 0
+                    } else {
+                        val r = ((((cm2 ushr 16) and 0xFF) * -24 + ((cm1 ushr 16) and 0xFF) * 232 +
+                            ((c0 ushr 16) and 0xFF) * 888 + ((cp1 ushr 16) and 0xFF) * -72 + 512) shr 10).coerceIn(0, a)
+                        val g = ((((cm2 ushr 8) and 0xFF) * -24 + ((cm1 ushr 8) and 0xFF) * 232 +
+                            ((c0 ushr 8) and 0xFF) * 888 + ((cp1 ushr 8) and 0xFF) * -72 + 512) shr 10).coerceIn(0, a)
+                        val b = (((cm2 and 0xFF) * -24 + (cm1 and 0xFF) * 232 +
+                            (c0 and 0xFF) * 888 + (cp1 and 0xFF) * -72 + 512) shr 10).coerceIn(0, a)
+                        tmpRows[rowOff + x * 2] = (a shl 24) or (r shl 16) or (g shl 8) or b
+                    }
+                }
+
+                // Odd pixel `2*x + 1`: taps (x-1, x, x+1, x+2) weights (-72, 888, 232, -24)
+                if ((cm1 or c0 or cp1 or cp2) == 0) {
+                    tmpRows[rowOff + x * 2 + 1] = 0
+                } else {
+                    val a = ((((cm1 ushr 24) and 0xFF) * -72 + ((c0 ushr 24) and 0xFF) * 888 +
+                        ((cp1 ushr 24) and 0xFF) * 232 + ((cp2 ushr 24) and 0xFF) * -24 + 512) shr 10).coerceIn(0, 255)
+                    if (a == 0) {
+                        tmpRows[rowOff + x * 2 + 1] = 0
+                    } else {
+                        val r = ((((cm1 ushr 16) and 0xFF) * -72 + ((c0 ushr 16) and 0xFF) * 888 +
+                            ((cp1 ushr 16) and 0xFF) * 232 + ((cp2 ushr 16) and 0xFF) * -24 + 512) shr 10).coerceIn(0, a)
+                        val g = ((((cm1 ushr 8) and 0xFF) * -72 + ((c0 ushr 8) and 0xFF) * 888 +
+                            ((cp1 ushr 8) and 0xFF) * 232 + ((cp2 ushr 8) and 0xFF) * -24 + 512) shr 10).coerceIn(0, a)
+                        val b = (((cm1 and 0xFF) * -72 + (c0 and 0xFF) * 888 +
+                            (cp1 and 0xFF) * 232 + (cp2 and 0xFF) * -24 + 512) shr 10).coerceIn(0, a)
+                        tmpRows[rowOff + x * 2 + 1] = (a shl 24) or (r shl 16) or (g shl 8) or b
+                    }
+                }
+            }
+        }
+
+        var sy0 = 0
+        while (sy0 < srcH) {
+            val rows = min(srcStrip, srcH - sy0)
+            // Populate [sy0 - 2 .. sy0 + rows + 1] horizontally upscaled premultiplied rows
+            for (k in 0 until rows + 4) {
+                loadHorizontalPremulRow(sy0 - 2 + k, k)
+            }
+
+            // Vertically emit `2 * rows` un-premultiplied ARGB rows into dstBand
+            for (ry in 0 until rows) {
+                val rM2 = ry * dstW
+                val rM1 = (ry + 1) * dstW
+                val r0 = (ry + 2) * dstW
+                val rP1 = (ry + 3) * dstW
+                val rP2 = (ry + 4) * dstW
+                val dEven = (ry * 2) * dstW
+                val dOdd = (ry * 2 + 1) * dstW
+
+                for (x in 0 until dstW) {
+                    val cm2 = tmpRows[rM2 + x]
+                    val cm1 = tmpRows[rM1 + x]
+                    val c0 = tmpRows[r0 + x]
+                    val cp1 = tmpRows[rP1 + x]
+                    val cp2 = tmpRows[rP2 + x]
+
+                    if ((cm2 or cm1 or c0 or cp1) == 0) {
+                        dstBand[dEven + x] = 0
+                    } else {
+                        val a = ((((cm2 ushr 24) and 0xFF) * -24 + ((cm1 ushr 24) and 0xFF) * 232 +
+                            ((c0 ushr 24) and 0xFF) * 888 + ((cp1 ushr 24) and 0xFF) * -72 + 512) shr 10).coerceIn(0, 255)
+                        if (a == 0) {
+                            dstBand[dEven + x] = 0
+                        } else {
+                            val pr = ((((cm2 ushr 16) and 0xFF) * -24 + ((cm1 ushr 16) and 0xFF) * 232 +
+                                ((c0 ushr 16) and 0xFF) * 888 + ((cp1 ushr 16) and 0xFF) * -72 + 512) shr 10).coerceIn(0, a)
+                            val pg = ((((cm2 ushr 8) and 0xFF) * -24 + ((cm1 ushr 8) and 0xFF) * 232 +
+                                ((c0 ushr 8) and 0xFF) * 888 + ((cp1 ushr 8) and 0xFF) * -72 + 512) shr 10).coerceIn(0, a)
+                            val pb = (((cm2 and 0xFF) * -24 + (cm1 and 0xFF) * 232 +
+                                (c0 and 0xFF) * 888 + (cp1 and 0xFF) * -72 + 512) shr 10).coerceIn(0, a)
+                            val oR = if (a == 255) pr else ((pr * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                            val oG = if (a == 255) pg else ((pg * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                            val oB = if (a == 255) pb else ((pb * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                            dstBand[dEven + x] = (a shl 24) or (oR shl 16) or (oG shl 8) or oB
+                        }
+                    }
+
+                    if ((cm1 or c0 or cp1 or cp2) == 0) {
+                        dstBand[dOdd + x] = 0
+                    } else {
+                        val a = ((((cm1 ushr 24) and 0xFF) * -72 + ((c0 ushr 24) and 0xFF) * 888 +
+                            ((cp1 ushr 24) and 0xFF) * 232 + ((cp2 ushr 24) and 0xFF) * -24 + 512) shr 10).coerceIn(0, 255)
+                        if (a == 0) {
+                            dstBand[dOdd + x] = 0
+                        } else {
+                            val pr = ((((cm1 ushr 16) and 0xFF) * -72 + ((c0 ushr 16) and 0xFF) * 888 +
+                                ((cp1 ushr 16) and 0xFF) * 232 + ((cp2 ushr 16) and 0xFF) * -24 + 512) shr 10).coerceIn(0, a)
+                            val pg = ((((cm1 ushr 8) and 0xFF) * -72 + ((c0 ushr 8) and 0xFF) * 888 +
+                                ((cp1 ushr 8) and 0xFF) * 232 + ((cp2 ushr 8) and 0xFF) * -24 + 512) shr 10).coerceIn(0, a)
+                            val pb = (((cm1 and 0xFF) * -72 + (c0 and 0xFF) * 888 +
+                                (cp1 and 0xFF) * 232 + (cp2 and 0xFF) * -24 + 512) shr 10).coerceIn(0, a)
+                            val oR = if (a == 255) pr else ((pr * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                            val oG = if (a == 255) pg else ((pg * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                            val oB = if (a == 255) pb else ((pb * 255 + (a shr 1)) / a).coerceIn(0, 255)
+                            dstBand[dOdd + x] = (a shl 24) or (oR shl 16) or (oG shl 8) or oB
+                        }
+                    }
+                }
+            }
+
+            out.setPixels(dstBand, 0, dstW, 0, sy0 * 2, dstW, rows * 2)
+            sy0 += rows
+        }
         return out
     }
 

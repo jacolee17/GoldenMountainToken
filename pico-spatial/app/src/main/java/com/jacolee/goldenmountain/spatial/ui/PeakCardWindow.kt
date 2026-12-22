@@ -1,11 +1,10 @@
 package com.jacolee.goldenmountain.spatial.ui
 
+import android.graphics.BlendMode as AndroidBlendMode
 import android.graphics.BlurMaskFilter
 import android.graphics.Color as AndroidColor
 import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.compose.animation.core.animateFloatAsState
@@ -150,13 +149,18 @@ fun PeakCardWindow(
             label = "heroMetricScale"
         )
         val heroHitShape = RoundedCornerShape(22.dp)
+        val scaleMod = if (heroHovered || heroPressed) {
+            Modifier.graphicsLayer(scaleX = heroScale, scaleY = heroScale)
+        } else {
+            Modifier
+        }
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 24.dp)
-                .width(256.dp)
-                .height(112.dp)
-                .graphicsLayer(scaleX = heroScale, scaleY = heroScale)
+                .width(288.dp)
+                .height(116.dp)
+                .then(scaleMod)
                 .clip(heroHitShape)
                 .background(
                     when {
@@ -531,7 +535,12 @@ internal fun SpatialInteractivePill(
 
 /**
  * Faithful Android/Skia port of macOS `LiquidGlassSplitHeroText` + `VibrantGlassCaption`
- * (`Sources/MountainViews.swift`).
+ * (`Sources/MountainViews.swift`):
+ * - True **translucent ("通透") optical glass body** (`numAlpha = 0.68`, `tagAlpha = 0.60`,
+ *   with a sky-tinted `~0.26` translucent mid-band so sky/stars/sunrise shine through the digits!).
+ * - 4-pass refractive stack: `BlendMode.PLUS` atmospheric halo → whisper `0.08` depth shadow →
+ *   translucent 3-stop glass fill + hairline crystal edge bevel → `BlendMode.PLUS` top specular.
+ * - 3-pass airy `VibrantGlassCaption` subtitle (`AGY · 4d 18h`).
  */
 @Composable
 private fun MacOsHeroTypographyOverlay(
@@ -548,16 +557,18 @@ private fun MacOsHeroTypographyOverlay(
     val (skyTop, skyMid, skyHorizon) = remember(renderStyle, isPinkAlpenglow, daylight) {
         macOsSkyStops(renderStyle, isPinkAlpenglow, daylight)
     }
-    val lightFace = remember { Typeface.create("sans-serif-light", Typeface.NORMAL) }
+    val heroFace = remember { Typeface.create(Typeface.SANS_SERIF, 260, false) }
+    val captionFace = remember { Typeface.create(Typeface.SANS_SERIF, 320, false) }
 
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
         if (w <= 1f || h <= 1f) return@Canvas
 
+        val isPureLiquidGlass = renderStyle == MountainRenderStyle.LIQUID_GLASS
         val isInkWashDay = renderStyle == MountainRenderStyle.INK_WASH && daylight >= 0.30f
         val isDimmed = daylight < 0.08f
-        val dScale = (w / 256f).coerceIn(0.65f, 1.8f)
+        val dScale = density.coerceAtLeast(1f)
 
         fun argb(r: Float, g: Float, b: Float, a: Float): Int = AndroidColor.argb(
             (a.coerceIn(0f, 1f) * 255f).roundToInt(),
@@ -570,37 +581,52 @@ private fun MacOsHeroTypographyOverlay(
         val warmG = if (isPinkAlpenglow) 0.84f else 0.90f
         val warmB = if (isPinkAlpenglow) 0.86f else 0.64f
 
-        val bgR = skyTop.red * 0.62f + skyMid.red * 0.38f
-        val bgG = skyTop.green * 0.62f + skyMid.green * 0.38f
-        val bgB = skyTop.blue * 0.62f + skyMid.blue * 0.38f
+        // Background-adaptive sky-harmonic tint (matches macOS `prefixTint` & `skyTint`)
+        val bgR = skyTop.red * 0.60f + skyMid.red * 0.40f
+        val bgG = skyTop.green * 0.60f + skyMid.green * 0.40f
+        val bgB = skyTop.blue * 0.60f + skyMid.blue * 0.40f
         val bgL = 0.2126f * bgR + 0.7152f * bgG + 0.0722f * bgB
-        val targetL = (bgL + 0.44f).coerceIn(0.78f, 0.94f)
-        val pR = if (isInkWashDay) 0.20f else (targetL + (bgR - bgL) * 1.45f).coerceIn(0f, 1f)
-        val pG = if (isInkWashDay) 0.23f else (targetL + (bgG - bgL) * 1.45f).coerceIn(0f, 1f)
-        val pB = if (isInkWashDay) 0.27f else (targetL + (bgB - bgL) * 1.45f).coerceIn(0f, 1f)
+        val targetL = (bgL + 0.46f).coerceIn(0.80f, 0.96f)
+        val pR = when {
+            isInkWashDay -> 0.18f
+            isPureLiquidGlass -> 0.92f
+            else -> (targetL + (bgR - bgL) * 1.35f).coerceIn(0f, 1f)
+        }
+        val pG = when {
+            isInkWashDay -> 0.21f
+            isPureLiquidGlass -> 0.96f
+            else -> (targetL + (bgG - bgL) * 1.35f).coerceIn(0f, 1f)
+        }
+        val pB = when {
+            isInkWashDay -> 0.26f
+            isPureLiquidGlass -> 1.00f
+            else -> (targetL + (bgB - bgL) * 1.35f).coerceIn(0f, 1f)
+        }
 
-        val coreR = if (isInkWashDay) 0.16f else 1.0f
-        val coreG = if (isInkWashDay) 0.19f else 1.0f
-        val coreB = if (isInkWashDay) 0.24f else 1.0f
-        val midR = if (isInkWashDay) 0.30f else (1f - 0.34f + skyHorizon.red * 0.34f)
-        val midG = if (isInkWashDay) 0.33f else (1f - 0.34f + skyHorizon.green * 0.34f)
-        val midB = if (isInkWashDay) 0.38f else (1f - 0.34f + skyHorizon.blue * 0.34f)
+        // Translucent refractive sky-tint inside the center of the glass digits
+        val skyTintR = if (isInkWashDay) 0.26f else (0.58f + skyHorizon.red * 0.42f).coerceIn(0f, 1f)
+        val skyTintG = if (isInkWashDay) 0.30f else (0.62f + skyHorizon.green * 0.38f).coerceIn(0f, 1f)
+        val skyTintB = if (isInkWashDay) 0.36f else (0.68f + skyHorizon.blue * 0.32f).coerceIn(0f, 1f)
 
-        fun makeTextPaint(textPx: Float, spacing: Float): Paint =
+        val coreR = if (isInkWashDay) 0.14f else 1.0f
+        val coreG = if (isInkWashDay) 0.17f else 1.0f
+        val coreB = if (isInkWashDay) 0.22f else 1.0f
+
+        fun makeTextPaint(face: Typeface, textPx: Float, spacing: Float): Paint =
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-                typeface = lightFace
+                typeface = face
                 textSize = textPx
                 letterSpacing = spacing
                 textAlign = Paint.Align.LEFT
             }
 
-        val tagPaint = makeTextPaint(34f * dScale, 0.14f)
-        val dotPaint = makeTextPaint(30f * dScale, 0.08f)
-        val numPaint = makeTextPaint(52f * dScale, 0.07f)
-        val pctPaint = makeTextPaint(25f * dScale, 0.05f)
+        val tagPaint = makeTextPaint(heroFace, 34f * dScale, 0.12f)
+        val dotPaint = makeTextPaint(heroFace, 30f * dScale, 0.06f)
+        val numPaint = makeTextPaint(heroFace, 53f * dScale, 0.06f)
+        val pctPaint = makeTextPaint(heroFace, 24f * dScale, 0.04f)
 
         val tagText = window.id
-        val dotText = "  ·  "
+        val dotText = " · "
         val numText = "$quotaPct"
         val pctText = "%"
 
@@ -608,108 +634,235 @@ private fun MacOsHeroTypographyOverlay(
         val wDot = dotPaint.measureText(dotText)
         val wNum = numPaint.measureText(numText)
         val wPct = pctPaint.measureText(pctText)
-        val totalW = wTag + wDot + wNum + wPct + 3f * dScale
+        val totalW = wTag + wDot + wNum + wPct + 2.5f * dScale
         val startX = (w - totalW) * 0.5f
 
         val fm = numPaint.fontMetrics
         val baselineY = h * 0.48f - (fm.ascent + fm.descent) * 0.5f
         val topY = baselineY + fm.ascent
         val botY = baselineY + fm.descent
-        val tagY = baselineY - 3f * dScale
-        val dotY = baselineY - 4f * dScale
-        val pctY = baselineY - 14f * dScale
+        val tagY = baselineY - 3.5f * dScale
+        val dotY = baselineY - 4.5f * dScale
+        val pctY = baselineY - 15f * dScale
 
         val tagX = startX
         val dotX = tagX + wTag
         val numX = dotX + wDot
-        val pctX = numX + wNum + 3f * dScale
+        val pctX = numX + wNum + 2.5f * dScale
 
-        val tagAlpha = if (isDimmed) 0.72f else 0.88f
-        val numAlpha = if (isDimmed) 0.82f else 0.96f
+        // Exact macOS `LiquidGlassSplitHeroText` translucent alpha ratios (lets the sky breathe through!)
+        val numAlpha = if (isInkWashDay) 0.74f else if (isDimmed) 0.44f else 0.68f
+        val tagAlpha = if (isInkWashDay) 0.66f else if (isDimmed) 0.44f else if (isPureLiquidGlass) 0.60f else 0.62f
+        val dotAlpha = if (isInkWashDay) 0.48f else if (isDimmed) 0.32f else if (isPureLiquidGlass) 0.48f else 0.44f
+        val tagHaloAlpha = if (isDimmed) 0.06f else if (isPureLiquidGlass) 0.13f else 0.10f
+        val tagSpecAlpha = if (isDimmed) 0.06f else if (isPureLiquidGlass) 0.14f else 0.10f
+        val tagShadowAlpha = if (isInkWashDay) 0.04f else if (isPureLiquidGlass) 0.10f else 0.07f
         val nc = drawContext.canvas.nativeCanvas
 
-        // 1. Prefix tag ("5h" / "1w")
+        // ── 1. Prefix Tag ("5h" / "1w") — 4-pass translucent crystal ──
+        if (!isInkWashDay) {
+            nc.drawText(
+                tagText, tagX, tagY,
+                Paint(tagPaint).apply {
+                    color = argb(pR, pG, pB, tagHaloAlpha)
+                    maskFilter = BlurMaskFilter(5.2f * dScale, BlurMaskFilter.Blur.NORMAL)
+                    blendMode = AndroidBlendMode.PLUS
+                }
+            )
+        }
+        nc.drawText(
+            tagText, tagX, tagY + 0.9f * dScale,
+            Paint(tagPaint).apply {
+                color = argb(0f, 0f, 0f, tagShadowAlpha)
+                maskFilter = BlurMaskFilter(3.2f * dScale, BlurMaskFilter.Blur.NORMAL)
+            }
+        )
         nc.drawText(
             tagText, tagX, tagY,
             Paint(tagPaint).apply {
-                color = argb(pR, pG, pB, if (isDimmed) 0.20f else 0.30f)
-                maskFilter = BlurMaskFilter(9f * dScale, BlurMaskFilter.Blur.NORMAL)
-            }
-        )
-        nc.drawText(
-            tagText, tagX, tagY,
-            Paint(tagPaint).apply {
-                shader = LinearGradient(
-                    0f, topY, 0f, botY,
-                    intArrayOf(argb(pR, pG, pB, tagAlpha), argb(pR, pG, pB, tagAlpha * 0.76f)),
-                    floatArrayOf(0f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-            }
-        )
-
-        // 2. Center dot
-        nc.drawText(
-            dotText, dotX, dotY,
-            Paint(dotPaint).apply { color = argb(pR, pG, pB, if (isDimmed) 0.54f else 0.70f) }
-        )
-
-        // 3. Luminous Liquid Glass numeral + elevated %
-        nc.drawText(
-            numText, numX, baselineY,
-            Paint(numPaint).apply {
-                color = argb(warmR, warmG, warmB, if (isDimmed) 0.28f else 0.42f)
-                maskFilter = BlurMaskFilter(12f * dScale, BlurMaskFilter.Blur.NORMAL)
-            }
-        )
-        nc.drawText(
-            numText, numX, baselineY,
-            Paint(numPaint).apply {
                 shader = LinearGradient(
                     0f, topY, 0f, botY,
                     intArrayOf(
-                        argb(coreR, coreG, coreB, numAlpha),
-                        argb(midR, midG, midB, numAlpha * 0.78f),
-                        argb(coreR, coreG, coreB, numAlpha * 0.92f)
+                        argb(pR, pG, pB, tagAlpha),
+                        argb(skyTintR, skyTintG, skyTintB, tagAlpha * 0.54f),
+                        argb(pR, pG, pB, tagAlpha * 0.78f)
                     ),
-                    floatArrayOf(0f, 0.52f, 1f),
+                    floatArrayOf(0f, 0.50f, 1f),
                     Shader.TileMode.CLAMP
                 )
             }
         )
         if (!isInkWashDay) {
             nc.drawText(
-                numText, numX, baselineY,
-                Paint(numPaint).apply {
+                tagText, tagX, tagY,
+                Paint(tagPaint).apply {
                     shader = LinearGradient(
                         0f, topY, 0f, botY,
-                        intArrayOf(argb(1f, 1f, 1f, 0.34f), argb(1f, 1f, 1f, 0.02f)),
+                        intArrayOf(argb(pR, pG, pB, tagSpecAlpha * 1.4f), argb(pR, pG, pB, 0.01f)),
                         floatArrayOf(0f, 0.55f),
                         Shader.TileMode.CLAMP
                     )
-                    xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+                    blendMode = AndroidBlendMode.PLUS
                 }
             )
         }
 
+        // ── 2. Delicate Translucent Center Dot ──
+        nc.drawText(
+            dotText, dotX, dotY + 0.8f * dScale,
+            Paint(dotPaint).apply {
+                color = argb(0f, 0f, 0f, tagShadowAlpha * 0.8f)
+                maskFilter = BlurMaskFilter(2.5f * dScale, BlurMaskFilter.Blur.NORMAL)
+            }
+        )
+        nc.drawText(
+            dotText, dotX, dotY,
+            Paint(dotPaint).apply { color = argb(pR, pG, pB, dotAlpha) }
+        )
+
+        // ── 3. Translucent Liquid Glass Hero Numeral + Elevated % (hollow crystal center!) ──
+        if (!isInkWashDay) {
+            nc.drawText(
+                numText, numX, baselineY,
+                Paint(numPaint).apply {
+                    color = argb(warmR, warmG, warmB, if (isDimmed) 0.14f else 0.26f)
+                    maskFilter = BlurMaskFilter(6.5f * dScale, BlurMaskFilter.Blur.NORMAL)
+                    blendMode = AndroidBlendMode.PLUS
+                }
+            )
+        }
+        nc.drawText(
+            numText, numX, baselineY + 0.9f * dScale,
+            Paint(numPaint).apply {
+                color = argb(0f, 0f, 0f, if (isInkWashDay) 0.04f else 0.08f)
+                maskFilter = BlurMaskFilter(3.4f * dScale, BlurMaskFilter.Blur.NORMAL)
+            }
+        )
+        // Hollow/refractive translucent glass core: bright top/bottom meniscus, airy ~0.26 sky-tinted center!
+        nc.drawText(
+            numText, numX, baselineY,
+            Paint(numPaint).apply {
+                shader = LinearGradient(
+                    0f, topY, 0f, botY,
+                    intArrayOf(
+                        argb(coreR, coreG, coreB, numAlpha * 0.96f),
+                        argb(skyTintR, skyTintG, skyTintB, numAlpha * (if (isInkWashDay) 0.68f else 0.38f)),
+                        argb(coreR, coreG, coreB, numAlpha * 0.82f)
+                    ),
+                    floatArrayOf(0f, 0.50f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+        )
+        if (!isInkWashDay) {
+            // Whisper-thin specular glass edge bevel + top additive sheen (gives carved crystal clarity!)
+            nc.drawText(
+                numText, numX, baselineY,
+                Paint(numPaint).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 0.72f * dScale
+                    shader = LinearGradient(
+                        0f, topY, 0f, botY,
+                        intArrayOf(
+                            argb(1f, 1f, 1f, if (isDimmed) 0.24f else 0.40f),
+                            argb(skyTintR, skyTintG, skyTintB, if (isDimmed) 0.06f else 0.12f),
+                            argb(1f, 1f, 1f, if (isDimmed) 0.16f else 0.26f)
+                        ),
+                        floatArrayOf(0f, 0.52f, 1f),
+                        Shader.TileMode.CLAMP
+                    )
+                    blendMode = AndroidBlendMode.PLUS
+                }
+            )
+            nc.drawText(
+                numText, numX, baselineY,
+                Paint(numPaint).apply {
+                    shader = LinearGradient(
+                        0f, topY, 0f, botY,
+                        intArrayOf(
+                            argb(1f, 1f, 1f, if (isDimmed) 0.18f else 0.32f),
+                            argb(1f, 1f, 1f, 0.02f)
+                        ),
+                        floatArrayOf(0f, 0.56f),
+                        Shader.TileMode.CLAMP
+                    )
+                    blendMode = AndroidBlendMode.PLUS
+                }
+            )
+        }
+
+        // Elevated `%` glyph matching the same translucent crystal meniscus
+        if (!isInkWashDay) {
+            nc.drawText(
+                pctText, pctX, pctY,
+                Paint(pctPaint).apply {
+                    color = argb(warmR, warmG, warmB, if (isDimmed) 0.10f else 0.18f)
+                    maskFilter = BlurMaskFilter(4.2f * dScale, BlurMaskFilter.Blur.NORMAL)
+                    blendMode = AndroidBlendMode.PLUS
+                }
+            )
+        }
         nc.drawText(
             pctText, pctX, pctY,
             Paint(pctPaint).apply {
-                color = argb(coreR, coreG, coreB, numAlpha * 0.86f)
+                shader = LinearGradient(
+                    0f, topY, 0f, botY,
+                    intArrayOf(
+                        argb(coreR, coreG, coreB, numAlpha * 0.88f),
+                        argb(skyTintR, skyTintG, skyTintB, numAlpha * 0.44f),
+                        argb(coreR, coreG, coreB, numAlpha * 0.74f)
+                    ),
+                    floatArrayOf(0f, 0.50f, 1f),
+                    Shader.TileMode.CLAMP
+                )
             }
         )
+        if (!isInkWashDay) {
+            nc.drawText(
+                pctText, pctX, pctY,
+                Paint(pctPaint).apply {
+                    color = argb(1f, 1f, 1f, if (isDimmed) 0.14f else 0.24f)
+                    blendMode = AndroidBlendMode.PLUS
+                }
+            )
+        }
 
-        // 4. Delicate tracked VibrantGlassCaption (`AGY · 4d 18h` + subtle `DEMO`)
+        // ── 4. 3-Pass Translucent VibrantGlassCaption (`AGY · 4d 18h · DEMO`) ──
         val caption = buildString {
             append(providerLabel.uppercase())
             append("  ·  ")
             append(countdownText)
             if (isDemo) append("  ·  DEMO")
         }
-        val capPaint = makeTextPaint(12.5f * dScale, 0.22f).apply {
+        val capY = baselineY + 26f * dScale
+        val capBase = makeTextPaint(captionFace, 12.2f * dScale, 0.22f).apply {
             textAlign = Paint.Align.CENTER
-            color = argb(pR, pG, pB, if (isDimmed) 0.58f else 0.76f)
         }
-        nc.drawText(caption, w * 0.5f, baselineY + 26f * dScale, capPaint)
+        val capAlpha = if (isDimmed) 0.44f else 0.62f
+        if (!isInkWashDay) {
+            nc.drawText(
+                caption, w * 0.5f, capY,
+                Paint(capBase).apply {
+                    color = argb(pR, pG, pB, capAlpha * 0.42f)
+                    maskFilter = BlurMaskFilter(3.0f * dScale, BlurMaskFilter.Blur.NORMAL)
+                    blendMode = AndroidBlendMode.PLUS
+                }
+            )
+        }
+        nc.drawText(
+            caption, w * 0.5f, capY,
+            Paint(capBase).apply {
+                color = argb(coreR, coreG, coreB, capAlpha * (if (isInkWashDay) 0.92f else 0.74f))
+            }
+        )
+        if (!isInkWashDay) {
+            nc.drawText(
+                caption, w * 0.5f, capY,
+                Paint(capBase).apply {
+                    color = argb(1f, 1f, 1f, capAlpha * 0.34f)
+                    blendMode = AndroidBlendMode.PLUS
+                }
+            )
+        }
     }
 }
