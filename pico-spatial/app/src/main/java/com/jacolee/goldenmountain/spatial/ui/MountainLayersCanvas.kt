@@ -1,7 +1,5 @@
 package com.jacolee.goldenmountain.spatial.ui
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -28,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asImageBitmap
@@ -45,6 +45,7 @@ import com.jacolee.goldenmountain.spatial.model.FrameShapeStyle
 import com.jacolee.goldenmountain.spatial.model.MountainRenderStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.max
@@ -53,13 +54,22 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+private data class WidgetSuperResImages(
+    val cold: ImageBitmap?,
+    val golden: ImageBitmap?,
+    val style: ImageBitmap?,
+    val voidImg: ImageBitmap?,
+    val ridge: ImageBitmap?
+)
+
 /**
- * Loads synced 768x768 / 800x800 aligned RGBA mountain layers from `app/src/main/assets/peaks/`
+ * Loads synced 768x768 / 800x800 aligned RGBA mountain layers from `app/src/main/assets/peaks/`,
+ * super-resolves them to **`2048×2048` via Catmull-Rom bicubic + dual-scale AMD FidelityFX CAS**,
  * and renders macOS-caliber optical quality on PICO Space Pro micro-OLED displays:
  * - GPU AGSL `RuntimeShader` alpine sky with sub-LSB IGN dithering (zero 8-bit sky banding).
- * - 5-pass multi-BlendMode mountain lighting (`Multiply` rear trough, `Overlay` facet relief,
- *   `ColorDodge` backlit sunlit snow crests, `Screen` directional alpenglow/moonlight, `Plus`
- *   terminator scatter & etched ridge rim).
+ * - `FilterQuality.High` mipmapped/bicubic sampling across every mountain & ridge layer.
+ * - Multi-BlendMode mountain lighting (`SrcAtop` rear trough, `Overlay` facet relief,
+ *   `Screen` directional alpenglow/moonlight, `Plus` terminator scatter & etched ridge rim).
  * - Analytical SDF AGSL Liquid Glass bezel rim with Fresnel sheen & Cauchy RGB edge dispersion.
  * - Gentle 12fps sinusoidal starfield twinkle & glass caustic drift (idle 0fps on static scenes).
  */
@@ -87,29 +97,52 @@ fun MountainLayersCanvas(
         FrameShapeStyle.TALL_CARD -> RoundedCornerShape(32.dp)
     }
 
-    var coldBitmap by remember(peak) { mutableStateOf<Bitmap?>(null) }
-    var goldenBitmap by remember(peak) { mutableStateOf<Bitmap?>(null) }
-    var styleBitmap by remember(peak, renderStyle) { mutableStateOf<Bitmap?>(null) }
-    var voidBitmap by remember(peak) { mutableStateOf<Bitmap?>(null) }
-    var ridgeBitmap by remember(peak) { mutableStateOf<Bitmap?>(null) }
+    var coldImage by remember(peak) { mutableStateOf<ImageBitmap?>(null) }
+    var goldenImage by remember(peak) { mutableStateOf<ImageBitmap?>(null) }
+    var styleImage by remember(peak, renderStyle) { mutableStateOf<ImageBitmap?>(null) }
+    var voidImage by remember(peak) { mutableStateOf<ImageBitmap?>(null) }
+    var ridgeImage by remember(peak) { mutableStateOf<ImageBitmap?>(null) }
 
     LaunchedEffect(peak, renderStyle) {
-        withContext(Dispatchers.IO) {
-            fun loadEnhanced(suffix: String, sharpen: Boolean = true): Bitmap? {
+        val loaded = withContext(Dispatchers.IO) {
+            fun loadSuperRes(suffix: String, sharpen: Boolean = true): ImageBitmap? {
                 val repaired = PeakAssetEnhancer.loadRepairedSource(context, peak, suffix) ?: return null
-                val hi = PeakAssetEnhancer.upscaleMultiStage(repaired, PeakAssetEnhancer.WIDGET_RENDER_SIZE)
-                if (sharpen) PeakAssetEnhancer.applyLuminanceSharpen(hi, scale4x = false)
-                return hi
+                val hi = PeakAssetEnhancer.upscaleBicubic(repaired, PeakAssetEnhancer.WIDGET_RENDER_SIZE)
+                if (sharpen) {
+                    PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi, sharpness = 0.90f, stride = 1)
+                    PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi, sharpness = 0.45f, stride = 2)
+                }
+                return hi.asImageBitmap()
             }
 
-            coldBitmap = loadEnhanced("cold")
-            goldenBitmap = loadEnhanced("golden")
-            styleBitmap = if (renderStyle.assetSuffix == "golden") goldenBitmap
-                else if (renderStyle.assetSuffix == "cold") coldBitmap
-                else loadEnhanced(renderStyle.assetSuffix) ?: goldenBitmap
-            voidBitmap = loadEnhanced("void", sharpen = false)
-            ridgeBitmap = loadEnhanced("ridge", sharpen = false)
+            ensureActive()
+            val cImg = coldImage ?: loadSuperRes("cold")
+            ensureActive()
+            val gImg = goldenImage ?: loadSuperRes("golden")
+            ensureActive()
+            val sImg = when (renderStyle.assetSuffix) {
+                "golden" -> gImg
+                "cold" -> cImg
+                else -> loadSuperRes(renderStyle.assetSuffix) ?: gImg
+            }
+            ensureActive()
+            val vImg = voidImage ?: loadSuperRes("void", sharpen = false)
+            ensureActive()
+            val rImg = ridgeImage ?: loadSuperRes("ridge", sharpen = false)
+
+            WidgetSuperResImages(
+                cold = cImg,
+                golden = gImg,
+                style = sImg,
+                voidImg = vImg,
+                ridge = rImg
+            )
         }
+        coldImage = loaded.cold
+        goldenImage = loaded.golden
+        styleImage = loaded.style
+        voidImage = loaded.voidImg
+        ridgeImage = loaded.ridge
     }
 
     val clampedQuota = quotaFraction.coerceIn(0f, 1f)
@@ -209,10 +242,10 @@ fun MountainLayersCanvas(
         )
     }
 
-    val maskBitmap: Bitmap? = when (renderStyle) {
-        MountainRenderStyle.CINEMATIC_PHOTO -> goldenBitmap ?: coldBitmap ?: voidBitmap
-        MountainRenderStyle.LIQUID_GLASS -> voidBitmap ?: goldenBitmap
-        else -> styleBitmap ?: goldenBitmap
+    val maskImage: ImageBitmap? = when (renderStyle) {
+        MountainRenderStyle.CINEMATIC_PHOTO -> goldenImage ?: coldImage ?: voidImage
+        MountainRenderStyle.LIQUID_GLASS -> voidImage ?: goldenImage
+        else -> styleImage ?: goldenImage
     }
 
     Box(
@@ -316,7 +349,7 @@ fun MountainLayersCanvas(
                     .size(squareSide)
                     .align(Alignment.BottomCenter)
             ) {
-                if (coldBitmap != null && styleBitmap != null) {
+                if (coldImage != null && styleImage != null) {
                     // Render mountain + Screen/Plus/Overlay optical lighting inside ONE offscreen layer,
                     // then cleanly DstIn-mask by the mountain silhouette alpha so the night sky stays velvety black.
                     Box(
@@ -325,13 +358,14 @@ fun MountainLayersCanvas(
                             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                             .drawWithContent {
                                 drawContent()
-                                maskBitmap?.let { bmp ->
+                                maskImage?.let { img ->
                                     val dstW = size.width.roundToInt().coerceAtLeast(1)
                                     val dstH = size.height.roundToInt().coerceAtLeast(1)
                                     drawImage(
-                                        image = bmp.asImageBitmap(),
-                                        srcSize = IntSize(bmp.width, bmp.height),
+                                        image = img,
+                                        srcSize = IntSize(img.width, img.height),
                                         dstSize = IntSize(dstW, dstH),
+                                        filterQuality = FilterQuality.High,
                                         blendMode = BlendMode.DstIn
                                     )
                                 }
@@ -342,20 +376,22 @@ fun MountainLayersCanvas(
                                 val coldVisibility = min(1f, clampedQuota / 0.14f)
                                 when (emptyPeakStyle) {
                                     EmptyPeakStyle.FROSTED_SNOW -> {
-                                        voidBitmap?.let { bmp ->
+                                        voidImage?.let { img ->
                                             Image(
-                                                bitmap = bmp.asImageBitmap(),
+                                                bitmap = img,
                                                 contentDescription = "${peak.zhName} void",
                                                 contentScale = ContentScale.Fit,
+                                                filterQuality = FilterQuality.High,
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                         }
                                         if (coldVisibility > 0.01f) {
-                                            coldBitmap?.let { bmp ->
+                                            coldImage?.let { img ->
                                                 Image(
-                                                    bitmap = bmp.asImageBitmap(),
+                                                    bitmap = img,
                                                     contentDescription = "${peak.zhName} cold",
                                                     contentScale = ContentScale.Fit,
+                                                    filterQuality = FilterQuality.High,
                                                     alpha = coldVisibility,
                                                     modifier = Modifier.fillMaxSize()
                                                 )
@@ -363,21 +399,23 @@ fun MountainLayersCanvas(
                                         }
                                     }
                                     EmptyPeakStyle.OBSIDIAN_VOID -> {
-                                        voidBitmap?.let { bmp ->
+                                        voidImage?.let { img ->
                                             Image(
-                                                bitmap = bmp.asImageBitmap(),
+                                                bitmap = img,
                                                 contentDescription = "${peak.zhName} void",
                                                 contentScale = ContentScale.Fit,
+                                                filterQuality = FilterQuality.High,
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                         }
                                     }
                                     EmptyPeakStyle.HOLLOW_WIRE -> {
-                                        voidBitmap?.let { bmp ->
+                                        voidImage?.let { img ->
                                             Image(
-                                                bitmap = bmp.asImageBitmap(),
+                                                bitmap = img,
                                                 contentDescription = "${peak.zhName} void",
                                                 contentScale = ContentScale.Fit,
+                                                filterQuality = FilterQuality.High,
                                                 alpha = 0.28f,
                                                 modifier = Modifier.fillMaxSize()
                                             )
@@ -386,11 +424,12 @@ fun MountainLayersCanvas(
                                 }
 
                                 if (clampedQuota > 0.005f) {
-                                    goldenBitmap?.let { bmp ->
+                                    goldenImage?.let { img ->
                                         Image(
-                                            bitmap = bmp.asImageBitmap(),
+                                            bitmap = img,
                                             contentDescription = "${peak.zhName} golden",
                                             contentScale = ContentScale.Fit,
+                                            filterQuality = FilterQuality.High,
                                             colorFilter = vividLitFilter,
                                             modifier = Modifier
                                                 .fillMaxSize()
@@ -402,22 +441,24 @@ fun MountainLayersCanvas(
 
                             MountainRenderStyle.LIQUID_GLASS -> {
                                 // Multi-pass vibrant optical glass body + glow
-                                voidBitmap?.let { bmp ->
+                                voidImage?.let { img ->
                                     Image(
-                                        bitmap = bmp.asImageBitmap(),
+                                        bitmap = img,
                                         contentDescription = "${peak.zhName} glass body",
                                         contentScale = ContentScale.Fit,
+                                        filterQuality = FilterQuality.High,
                                         colorFilter = frostGlassFilter,
                                         alpha = 0.44f,
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 }
                                 if (clampedQuota > 0.005f) {
-                                    goldenBitmap?.let { bmp ->
+                                    goldenImage?.let { img ->
                                         Image(
-                                            bitmap = bmp.asImageBitmap(),
+                                            bitmap = img,
                                             contentDescription = "${peak.zhName} glass glow",
                                             contentScale = ContentScale.Fit,
+                                            filterQuality = FilterQuality.High,
                                             colorFilter = vividLitFilter,
                                             alpha = 0.62f,
                                             modifier = Modifier
@@ -430,7 +471,7 @@ fun MountainLayersCanvas(
 
                             else -> {
                                 // Painterly / woodblock styles (B/D/E/F/G/H): vivid lit artwork over rich cobalt twilight base
-                                val artwork = styleBitmap!!
+                                val artwork = styleImage!!
                                 val litAlpha = when (renderStyle) {
                                     MountainRenderStyle.MONET_PRISM -> 0.88f
                                     MountainRenderStyle.EASTERN_SHANSHUI -> 0.94f
@@ -442,18 +483,20 @@ fun MountainLayersCanvas(
                                     EmptyPeakStyle.FROSTED_SNOW -> 0.95f * litAlpha
                                 }
                                 Image(
-                                    bitmap = artwork.asImageBitmap(),
+                                    bitmap = artwork,
                                     contentDescription = "${peak.zhName} twilight base",
                                     contentScale = ContentScale.Fit,
+                                    filterQuality = FilterQuality.High,
                                     colorFilter = twilightFilter,
                                     alpha = baseAlpha,
                                     modifier = Modifier.fillMaxSize()
                                 )
                                 if (clampedQuota > 0.005f) {
                                     Image(
-                                        bitmap = artwork.asImageBitmap(),
+                                        bitmap = artwork,
                                         contentDescription = "${peak.zhName} ${renderStyle.zhName}",
                                         contentScale = ContentScale.Fit,
+                                        filterQuality = FilterQuality.High,
                                         colorFilter = vividLitFilter,
                                         alpha = litAlpha,
                                         modifier = Modifier
@@ -562,7 +605,7 @@ fun MountainLayersCanvas(
                     }
 
                     // Crisp moonlight / etched-crystal ridge rim drawn on top
-                    ridgeBitmap?.let { bmp ->
+                    ridgeImage?.let { img ->
                         val rimAlpha = when {
                             renderStyle == MountainRenderStyle.LIQUID_GLASS -> 0.88f
                             renderStyle == MountainRenderStyle.CINEMATIC_PHOTO && emptyPeakStyle == EmptyPeakStyle.HOLLOW_WIRE ->
@@ -580,18 +623,20 @@ fun MountainLayersCanvas(
                                     val dstW = size.width.roundToInt().coerceAtLeast(1)
                                     val dstH = size.height.roundToInt().coerceAtLeast(1)
                                     drawImage(
-                                        image = bmp.asImageBitmap(),
-                                        srcSize = IntSize(bmp.width, bmp.height),
+                                        image = img,
+                                        srcSize = IntSize(img.width, img.height),
                                         dstSize = IntSize(dstW, dstH),
                                         alpha = rimAlpha,
+                                        filterQuality = FilterQuality.High,
                                         blendMode = BlendMode.Plus
                                     )
                                 }
                             } else {
                                 Image(
-                                    bitmap = bmp.asImageBitmap(),
+                                    bitmap = img,
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
+                                    filterQuality = FilterQuality.High,
                                     alpha = rimAlpha,
                                     modifier = Modifier
                                         .fillMaxSize()
