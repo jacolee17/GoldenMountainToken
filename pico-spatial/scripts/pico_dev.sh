@@ -13,6 +13,28 @@ AGENT_TOOLS="${PICO_AGENT_TOOLS:-claude codex}"
 cmd="${1:-help}"
 shift || true
 
+ensure_java_home() {
+  if [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/java" ]]; then
+    export PATH="$JAVA_HOME/bin:$PATH"
+    return
+  fi
+  local bundled
+  bundled="$(ls -d "$HOME/.pico/primer-cli/jdk/"*"/Contents/Home" 2>/dev/null | head -n 1 || true)"
+  if [[ -n "$bundled" && -x "$bundled/bin/java" ]]; then
+    export JAVA_HOME="$bundled"
+    export PATH="$JAVA_HOME/bin:$PATH"
+    return
+  fi
+  if [[ -x "/usr/libexec/java_home" ]]; then
+    local sys_jdk
+    sys_jdk="$(/usr/libexec/java_home -v 17 2>/dev/null || /usr/libexec/java_home 2>/dev/null || true)"
+    if [[ -n "$sys_jdk" && -x "$sys_jdk/bin/java" ]]; then
+      export JAVA_HOME="$sys_jdk"
+      export PATH="$JAVA_HOME/bin:$PATH"
+    fi
+  fi
+}
+
 require_pico_cli() {
   if ! command -v pico-cli >/dev/null 2>&1; then
     echo "pico-cli not found. Install it first:" >&2
@@ -56,7 +78,12 @@ case "$cmd" in
     pico-cli editor pack --project "$PROJECT_DIR/editor-asset/src/main/res3d/GoldenMountain" \
       --target-app-root "$PROJECT_DIR" --bundle-name editor-asset
     ;;
+  test)
+    ensure_java_home
+    (cd "$PROJECT_DIR" && ./gradlew testDebugUnitTest --console=plain "$@")
+    ;;
   build)
+    ensure_java_home
     "$SCRIPT_DIR/sync_assets.sh"
     if [[ -x "$PROJECT_DIR/gradlew" ]]; then
       (cd "$PROJECT_DIR" && ./gradlew assembleDebug "$@")
@@ -68,6 +95,14 @@ case "$cmd" in
       echo "Open pico-spatial/ in Android Studio or run 'gradle wrapper' (e.g. after 'brew install gradle')." >&2
       exit 1
     fi
+    ;;
+  deploy)
+    ensure_java_home
+    "$SCRIPT_DIR/sync_assets.sh"
+    (cd "$PROJECT_DIR" && ./gradlew testDebugUnitTest assembleDebug --console=plain "$@")
+    adb install -r -g "$APK"
+    adb shell -n am force-stop "$PKG"
+    adb shell -n am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$PKG/.platform.LaunchActivity"
     ;;
   verify-bundle)
     require_pico_cli
