@@ -32,6 +32,7 @@ import com.jacolee.goldenmountain.spatial.model.FamousMountainPeak
 import com.jacolee.goldenmountain.spatial.model.MountainRenderStyle
 import com.jacolee.goldenmountain.spatial.model.PortalSceneState
 import com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow
+import com.jacolee.goldenmountain.spatial.ui.PeakAssetEnhancer
 import com.jacolee.goldenmountain.spatial.ui.buildAlpenglowMaskStops
 import com.jacolee.goldenmountain.spatial.ui.macOsSkyStops
 import com.pico.spatial.core.ecs.BoundingBox
@@ -65,11 +66,11 @@ import kotlin.math.sqrt
 
 private const val TAG = "PortalStage"
 private const val FLIP_MOUNTAIN_UV_V = false
-/** 2048px matches PICO Space Pro micro-OLED ~32-38 PPD across a 60°-78° vista while staying OOM-safe (16MB/texture). */
-private const val HERO_RENDER_SIZE = 2048
+/** Native 4× upscale of 768px mountain assets (3072×3072 = ~48 PPD across 64° micro-OLED FOV, 37.7MB/texture). */
+private const val HERO_RENDER_SIZE = PeakAssetEnhancer.EXPANDED_4X_SIZE
 private const val SKY_RENDER_SIZE = 2048
-private const val TYPO_RENDER_W = 2048
-private const val TYPO_RENDER_H = 640
+private const val TYPO_RENDER_W = 3072
+private const val TYPO_RENDER_H = 960
 
 private data class PreparedPortalTextures(
     val key: String,
@@ -85,7 +86,7 @@ private data class PreparedPortalTextures(
     val motesOpacity: Float
 )
 
-private class PeakBitmapCache {
+internal class PeakBitmapCache {
     var sourceKey: String? = null
     var voidBmp: Bitmap? = null
     var coldBmp: Bitmap? = null
@@ -94,6 +95,20 @@ private class PeakBitmapCache {
     var ridgeBmp: Bitmap? = null
     var twilightBaseBmp: Bitmap? = null
     var frostBodyBmp: Bitmap? = null
+
+    fun recycleAll() {
+        listOf(voidBmp, coldBmp, goldenBmp, artworkBmp, ridgeBmp, twilightBaseBmp, frostBodyBmp)
+            .distinct()
+            .forEach { bmp -> if (bmp != null && !bmp.isRecycled) bmp.recycle() }
+        voidBmp = null
+        coldBmp = null
+        goldenBmp = null
+        artworkBmp = null
+        ridgeBmp = null
+        twilightBaseBmp = null
+        frostBodyBmp = null
+        sourceKey = null
+    }
 }
 
 private data class VistaMeshBundle(
@@ -116,21 +131,15 @@ private data class VistaLayerSpec(
 
 /**
  * Unified 6-layer feathered 3D panorama holder powering BOTH:
- * 1. **Shared Space `Form.Volumetric` diorama** ([PortalVolumeScene]) — unfolds progressively from
- *    right in front of the user into a crisp 2K curved 3D vista inside PICO OS 6 Shared Space.
+ * 1. **Shared Space `Form.Volumetric` diorama** ([PortalVolumeScene]) — crisp `4×` (`3072×3072`)
+ *    curved 3D vista inside PICO OS 6 Shared Space with pure stationary fade-in (zero motion!).
  * 2. **Full Space `Stage` (`StageStyle.Mixed`) panorama** ([PortalStageScene]) — placed safely at
- *    `5.5m..38m` (well inside physical PICO Space Pro `swan` camera `farClip`).
- *
- * Uses `BlendingMode.ADD` on glow layers (`alpenglowHalo`, `nearMotes`) and clean `SRC_ATOP` /
- * `SCREEN` compositing + luminance USM sharpening at 2048×2048 so zero black dots or bilinear dark
- * fringes can ever appear.
+ *    `5.5m..38m` inside physical PICO Space Pro `swan` camera `farClip`.
  */
 private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     var initialized = false
     var closed = false
     var appliedTextureKey: String? = null
-    private var isSharedVolume = false
-    private var volumeDepthMeters = 1.0f
 
     val sceneRoot = Entity().apply { setName("${sceneName}_root") }
     val vistaRoot = Entity().apply { setName("${sceneName}_vista_root") }
@@ -168,8 +177,6 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     fun setup(meshes: VistaMeshBundle, initialPrepared: PreparedPortalTextures?) {
         if (initialized || closed) return
         initialized = true
-        isSharedVolume = meshes.isSharedVolume
-        volumeDepthMeters = meshes.volumeDepthMeters
 
         runCatching {
             val drawGroup = DrawOrderGroup.create()
@@ -216,7 +223,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
 
             Log.i(
                 TAG,
-                "Initialized $sceneName (sharedVolume=$isSharedVolume, meshes=${ownedMeshes.size})"
+                "Initialized $sceneName (meshes=${ownedMeshes.size}, heroSize=${HERO_RENDER_SIZE}px)"
             )
             if (initialPrepared != null) {
                 applyTextures(initialPrepared)
@@ -244,10 +251,20 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
             cloudsTexture = replaceTexture(cloudsMaterial, cloudsTexture, prepared.midgroundClouds)
             motesTexture = replaceTexture(motesMaterial, motesTexture, prepared.nearMotes)
 
+            // Recycle CPU-side 4x bitmaps once uploaded to native GPU textures to keep JVM heap lean
+            listOfNotNull(
+                prepared.portalSky,
+                prepared.alpenglowHalo,
+                prepared.heroTypography,
+                prepared.heroMountain,
+                prepared.midgroundClouds,
+                prepared.nearMotes
+            ).forEach { bmp -> if (!bmp.isRecycled) bmp.recycle() }
+
             updateDynamicParams(lastExpansionProgress)
             Log.i(
                 TAG,
-                "Applied crisp 2K $sceneName textures key=${prepared.key} hero=$hasHeroBitmap"
+                "Applied native 4x (${HERO_RENDER_SIZE}px) $sceneName textures key=${prepared.key} hero=$hasHeroBitmap"
             )
         }.onFailure { err ->
             Log.e(TAG, "Failed to upload $sceneName textures key=${prepared.key}", err)
@@ -255,46 +272,22 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     }
 
     /**
-     * Progressive forward-to-panorama spatial unfold directly in front of the viewer (zero yellow ring!):
-     * - Starts compact & close in front of the user (`t = 0`), then smoothly glides into full curved
-     *   3D depth (`t = 1`) with cubic ease-out and staggered layer emergence (`hero -> sky -> halo ->
-     *   typography -> clouds -> near luminous motes`).
+     * Pure smooth fade-in ONLY — zero position translation, zero scale warping:
+     * All 6 depth planes remain completely stationary in 3D space while gliding gently from `0 -> 1`
+     * opacity (`hero & sky -> halo & typography -> clouds & motes`).
      */
     fun updateDynamicParams(expansionProgress: Float) {
         if (!initialized || closed) return
         val t = expansionProgress.coerceIn(0f, 1f)
         lastExpansionProgress = t
 
-        // Cubic ease-out for silky organic unfolding directly from in front of the user
-        val inv = 1f - t
-        val easeOut = 1f - inv * inv * inv
-
-        if (isSharedVolume) {
-            val sx = 0.50f + 0.50f * easeOut
-            val sy = 0.72f + 0.28f * easeOut
-            val sz = 0.30f + 0.70f * easeOut
-            val zForward = volumeDepthMeters * 0.22f * (1f - easeOut)
-            vistaRoot.components.get<TransformComponent>()?.apply {
-                setPosition(Vector3(0f, 0f, zForward))
-                scaleVector = Vector3(sx, sy, sz)
-            }
-        } else {
-            // Full Space Stage: progressively unfolds from closer in front of user out to stationary 30m vista
-            val zForward = 6.5f * (1f - easeOut)
-            val s = 0.80f + 0.20f * easeOut
-            vistaRoot.components.get<TransformComponent>()?.apply {
-                setPosition(Vector3(0f, 0f, zForward))
-                scaleVector = Vector3(s, s, s)
-            }
-        }
-
-        // Staggered progressive layer opacities (peak is immediately visible so never flashes blank!)
-        val heroReveal = 0.25f + 0.75f * smootherstep(0.00f, 0.36f, t)
-        val skyReveal = smootherstep(0.04f, 0.56f, t)
-        val haloReveal = smootherstep(0.16f, 0.72f, t)
-        val typoReveal = smootherstep(0.22f, 0.78f, t)
-        val cloudReveal = smootherstep(0.30f, 0.88f, t)
-        val moteReveal = smootherstep(0.42f, 1.00f, t)
+        // Keep vistaRoot 100% stationary at origin & 1:1 scale (no translation or zoom animation)
+        val heroReveal = smootherstep(0.00f, 0.58f, t)
+        val skyReveal = smootherstep(0.00f, 0.68f, t)
+        val haloReveal = smootherstep(0.12f, 0.80f, t)
+        val typoReveal = smootherstep(0.16f, 0.84f, t)
+        val cloudReveal = smootherstep(0.24f, 0.94f, t)
+        val moteReveal = smootherstep(0.32f, 1.00f, t)
 
         val heroOp = (targetHeroOpacity * heroReveal).coerceIn(0f, 1f)
         val skyOp = skyReveal.coerceIn(0f, 1f)
@@ -512,12 +505,19 @@ private fun VistaSpatialCanvas(
         val next = withContext(Dispatchers.IO) {
             val sourceKey = "${state.activePeak.assetKey}_${state.activeStyle.id}"
             if (bitmapCache.sourceKey != sourceKey) {
-                val voidBmp = loadAssetBitmap(context, state.activePeak.assetPath("void"))
-                val coldBmp = loadAssetBitmap(context, state.activePeak.assetPath("cold"))
-                val goldenBmp = loadAssetBitmap(context, state.activePeak.assetPath("golden"))
-                val artworkBmp = loadAssetBitmap(context, state.activePeak.assetPath(state.activeStyle.assetSuffix))
-                    ?: goldenBmp
-                val ridgeBmp = loadAssetBitmap(context, state.activePeak.assetPath("ridge"))
+                bitmapCache.recycleAll()
+                val voidBmp = PeakAssetEnhancer.loadRepairedSource(context, state.activePeak, "void")
+                val coldBmp = PeakAssetEnhancer.loadRepairedSource(context, state.activePeak, "cold")
+                val goldenBmp = PeakAssetEnhancer.loadRepairedSource(context, state.activePeak, "golden")
+                val artworkBmp = if (state.activeStyle.assetSuffix == "golden") {
+                    goldenBmp
+                } else if (state.activeStyle.assetSuffix == "cold") {
+                    coldBmp
+                } else {
+                    PeakAssetEnhancer.loadRepairedSource(context, state.activePeak, state.activeStyle.assetSuffix)
+                        ?: goldenBmp
+                }
+                val ridgeBmp = PeakAssetEnhancer.loadRepairedSource(context, state.activePeak, "ridge")
                 bitmapCache.voidBmp = voidBmp
                 bitmapCache.coldBmp = coldBmp
                 bitmapCache.goldenBmp = goldenBmp
@@ -528,7 +528,7 @@ private fun VistaSpatialCanvas(
                 bitmapCache.sourceKey = sourceKey
                 Log.i(
                     TAG,
-                    "Loaded source PNGs for $sourceKey (void=${voidBmp != null}, cold=${coldBmp != null}, golden=${goldenBmp != null}, art=${artworkBmp != null}, ridge=${ridgeBmp != null})"
+                    "Loaded repaired source PNGs for $sourceKey (void=${voidBmp != null}, cold=${coldBmp != null}, golden=${goldenBmp != null}, art=${artworkBmp != null}, ridge=${ridgeBmp != null})"
                 )
             }
 
@@ -551,7 +551,7 @@ private fun VistaSpatialCanvas(
         preparedTextures = next
     }
 
-    // Immediate silky progressive unfold directly in front of the viewer as soon as textures upload
+    // Pure smooth stationary fade-in once textures upload (zero translation or scale motion)
     LaunchedEffect(texturesUploaded, state.portalPlayToken) {
         if (!texturesUploaded) return@LaunchedEffect
         if (!controller.state.value.autoExpandActive) return@LaunchedEffect
@@ -560,39 +560,43 @@ private fun VistaSpatialCanvas(
         for (i in 1..expandSteps) {
             if (!controller.state.value.autoExpandActive) break
             controller.applyExpansionProgress(i.toFloat() / expandSteps)
-            delay(28L)
+            delay(26L)
         }
     }
 
     DisposableEffect(sceneName) {
         onDispose {
             sceneHolder.close()
+            bitmapCache.recycleAll()
         }
     }
+
+    val currentPrepared = preparedTextures
+    val currentExpansion = state.expansionProgress
 
     SpatialView(
         modifier = modifier.fillMaxSize(),
         initial = { content, _ ->
             content.addEntity(sceneHolder.sceneRoot)
-            sceneHolder.setup(meshBundle, preparedTextures)
+            sceneHolder.setup(meshBundle, currentPrepared)
             if (sceneHolder.appliedTextureKey != null) {
                 texturesUploaded = true
             }
-            sceneHolder.updateDynamicParams(state.expansionProgress)
+            sceneHolder.updateDynamicParams(currentExpansion)
         },
         update = { _, _ ->
-            preparedTextures?.let {
+            currentPrepared?.let {
                 sceneHolder.applyTextures(it)
                 if (sceneHolder.appliedTextureKey != null && !texturesUploaded) {
                     texturesUploaded = true
                 }
             }
-            sceneHolder.updateDynamicParams(state.expansionProgress)
+            sceneHolder.updateDynamicParams(currentExpansion)
         }
     )
 }
 
-private fun MeshData.toMeshResource(flipV: Boolean): MeshResource {
+internal fun MeshData.toMeshResource(flipV: Boolean): MeshResource {
     val count = vertexCount
     val posList = ArrayList<Vector3>(count)
     val normList = ArrayList<Vector3>(count)
@@ -636,102 +640,6 @@ private fun MeshData.toMeshResource(flipV: Boolean): MeshResource {
     return MeshResource.createWithMeshModel(model, bounds, name)
 }
 
-private fun loadAssetBitmap(context: Context, path: String): Bitmap? = runCatching {
-    context.assets.open(path).use { BitmapFactory.decodeStream(it) }
-}.onFailure {
-    Log.w(TAG, "Missing asset bitmap: $path (${it.message})")
-}.getOrNull()
-
-/**
- * Two-stage smooth upscale (`768/800 -> 1344 -> 2048`) to eliminate single-jump bilinear blockiness
- * while staying strictly within PICO mobile RAM budgets (`16MB` per 2K RGBA8888 bitmap).
- */
-private fun upscaleTo2K(source: Bitmap): Bitmap {
-    if (source.width == HERO_RENDER_SIZE && source.height == HERO_RENDER_SIZE) {
-        return source.copy(Bitmap.Config.ARGB_8888, true)
-    }
-    val mid = Bitmap.createScaledBitmap(source, 1344, 1344, true)
-    val out = Bitmap.createScaledBitmap(mid, HERO_RENDER_SIZE, HERO_RENDER_SIZE, true)
-    if (mid !== source && mid !== out) {
-        mid.recycle()
-    }
-    return out
-}
-
-/**
- * Edge-safe interior-only luminance Unsharp Mask (USM) on the 2048×2048 hero mountain bitmap:
- * - Enhances rock strata, snow creases, and brushwork clarity by operating strictly on Rec.601
- *   luminance (`L`) so original art colors stay 100% faithful.
- * - Skips any pixel near a transparent boundary (`alpha < 245`) and clamps deltas to `[-22, +26]`
- *   with a `±3` deadzone so it can NEVER create halo ringing or black speckle artifacts.
- */
-private fun applyCleanLuminanceSharpen(bmp: Bitmap) {
-    val w = bmp.width
-    val h = bmp.height
-    if (w < 8 || h < 8) return
-    val src = IntArray(w * h)
-    bmp.getPixels(src, 0, w, 0, 0, w, h)
-    val dst = src.copyOf()
-
-    for (y in 2 until h - 2) {
-        val row = y * w
-        val rowUp = row - w
-        val rowDn = row + w
-        val rowUp2 = row - 2 * w
-        val rowDn2 = row + 2 * w
-        for (x in 2 until w - 2) {
-            val idx = row + x
-            val c = src[idx]
-            val a = (c ushr 24) and 0xFF
-            if (a < 245) continue
-
-            val cL = src[idx - 1]
-            val cR = src[idx + 1]
-            val cU = src[rowUp + x]
-            val cD = src[rowDn + x]
-            if (((cL ushr 24) and 0xFF) < 245 ||
-                ((cR ushr 24) and 0xFF) < 245 ||
-                ((cU ushr 24) and 0xFF) < 245 ||
-                ((cD ushr 24) and 0xFF) < 245
-            ) continue
-
-            val r = (c ushr 16) and 0xFF
-            val g = (c ushr 8) and 0xFF
-            val b = c and 0xFF
-            val lumC = (r * 77 + g * 150 + b * 29) shr 8
-
-            fun lumOf(px: Int): Int =
-                (((px ushr 16) and 0xFF) * 77 + ((px ushr 8) and 0xFF) * 150 + (px and 0xFF) * 29) shr 8
-
-            val avgNear = (lumOf(cL) + lumOf(cR) + lumOf(cU) + lumOf(cD)) shr 2
-            val cUL2 = src[rowUp2 + x - 2]
-            val cUR2 = src[rowUp2 + x + 2]
-            val cDL2 = src[rowDn2 + x - 2]
-            val cDR2 = src[rowDn2 + x + 2]
-            val avgWide = if (((cUL2 ushr 24) and 0xFF) >= 245 &&
-                ((cUR2 ushr 24) and 0xFF) >= 245 &&
-                ((cDL2 ushr 24) and 0xFF) >= 245 &&
-                ((cDR2 ushr 24) and 0xFF) >= 245
-            ) {
-                (lumOf(cUL2) + lumOf(cUR2) + lumOf(cDL2) + lumOf(cDR2)) shr 2
-            } else {
-                avgNear
-            }
-
-            // Combined fine (1px) + micro-contrast (2px) unsharp luminance delta
-            val rawDelta = ((lumC - avgNear) * 5 + (lumC - avgWide) * 3) / 6
-            if (abs(rawDelta) <= 3) continue
-            val delta = rawDelta.coerceIn(-20, 26)
-
-            val nr = (r + delta).coerceIn(0, 255)
-            val ng = (g + delta).coerceIn(0, 255)
-            val nb = (b + delta).coerceIn(0, 255)
-            dst[idx] = (a shl 24) or (nr shl 16) or (ng shl 8) or nb
-        }
-    }
-    bmp.setPixels(dst, 0, w, 0, 0, w, h)
-}
-
 private fun buildPortalTextures(
     key: String,
     peak: FamousMountainPeak,
@@ -749,7 +657,10 @@ private fun buildPortalTextures(
 ): PreparedPortalTextures {
     val portalSky = renderFeatheredPortalSkyBitmap(style, peak.isPinkAlpenglow, quotaFraction)
     val halo = renderAlpenglowHaloBitmap(peak, style, quotaFraction)
-    val hero = composeHeroMountainBitmap(
+    val hero = composeMountainBitmapForSize(
+        targetSize = HERO_RENDER_SIZE,
+        applyPanoramaFeather = true,
+        scale4x = true,
         peak = peak,
         style = style,
         quotaFraction = quotaFraction,
@@ -800,12 +711,14 @@ private fun buildPortalTextures(
 }
 
 /**
- * Composites the complete macOS-parity mountain at crisp **`2048×2048`** using 2-stage upscaling,
- * clean alpha-preserving optical lighting (`SRC_ATOP` trough + `OVERLAY` facets + `SCREEN` sunlit
- * snow crest & alpenglow/moonlight + `ADD` terminator), interior-only luminance USM sharpening,
- * and smooth rounded-corner passthrough feathering — zero black dots, zero bilinear dark halos.
+ * Shared macOS-parity mountain compositor used by BOTH:
+ * - Expanded 3D Panorama (`targetSize = 3072`, native `4×` with 3-scale luminance sharpening)
+ * - Widget 3D Spatial Photo Diorama (`targetSize = 1536`, `2×` SSAA + visionOS blurred edge)
  */
-private fun composeHeroMountainBitmap(
+internal fun composeMountainBitmapForSize(
+    targetSize: Int,
+    applyPanoramaFeather: Boolean,
+    scale4x: Boolean,
     peak: FamousMountainPeak,
     style: MountainRenderStyle,
     quotaFraction: Float,
@@ -823,8 +736,8 @@ private fun composeHeroMountainBitmap(
         else -> artworkBmp ?: goldenBmp
     } ?: return null
 
-    val w = HERO_RENDER_SIZE
-    val h = HERO_RENDER_SIZE
+    val w = targetSize
+    val h = targetSize
     val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(out)
     val fullRect = RectF(0f, 0f, w.toFloat(), h.toFloat())
@@ -853,12 +766,12 @@ private fun composeHeroMountainBitmap(
     val hiFilterPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     fun drawUpscaled(bmp: Bitmap, paint: Paint? = null) {
-        val hi = upscaleTo2K(bmp)
+        val hi = PeakAssetEnhancer.upscaleMultiStage(bmp, targetSize)
         canvas.drawBitmap(hi, 0f, 0f, paint ?: hiFilterPaint)
         hi.recycle()
     }
 
-    // 1. Base & sunlit layers by render style (composited cleanly at native 2048×2048)
+    // 1. Base & sunlit layers by render style (composited cleanly at targetSize: 1536 or 3072)
     when (style) {
         MountainRenderStyle.CINEMATIC_PHOTO -> {
             val coldVis = (quotaFraction / 0.14f).coerceIn(0f, 1f)
@@ -873,7 +786,7 @@ private fun composeHeroMountainBitmap(
             }
             if (quotaFraction > 0.005f) {
                 goldenBmp?.let { bmp ->
-                    val hiGold = upscaleTo2K(bmp)
+                    val hiGold = PeakAssetEnhancer.upscaleMultiStage(bmp, targetSize)
                     val litMasked = applyVerticalAlphaMask(hiGold, warmStops, applyVivid = true)
                     hiGold.recycle()
                     canvas.drawBitmap(litMasked, 0f, 0f, hiFilterPaint)
@@ -891,7 +804,7 @@ private fun composeHeroMountainBitmap(
             }
             if (quotaFraction > 0.005f) {
                 goldenBmp?.let { bmp ->
-                    val hiGold = upscaleTo2K(bmp)
+                    val hiGold = PeakAssetEnhancer.upscaleMultiStage(bmp, targetSize)
                     val litMasked = applyVerticalAlphaMask(hiGold, warmStops, applyVivid = true)
                     hiGold.recycle()
                     val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
@@ -917,7 +830,7 @@ private fun composeHeroMountainBitmap(
             }
             if (quotaFraction > 0.005f) {
                 artworkBmp?.let { bmp ->
-                    val hiArt = upscaleTo2K(bmp)
+                    val hiArt = PeakAssetEnhancer.upscaleMultiStage(bmp, targetSize)
                     val litMasked = applyVerticalAlphaMask(hiArt, warmStops, applyVivid = true)
                     hiArt.recycle()
                     val litPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
@@ -930,8 +843,8 @@ private fun composeHeroMountainBitmap(
         }
     }
 
-    // Apply edge-safe luminance USM sharpening directly on the 2K mountain body before soft light passes
-    applyCleanLuminanceSharpen(out)
+    // Apply edge-safe multi-scale luminance USM sharpening on the high-res mountain body
+    PeakAssetEnhancer.applyLuminanceSharpen(out, scale4x = scale4x)
 
     // 2. Clean alpha-preserving multi-BlendMode lighting (ZERO CPU COLOR_DODGE, ZERO alpha-destroying MULTIPLY!)
     val peakTopY = h * peak.peakTopNormalized.toFloat()
@@ -1076,7 +989,7 @@ private fun composeHeroMountainBitmap(
             if (style == MountainRenderStyle.LIQUID_GLASS) {
                 drawUpscaled(bmp, ridgePaint)
             } else {
-                val hiRidge = upscaleTo2K(bmp)
+                val hiRidge = PeakAssetEnhancer.upscaleMultiStage(bmp, targetSize)
                 val ridgeMasked = applyVerticalAlphaMask(hiRidge, unlitStops, applyVivid = false)
                 hiRidge.recycle()
                 canvas.drawBitmap(ridgeMasked, 0f, 0f, ridgePaint)
@@ -1085,11 +998,13 @@ private fun composeHeroMountainBitmap(
         }
     }
 
-    // 5. Soft flank & bottom-lip alpha-to-passthrough feathering (smoothly filtered at 2K)
-    val edgeFeatherPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+    // 5. Soft flank & bottom-lip alpha-to-passthrough feathering for expanded panoramas
+    if (applyPanoramaFeather) {
+        val edgeFeatherPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+        }
+        canvas.drawBitmap(heroMountainFeatherMaskBmp, null, fullRect, edgeFeatherPaint)
     }
-    canvas.drawBitmap(heroMountainFeatherMaskBmp, null, fullRect, edgeFeatherPaint)
 
     return out
 }
@@ -1220,7 +1135,7 @@ private fun applyVerticalAlphaMask(
     return out
 }
 
-private fun buildTwilightBaseBitmap(source: Bitmap): Bitmap {
+internal fun buildTwilightBaseBitmap(source: Bitmap): Bitmap {
     val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(out)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
@@ -1239,7 +1154,7 @@ private fun buildTwilightBaseBitmap(source: Bitmap): Bitmap {
     return out
 }
 
-private fun buildFrostGlassBitmap(source: Bitmap): Bitmap {
+internal fun buildFrostGlassBitmap(source: Bitmap): Bitmap {
     val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(out)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
@@ -1323,7 +1238,7 @@ private fun renderFeatheredPortalSkyBitmap(
  * Generates a soft parallax sunrise/moonlight aura shell rendered via `BlendingMode.ADD`
  * (zero dark fringes possible!).
  */
-private fun renderAlpenglowHaloBitmap(
+internal fun renderAlpenglowHaloBitmap(
     peak: FamousMountainPeak,
     style: MountainRenderStyle,
     daylight: Float
@@ -1661,7 +1576,7 @@ private fun renderHeroTypographyBitmap(
  * Renders delicate translucent mid-altitude alpine valley cloud wisps with matching zero-alpha RGB
  * outer stops so bilinear sampling never produces dark fringes.
  */
-private fun renderMidgroundCloudsBitmap(
+internal fun renderMidgroundCloudsBitmap(
     style: MountainRenderStyle,
     isPinkAlpenglow: Boolean,
     daylight: Float

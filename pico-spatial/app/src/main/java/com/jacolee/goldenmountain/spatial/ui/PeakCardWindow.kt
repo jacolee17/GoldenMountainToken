@@ -60,23 +60,27 @@ import com.jacolee.goldenmountain.spatial.model.PeakCardConfig
 import com.jacolee.goldenmountain.spatial.model.PrimaryMetricWindow
 import com.jacolee.goldenmountain.spatial.model.TelemetryOutput
 import com.jacolee.goldenmountain.spatial.model.TelemetrySourceMode
+import com.jacolee.goldenmountain.spatial.spatial.SpatialWidgetDioramaView
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.windows.Subwindow
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
+import com.pico.spatial.ui.platform.LengthUnit
+import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import kotlin.math.roundToInt
 
 /**
- * Pure frameless macOS-parity Tall Card (`400dp × 560dp`) in Shared Space:
- * - Default state shows **ONLY ONE clean glass mountain frame** with macOS-thin 0.95dp hairline
- *   bezel (relying on `DefaultWindowContainer`'s native OS 6 `materialbackground = 1` without a
- *   thick double nested rim).
+ * Pure frameless macOS-parity Tall Card (`400dp × 560dp`) in Shared Space with **visionOS Spatial
+ * Photos style 3D peek-through**:
+ * - Default mode renders [SpatialWidgetDioramaView] (4 depth-staggered recessed planes behind
+ *   `z = 0`, razor-sharp `1536×1536` mountain core, soft Gaussian-blurred perimeter melting into
+ *   real-room passthrough when peeking from any angle).
  * - **Tap / Pinch the centered hero metric (`5h · 56%` / `1w · 56%`)** to toggle `5h ↔ 1w`
- *   directly (exact macOS parity!) with native PICO `spatialHoverEffect` & tactile press scale.
+ *   directly with native PICO `spatialHoverEffect` & tactile press scale.
  * - **Pinch / Tap anywhere else on the card** to summon PICO OS 6's native floating [Subwindow]
- *   menu right beside the card, where every menu item has native gaze hover + press feedback.
+ *   menu right beside the card.
  */
 @Composable
 fun PeakCardWindow(
@@ -95,6 +99,11 @@ fun PeakCardWindow(
     onEnterFullStage: () -> Unit
 ) {
     var showDetailMenu by remember { mutableStateOf(false) }
+    var spatialPhoto3D by remember { mutableStateOf(true) }
+
+    val converter = LocalPhysicalLengthConverter.current
+    val cardWidthMeters = converter.dpToLength(400.dp, LengthUnit.Meters)
+    val cardHeightMeters = converter.dpToLength(560.dp, LengthUnit.Meters)
 
     val activeFraction = when (config.primaryWindow) {
         PrimaryMetricWindow.FIVE_HOUR -> telemetry.displayedSprintFraction
@@ -112,11 +121,11 @@ fun PeakCardWindow(
         FrameShapeStyle.TALL_CARD -> RoundedCornerShape(32.dp)
     }
 
-    // Frameless edge-to-edge Tall Card (pinch/tap card to toggle Subwindow menu; tap metric numbers to toggle 1w/5h)
+    // Frameless edge-to-edge Tall Card (visionOS 3D Spatial Photo diorama behind z=0, crisp typography at z=0)
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clip(cardShape)
+            .then(if (spatialPhoto3D) Modifier else Modifier.clip(cardShape))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -127,15 +136,27 @@ fun PeakCardWindow(
                 }
             }
     ) {
-        MountainLayersCanvas(
-            peak = config.peak,
-            renderStyle = config.renderStyle,
-            frameShape = config.frameShape,
-            emptyPeakStyle = config.emptyPeakStyle,
-            celestialStyle = config.celestialStyle,
-            quotaFraction = activeFraction.toFloat(),
-            modifier = Modifier.fillMaxSize()
-        )
+        if (spatialPhoto3D) {
+            SpatialWidgetDioramaView(
+                peak = config.peak,
+                renderStyle = config.renderStyle,
+                celestialStyle = config.celestialStyle,
+                quotaFraction = activeFraction.toFloat(),
+                widthMeters = cardWidthMeters,
+                heightMeters = cardHeightMeters,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            MountainLayersCanvas(
+                peak = config.peak,
+                renderStyle = config.renderStyle,
+                frameShape = config.frameShape,
+                emptyPeakStyle = config.emptyPeakStyle,
+                celestialStyle = config.celestialStyle,
+                quotaFraction = activeFraction.toFloat(),
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
         // Centered macOS-parity Liquid Glass split typography — independently clickable to toggle 1w <-> 5h!
         val heroInteraction = remember { MutableInteractionSource() }
@@ -210,11 +231,13 @@ fun PeakCardWindow(
                 } else {
                     PeakDetailSubwindowContent(
                         config = config,
+                        spatialPhoto3D = spatialPhoto3D,
                         quotaPct = quotaPct,
                         countdownText = countdownText,
                         driveStateLabel = telemetry.driveState.labelZh,
                         sourceMode = sourceMode,
                         demoScenario = demoScenario,
+                        onToggleSpatialPhoto3D = { spatialPhoto3D = !spatialPhoto3D },
                         onConfigChange = onConfigChange,
                         onDemoScenarioChange = onDemoScenarioChange,
                         onOpenPairing = { onTogglePairingSheet(true) },
@@ -237,11 +260,13 @@ fun PeakCardWindow(
 @Composable
 private fun PeakDetailSubwindowContent(
     config: PeakCardConfig,
+    spatialPhoto3D: Boolean,
     quotaPct: Int,
     countdownText: String,
     driveStateLabel: String,
     sourceMode: TelemetrySourceMode,
     demoScenario: DemoScenario,
+    onToggleSpatialPhoto3D: () -> Unit,
     onConfigChange: (PeakCardConfig) -> Unit,
     onDemoScenarioChange: (DemoScenario) -> Unit,
     onOpenPairing: () -> Unit,
@@ -432,6 +457,13 @@ private fun PeakDetailSubwindowContent(
                 onConfigChange(config.copy(celestialStyle = next))
             }
         }
+        SpatialInteractivePill(
+            text = if (spatialPhoto3D) "3D 空间照片窥探: 开（羽化模糊过渡）" else "3D 空间照片窥探: 关（2D 精致画卡）",
+            accent = Color(0xFF7DD3FC),
+            selected = spatialPhoto3D,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onToggleSpatialPhoto3D
+        )
     }
 }
 

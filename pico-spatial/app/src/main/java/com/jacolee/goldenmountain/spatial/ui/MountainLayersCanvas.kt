@@ -95,15 +95,21 @@ fun MountainLayersCanvas(
 
     LaunchedEffect(peak, renderStyle) {
         withContext(Dispatchers.IO) {
-            fun loadOrNull(suffix: String): Bitmap? = runCatching {
-                context.assets.open(peak.assetPath(suffix)).use { BitmapFactory.decodeStream(it) }
-            }.getOrNull()
+            fun loadEnhanced(suffix: String, sharpen: Boolean = true): Bitmap? {
+                val repaired = PeakAssetEnhancer.loadRepairedSource(context, peak, suffix) ?: return null
+                val hi = PeakAssetEnhancer.upscaleMultiStage(repaired, PeakAssetEnhancer.WIDGET_RENDER_SIZE)
+                if (repaired !== hi && !repaired.isRecycled) repaired.recycle()
+                if (sharpen) PeakAssetEnhancer.applyLuminanceSharpen(hi, scale4x = false)
+                return hi
+            }
 
-            coldBitmap = loadOrNull("cold")
-            goldenBitmap = loadOrNull("golden")
-            styleBitmap = loadOrNull(renderStyle.assetSuffix) ?: loadOrNull("golden")
-            voidBitmap = loadOrNull("void")
-            ridgeBitmap = loadOrNull("ridge")
+            coldBitmap = loadEnhanced("cold")
+            goldenBitmap = loadEnhanced("golden")
+            styleBitmap = if (renderStyle.assetSuffix == "golden") goldenBitmap
+                else if (renderStyle.assetSuffix == "cold") coldBitmap
+                else loadEnhanced(renderStyle.assetSuffix) ?: goldenBitmap
+            voidBitmap = loadEnhanced("void", sharpen = false)
+            ridgeBitmap = loadEnhanced("ridge", sharpen = false)
         }
     }
 
