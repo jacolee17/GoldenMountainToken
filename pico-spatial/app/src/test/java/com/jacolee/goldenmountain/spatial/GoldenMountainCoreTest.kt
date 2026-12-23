@@ -169,6 +169,32 @@ class GoldenMountainCoreTest {
     }
 
     @Test
+    fun expandedFeatherMasksAreFiniteAndBounded() {
+        // Guard against IEEE-754 float32 +1 ULP overshoot in smootherstep (t near 1.0f)
+        // which previously made (1f - smootherstep(...)).pow(p) evaluate to Float.NaN.
+        for (i in 0..10_000) {
+            val x = i / 10_000f
+            val s = com.jacolee.goldenmountain.spatial.spatial.smootherstep(0f, 1f, x)
+            assertFalse("smootherstep must never be NaN at x=$x", s.isNaN())
+            assertTrue("smootherstep must stay within [0, 1] at x=$x, got $s", s in 0f..1f)
+        }
+
+        val masks = listOf(
+            com.jacolee.goldenmountain.spatial.spatial.volumeCircleSkyFeatherAlpha,
+            com.jacolee.goldenmountain.spatial.spatial.volumeCircleHeroFeatherAlpha,
+            com.jacolee.goldenmountain.spatial.spatial.portalSkyFeatherMaskAlpha,
+            com.jacolee.goldenmountain.spatial.spatial.heroMountainFeatherMaskAlpha
+        )
+        for (mask in masks) {
+            assertEquals(1024 * 1024, mask.size)
+            val centerAlpha = mask[512 * 1024 + 512].toInt() and 0xFF
+            val cornerAlpha = mask[0].toInt() and 0xFF
+            assertEquals("Center of feather mask must be fully opaque", 255, centerAlpha)
+            assertEquals("Outer corner of feather mask must fade to 0", 0, cornerAlpha)
+        }
+    }
+
+    @Test
     fun snapshotJsonMatchesMacBridgeContract() {
         val raw = """
             {"timestamp":"2026-12-19T06:00:00Z","sourceLabel":"mac_bridge_demo","isSynthetic":true,

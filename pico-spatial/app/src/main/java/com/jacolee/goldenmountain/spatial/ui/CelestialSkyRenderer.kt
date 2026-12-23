@@ -179,7 +179,7 @@ object RealisticLunarDiscCache {
 
     private fun smoothstep(e0: Double, e1: Double, x: Double): Double {
         val t = ((x - e0) / (e1 - e0)).coerceIn(0.0, 1.0)
-        return t * t * (3.0 - 2.0 * t)
+        return (t * t * (3.0 - 2.0 * t)).coerceIn(0.0, 1.0)
     }
 
     private fun hash2(ix: Double, iy: Double): Double {
@@ -292,7 +292,7 @@ object RealisticLunarDiscCache {
                 val ray1 = max(0.0, sin(ang * 5.0 + rc.seed) * cos(ang * 3.0 - rc.seed * 0.7))
                 val ray2 = max(0.0, sin(ang * 11.0 - rc.seed * 1.9))
                 val rays = ray1.pow(3.2) * 0.75 + ray2.pow(5.0) * 0.35
-                val fall = (1.0 - smoothstep(rc.coreR * 0.5, rc.rayLen, dist)).pow(1.4)
+                val fall = (1.0 - smoothstep(rc.coreR * 0.5, rc.rayLen, dist)).coerceIn(0.0, 1.0).pow(1.4)
                 albedo += rays * fall * rc.rayStrength
             }
         }

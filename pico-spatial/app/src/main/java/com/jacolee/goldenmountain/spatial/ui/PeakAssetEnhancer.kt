@@ -1741,6 +1741,6 @@ object PeakAssetEnhancer {
 
     private fun smootherstep(edge0: Float, edge1: Float, x: Float): Float {
         val t = ((x - edge0) / max(1e-5f, edge1 - edge0)).coerceIn(0f, 1f)
-        return t * t * t * (t * (t * 6f - 15f) + 10f)
+        return (t * t * t * (t * (t * 6f - 15f) + 10f)).coerceIn(0f, 1f)
     }
 }

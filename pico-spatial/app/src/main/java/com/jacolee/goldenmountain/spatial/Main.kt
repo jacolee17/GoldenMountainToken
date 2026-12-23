@@ -220,7 +220,7 @@ fun SpatialAppScope.mainApp() {
             depth = VOLUME_DEPTH
         ),
         resizeType = ContainerResizeType.ContentSize,
-        worldScale = WorldScale.Fixed,
+        worldScale = WorldScale.Dynamic,
         enableMaterialBackground = false
     ) {
         val scope = rememberCoroutineScope()

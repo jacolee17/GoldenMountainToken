@@ -71,10 +71,8 @@ private const val TAG = "PortalStage"
 private const val FLIP_MOUNTAIN_UV_V = false
 
 /**
- * Proven PICO Space Pro (`swan` / `SpatialRenderServer`) hardware ceiling: **`4096×4096` (4K POT)**.
- * Both `6144px` (6K) and `8192px` (8K) silently drop the entire `SpatialView` frame inside PICO's
- * native compositor without throwing a Java exception, whereas `4096×4096` is 100% reliable and
- * already `1.56×` supersampled beyond the physical micro-OLED coverage of our `-20%` expanded vista.
+ * Proven crisp 4K power-of-two (`4096×4096`) expanded mountain render resolution (`1.56×`
+ * supersampled beyond the physical micro-OLED coverage of our `-20%` expanded vista).
  */
 private const val HERO_RENDER_SIZE = PeakAssetEnhancer.EXPANDED_4K_SIZE
 private const val SKY_RENDER_SIZE = 2048
@@ -314,7 +312,8 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
 
             vistaSpecs.forEachIndexed { idx, spec ->
                 val meshData = spec.meshData ?: return@forEachIndexed
-                val mesh = meshData.toMeshResource(flipV = FLIP_MOUNTAIN_UV_V).also {
+                val meshName = if (idx == 3) "${meshData.name}_blur" else meshData.name
+                val mesh = meshData.toMeshResource(flipV = FLIP_MOUNTAIN_UV_V, nameOverride = meshName).also {
                     it.toGlobal()
                     ownedMeshes.add(it)
                 }
@@ -869,7 +868,10 @@ private fun VistaSpatialCanvas(
     )
 }
 
-internal fun MeshData.toMeshResource(flipV: Boolean): MeshResource {
+internal fun MeshData.toMeshResource(
+    flipV: Boolean,
+    nameOverride: String = name
+): MeshResource {
     val count = vertexCount
     val posList = ArrayList<Vector3>(count)
     val normList = ArrayList<Vector3>(count)
@@ -910,7 +912,7 @@ internal fun MeshData.toMeshResource(flipV: Boolean): MeshResource {
         normals = normList,
         uv0 = uvList
     )
-    return MeshResource.createWithMeshModel(model, bounds, name)
+    return MeshResource.createWithMeshModel(model, bounds, nameOverride)
 }
 
 private fun buildPortalTextures(
@@ -1321,9 +1323,9 @@ private fun composeMountainBitmapForSize(
     return HeroCompositeResult(heroBitmap = finalOut, blurredPreview256 = blurredPreview)
 }
 
-private fun smootherstep(edge0: Float, edge1: Float, x: Float): Float {
+internal fun smootherstep(edge0: Float, edge1: Float, x: Float): Float {
     val t = ((x - edge0) / (edge1 - edge0)).coerceIn(0f, 1f)
-    return t * t * t * (t * (t * 6f - 15f) + 10f)
+    return (t * t * t * (t * (t * 6f - 15f) + 10f)).coerceIn(0f, 1f)
 }
 
 /**
@@ -1345,7 +1347,7 @@ private fun sdRoundedBox(px: Float, py: Float, hx: Float, hy: Float, r: Float): 
  * portal: fully opaque core inside `r <= 0.48`, then concave `pow(1.65)` exponential mist falloff
  * to `0.000` at `r = 0.99` — perfectly round with zero boxy corners or abrupt dark rings.
  */
-private val volumeCircleSkyFeatherAlpha: ByteArray by lazy {
+internal val volumeCircleSkyFeatherAlpha: ByteArray by lazy {
     val w = 1024
     val h = 1024
     val out = ByteArray(w * h)
@@ -1356,7 +1358,7 @@ private val volumeCircleSkyFeatherAlpha: ByteArray by lazy {
         for (x in 0 until w) {
             val nx = (x.toFloat() / (w - 1) - 0.5f) * 2f
             val r = sqrt(nx * nx + ny2)
-            val base = 1f - smootherstep(0.48f, 0.99f, r)
+            val base = (1f - smootherstep(0.48f, 0.99f, r)).coerceIn(0f, 1f)
             val alpha = base.pow(1.65f)
             out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
         }
@@ -1369,7 +1371,7 @@ private val volumeCircleSkyFeatherAlpha: ByteArray by lazy {
  * portal: crisp peak & valley core inside `r <= 0.54`, dissolving smoothly to `0.000` at `r = 0.94`
  * (nested strictly inside the `0.99` sky circle so no mountain rim ever pokes out).
  */
-private val volumeCircleHeroFeatherAlpha: ByteArray by lazy {
+internal val volumeCircleHeroFeatherAlpha: ByteArray by lazy {
     val w = 1024
     val h = 1024
     val out = ByteArray(w * h)
@@ -1380,7 +1382,7 @@ private val volumeCircleHeroFeatherAlpha: ByteArray by lazy {
         for (x in 0 until w) {
             val nx = (x.toFloat() / (w - 1) - 0.5f) * 2f
             val r = sqrt(nx * nx + ny2)
-            val base = 1f - smootherstep(0.54f, 0.94f, r)
+            val base = (1f - smootherstep(0.54f, 0.94f, r)).coerceIn(0f, 1f)
             val alpha = base.pow(1.50f)
             out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
         }
@@ -1392,7 +1394,7 @@ private val volumeCircleHeroFeatherAlpha: ByteArray by lazy {
  * Cached 1024×1024 rounder-corner (`r = 25°`) smooth alpha table for the Full Space Stage
  * `portal_feathered_sky_shell`.
  */
-private val portalSkyFeatherMaskAlpha: ByteArray by lazy {
+internal val portalSkyFeatherMaskAlpha: ByteArray by lazy {
     val w = 1024
     val h = 1024
     val out = ByteArray(w * h)
@@ -1410,7 +1412,8 @@ private val portalSkyFeatherMaskAlpha: ByteArray by lazy {
             val yawDeg = (u - 0.5f) * 102.0f
             val sd = sdRoundedBox(yawDeg, pitchDeg - 5.0f, hx = 28.5f, hy = 35.5f, r = 25.0f)
             val t = (sd + featherIn) / (featherIn + featherOut)
-            val alpha = (1f - smootherstep(0f, 1f, t)).pow(1.45f)
+            val base = (1f - smootherstep(0f, 1f, t)).coerceIn(0f, 1f)
+            val alpha = base.pow(1.45f)
             out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
         }
     }
@@ -1420,7 +1423,7 @@ private val portalSkyFeatherMaskAlpha: ByteArray by lazy {
 /**
  * Cached 1024×1024 rounder-corner (`r = 22°`) alpha table for the Full Space Stage `hero_mountain_shell`.
  */
-private val heroMountainFeatherMaskAlpha: ByteArray by lazy {
+internal val heroMountainFeatherMaskAlpha: ByteArray by lazy {
     val w = 1024
     val h = 1024
     val out = ByteArray(w * h)
@@ -1437,7 +1440,8 @@ private val heroMountainFeatherMaskAlpha: ByteArray by lazy {
             val yawDeg = (u - 0.5f) * 78.0f
             val sd = sdRoundedBox(yawDeg, pitchDeg - 2.5f, hx = 28.0f, hy = 33.8f, r = 22.0f)
             val t = (sd + featherIn) / (featherIn + featherOut)
-            val alpha = (1f - smootherstep(0f, 1f, t)).pow(1.35f)
+            val base = (1f - smootherstep(0f, 1f, t)).coerceIn(0f, 1f)
+            val alpha = base.pow(1.35f)
             out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
         }
     }
@@ -1564,7 +1568,7 @@ private fun renderFeatheredPortalSkyBitmap(
     canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), skyPaint)
 
     // Subtle night-only stars strictly inside the central upper sky core (never on or near the portal rim!)
-    val starVisibility = if (daylight >= 0.40f) 0f else ((0.40f - daylight) / 0.40f).pow(1.40f)
+    val starVisibility = if (daylight >= 0.40f) 0f else ((0.40f - daylight) / 0.40f).coerceIn(0f, 1f).pow(1.40f)
     if (starVisibility > 0.02f) {
         val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         var seed = 0x5F3759DF
@@ -1579,7 +1583,7 @@ private fun renderFeatheredPortalSkyBitmap(
             val ny = (v - 0.5f) * 2f
             val dist = sqrt(nx * nx + ny * ny)
             if (dist > 0.46f) continue
-            val radialFade = 1f - smootherstep(0.32f, 0.46f, dist)
+            val radialFade = (1f - smootherstep(0.32f, 0.46f, dist)).coerceIn(0f, 1f)
             val r = 1.2f + nextRand() * 1.2f
             val alpha = ((0.35f + nextRand() * 0.60f) * starVisibility * radialFade * 255f)
                 .roundToInt().coerceIn(0, 255)
