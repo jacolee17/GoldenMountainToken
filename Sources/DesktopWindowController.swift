@@ -548,7 +548,7 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
         if let rel = hub.updater.availableRelease {
             let updateBanner = NSMenuItem(
                 title: L10n.menuUpdateAvailable(rel.version),
-                action: #selector(menuOpenUpdateSheet),
+                action: #selector(menuStartAutoUpdate),
                 keyEquivalent: ""
             )
             updateBanner.target = self
@@ -622,13 +622,6 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let checkUpdatesTitle = (hub.updater.state == .checking)
-            ? L10n.menuCheckingUpdates
-            : L10n.menuCheckUpdates(currentVersion: UpdateConfig.currentVersion)
-        let checkUpdates = NSMenuItem(title: checkUpdatesTitle, action: #selector(menuCheckForUpdates), keyEquivalent: "u")
-        checkUpdates.target = self
-        menu.addItem(checkUpdates)
-
         let feedback = NSMenuItem(title: L10n.menuFeedback, action: #selector(menuOpenFeedback), keyEquivalent: "")
         feedback.target = self
         menu.addItem(feedback)
@@ -675,8 +668,11 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
         hub.setLanguage(pref)
     }
     @objc private func menuConnectAgents() { hub.connectInstalledAgents() }
-    @objc private func menuOpenUpdateSheet() { updatePanel.show() }
-    @objc private func menuCheckForUpdates() { hub.checkForUpdates(openSheet: true) }
+    @objc private func menuStartAutoUpdate() {
+        hub.updater.startSilentWidgetUpdate { [weak self] in
+            self?.updatePanel.show()
+        }
+    }
     @objc private func menuOpenFeedback() { feedbackPanel.show() }
     @objc private func menuQuit() {
         hub.flushLogs()
