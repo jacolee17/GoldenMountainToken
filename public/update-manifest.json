@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "channels": {
+    "oss": {
+      "enabled": true,
+      "forceManifest": false,
+      "latestVersion": "1.1.0",
+      "latestBuild": 6,
+      "publishedAt": "2026-12-23T00:00:00Z",
+      "title": "日照金山 v1.1.0",
+      "titleZhHant": "日照金山 v1.1.0",
+      "titleEn": "Golden Mountain v1.1.0",
+      "notesZh": "纯液态玻璃三层纵深山脊线、八大艺术画风、十一座世界名峰，以及桌面小组件中央液态玻璃一键更新提示。",
+      "notesZhHant": "純液態玻璃三層縱深山脊線、八大藝術畫風、十一座世界名峰，以及桌面小工具中央液態玻璃一鍵更新提示。",
+      "notesEn": "3-tier sculpted Liquid Glass depth lines, 8 art styles, 11 famous peaks, and in-widget Liquid Glass update prompt.",
+      "downloadUrl": "",
+      "dmgUrl": "",
+      "releaseUrl": "https://github.com/jacolee17/GoldenMountainToken/releases",
+      "sha256": "",
+      "mandatory": false,
+      "showWidgetBadge": true,
+      "pushId": "v1.1.0-initial"
+    },
+    "pro": {
+      "enabled": true,
+      "forceManifest": false,
+      "latestVersion": "1.1.0",
+      "latestBuild": 6,
+      "publishedAt": "2026-12-23T00:00:00Z",
+      "title": "算力群峰 Pro v1.1.0",
+      "titleZhHant": "算力群峰 Pro v1.1.0",
+      "titleEn": "GoldenToken Pro v1.1.0",
+      "notesZh": "纯液态玻璃三层纵深山脊线、八大艺术画风、十一座世界名峰，以及桌面小组件中央液态玻璃一键更新提示。",
+      "notesZhHant": "純液態玻璃三層縱深山脊線、八大藝術畫風、十一座世界名峰，以及桌面小工具中央液態玻璃一鍵更新提示。",
+      "notesEn": "3-tier sculpted Liquid Glass depth lines, 8 art styles, 11 famous peaks, and in-widget Liquid Glass update prompt.",
+      "downloadUrl": "",
+      "dmgUrl": "",
+      "releaseUrl": "https://github.com/jacolee17/goldentoken-releases/releases",
+      "sha256": "",
+      "mandatory": false,
+      "showWidgetBadge": true,
+      "pushId": "v1.1.0-pro-initial"
+    }
+  }
+}

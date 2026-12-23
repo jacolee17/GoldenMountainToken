@@ -847,12 +847,15 @@ struct DialConfig: Codable, Equatable {
     var showMenuBarIcon: Bool = true
     var activePlatform: AppEditionFlavor = AppEditionFlavor.current
     var language: AppLanguagePreference = .system
+    var skippedUpdateVersion: String? = nil
+    var dismissedUpdatePushId: String? = nil
     var widgets: [WidgetInstanceConfig] = [WidgetInstanceConfig()]
 
     enum CodingKeys: String, CodingKey {
         case configId, sourceMode, filterMode, selectedGroupId, snapshotFilePath, customCommand
         case pollIntervalSeconds, staleThresholdSeconds, emaAlpha, hysteresisBand
-        case warnThreshold, criticalThreshold, moderateThreshold, loggingEnabled, showMenuBarIcon, activePlatform, language, widgets
+        case warnThreshold, criticalThreshold, moderateThreshold, loggingEnabled, showMenuBarIcon
+        case activePlatform, language, skippedUpdateVersion, dismissedUpdatePushId, widgets
     }
 
     init() {}
@@ -881,6 +884,8 @@ struct DialConfig: Codable, Equatable {
         showMenuBarIcon = try c.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon) ?? true
         activePlatform = try c.decodeIfPresent(AppEditionFlavor.self, forKey: .activePlatform) ?? AppEditionFlavor.current
         language = try c.decodeIfPresent(AppLanguagePreference.self, forKey: .language) ?? .system
+        skippedUpdateVersion = try c.decodeIfPresent(String.self, forKey: .skippedUpdateVersion)
+        dismissedUpdatePushId = try c.decodeIfPresent(String.self, forKey: .dismissedUpdatePushId)
         widgets = try c.decodeIfPresent([WidgetInstanceConfig].self, forKey: .widgets) ?? [WidgetInstanceConfig()]
     }
 }

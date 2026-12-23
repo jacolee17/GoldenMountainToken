@@ -13,6 +13,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FLAVOR="universal"
 FEEDBACK_ENDPOINT="${GMT_FEEDBACK_ENDPOINT:-https://goldenmountaintoken.vercel.app/api/feedback}"
+UPDATE_ENDPOINT="${GMT_UPDATE_ENDPOINT:-https://goldenmountaintoken.vercel.app/api/update}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -30,6 +31,14 @@ while [ $# -gt 0 ]; do
       ;;
     --feedback-endpoint=*)
       FEEDBACK_ENDPOINT="${1#*=}"
+      shift
+      ;;
+    --update-endpoint)
+      UPDATE_ENDPOINT="${2:-}"
+      shift 2
+      ;;
+    --update-endpoint=*)
+      UPDATE_ENDPOINT="${1#*=}"
       shift
       ;;
     *)
@@ -51,6 +60,9 @@ echo "=== [1/5] Building portable AntigravityFSD.app (flavor=${FLAVOR}) ==="
 BUILD_ARGS=(--flavor "$FLAVOR")
 if [ -n "$FEEDBACK_ENDPOINT" ]; then
   BUILD_ARGS+=(--feedback-endpoint "$FEEDBACK_ENDPOINT")
+fi
+if [ -n "$UPDATE_ENDPOINT" ]; then
+  BUILD_ARGS+=(--update-endpoint "$UPDATE_ENDPOINT")
 fi
 "$ROOT/Scripts/build.sh" "${BUILD_ARGS[@]}"
 

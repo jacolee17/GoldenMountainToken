@@ -4,6 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FLAVOR="universal"
 FEEDBACK_ENDPOINT="${GMT_FEEDBACK_ENDPOINT:-https://goldenmountaintoken.vercel.app/api/feedback}"
+UPDATE_ENDPOINT="${GMT_UPDATE_ENDPOINT:-https://goldenmountaintoken.vercel.app/api/update}"
+RELEASE_REPO="${GMT_RELEASE_REPO:-jacolee17/GoldenMountainToken}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -21,6 +23,14 @@ while [ $# -gt 0 ]; do
       ;;
     --feedback-endpoint=*)
       FEEDBACK_ENDPOINT="${1#*=}"
+      shift
+      ;;
+    --update-endpoint)
+      UPDATE_ENDPOINT="${2:-}"
+      shift 2
+      ;;
+    --update-endpoint=*)
+      UPDATE_ENDPOINT="${1#*=}"
       shift
       ;;
     *)
@@ -61,11 +71,13 @@ swiftc \
   "$ROOT/Sources/Localization.swift" \
   "$ROOT/Sources/Models.swift" \
   "$ROOT/Sources/QuotaEngine.swift" \
+  "$ROOT/Sources/UpdateManager.swift" \
   "$ROOT/Sources/DialViewModel.swift" \
   "$ROOT/Sources/MountainPeakGeometry.swift" \
   "$ROOT/Sources/MountainThemePalette.swift" \
   "$ROOT/Sources/MountainViews.swift" \
   "$ROOT/Sources/ExpandedHUDView.swift" \
+  "$ROOT/Sources/UpdateView.swift" \
   "$ROOT/Sources/FeedbackView.swift" \
   "$ROOT/Sources/DesktopWindowController.swift" \
   "$ROOT/Sources/AppMain.swift" \
@@ -116,6 +128,10 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
   <string>${FLAVOR}</string>
   <key>GMTFeedbackEndpoint</key>
   <string>${FEEDBACK_ENDPOINT}</string>
+  <key>GMTUpdateEndpoint</key>
+  <string>${UPDATE_ENDPOINT}</string>
+  <key>GMTReleaseRepo</key>
+  <string>${RELEASE_REPO}</string>
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
   <key>LSUIElement</key>

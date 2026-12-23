@@ -390,6 +390,7 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
     private var windows: [String: SingleMountainWindow] = [:]
     private let detailPanel: DetailHUDPanelController
     private let feedbackPanel: FeedbackPanelController
+    private let updatePanel: UpdatePanelController
     private var statusItem: NSStatusItem?
     private let statusMenu = NSMenu()
     private var isMenuOpen = false
@@ -400,6 +401,7 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
         self.hub = hub
         self.detailPanel = DetailHUDPanelController(hub: hub)
         self.feedbackPanel = FeedbackPanelController(hub: hub)
+        self.updatePanel = UpdatePanelController(hub: hub)
         super.init()
 
         statusMenu.delegate = self
@@ -426,6 +428,9 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
         }
         hub.onHUDTextInputActiveChanged = { [weak self] active in
             self?.detailPanel.setTextInputEnabled(active)
+        }
+        hub.onOpenUpdateSheet = { [weak self] in
+            self?.updatePanel.show()
         }
 
         syncWindows()
@@ -529,6 +534,17 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
         )
         titleItem.isEnabled = false
         menu.addItem(titleItem)
+
+        if let rel = hub.updater.availableRelease {
+            let updateBanner = NSMenuItem(
+                title: L10n.menuUpdateAvailable(rel.version),
+                action: #selector(menuOpenUpdateSheet),
+                keyEquivalent: ""
+            )
+            updateBanner.target = self
+            menu.addItem(updateBanner)
+        }
+
         menu.addItem(.separator())
 
         let addMountain = NSMenuItem(title: L10n.menuAddPeak, action: #selector(menuAddWidget), keyEquivalent: "n")
@@ -596,6 +612,13 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
 
+        let checkUpdatesTitle = (hub.updater.state == .checking)
+            ? L10n.menuCheckingUpdates
+            : L10n.menuCheckUpdates(currentVersion: UpdateConfig.currentVersion)
+        let checkUpdates = NSMenuItem(title: checkUpdatesTitle, action: #selector(menuCheckForUpdates), keyEquivalent: "u")
+        checkUpdates.target = self
+        menu.addItem(checkUpdates)
+
         let feedback = NSMenuItem(title: L10n.menuFeedback, action: #selector(menuOpenFeedback), keyEquivalent: "")
         feedback.target = self
         menu.addItem(feedback)
@@ -612,6 +635,7 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
             NSStatusBar.system.removeStatusItem(existing)
             statusItem = nil
         }
+        updatePanel.close()
         feedbackPanel.close()
         detailPanel.hide()
     }
@@ -640,6 +664,8 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
         hub.setLanguage(pref)
     }
     @objc private func menuConnectAgents() { hub.connectInstalledAgents() }
+    @objc private func menuOpenUpdateSheet() { updatePanel.show() }
+    @objc private func menuCheckForUpdates() { hub.checkForUpdates(openSheet: true) }
     @objc private func menuOpenFeedback() { feedbackPanel.show() }
     @objc private func menuQuit() {
         hub.flushLogs()

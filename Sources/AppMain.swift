@@ -36,6 +36,9 @@ final class FSDAppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.setActivationPolicy(.accessory)
         let h = TelemetryHub()
+        if CommandLine.arguments.contains("--preview-update") {
+            h.updater.enablePreviewUpdate()
+        }
         let mgr = MultiWidgetWindowManager(hub: h)
         self.hub = h
         self.windowManager = mgr
