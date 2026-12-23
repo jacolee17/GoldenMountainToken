@@ -865,6 +865,10 @@ struct ExpandedMountainHUDView: View {
 
             languageSwitcherRow(tokens: tokens)
 
+            if !isOffscreenPreview {
+                updateFooterRow(tokens: tokens)
+            }
+
             if hub.config.widgets.count > 1 {
                 Button(action: { hub.removeWidget(id: widgetId) }) {
                     HStack(spacing: 4) {
@@ -878,6 +882,80 @@ struct ExpandedMountainHUDView: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func updateFooterRow(tokens: MountainSkinTokens) -> some View {
+        if let rel = hub.updater.availableRelease {
+            Button(action: { hub.openUpdateSheet() }) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(tokens.brightHighlight)
+                        .frame(width: 5.5, height: 5.5)
+                        .shadow(color: tokens.brightHighlight.opacity(0.85), radius: 3, x: 0, y: 0)
+                    Text(L10n.hudUpdateAvailableBanner(rel.version))
+                        .font(.system(size: 9.0, weight: .semibold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.94))
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(L10n.hudUpdateActionPill)
+                        .font(.system(size: 8.4, weight: .bold, design: .rounded))
+                        .foregroundColor(Color(red: 0.14, green: 0.08, blue: 0.02))
+                        .padding(.horizontal, 7.5)
+                        .padding(.vertical, 2.2)
+                        .background(Capsule().fill(tokens.brightHighlight))
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5.5)
+                .background(
+                    RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                        .fill(tokens.primaryAccent.opacity(0.16))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                                .strokeBorder(tokens.brightHighlight.opacity(0.42), lineWidth: 0.75)
+                        )
+                )
+            }
+            .buttonStyle(.plain)
+        } else {
+            let isChecking = (hub.updater.state == .checking)
+            let isUpToDate: Bool = {
+                if case .upToDate = hub.updater.state { return true }
+                return false
+            }()
+            HStack(spacing: 6) {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(Color.white.opacity(0.46))
+                    Text(UpdateConfig.currentVersionDisplay)
+                        .font(.system(size: 8.6, weight: .medium, design: .monospaced))
+                        .foregroundColor(Color.white.opacity(0.48))
+                }
+                Spacer()
+                Button(action: { hub.checkForUpdates(openSheet: true) }) {
+                    HStack(spacing: 3.5) {
+                        if isUpToDate {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 8.5, weight: .semibold))
+                                .foregroundColor(Color(red: 0.40, green: 0.90, blue: 0.60))
+                        }
+                        Text(isChecking ? L10n.hudCheckingUpdatesLabel : (isUpToDate ? L10n.hudUpToDateBadge : L10n.hudCheckUpdatesLabel))
+                            .font(.system(size: 8.6, weight: .semibold, design: .rounded))
+                            .foregroundColor(isUpToDate ? Color(red: 0.56, green: 0.94, blue: 0.72) : Color.white.opacity(0.76))
+                    }
+                    .padding(.horizontal, 8.5)
+                    .padding(.vertical, 3)
+                    .background(
+                        Capsule()
+                            .fill(tokens.cardSurface)
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.7))
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, 1)
         }
     }
 

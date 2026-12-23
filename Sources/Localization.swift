@@ -971,4 +971,238 @@ enum L10n {
             en: "Failed to create GitHub Issue — please check your network or proxy and try again"
         )
     }
+
+    // MARK: Software Update, Push Prompts & In-Widget Liquid Glass Pill
+
+    static var updateWidgetButtonTitle: String {
+        pick(zh: "更新", zhHant: "更新", en: "Update")
+    }
+
+    static var updateWidgetInstallingLabel: String {
+        pick(zh: "安装中", zhHant: "安裝中", en: "Installing")
+    }
+
+    static var updateWidgetRestartLabel: String {
+        pick(zh: "重启", zhHant: "重啟", en: "Restart")
+    }
+
+    static func updateWidgetTooltip(version: String) -> String {
+        pick(
+            zh: "发现新版本 v\(version) · 点击查看并更新",
+            zhHant: "發現新版本 v\(version) · 點擊查看並更新",
+            en: "New version v\(version) available · Click to update"
+        )
+    }
+
+    static var updateSnoozeTooltip: String {
+        pick(zh: "稍后提醒（隐藏小组件提示）", zhHant: "稍後提醒（隱藏小工具提示）", en: "Remind me later (hide badge)")
+    }
+
+    static func menuUpdateAvailable(_ version: String) -> String {
+        pick(
+            zh: "✨ 更新可用：v\(version) — 立即更新...",
+            zhHant: "✨ 更新可用：v\(version) — 立即更新...",
+            en: "✨ Update Available: v\(version) — Update Now..."
+        )
+    }
+
+    static func menuCheckUpdates(currentVersion: String) -> String {
+        pick(
+            zh: "检查更新... (v\(currentVersion))",
+            zhHant: "檢查更新... (v\(currentVersion))",
+            en: "Check for Updates... (v\(currentVersion))"
+        )
+    }
+
+    static var menuCheckingUpdates: String {
+        pick(zh: "正在检查更新...", zhHant: "正在檢查更新...", en: "Checking for Updates...")
+    }
+
+    static func hudUpdateAvailableBanner(_ version: String) -> String {
+        pick(
+            zh: "发现新版本 v\(version)",
+            zhHant: "發現新版本 v\(version)",
+            en: "Update v\(version) Available"
+        )
+    }
+
+    static var hudUpdateActionPill: String {
+        pick(zh: "更新", zhHant: "更新", en: "Update")
+    }
+
+    static var hudCheckUpdatesLabel: String {
+        pick(zh: "检查更新", zhHant: "檢查更新", en: "Check Updates")
+    }
+
+    static var hudCheckingUpdatesLabel: String {
+        pick(zh: "检查中...", zhHant: "檢查中...", en: "Checking...")
+    }
+
+    static var hudUpToDateBadge: String {
+        pick(zh: "已是最新", zhHant: "已是最新", en: "Up to Date")
+    }
+
+    static var updateSheetTitle: String {
+        pick(zh: "软件更新", zhHant: "軟體更新", en: "Software Update")
+    }
+
+    static func updateCurrentVersionLine(_ ver: String) -> String {
+        pick(
+            zh: "当前版本 \(ver)",
+            zhHant: "目前版本 \(ver)",
+            en: "Current version \(ver)"
+        )
+    }
+
+    static var updateCheckingNow: String {
+        pick(zh: "正在检查最新版本...", zhHant: "正在檢查最新版本...", en: "Checking for the latest version...")
+    }
+
+    static var updateUpToDateTitle: String {
+        pick(zh: "当前已是最新版本", zhHant: "目前已是最新版本", en: "You're Up to Date")
+    }
+
+    static func updateUpToDateSubtitle(version: String, timeText: String) -> String {
+        pick(
+            zh: "\(version) 已是最新版 · 上次检查 \(timeText)",
+            zhHant: "\(version) 已是最新版 · 上次檢查 \(timeText)",
+            en: "\(version) is the newest version · Checked at \(timeText)"
+        )
+    }
+
+    static var updateReadyToCheckTitle: String {
+        pick(zh: "检查新版本", zhHant: "檢查新版本", en: "Check for Updates")
+    }
+
+    static var updateReadyToCheckHint: String {
+        pick(
+            zh: "点击下方按钮检测最新推送版本与更新日志",
+            zhHant: "點擊下方按鈕偵測最新推送版本與更新日誌",
+            en: "Click below to check for newly pushed releases and notes"
+        )
+    }
+
+    static var updateMandatoryBadge: String {
+        pick(zh: "推荐更新", zhHant: "推薦更新", en: "Recommended")
+    }
+
+    static var updateNotesSectionLabel: String {
+        pick(zh: "更新内容", zhHant: "更新內容", en: "What's New")
+    }
+
+    static func updateDefaultNotes(version: String) -> String {
+        pick(
+            zh: "版本 v\(version) 已发布，包含体验优化与稳定性提升。",
+            zhHant: "版本 v\(version) 已發布，包含體驗優化與穩定性提升。",
+            en: "Version v\(version) is available with visual polish and stability improvements."
+        )
+    }
+
+    static var updateDownloadingStatus: String {
+        pick(zh: "正在下载更新包...", zhHant: "正在下載更新檔...", en: "Downloading update...")
+    }
+
+    static var updateVerifyingStatus: String {
+        pick(zh: "正在校验安装包完整性...", zhHant: "正在校驗安裝包完整性...", en: "Verifying package integrity...")
+    }
+
+    static var updateInstallingStatus: String {
+        pick(zh: "正在替换应用并准备重启...", zhHant: "正在替換應用程式並準備重啟...", en: "Installing update & preparing relaunch...")
+    }
+
+    static var updateReadyRelaunchStatus: String {
+        pick(zh: "更新已就绪，即将自动重启...", zhHant: "更新已就緒，即將自動重啟...", en: "Update ready — relaunching shortly...")
+    }
+
+    static var updateDoNotCloseHint: String {
+        pick(zh: "请稍候，升级完成后将自动重新打开小组件", zhHant: "請稍候，升級完成後將自動重新開啟小工具", en: "Please wait — the widget will relaunch automatically")
+    }
+
+    static var updateInstallNowButton: String {
+        pick(zh: "立即下载并更新", zhHant: "立即下載並更新", en: "Download & Install")
+    }
+
+    static var updateOpenDownloadPageButton: String {
+        pick(zh: "前往下载更新", zhHant: "前往下載更新", en: "Open Download Page")
+    }
+
+    static var updateRelaunchNowButton: String {
+        pick(zh: "立即重启完成更新", zhHant: "立即重啟完成更新", en: "Restart to Finish Update")
+    }
+
+    static var updateViewReleaseNotesButton: String {
+        pick(zh: "发布页", zhHant: "發布頁", en: "Release Page")
+    }
+
+    static var updateRemindLaterButton: String {
+        pick(zh: "稍后提醒", zhHant: "稍後提醒", en: "Later")
+    }
+
+    static var updateSkipVersionButton: String {
+        pick(zh: "跳过此版本", zhHant: "略過此版本", en: "Skip Version")
+    }
+
+    static var updateCancelDownloadButton: String {
+        pick(zh: "取消下载", zhHant: "取消下載", en: "Cancel")
+    }
+
+    static var updateHideWindowButton: String {
+        pick(zh: "后台继续", zhHant: "背景繼續", en: "Background")
+    }
+
+    static var updateCloseButton: String {
+        pick(zh: "关闭", zhHant: "關閉", en: "Close")
+    }
+
+    static var updateRetryButton: String {
+        pick(zh: "重试更新", zhHant: "重試更新", en: "Retry Update")
+    }
+
+    static var updateRetryCheckButton: String {
+        pick(zh: "重新检查", zhHant: "重新檢查", en: "Try Again")
+    }
+
+    static var updateCheckAgainButton: String {
+        pick(zh: "立即检查", zhHant: "立即檢查", en: "Check Now")
+    }
+
+    static var updateOpenReleasesButton: String {
+        pick(zh: "查看历史版本", zhHant: "查看歷史版本", en: "All Releases")
+    }
+
+    static var updateErrorHeader: String {
+        pick(zh: "检查更新失败", zhHant: "檢查更新失敗", en: "Update Check Failed")
+    }
+
+    static func updateCheckFailed(_ detail: String) -> String {
+        pick(
+            zh: "无法连接更新服务（\(detail)），请检查网络或代理设置。",
+            zhHant: "無法連線更新服務（\(detail)），請檢查網路或代理設定。",
+            en: "Unable to reach update service (\(detail)). Please check your network or proxy."
+        )
+    }
+
+    static func updateDownloadFailed(_ detail: String) -> String {
+        pick(
+            zh: "下载更新包失败（\(detail)），可点击重试或前往发布页手动下载。",
+            zhHant: "下載更新檔失敗（\(detail)），可點擊重試或前往發布頁手動下載。",
+            en: "Download failed (\(detail)). Retry or open the release page manually."
+        )
+    }
+
+    static func updateInstallFailed(_ detail: String) -> String {
+        pick(
+            zh: "安装更新失败（\(detail)），可前往发布页手动安装。",
+            zhHant: "安裝更新失敗（\(detail)），可前往發布頁手動安裝。",
+            en: "Installation failed (\(detail)). You can install manually from the release page."
+        )
+    }
+
+    static var updateManualDragHint: String {
+        pick(
+            zh: "已在访达中打开新版应用，请将其拖入「应用程序」替换即可完成更新。",
+            zhHant: "已在 Finder 中開啟新版應用程式，請將其拖入「應用程式」取代即可完成更新。",
+            en: "Revealed the new app in Finder — drag it into Applications to complete the update."
+        )
+    }
 }

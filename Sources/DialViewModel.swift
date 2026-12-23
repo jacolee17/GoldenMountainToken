@@ -16,15 +16,36 @@ final class TelemetryHub: ObservableObject {
     @Published var demoScrubLocked: Bool = false
     @Published var demoScrubPercent: Double = 100.0
 
+    let updater: AppUpdateManager
+
     var onWidgetsLayoutChanged: (() -> Void)?
     var onWidgetUpdated: ((String) -> Void)?
     var onWidgetLayerChanged: ((String, DesktopWindowLayer) -> Void)?
     var onMenuBarVisibilityChanged: ((Bool) -> Void)?
     var onLanguageChanged: (() -> Void)?
     var onHUDTextInputActiveChanged: ((Bool) -> Void)?
+    var onOpenUpdateSheet: (() -> Void)?
 
     func setHUDTextInputActive(_ active: Bool) {
         onHUDTextInputActiveChanged?(active)
+    }
+
+    func openUpdateSheet() {
+        onOpenUpdateSheet?()
+    }
+
+    func checkForUpdates(openSheet: Bool = true) {
+        if openSheet {
+            onOpenUpdateSheet?()
+        }
+        Task { [weak self] in
+            await self?.updater.checkForUpdates(userInitiated: true)
+        }
+    }
+
+    /// Shows the centered Liquid Glass "更新" prompt on the primary desktop widget (avoiding duplicate badges across multi-peak setups).
+    var updatePromptTargetWidgetId: String? {
+        config.widgets.first?.id
     }
 
     private let logger: EventLogger
@@ -36,6 +57,7 @@ final class TelemetryHub: ObservableObject {
     private var fileDescriptor: Int32 = -1
     private var lastLoadedSnapshotKey: String = ""
     private var pendingSaveTask: Task<Void, Never>?
+    private var updaterCancellable: AnyCancellable?
 
     init(config: DialConfig? = nil) {
         DialPaths.ensureDirectories()
@@ -49,6 +71,11 @@ final class TelemetryHub: ObservableObject {
         }
         L10n.setPreference(loaded.language)
         self.config = loaded
+        self.updater = AppUpdateManager(
+            skippedVersion: loaded.skippedUpdateVersion,
+            dismissedPushId: loaded.dismissedUpdatePushId,
+            autoStart: true
+        )
         self.logger = EventLogger(filePath: DialPaths.defaultEventsLogPath)
         self.snapshot = QuotaSnapshot.emptyInvalid(source: loaded.sourceMode.rawValue, reason: "initializing")
 
@@ -57,6 +84,7 @@ final class TelemetryHub: ObservableObject {
                 self.config.sourceMode = .liveFile
             }
         }
+        wireUpdaterCallbacks()
         startTelemetryPipeline()
     }
 
@@ -67,6 +95,7 @@ final class TelemetryHub: ObservableObject {
         cfg.loggingEnabled = false
         cfg.widgets = widgets
         self.config = cfg
+        self.updater = AppUpdateManager(autoStart: false)
         self.logger = EventLogger(filePath: "/dev/null")
         self.snapshot = previewSnapshot
         self.expandedWidgetId = expandedWidgetId
@@ -89,6 +118,23 @@ final class TelemetryHub: ObservableObject {
                 isStale: false,
                 isSynthetic: previewSnapshot.isSynthetic
             )
+        }
+    }
+
+    private func wireUpdaterCallbacks() {
+        updaterCancellable = updater.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+        updater.onPersistenceChanged = { [weak self] skipped, dismissed in
+            guard let self else { return }
+            self.config.skippedUpdateVersion = skipped
+            self.config.dismissedUpdatePushId = dismissed
+            self.saveConfig()
+        }
+        updater.onRequestGracefulTerminate = { [weak self] in
+            self?.flushLogs()
         }
     }
 
