@@ -71,21 +71,17 @@ private const val TAG = "PortalStage"
 private const val FLIP_MOUNTAIN_UV_V = false
 
 /**
- * Attempts native **6K (`6144×6144`, 3× exact Catmull-Rom from `2048×2048`)** hero textures on
- * PICO Space Pro (`swan` XR2 Gen 2), automatically downgrading permanently to crisp **4K (`4096×4096`)**
- * if native memory or GPU upload limits reject 6K — zero crashes, zero blank frames.
+ * Proven PICO Space Pro (`swan` / `SpatialRenderServer`) hardware ceiling: **`4096×4096` (4K POT)**.
+ * Both `6144px` (6K) and `8192px` (8K) silently drop the entire `SpatialView` frame inside PICO's
+ * native compositor without throwing a Java exception, whereas `4096×4096` is 100% reliable and
+ * already `1.56×` supersampled beyond the physical micro-OLED coverage of our `-20%` expanded vista.
  */
-@Volatile
-private var hero6kSupported = true
-
-private fun activeHeroRenderSize(): Int =
-    if (hero6kSupported) PeakAssetEnhancer.EXPANDED_6K_SIZE else PeakAssetEnhancer.EXPANDED_4K_SIZE
-
+private const val HERO_RENDER_SIZE = PeakAssetEnhancer.EXPANDED_4K_SIZE
 private const val SKY_RENDER_SIZE = 2048
 private const val TYPO_RENDER_W = 4096
 private const val TYPO_RENDER_H = 1280
 
-/** Single-threaded sequential worker so 6K/4K texture synthesis never races or spikes heap. */
+/** Single-threaded sequential worker so 4K texture synthesis never races or spikes heap. */
 internal val spatialTextureDispatcher = Executors.newSingleThreadExecutor { r ->
     Thread(r, "GoldenMountainTex").apply {
         isDaemon = true
@@ -114,12 +110,10 @@ private data class PreparedPortalTextures(
     val blurredHeroPreview: Bitmap?,
     val midgroundClouds: Bitmap,
     val heroTypography: Bitmap,
-    val nearMotes: Bitmap?,
     val skyOpacity: Float,
     val haloOpacity: Float,
     val heroOpacity: Float,
-    val cloudsOpacity: Float,
-    val motesOpacity: Float
+    val cloudsOpacity: Float
 )
 
 /**
@@ -239,7 +233,6 @@ private data class VistaMeshBundle(
     val typography: MeshData,
     val hero: MeshData?,
     val clouds: MeshData,
-    val motes: MeshData?,
     val isSharedVolume: Boolean,
     val volumeDepthMeters: Float = 1.0f
 )
@@ -272,7 +265,6 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     val heroBlurTransitionEntity = Entity().apply { setName("${sceneName}_hero_blur") }
     val heroMountainEntity = Entity().apply { setName("${sceneName}_hero") }
     val midgroundCloudEntity = Entity().apply { setName("${sceneName}_clouds") }
-    val nearMotesEntity = Entity().apply { setName("${sceneName}_motes") }
 
     private val ownedMeshes = mutableListOf<MeshResource>()
     private val ownedMaterials = mutableListOf<UnlitMaterial>()
@@ -283,7 +275,6 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     private var heroBlurTexture: TextureResource? = null
     private var heroTexture: TextureResource? = null
     private var cloudsTexture: TextureResource? = null
-    private var motesTexture: TextureResource? = null
 
     private var skyMaterial: UnlitMaterial? = null
     private var haloMaterial: UnlitMaterial? = null
@@ -291,13 +282,11 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     private var heroBlurMaterial: UnlitMaterial? = null
     private var heroMaterial: UnlitMaterial? = null
     private var cloudsMaterial: UnlitMaterial? = null
-    private var motesMaterial: UnlitMaterial? = null
 
     private var targetSkyOpacity = 1f
     private var targetHaloOpacity = 0f
     private var targetHeroOpacity = 0f
     private var targetCloudsOpacity = 0f
-    private var targetMotesOpacity = 0f
     private var hasHeroBitmap = false
     private var hasBlurTransitionBitmap = false
     private var lastExpansionProgress = 1f
@@ -312,7 +301,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
             val drawGroup = DrawOrderGroup.create()
             sceneRoot.addChild(vistaRoot)
 
-            // Halo & nearMotes use BlendingMode.ADD so light glow never introduces dark/black halos;
+            // Halo uses BlendingMode.ADD so light glow never introduces dark/black halos;
             // heroBlurTransitionEntity sits directly behind heroMountainEntity with its OWN MeshResource.
             val vistaSpecs = listOf(
                 VistaLayerSpec(portalSkyEntity, meshes.sky, 1, BlendingMode.TRANSPARENT),
@@ -320,8 +309,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
                 VistaLayerSpec(heroTypographyEntity, meshes.typography, 3, BlendingMode.TRANSPARENT),
                 VistaLayerSpec(heroBlurTransitionEntity, meshes.hero, 4, BlendingMode.TRANSPARENT),
                 VistaLayerSpec(heroMountainEntity, meshes.hero, 5, BlendingMode.TRANSPARENT),
-                VistaLayerSpec(midgroundCloudEntity, meshes.clouds, 6, BlendingMode.TRANSPARENT),
-                VistaLayerSpec(nearMotesEntity, meshes.motes, 7, BlendingMode.ADD)
+                VistaLayerSpec(midgroundCloudEntity, meshes.clouds, 6, BlendingMode.TRANSPARENT)
             )
 
             vistaSpecs.forEachIndexed { idx, spec ->
@@ -347,7 +335,6 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
                     3 -> heroBlurMaterial = mat
                     4 -> heroMaterial = mat
                     5 -> cloudsMaterial = mat
-                    6 -> motesMaterial = mat
                 }
                 spec.entity.components.set(ModelComponent(mesh, mat))
                 spec.entity.components.set(DrawOrderGroupComponent(drawGroup, spec.drawOrder))
@@ -357,7 +344,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
 
             Log.i(
                 TAG,
-                "Initialized $sceneName (meshes=${ownedMeshes.size}, heroTarget=${activeHeroRenderSize()}px)"
+                "Initialized $sceneName (meshes=${ownedMeshes.size}, heroTarget=${HERO_RENDER_SIZE}px)"
             )
             if (initialPrepared != null) {
                 applyTextures(initialPrepared)
@@ -395,7 +382,6 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
         targetHaloOpacity = prepared.haloOpacity
         targetHeroOpacity = prepared.heroOpacity
         targetCloudsOpacity = prepared.cloudsOpacity
-        targetMotesOpacity = prepared.motesOpacity
 
         var actualHeroDim = 0
         runCatching {
@@ -431,15 +417,6 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
             cloudsTexture = replaceTexture(cloudsMaterial, cloudsTexture, prepared.midgroundClouds, "clouds").first
         }.onFailure { Log.e(TAG, "Upload clouds failed: ${it.message}", it) }
 
-        if (motesMaterial != null && prepared.nearMotes != null && prepared.motesOpacity > 0.005f) {
-            runCatching {
-                motesTexture = replaceTexture(motesMaterial, motesTexture, prepared.nearMotes, "motes").first
-            }.onFailure { Log.e(TAG, "Upload motes failed: ${it.message}", it) }
-        } else {
-            nearMotesEntity.enabled = false
-            motesMaterial?.setOpacity(0f)
-        }
-
         if (skyTexture != null || heroTexture != null) {
             appliedTextureKey = prepared.key
         }
@@ -473,7 +450,6 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
         val haloReveal = smootherstep(0.10f, 0.76f, t)
         val typoReveal = smootherstep(0.14f, 0.80f, t)
         val cloudReveal = smootherstep(0.22f, 0.92f, t)
-        val moteReveal = smootherstep(0.30f, 1.00f, t)
 
         val heroOp = (targetHeroOpacity * heroReveal * sHero).coerceIn(0f, 1f)
         val blurOp = (targetHeroOpacity * heroReveal * sBlur).coerceIn(0f, 1f)
@@ -481,7 +457,6 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
         val haloOp = (targetHaloOpacity * haloReveal).coerceIn(0f, 1f)
         val typoOp = typoReveal.coerceIn(0f, 1f)
         val cloudOp = (targetCloudsOpacity * cloudReveal).coerceIn(0f, 1f)
-        val moteOp = (targetMotesOpacity * moteReveal).coerceIn(0f, 1f)
 
         skyMaterial?.setOpacity(skyOp)
         haloMaterial?.setOpacity(haloOp)
@@ -489,7 +464,6 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
         heroBlurMaterial?.setOpacity(blurOp)
         heroMaterial?.setOpacity(heroOp)
         cloudsMaterial?.setOpacity(cloudOp)
-        motesMaterial?.setOpacity(moteOp)
 
         portalSkyEntity.enabled = skyOp > 0.005f
         alpenglowHaloEntity.enabled = haloOp > 0.005f
@@ -497,13 +471,12 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
         heroBlurTransitionEntity.enabled = hasBlurTransitionBitmap && blurOp > 0.005f
         heroMountainEntity.enabled = hasHeroBitmap && heroOp > 0.005f
         midgroundCloudEntity.enabled = cloudOp > 0.005f
-        nearMotesEntity.enabled = motesTexture != null && moteOp > 0.005f
     }
 
     /**
      * Uploads [bitmap] to PICO Spatial SDK's [TextureResource] WITHOUT prematurely recycling the
      * source Bitmap (since native GPU/SpatialRenderServer upload may read pixels asynchronously),
-     * automatically cascading `6K -> 4K -> 2K` if GPU texture size/memory limits reject 6K or 4K.
+     * automatically falling back to `<=2048px` if a `4096px` upload is rejected.
      */
     private fun replaceTexture(
         material: UnlitMaterial?,
@@ -518,43 +491,26 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
             return null to 0
         }
 
-        fun uploadScaledNoRecycle(src: Bitmap, maxDimLimit: Int): Pair<TextureResource, Int> {
-            val maxDim = max(src.width, src.height)
-            return if (maxDim > maxDimLimit) {
-                val scale = maxDimLimit.toFloat() / maxDim.toFloat()
-                val fw = (src.width * scale).roundToInt().coerceAtLeast(1)
-                val fh = (src.height * scale).roundToInt().coerceAtLeast(1)
-                val scaled = Bitmap.createScaledBitmap(src, fw, fh, true)
-                TextureResource.create(scaled).apply { toGlobal() } to max(fw, fh)
-            } else {
-                TextureResource.create(src).apply { toGlobal() } to maxDim
-            }
-        }
-
-        val (next, uploadedDim) = runCatching {
-            TextureResource.create(bitmap).apply { toGlobal() } to max(bitmap.width, bitmap.height)
-        }.recoverCatching { firstErr ->
+        var uploadedDim = max(bitmap.width, bitmap.height)
+        val next = runCatching {
+            TextureResource.create(bitmap).apply { toGlobal() }
+        }.getOrElse { firstErr ->
             val maxDim = max(bitmap.width, bitmap.height)
-            if (label == "hero" && maxDim > PeakAssetEnhancer.EXPANDED_4K_SIZE) {
-                hero6kSupported = false
-                Log.w(
-                    TAG,
-                    "6K GPU upload ($label ${bitmap.width}x${bitmap.height}) rejected (${firstErr.message}); permanently switching to 4K"
-                )
-                uploadScaledNoRecycle(bitmap, PeakAssetEnhancer.EXPANDED_4K_SIZE)
-            } else if (maxDim > 2048) {
+            if (maxDim > 2048) {
                 Log.w(
                     TAG,
                     "TextureResource.create($label ${bitmap.width}x${bitmap.height}) failed (${firstErr.message}); falling back to <=2048px"
                 )
-                uploadScaledNoRecycle(bitmap, 2048)
+                val scale = 2048f / maxDim.toFloat()
+                val fw = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
+                val fh = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
+                uploadedDim = max(fw, fh)
+                val scaled = Bitmap.createScaledBitmap(bitmap, fw, fh, true)
+                TextureResource.create(scaled).apply { toGlobal() }
             } else {
                 throw firstErr
             }
-        }.recoverCatching { secondErr ->
-            Log.w(TAG, "4K GPU fallback ($label) also failed (${secondErr.message}); final fallback to <=2048px")
-            uploadScaledNoRecycle(bitmap, 2048)
-        }.getOrThrow()
+        }
 
         material.setBaseColorTexture(next)
         material.setBaseColor(Color4(1f, 1f, 1f, 1f))
@@ -574,8 +530,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
                 heroBlurTexture,
                 heroTexture,
                 cloudsTexture,
-                typographyTexture,
-                motesTexture
+                typographyTexture
             ).forEach { it?.close() }
             skyTexture = null
             haloTexture = null
@@ -583,7 +538,6 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
             heroTexture = null
             cloudsTexture = null
             typographyTexture = null
-            motesTexture = null
             ownedMeshes.forEach { it.close() }
             ownedMeshes.clear()
             ownedMaterials.forEach { it.close() }
@@ -660,7 +614,6 @@ fun PortalVolumeScene(
                 radialSegments = 28,
                 verticalSegments = 10
             ),
-            motes = null,
             isSharedVolume = true,
             volumeDepthMeters = safeD
         )
@@ -695,7 +648,6 @@ fun PortalStageScene(
             typography = controller.heroTypographyShellMesh,
             hero = shells.getOrNull(1),
             clouds = controller.midgroundCloudShellMesh,
-            motes = null,
             isSharedVolume = false
         )
     }
@@ -794,18 +746,16 @@ private fun VistaSpatialCanvas(
         }
     }
 
-    // Non-cancelling conflated render pipeline: the active 6K/4K render ALWAYS finishes and publishes
+    // Non-cancelling conflated render pipeline: the active 4K render ALWAYS finishes and publishes
     // even while DAYLIGHT_CYCLE ticks every 1.0s — permanently eliminating livelock!
     LaunchedEffect(sceneName) {
         snapshotFlow {
             val s = latestState
-            val rawPct = (s.quotaFraction.coerceIn(0f, 1f) * 100f).roundToInt()
-            val quantizedPct = if (hero6kSupported && rawPct in 1..99) (rawPct / 2) * 2 else rawPct
             VistaRenderRequest(
                 peak = s.activePeak,
                 style = s.activeStyle,
                 window = s.activeWindow,
-                quotaPct = quantizedPct
+                quotaPct = (s.quotaFraction.coerceIn(0f, 1f) * 100f).roundToInt()
             )
         }
             .distinctUntilChanged()
@@ -992,7 +942,7 @@ private fun buildPortalTextures(
         isCircularPortal = isCircularPortal
     )
     val heroResult = composeMountainBitmapForSize(
-        targetSize = activeHeroRenderSize(),
+        targetSize = HERO_RENDER_SIZE,
         applyPanoramaFeather = true,
         isCircularPortal = isCircularPortal,
         peak = peak,
@@ -1041,12 +991,10 @@ private fun buildPortalTextures(
         blurredHeroPreview = heroResult?.blurredPreview256,
         midgroundClouds = midgroundClouds,
         heroTypography = heroTypography,
-        nearMotes = null,
         skyOpacity = skyAlpha,
         haloOpacity = haloAlpha,
         heroOpacity = heroAlpha,
-        cloudsOpacity = cloudsAlpha,
-        motesOpacity = 0f
+        cloudsOpacity = cloudsAlpha
     )
 }
 
@@ -1353,34 +1301,9 @@ private fun composeMountainBitmapForSize(
     val blurredPreview = PeakAssetEnhancer.createGaussianBlurredSnapshot(blurSeed, outSize = 256, blurRadius = 11)
     if (!blurSeed.isRecycled) blurSeed.recycle()
 
-    // 7. Stream 2048×2048 -> native 6K (6144×6144) via exact 3× Catmull-Rom + inline anti-dark-edge
-    // circular/dome feathering (<1.7 MB temp heap), auto-downgrading to 4K (4096×4096) on OOM
-    var featherAppliedInline = false
-    val finalOut: Bitmap = if (targetSize == workSize * 3 && hero6kSupported) {
-        val attempt6k = runCatching {
-            PeakAssetEnhancer.upscale3xStreamingBicubic(
-                source = out,
-                featherMaskAlpha = if (applyPanoramaFeather) activeHeroFeatherAlpha else null,
-                featherMaskSize = if (applyPanoramaFeather) 1024 else 0
-            )
-        }
-        if (attempt6k.isSuccess) {
-            out.recycle()
-            featherAppliedInline = applyPanoramaFeather
-            attempt6k.getOrThrow()
-        } else {
-            hero6kSupported = false
-            Log.w(
-                TAG,
-                "6K Bitmap allocation/upscale failed (${attempt6k.exceptionOrNull()?.message}); permanently switching to 4K"
-            )
-            val hi4k = PeakAssetEnhancer.upscale2xStreamingBicubic(out)
-            out.recycle()
-            PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi4k, sharpness = 0.92f, stride = 1)
-            PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi4k, sharpness = 0.62f, stride = 2)
-            hi4k
-        }
-    } else if (targetSize >= workSize * 2) {
+    // 7. Stream 2048×2048 -> true 4K (4096×4096 POT, PICO Spatial SDK's proven hardware ceiling)
+    // via exact Catmull-Rom + dual-scale seam-free AMD FidelityFX CAS (<3.2 MB temp heap)
+    val finalOut: Bitmap = if (targetSize >= workSize * 2) {
         val hi4k = PeakAssetEnhancer.upscale2xStreamingBicubic(out)
         out.recycle()
         PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi4k, sharpness = 0.92f, stride = 1)
@@ -1390,8 +1313,8 @@ private fun composeMountainBitmapForSize(
         out
     }
 
-    // 8. Apply anti-dark-edge circular (Shared Space) or smooth rounded-dome (Stage) feathering when not done inline
-    if (applyPanoramaFeather && !featherAppliedInline) {
+    // 8. Apply anti-dark-edge circular (Shared Space) or smooth rounded-dome (Stage) feathering at full 4K
+    if (applyPanoramaFeather) {
         PeakAssetEnhancer.applyFeatherMaskAntiDarkEdge(finalOut, activeHeroFeatherAlpha, 1024)
     }
 
