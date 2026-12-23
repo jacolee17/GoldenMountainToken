@@ -25,6 +25,7 @@ final class TelemetryHub: ObservableObject {
     var onLanguageChanged: (() -> Void)?
     var onHUDTextInputActiveChanged: ((Bool) -> Void)?
     var onOpenUpdateSheet: (() -> Void)?
+    var onBeforeUpdateRelaunch: (() -> Void)?
 
     func setHUDTextInputActive(_ active: Bool) {
         onHUDTextInputActiveChanged?(active)
@@ -132,6 +133,9 @@ final class TelemetryHub: ObservableObject {
             self.config.skippedUpdateVersion = skipped
             self.config.dismissedUpdatePushId = dismissed
             self.saveConfig()
+        }
+        updater.onBeforeRelaunch = { [weak self] in
+            self?.onBeforeUpdateRelaunch?()
         }
         updater.onRequestGracefulTerminate = { [weak self] in
             self?.flushLogs()

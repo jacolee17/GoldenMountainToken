@@ -72,30 +72,30 @@ struct ComposableMountainWidgetView: View {
         let shouldShow = (staticPhase == nil)
             && (hub.updatePromptTargetWidgetId == widgetId)
             && hub.updater.shouldShowWidgetPrompt
-        if shouldShow {
-            let tel = hub.telemetry(for: widgetId)
-            let frac = (tel.driveState == .signalLost) ? 0.0 : hub.heroFraction(for: widgetId)
-            let tokens = MountainSkinTokens(style: widget.style, daylight: frac)
-            VStack {
-                Spacer()
-                WidgetUpdateGlassButton(
-                    updater: hub.updater,
-                    accentColor: tokens.primaryAccent,
-                    highlightColor: tokens.brightHighlight,
-                    onTapUpdate: {
-                        if case .readyToRelaunch = hub.updater.state {
-                            hub.updater.startDownloadAndInstall()
-                        } else {
-                            hub.openUpdateSheet()
+        Group {
+            if shouldShow {
+                let tel = hub.telemetry(for: widgetId)
+                let frac = (tel.driveState == .signalLost) ? 0.0 : hub.heroFraction(for: widgetId)
+                let tokens = MountainSkinTokens(style: widget.style, daylight: frac)
+                VStack {
+                    Spacer()
+                    WidgetUpdateGlassButton(
+                        updater: hub.updater,
+                        accentColor: tokens.primaryAccent,
+                        highlightColor: tokens.brightHighlight,
+                        onTapUpdate: {
+                            hub.updater.startSilentWidgetUpdate {
+                                hub.openUpdateSheet()
+                            }
                         }
-                    }
-                )
-                .offset(y: widget.style.frameShape == .tallCard ? 4 : 6)
-                Spacer()
+                    )
+                    .offset(y: widget.style.frameShape == .tallCard ? 4 : 6)
+                    Spacer()
+                }
+                .transition(.scale(scale: 0.90).combined(with: .opacity))
             }
-            .transition(.scale(scale: 0.86).combined(with: .opacity))
-            .animation(.spring(response: 0.34, dampingFraction: 0.78), value: shouldShow)
         }
+        .animation(.easeOut(duration: 0.22), value: shouldShow)
     }
 
     private func animationSchedule(

@@ -5,147 +5,104 @@ import Foundation
 // Aliasing SwiftUI.State avoids macOS 27 Command Line Tools macro plugin dependency.
 private typealias ViewState<Value> = SwiftUI.State<Value>
 
-// MARK: - Tactile Liquid Glass Pill Button Style (Hover Glow + Specular Sheen + Click Compression)
+// MARK: - Pure GPU-Composited Liquid Glass Pill Button Style (Zero Black Edge, Zero Flicker)
 
 private struct LiquidGlassUpdatePillStyle: ButtonStyle {
     let isHovered: Bool
-    let sheenPhase: CGFloat
     let accentColor: Color
     let highlightColor: Color
     let isDownloading: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
-        let scale: CGFloat = pressed ? 0.925 : (isHovered ? 1.065 : 1.0)
-        let yOffset: CGFloat = pressed ? 1.0 : (isHovered ? -0.6 : 0.0)
+        let scale: CGFloat = pressed ? 0.94 : (isHovered ? 1.045 : 1.0)
+        let yOffset: CGFloat = pressed ? 0.6 : 0.0
 
-        let bodyDarkTop: Double = pressed ? 0.30 : (isHovered ? 0.21 : 0.27)
-        let bodyDarkBot: Double = pressed ? 0.40 : (isHovered ? 0.27 : 0.35)
-        let meniscusTop: Double = pressed ? 0.44 : (isHovered ? 0.34 : 0.24)
-        let rimTopAlpha: Double = pressed ? 0.88 : (isHovered ? 0.82 : 0.56)
-        let rimAccentAlpha: Double = pressed ? 0.68 : (isHovered ? 0.58 : 0.34)
-        let rimBotAlpha: Double = pressed ? 0.54 : (isHovered ? 0.46 : 0.26)
-        let rimWidth: CGFloat = pressed ? 1.25 : (isHovered ? 1.15 : 0.90)
+        let bodyTintAlpha: Double = pressed ? 0.30 : (isHovered ? 0.22 : 0.26)
+        let whiteMistTop: Double = pressed ? 0.24 : (isHovered ? 0.26 : 0.19)
+        let whiteMistBot: Double = pressed ? 0.12 : (isHovered ? 0.13 : 0.09)
+        let meniscusAlpha: Double = pressed ? 0.34 : (isHovered ? 0.44 : 0.32)
+        let rimTopAlpha: Double = pressed ? 0.82 : (isHovered ? 0.80 : 0.60)
+        let rimAccentAlpha: Double = pressed ? 0.56 : (isHovered ? 0.50 : 0.28)
+        let rimWidth: CGFloat = pressed ? 1.05 : (isHovered ? 0.95 : 0.80)
 
         configuration.label
-            .padding(.horizontal, isDownloading ? 13 : 14)
-            .frame(height: 31)
+            .padding(.horizontal, isDownloading ? 12 : 13)
+            .frame(height: 30)
             .background(
                 ZStack {
-                    // 1. Real macOS 26/27 hardware NSGlassEffectView capsule (graceful optical fallback on macOS 14–15)
-                    NativeMacOSLiquidGlass(
-                        cornerRadius: 15.5,
-                        glassOpacity: 0.14,
-                        glassRefraction: 0.92,
-                        glassDarkness: 0.18,
-                        daylight: 0.80
-                    )
-                    .clipShape(Capsule())
-                    .allowsHitTesting(false)
+                    // 1. Airy neutral-cool translucent crystal core (pure SwiftUI GPU layer — never nests NSGlassEffectView)
+                    Capsule()
+                        .fill(Color(red: 0.12, green: 0.15, blue: 0.21).opacity(bodyTintAlpha))
 
-                    // 2. Balanced smoky-crystal optical scrim for crisp white legibility over both snow & night sky
+                    // 2. Luminous frosted white liquid-glass refraction fill
                     Capsule()
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    Color.black.opacity(bodyDarkTop),
-                                    Color.black.opacity(bodyDarkBot)
+                                    Color.white.opacity(whiteMistTop),
+                                    Color.white.opacity(whiteMistBot)
                                 ],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
                         )
 
-                    // 3. Curved top liquid-lens meniscus specular reflection
+                    // 3. Curved upper liquid-lens dome specular meniscus
                     Capsule()
+                        .inset(by: 0.8)
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    Color.white.opacity(meniscusTop),
-                                    Color.white.opacity(isHovered ? 0.09 : 0.04),
+                                    Color.white.opacity(meniscusAlpha),
+                                    Color.white.opacity(isHovered ? 0.08 : 0.04),
                                     Color.clear
                                 ],
                                 startPoint: .top,
+                                endPoint: .center
+                            )
+                        )
+
+                    // 4. Soft lower internal caustic light bounce (blooms warmly on hover & press)
+                    Capsule()
+                        .inset(by: 0.8)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.clear,
+                                    Color.clear,
+                                    highlightColor.opacity(pressed ? 0.24 : (isHovered ? 0.20 : 0.08))
+                                ],
+                                startPoint: .top,
                                 endPoint: .bottom
                             )
                         )
 
-                    // 4. Hover warm alpenglow caustic tint inside glass body
-                    if isHovered || pressed {
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        highlightColor.opacity(pressed ? 0.26 : 0.16),
-                                        accentColor.opacity(pressed ? 0.14 : 0.08),
-                                        Color.clear
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                    }
-
-                    // 5. Animated diagonal liquid-light sheen sweep on hover
-                    GeometryReader { geo in
-                        let w = max(1, geo.size.width)
-                        Rectangle()
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color.clear,
-                                        Color.white.opacity(0.08),
-                                        Color.white.opacity(0.42),
-                                        highlightColor.opacity(0.28),
-                                        Color.clear
-                                    ],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(width: w * 0.56, height: geo.size.height * 2.4)
-                            .rotationEffect(.degrees(22))
-                            .offset(x: sheenPhase * w)
-                            .opacity(isHovered ? 1.0 : 0.0)
-                    }
-                    .clipShape(Capsule())
-                    .allowsHitTesting(false)
-
-                    // 6. Tactile click-down internal specular liquid flash
+                    // 5. Tactile click-down internal luminance bloom
                     if pressed {
                         Capsule()
                             .fill(
                                 RadialGradient(
                                     colors: [
-                                        Color.white.opacity(0.38),
-                                        highlightColor.opacity(0.22),
+                                        Color.white.opacity(0.28),
+                                        highlightColor.opacity(0.14),
                                         Color.clear
                                     ],
                                     center: .center,
-                                    startRadius: 2,
-                                    endRadius: 48
+                                    startRadius: 1,
+                                    endRadius: 42
                                 )
                             )
-                            .allowsHitTesting(false)
                     }
 
-                    // 7. Inner micro-bevel catch-light
-                    Capsule()
-                        .inset(by: 0.9)
-                        .strokeBorder(
-                            Color.white.opacity(pressed ? 0.30 : (isHovered ? 0.22 : 0.12)),
-                            lineWidth: 0.55
-                        )
-
-                    // 8. Outer prismatic Cauchy Fresnel rim
+                    // 6. Single razor-thin luminous Fresnel glass hairline (zero dark outer stroke)
                     Capsule()
                         .strokeBorder(
                             LinearGradient(
                                 colors: [
                                     Color.white.opacity(rimTopAlpha),
-                                    highlightColor.opacity(rimAccentAlpha),
-                                    Color.white.opacity(0.14),
-                                    Color.white.opacity(rimBotAlpha)
+                                    Color.white.opacity(isHovered ? 0.28 : 0.18),
+                                    highlightColor.opacity(rimAccentAlpha)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
@@ -154,22 +111,25 @@ private struct LiquidGlassUpdatePillStyle: ButtonStyle {
                         )
                 }
             )
+            // Flatten all glass sublayers into one clean premultiplied Retina layer BEFORE shadow & scale
+            // so the capsule casts a single diffuse glow with zero dark border fringe.
+            .compositingGroup()
             .shadow(
-                color: accentColor.opacity(pressed ? 0.28 : (isHovered ? 0.44 : 0.18)),
-                radius: pressed ? 5 : (isHovered ? 13 : 8),
+                color: accentColor.opacity(pressed ? 0.20 : (isHovered ? 0.30 : 0.0)),
+                radius: isHovered ? 11 : 6,
                 x: 0,
-                y: pressed ? 0.5 : 1.5
+                y: 1
             )
             .shadow(
-                color: Color.black.opacity(pressed ? 0.42 : (isHovered ? 0.36 : 0.32)),
-                radius: pressed ? 3 : (isHovered ? 11 : 7),
+                color: Color.black.opacity(pressed ? 0.16 : (isHovered ? 0.20 : 0.16)),
+                radius: pressed ? 4 : (isHovered ? 10 : 7),
                 x: 0,
-                y: pressed ? 1 : (isHovered ? 5 : 3)
+                y: pressed ? 1 : (isHovered ? 4 : 2.5)
             )
             .scaleEffect(scale)
             .offset(y: yOffset)
-            .animation(.spring(response: pressed ? 0.15 : 0.26, dampingFraction: pressed ? 0.66 : 0.70), value: pressed)
-            .animation(.spring(response: 0.28, dampingFraction: 0.72), value: isHovered)
+            .animation(.spring(response: 0.18, dampingFraction: 0.78), value: pressed)
+            .animation(.easeOut(duration: 0.16), value: isHovered)
     }
 }
 
@@ -184,18 +144,6 @@ struct WidgetUpdateGlassButton: View {
     @ViewState private var isPillHovered: Bool = false
     @ViewState private var isZoneHovered: Bool = false
     @ViewState private var isDismissHovered: Bool = false
-    @ViewState private var sheenPhase: CGFloat = -1.35
-    @ViewState private var cursorPushed: Bool = false
-
-    private func setPointingCursor(_ active: Bool) {
-        if active && !cursorPushed {
-            NSCursor.pointingHand.push()
-            cursorPushed = true
-        } else if !active && cursorPushed {
-            NSCursor.pop()
-            cursorPushed = false
-        }
-    }
 
     private var canDismiss: Bool {
         guard let rel = updater.availableRelease else { return false }
@@ -207,7 +155,7 @@ struct WidgetUpdateGlassButton: View {
 
         HStack(spacing: 0) {
             // Symmetrical invisible counterweight on the left so revealing the trailing snooze button
-            // on hover never shifts the centered Liquid Glass "更新" pill horizontally by even a pixel.
+            // on hover never shifts the centered Liquid Glass "更新" pill horizontally.
             if canDismiss {
                 Color.clear
                     .frame(width: 24, height: 1)
@@ -221,23 +169,14 @@ struct WidgetUpdateGlassButton: View {
                 .buttonStyle(
                     LiquidGlassUpdatePillStyle(
                         isHovered: isPillHovered,
-                        sheenPhase: sheenPhase,
                         accentColor: accentColor,
                         highlightColor: highlightColor,
                         isDownloading: isDownloading
                     )
                 )
+                .contentShape(Capsule())
                 .onHover { hovering in
                     isPillHovered = hovering
-                    setPointingCursor(hovering || isDismissHovered)
-                    if hovering {
-                        sheenPhase = -1.35
-                        withAnimation(.easeInOut(duration: 0.62)) {
-                            sheenPhase = 1.35
-                        }
-                    } else {
-                        sheenPhase = -1.35
-                    }
                 }
                 .help(tooltipText)
 
@@ -245,55 +184,49 @@ struct WidgetUpdateGlassButton: View {
                 // Fixed 19x19 slot prevents horizontal jump; hit-testing activates only while hovered.
                 if canDismiss {
                     Button(action: {
-                        setPointingCursor(false)
                         withAnimation(.easeInOut(duration: 0.18)) {
                             updater.dismissWidgetPrompt()
                         }
                     }) {
                         Image(systemName: "xmark")
                             .font(.system(size: 7.5, weight: .bold))
-                            .foregroundColor(Color.white.opacity(isDismissHovered ? 0.96 : 0.72))
+                            .foregroundColor(Color.white.opacity(isDismissHovered ? 0.96 : 0.76))
                             .frame(width: 19, height: 19)
                             .background(
                                 ZStack {
-                                    Circle().fill(Color.black.opacity(isDismissHovered ? 0.48 : 0.34))
-                                    Circle().fill(Color.white.opacity(isDismissHovered ? 0.18 : 0.08))
-                                    Circle().strokeBorder(Color.white.opacity(isDismissHovered ? 0.56 : 0.28), lineWidth: 0.75)
+                                    Circle().fill(Color(red: 0.12, green: 0.15, blue: 0.21).opacity(isDismissHovered ? 0.34 : 0.26))
+                                    Circle().fill(Color.white.opacity(isDismissHovered ? 0.22 : 0.14))
+                                    Circle().strokeBorder(Color.white.opacity(isDismissHovered ? 0.64 : 0.38), lineWidth: 0.75)
                                 }
                             )
-                            .scaleEffect(isDismissHovered ? 1.10 : 1.0)
-                            .animation(.spring(response: 0.22, dampingFraction: 0.72), value: isDismissHovered)
+                            .compositingGroup()
+                            .scaleEffect(isDismissHovered ? 1.08 : 1.0)
+                            .animation(.easeOut(duration: 0.14), value: isDismissHovered)
                     }
                     .buttonStyle(.plain)
                     .opacity(isZoneHovered ? 1.0 : 0.0)
-                    .scaleEffect(isZoneHovered ? 1.0 : 0.70)
+                    .scaleEffect(isZoneHovered ? 1.0 : 0.76)
                     .allowsHitTesting(isZoneHovered)
-                    .animation(.spring(response: 0.22, dampingFraction: 0.74), value: isZoneHovered)
+                    .animation(.easeOut(duration: 0.16), value: isZoneHovered)
                     .onHover { hovering in
                         isDismissHovered = hovering
-                        setPointingCursor(hovering || isPillHovered)
                     }
                     .help(L10n.updateSnoozeTooltip)
                 }
             }
             .background(
-                // Invisible hover bridge across the 5pt gap while hovered so gliding from pill to × never flickers
+                // Invisible hover bridge across the 5pt gap while hovered so gliding from pill to × stays smooth
                 Color.clear
                     .contentShape(Rectangle())
                     .allowsHitTesting(isZoneHovered)
             )
             .onHover { hovering in
-                withAnimation(.easeInOut(duration: 0.18)) {
-                    isZoneHovered = hovering
-                }
+                isZoneHovered = hovering
                 if !hovering {
+                    isPillHovered = false
                     isDismissHovered = false
-                    setPointingCursor(false)
                 }
             }
-        }
-        .onDisappear {
-            setPointingCursor(false)
         }
     }
 
@@ -315,7 +248,7 @@ struct WidgetUpdateGlassButton: View {
                 Text("\(Int(round(progress * 100)))%")
                     .font(.system(size: 11.2, weight: .semibold, design: .monospaced))
                     .foregroundColor(.white)
-                    .shadow(color: Color.black.opacity(0.45), radius: 2, x: 0, y: 1)
+                    .shadow(color: Color.black.opacity(0.32), radius: 1.5, x: 0, y: 0.5)
             }
 
         case .verifying, .installing:
@@ -326,7 +259,7 @@ struct WidgetUpdateGlassButton: View {
                 Text(L10n.updateWidgetInstallingLabel)
                     .font(.system(size: 11.2, weight: .semibold, design: .rounded))
                     .foregroundColor(.white)
-                    .shadow(color: Color.black.opacity(0.45), radius: 2, x: 0, y: 1)
+                    .shadow(color: Color.black.opacity(0.32), radius: 1.5, x: 0, y: 0.5)
             }
 
         case .readyToRelaunch:
@@ -337,16 +270,22 @@ struct WidgetUpdateGlassButton: View {
                 Text(L10n.updateWidgetRestartLabel)
                     .font(.system(size: 11.5, weight: .semibold, design: .rounded))
                     .foregroundColor(.white)
-                    .shadow(color: Color.black.opacity(0.45), radius: 2, x: 0, y: 1)
+                    .shadow(color: Color.black.opacity(0.32), radius: 1.5, x: 0, y: 0.5)
+            }
+
+        case .failed:
+            HStack(spacing: 5) {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.system(size: 11.2, weight: .semibold))
+                    .foregroundColor(Color(red: 1.0, green: 0.68, blue: 0.44))
+                Text(L10n.updateWidgetRetryLabel)
+                    .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                    .foregroundColor(.white)
+                    .shadow(color: Color.black.opacity(0.32), radius: 1.5, x: 0, y: 0.5)
             }
 
         default:
-            HStack(spacing: 5.5) {
-                Circle()
-                    .fill(highlightColor)
-                    .frame(width: 5, height: 5)
-                    .shadow(color: highlightColor.opacity(0.85), radius: 3.5, x: 0, y: 0)
-
+            HStack(spacing: 5) {
                 Image(systemName: "arrow.down.circle.fill")
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(
@@ -359,9 +298,9 @@ struct WidgetUpdateGlassButton: View {
 
                 Text(L10n.updateWidgetButtonTitle)
                     .font(.system(size: 11.8, weight: .semibold, design: .rounded))
-                    .tracking(0.4)
+                    .tracking(0.3)
                     .foregroundColor(.white)
-                    .shadow(color: Color.black.opacity(0.45), radius: 2, x: 0, y: 1)
+                    .shadow(color: Color.black.opacity(0.32), radius: 1.5, x: 0, y: 0.5)
             }
         }
     }
