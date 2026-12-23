@@ -142,92 +142,26 @@ struct WidgetUpdateGlassButton: View {
     let onTapUpdate: () -> Void
 
     @ViewState private var isPillHovered: Bool = false
-    @ViewState private var isZoneHovered: Bool = false
-    @ViewState private var isDismissHovered: Bool = false
-
-    private var canDismiss: Bool {
-        guard let rel = updater.availableRelease else { return false }
-        return !rel.mandatory && !updater.isDownloadingOrInstalling
-    }
 
     var body: some View {
         let isDownloading = updater.isDownloadingOrInstalling
 
-        HStack(spacing: 0) {
-            // Symmetrical invisible counterweight on the left so revealing the trailing snooze button
-            // on hover never shifts the centered Liquid Glass "更新" pill horizontally.
-            if canDismiss {
-                Color.clear
-                    .frame(width: 24, height: 1)
-                    .allowsHitTesting(false)
-            }
-
-            HStack(spacing: 5) {
-                Button(action: onTapUpdate) {
-                    pillLabelContent
-                }
-                .buttonStyle(
-                    LiquidGlassUpdatePillStyle(
-                        isHovered: isPillHovered,
-                        accentColor: accentColor,
-                        highlightColor: highlightColor,
-                        isDownloading: isDownloading
-                    )
-                )
-                .contentShape(Capsule())
-                .onHover { hovering in
-                    isPillHovered = hovering
-                }
-                .help(tooltipText)
-
-                // Subtle trailing Liquid Glass snooze button revealed only on hover (when non-mandatory).
-                // Fixed 19x19 slot prevents horizontal jump; hit-testing activates only while hovered.
-                if canDismiss {
-                    Button(action: {
-                        withAnimation(.easeInOut(duration: 0.18)) {
-                            updater.dismissWidgetPrompt()
-                        }
-                    }) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 7.5, weight: .bold))
-                            .foregroundColor(Color.white.opacity(isDismissHovered ? 0.96 : 0.76))
-                            .frame(width: 19, height: 19)
-                            .background(
-                                ZStack {
-                                    Circle().fill(Color(red: 0.12, green: 0.15, blue: 0.21).opacity(isDismissHovered ? 0.34 : 0.26))
-                                    Circle().fill(Color.white.opacity(isDismissHovered ? 0.22 : 0.14))
-                                    Circle().strokeBorder(Color.white.opacity(isDismissHovered ? 0.64 : 0.38), lineWidth: 0.75)
-                                }
-                            )
-                            .compositingGroup()
-                            .scaleEffect(isDismissHovered ? 1.08 : 1.0)
-                            .animation(.easeOut(duration: 0.14), value: isDismissHovered)
-                    }
-                    .buttonStyle(.plain)
-                    .opacity(isZoneHovered ? 1.0 : 0.0)
-                    .scaleEffect(isZoneHovered ? 1.0 : 0.76)
-                    .allowsHitTesting(isZoneHovered)
-                    .animation(.easeOut(duration: 0.16), value: isZoneHovered)
-                    .onHover { hovering in
-                        isDismissHovered = hovering
-                    }
-                    .help(L10n.updateSnoozeTooltip)
-                }
-            }
-            .background(
-                // Invisible hover bridge across the 5pt gap while hovered so gliding from pill to × stays smooth
-                Color.clear
-                    .contentShape(Rectangle())
-                    .allowsHitTesting(isZoneHovered)
-            )
-            .onHover { hovering in
-                isZoneHovered = hovering
-                if !hovering {
-                    isPillHovered = false
-                    isDismissHovered = false
-                }
-            }
+        Button(action: onTapUpdate) {
+            pillLabelContent
         }
+        .buttonStyle(
+            LiquidGlassUpdatePillStyle(
+                isHovered: isPillHovered,
+                accentColor: accentColor,
+                highlightColor: highlightColor,
+                isDownloading: isDownloading
+            )
+        )
+        .contentShape(Capsule())
+        .onHover { hovering in
+            isPillHovered = hovering
+        }
+        .help(tooltipText)
     }
 
     @ViewBuilder
