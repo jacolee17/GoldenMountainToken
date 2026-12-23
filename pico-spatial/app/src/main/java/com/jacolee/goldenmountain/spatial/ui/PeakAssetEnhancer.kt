@@ -1094,7 +1094,7 @@ object PeakAssetEnhancer {
                     val lU = (((cU ushr 16) and 0xFF) * 77 + ((cU ushr 8) and 0xFF) * 150 + (cU and 0xFF) * 29) shr 8
                     val lD = (((cD ushr 16) and 0xFF) * 77 + ((cD ushr 8) and 0xFF) * 150 + (cD and 0xFF) * 29) shr 8
                     val grad = abs(lR - lL) + abs(lD - lU)
-                    if (grad < 12) {
+                    if (grad < 10) {
                         dstBand[dstRow + x] = c
                         continue
                     }
@@ -1103,7 +1103,7 @@ object PeakAssetEnhancer {
                     var hVal = x * 374761393 + y * 668265263
                     hVal = (hVal xor (hVal ushr 13)) * 1274126177
                     val signed = ((hVal ushr 24) and 0xFF) - 128 // [-128, 127]
-                    val amp = min(6, (grad - 8) / 8)
+                    val amp = min(7, (grad - 6) / 6)
                     val delta = (signed * amp) shr 7
                     if (delta == 0) {
                         dstBand[dstRow + x] = c
