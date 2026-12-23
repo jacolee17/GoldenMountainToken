@@ -1453,6 +1453,76 @@ object PeakAssetEnhancer {
         return out
     }
 
+    /**
+     * Applies a single-byte `[0..255]` feather mask to [bmp] in low-memory 64-row strips while
+     * compensating for Vulkan/Filament sRGB-premultiplied gamma darkening (`(C * a)^2.2`) across
+     * the semi-transparent border (`maskA in 1..254`). Eliminates the classic dark ring around
+     * feathered portals over bright VST passthrough without introducing white halos.
+     */
+    fun applyFeatherMaskAntiDarkEdge(
+        bmp: Bitmap,
+        maskAlpha: ByteArray,
+        maskSize: Int
+    ) {
+        if (bmp.isRecycled || maskSize < 2 || maskAlpha.size < maskSize * maskSize) return
+        val w = bmp.width
+        val h = bmp.height
+        if (w <= 0 || h <= 0) return
+
+        val gainLut = IntArray(256) { a ->
+            when {
+                a <= 0 -> 0
+                a >= 255 -> 1024
+                else -> {
+                    val g = Math.pow(a / 255.0, -0.50).coerceAtMost(1.85)
+                    (g * 1024.0).roundToInt()
+                }
+            }
+        }
+        val maskXIdx = IntArray(w) { x ->
+            ((x.toLong() * (maskSize - 1)) / max(1, w - 1)).toInt()
+        }
+        val stripRows = 64
+        val band = IntArray(w * stripRows)
+
+        var y0 = 0
+        while (y0 < h) {
+            val rows = min(stripRows, h - y0)
+            bmp.getPixels(band, 0, w, 0, y0, w, rows)
+            for (ry in 0 until rows) {
+                val y = y0 + ry
+                val mRow = (((y.toLong() * (maskSize - 1)) / max(1, h - 1)).toInt()) * maskSize
+                val rowOff = ry * w
+                for (x in 0 until w) {
+                    val c = band[rowOff + x]
+                    val srcA = (c ushr 24) and 0xFF
+                    if (srcA == 0) continue
+                    val maskA = maskAlpha[mRow + maskXIdx[x]].toInt() and 0xFF
+                    if (maskA >= 255) continue
+                    if (maskA == 0) {
+                        band[rowOff + x] = 0
+                        continue
+                    }
+                    val outA = (srcA * maskA + 127) / 255
+                    if (outA == 0) {
+                        band[rowOff + x] = 0
+                        continue
+                    }
+                    val g = gainLut[maskA]
+                    val r = (((c ushr 16) and 0xFF) * g + 512) shr 10
+                    val gr = (((c ushr 8) and 0xFF) * g + 512) shr 10
+                    val b = ((c and 0xFF) * g + 512) shr 10
+                    val nr = if (r > 255) 255 else r
+                    val ng = if (gr > 255) 255 else gr
+                    val nb = if (b > 255) 255 else b
+                    band[rowOff + x] = (outA shl 24) or (nr shl 16) or (ng shl 8) or nb
+                }
+            }
+            bmp.setPixels(band, 0, w, 0, y0, w, rows)
+            y0 += rows
+        }
+    }
+
     private fun lerpComposeColor(a: Color, b: Color, t: Float): Color {
         val k = t.coerceIn(0f, 1f)
         return Color(

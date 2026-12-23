@@ -61,13 +61,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 private const val TAG = "PortalStage"
@@ -113,7 +110,8 @@ private data class PreparedPortalTextures(
     val blurredHeroPreview: Bitmap?,
     val midgroundClouds: Bitmap,
     val heroTypography: Bitmap,
-    val nearMotes: Bitmap,
+    val nearMotes: Bitmap?,
+    val skyOpacity: Float,
     val haloOpacity: Float,
     val heroOpacity: Float,
     val cloudsOpacity: Float,
@@ -237,7 +235,7 @@ private data class VistaMeshBundle(
     val typography: MeshData,
     val hero: MeshData?,
     val clouds: MeshData,
-    val motes: MeshData,
+    val motes: MeshData?,
     val isSharedVolume: Boolean,
     val volumeDepthMeters: Float = 1.0f
 )
@@ -250,11 +248,11 @@ private data class VistaLayerSpec(
 )
 
 /**
- * Unified 6+1 layer feathered 3D panorama holder powering BOTH:
- * 1. **Shared Space `Form.Volumetric` diorama** ([PortalVolumeScene]) — `-20%` denser `1760×1200×800dp`
- *    curved 3D vista inside PICO OS 6 Shared Space with pure stationary fade-in (zero motion!).
+ * Unified feathered 3D panorama holder powering BOTH:
+ * 1. **Shared Space `Form.Volumetric` circular portal** ([PortalVolumeScene]) — `-20%` denser
+ *    `1760×1200×800dp` pure 1:1 circular feathered 3D vista with anti-dark-edge blending & zero edge stars.
  * 2. **Full Space `Stage` (`StageStyle.Mixed`) panorama** ([PortalStageScene]) — `-20%` tighter
- *    `62.4°` FOV at `5.5m..38m` with true 8K (auto-4K fallback) + 3D Gaussian-blur peak switching.
+ *    `62.4°` FOV at `5.5m..38m` with crisp 4K + 3D Gaussian-blur peak switching.
  */
 private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     var initialized = false
@@ -291,6 +289,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     private var cloudsMaterial: UnlitMaterial? = null
     private var motesMaterial: UnlitMaterial? = null
 
+    private var targetSkyOpacity = 1f
     private var targetHaloOpacity = 0f
     private var targetHeroOpacity = 0f
     private var targetCloudsOpacity = 0f
@@ -388,6 +387,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
         if (!initialized || closed || appliedTextureKey == prepared.key) return
 
         val t0 = SystemClock.elapsedRealtime()
+        targetSkyOpacity = prepared.skyOpacity
         targetHaloOpacity = prepared.haloOpacity
         targetHeroOpacity = prepared.heroOpacity
         targetCloudsOpacity = prepared.cloudsOpacity
@@ -427,9 +427,14 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
             cloudsTexture = replaceTexture(cloudsMaterial, cloudsTexture, prepared.midgroundClouds, "clouds").first
         }.onFailure { Log.e(TAG, "Upload clouds failed: ${it.message}", it) }
 
-        runCatching {
-            motesTexture = replaceTexture(motesMaterial, motesTexture, prepared.nearMotes, "motes").first
-        }.onFailure { Log.e(TAG, "Upload motes failed: ${it.message}", it) }
+        if (motesMaterial != null && prepared.nearMotes != null && prepared.motesOpacity > 0.005f) {
+            runCatching {
+                motesTexture = replaceTexture(motesMaterial, motesTexture, prepared.nearMotes, "motes").first
+            }.onFailure { Log.e(TAG, "Upload motes failed: ${it.message}", it) }
+        } else {
+            nearMotesEntity.enabled = false
+            motesMaterial?.setOpacity(0f)
+        }
 
         if (skyTexture != null || heroTexture != null) {
             appliedTextureKey = prepared.key
@@ -468,7 +473,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
 
         val heroOp = (targetHeroOpacity * heroReveal * sHero).coerceIn(0f, 1f)
         val blurOp = (targetHeroOpacity * heroReveal * sBlur).coerceIn(0f, 1f)
-        val skyOp = skyReveal.coerceIn(0f, 1f)
+        val skyOp = (targetSkyOpacity * skyReveal).coerceIn(0f, 1f)
         val haloOp = (targetHaloOpacity * haloReveal).coerceIn(0f, 1f)
         val typoOp = typoReveal.coerceIn(0f, 1f)
         val cloudOp = (targetCloudsOpacity * cloudReveal).coerceIn(0f, 1f)
@@ -488,7 +493,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
         heroBlurTransitionEntity.enabled = hasBlurTransitionBitmap && blurOp > 0.005f
         heroMountainEntity.enabled = hasHeroBitmap && heroOp > 0.005f
         midgroundCloudEntity.enabled = cloudOp > 0.005f
-        nearMotesEntity.enabled = moteOp > 0.005f
+        nearMotesEntity.enabled = motesTexture != null && moteOp > 0.005f
     }
 
     /**
@@ -570,10 +575,10 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
 }
 
 /**
- * Shared Space **Volumetric (`Form.Volumetric`) 6-layer feathered 3D curved mountain diorama**:
+ * Shared Space **Volumetric (`Form.Volumetric`) pure-circular feathered 3D mountain portal**:
  * - Opens in **Shared Space** alongside all other PICO OS 6 apps.
- * - Unfolds progressively from right in front of the user with zero yellow ring.
- * - Composites crisp `2048×2048` luminance-sharpened mountain & sky textures at exact 1:1 peak aspect.
+ * - True 1:1 circular portal geometry + soft concave radial feathering + anti-dark-edge compensation.
+ * - Zero peripheral edge stars; composites crisp 4K source-scale-sharpened peaks at exact 1:1 aspect.
  */
 @Composable
 fun PortalVolumeScene(
@@ -587,31 +592,32 @@ fun PortalVolumeScene(
     val safeW = widthMeters.coerceIn(0.60f, 3.20f)
     val safeH = heightMeters.coerceIn(0.50f, 2.40f)
     val safeD = depthMeters.coerceIn(0.35f, 1.40f)
-    val heroSide = min(safeW * 0.90f, safeH * 0.94f)
+    val portalDiameter = min(safeW * 0.96f, safeH * 0.98f)
+    val heroSide = portalDiameter * 0.96f
 
     val meshBundle = remember(safeW, safeH, safeD) {
         VistaMeshBundle(
             sky = CurvedDomeGeometry.buildVolumeCurvedPanel(
                 name = "vol_feathered_sky",
-                widthMeters = safeW * 0.96f,
-                heightMeters = safeH * 0.96f,
-                curveDepthMeters = safeD * 0.20f,
-                zCenterMeters = -safeD * 0.34f
+                widthMeters = portalDiameter,
+                heightMeters = portalDiameter,
+                curveDepthMeters = safeD * 0.18f,
+                zCenterMeters = -safeD * 0.30f
             ),
             halo = CurvedDomeGeometry.buildVolumeCurvedPanel(
                 name = "vol_alpenglow_halo",
-                widthMeters = heroSide * 1.06f,
-                heightMeters = heroSide * 1.06f,
-                curveDepthMeters = safeD * 0.18f,
-                zCenterMeters = -safeD * 0.25f
+                widthMeters = portalDiameter * 0.96f,
+                heightMeters = portalDiameter * 0.96f,
+                curveDepthMeters = safeD * 0.16f,
+                zCenterMeters = -safeD * 0.22f
             ),
             typography = CurvedDomeGeometry.buildVolumeCurvedPanel(
                 name = "vol_hero_typography",
-                widthMeters = heroSide * 0.78f,
-                heightMeters = heroSide * 0.24f,
-                curveDepthMeters = safeD * 0.13f,
-                zCenterMeters = -safeD * 0.17f,
-                yOffsetMeters = safeH * 0.27f,
+                widthMeters = portalDiameter * 0.72f,
+                heightMeters = portalDiameter * 0.22f,
+                curveDepthMeters = safeD * 0.12f,
+                zCenterMeters = -safeD * 0.15f,
+                yOffsetMeters = portalDiameter * 0.25f,
                 radialSegments = 24,
                 verticalSegments = 8
             ),
@@ -619,29 +625,21 @@ fun PortalVolumeScene(
                 name = "vol_hero_mountain",
                 widthMeters = heroSide,
                 heightMeters = heroSide,
-                curveDepthMeters = safeD * 0.16f,
-                zCenterMeters = -safeD * 0.08f,
-                yOffsetMeters = -safeH * 0.02f
+                curveDepthMeters = safeD * 0.15f,
+                zCenterMeters = -safeD * 0.06f,
+                yOffsetMeters = -portalDiameter * 0.01f
             ),
             clouds = CurvedDomeGeometry.buildVolumeCurvedPanel(
                 name = "vol_midground_clouds",
-                widthMeters = safeW * 0.84f,
-                heightMeters = safeH * 0.36f,
-                curveDepthMeters = safeD * 0.15f,
-                zCenterMeters = safeD * 0.07f,
-                yOffsetMeters = -safeH * 0.14f,
+                widthMeters = portalDiameter * 0.80f,
+                heightMeters = portalDiameter * 0.30f,
+                curveDepthMeters = safeD * 0.14f,
+                zCenterMeters = safeD * 0.06f,
+                yOffsetMeters = -portalDiameter * 0.15f,
                 radialSegments = 28,
                 verticalSegments = 10
             ),
-            motes = CurvedDomeGeometry.buildVolumeCurvedPanel(
-                name = "vol_near_motes",
-                widthMeters = safeW * 0.84f,
-                heightMeters = safeH * 0.76f,
-                curveDepthMeters = safeD * 0.13f,
-                zCenterMeters = safeD * 0.19f,
-                radialSegments = 24,
-                verticalSegments = 12
-            ),
+            motes = null,
             isSharedVolume = true,
             volumeDepthMeters = safeD
         )
@@ -658,9 +656,9 @@ fun PortalVolumeScene(
 }
 
 /**
- * Full Space `Stage` (`StageStyle.Mixed`) 6-layer feathered 3D alpine panorama positioned safely
+ * Full Space `Stage` (`StageStyle.Mixed`) feathered 3D alpine panorama positioned safely
  * at `5.5m..38m` (well inside physical PICO Space Pro `swan` camera `farClip`), unfolding
- * progressively directly from in front of the user without any yellow ring.
+ * progressively directly from in front of the user without any yellow ring or edge stars.
  */
 @Composable
 fun PortalStageScene(
@@ -676,7 +674,7 @@ fun PortalStageScene(
             typography = controller.heroTypographyShellMesh,
             hero = shells.getOrNull(1),
             clouds = controller.midgroundCloudShellMesh,
-            motes = controller.nearMotesShellMesh,
+            motes = null,
             isSharedVolume = false
         )
     }
@@ -797,7 +795,8 @@ private fun VistaSpatialCanvas(
                         val tLoad = SystemClock.elapsedRealtime() - t0
                         val t1 = SystemClock.elapsedRealtime()
                         val built = buildPortalTextures(
-                            key = "${req.peak.assetKey}_${req.style.id}_${req.window.id}_${req.quotaPct}",
+                            key = "${req.peak.assetKey}_${req.style.id}_${req.window.id}_${req.quotaPct}_${if (meshBundle.isSharedVolume) "circ" else "stage"}",
+                            isCircularPortal = meshBundle.isSharedVolume,
                             peak = req.peak,
                             style = req.style,
                             window = req.window,
@@ -943,6 +942,7 @@ internal fun MeshData.toMeshResource(flipV: Boolean): MeshResource {
 
 private fun buildPortalTextures(
     key: String,
+    isCircularPortal: Boolean,
     peak: FamousMountainPeak,
     style: MountainRenderStyle,
     window: PrimaryMetricWindow,
@@ -956,11 +956,22 @@ private fun buildPortalTextures(
     frostBodyBmp: Bitmap?,
     ridgeBmp: Bitmap?
 ): PreparedPortalTextures {
-    val portalSky = renderFeatheredPortalSkyBitmap(style, peak.isPinkAlpenglow, quotaFraction)
-    val halo = renderAlpenglowHaloBitmap(peak, style, quotaFraction)
+    val portalSky = renderFeatheredPortalSkyBitmap(
+        style = style,
+        isPinkAlpenglow = peak.isPinkAlpenglow,
+        daylight = quotaFraction,
+        isCircularPortal = isCircularPortal
+    )
+    val halo = renderAlpenglowHaloBitmap(
+        peak = peak,
+        style = style,
+        daylight = quotaFraction,
+        isCircularPortal = isCircularPortal
+    )
     val heroResult = composeMountainBitmapForSize(
         targetSize = HERO_RENDER_SIZE,
         applyPanoramaFeather = true,
+        isCircularPortal = isCircularPortal,
         peak = peak,
         style = style,
         quotaFraction = quotaFraction,
@@ -980,8 +991,12 @@ private fun buildPortalTextures(
         daylight = quotaFraction,
         quotaPct = quotaPct
     )
-    val nearMotes = renderNearMotesBitmap(peak.isPinkAlpenglow, quotaFraction)
 
+    val skyAlpha = when {
+        style == MountainRenderStyle.LIQUID_GLASS -> if (isCircularPortal) 0.84f else 0.90f
+        isCircularPortal -> 0.92f
+        else -> 1.0f
+    }
     val haloAlpha = when {
         style == MountainRenderStyle.LIQUID_GLASS -> 0.36f
         quotaFraction > 0.25f -> (0.28f + 0.42f * ((quotaFraction - 0.25f) / 0.75f)).coerceIn(0f, 0.72f)
@@ -993,7 +1008,6 @@ private fun buildPortalTextures(
         else -> 1.0f
     }
     val cloudsAlpha = if (quotaFraction < 0.25f) 0.14f else 0.20f
-    val motesAlpha = if (style == MountainRenderStyle.INK_WASH) 0.24f else 0.42f
 
     return PreparedPortalTextures(
         key = key,
@@ -1004,25 +1018,26 @@ private fun buildPortalTextures(
         blurredHeroPreview = heroResult?.blurredPreview256,
         midgroundClouds = midgroundClouds,
         heroTypography = heroTypography,
-        nearMotes = nearMotes,
+        nearMotes = null,
+        skyOpacity = skyAlpha,
         haloOpacity = haloAlpha,
         heroOpacity = heroAlpha,
         cloudsOpacity = cloudsAlpha,
-        motesOpacity = motesAlpha
+        motesOpacity = 0f
     )
 }
 
 /**
- * True `8K` (`8192×8192` POT, with zero-crash auto-fallback to `4K` `4096×4096`) mountain compositor:
+ * True `4K` (`4096×4096` POT) mountain compositor:
  * 1. Composites 1:1 at `2048×2048` directly from style-scoped Lanczos-3+CAS cached sources + optical lighting.
  * 2. Applies source-scale clarity (`stride=3` + `stride=1` CAS + deterministic ridge micro-detail)
  *    at the exact `768 -> 2048` pixel pitch AND snapshots a 256px feathered Gaussian blur preview.
- * 3. Streams `2048 -> 8192` (8K) via exact 4-phase Catmull-Rom + inline panorama feathering (`<3 MB`
- *    temp heap), automatically downgrading to streaming `4096×4096` (4K) if native OOM occurs.
+ * 3. Streams `2048 -> 4096` (4K) via exact Catmull-Rom + dual-scale CAS + anti-dark-edge circular/dome feathering.
  */
 private fun composeMountainBitmapForSize(
     targetSize: Int,
     applyPanoramaFeather: Boolean,
+    isCircularPortal: Boolean,
     peak: FamousMountainPeak,
     style: MountainRenderStyle,
     quotaFraction: Float,
@@ -1150,8 +1165,12 @@ private fun composeMountainBitmapForSize(
     val sunStrength = ((quotaFraction - 0.12f) / 0.88f).coerceIn(0f, 1f)
     val lunarStrength = ((0.55f - quotaFraction) / 0.55f).coerceIn(0f, 1f)
 
-    // Pass 1 (SRC_ATOP): subtle deep-indigo valley anchor preserving 100% of destination alpha
-    val troughAlpha = ((if (style.usesOpticalGlass) 0.24f else 0.15f) * 255f).roundToInt()
+    // Pass 1 (SRC_ATOP): ultra-delicate bottom anchor (kept light in circular portals so bottom edge never darkens)
+    val troughGain = when {
+        isCircularPortal -> if (style.usesOpticalGlass) 0.10f else 0.06f
+        else -> if (style.usesOpticalGlass) 0.16f else 0.10f
+    }
+    val troughAlpha = (troughGain * 255f).roundToInt()
     val troughPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = LinearGradient(
             0f, 0f, 0f, h.toFloat(),
@@ -1300,15 +1319,13 @@ private fun composeMountainBitmapForSize(
 
     // 6. Snapshot a lightweight feathered 256×256 Gaussian blur of THIS mountain (~4ms, 256KB)
     // so switching to the next peak immediately dissolves from this mountain's true colors!
+    val activeHeroFeatherAlpha = if (isCircularPortal) volumeCircleHeroFeatherAlpha else heroMountainFeatherMaskAlpha
     val blurSeed = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
     val seedCanvas = Canvas(blurSeed)
     val seedRect = RectF(0f, 0f, 256f, 256f)
     seedCanvas.drawBitmap(out, null, seedRect, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
     if (applyPanoramaFeather) {
-        val seedFeather = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        }
-        seedCanvas.drawBitmap(heroMountainFeatherMaskBmp, null, seedRect, seedFeather)
+        PeakAssetEnhancer.applyFeatherMaskAntiDarkEdge(blurSeed, activeHeroFeatherAlpha, 1024)
     }
     val blurredPreview = PeakAssetEnhancer.createGaussianBlurredSnapshot(blurSeed, outSize = 256, blurRadius = 11)
     if (!blurSeed.isRecycled) blurSeed.recycle()
@@ -1325,14 +1342,9 @@ private fun composeMountainBitmapForSize(
         out
     }
 
-    // 8. Apply rounded-corner passthrough feathering directly at full 4K resolution
+    // 8. Apply anti-dark-edge circular (Shared Space) or smooth rounded-dome (Stage) feathering at full 4K
     if (applyPanoramaFeather) {
-        val finalCanvas = Canvas(finalOut)
-        val finalRect = RectF(0f, 0f, finalOut.width.toFloat(), finalOut.height.toFloat())
-        val edgeFeatherPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        }
-        finalCanvas.drawBitmap(heroMountainFeatherMaskBmp, null, finalRect, edgeFeatherPaint)
+        PeakAssetEnhancer.applyFeatherMaskAntiDarkEdge(finalOut, activeHeroFeatherAlpha, 1024)
     }
 
     return HeroCompositeResult(heroBitmap = finalOut, blurredPreview256 = blurredPreview)
@@ -1358,42 +1370,84 @@ private fun sdRoundedBox(px: Float, py: Float, hx: Float, hy: Float, r: Float): 
 }
 
 /**
- * Cached 1024×1024 big-rounded-corner (`r = 20°`) deep alpha-to-passthrough feather mask for the
- * `portal_feathered_sky_shell`.
+ * Pure 360° circular soft-feather table (`1024×1024`) for the Shared Space `vol_feathered_sky`
+ * portal: fully opaque core inside `r <= 0.48`, then concave `pow(1.65)` exponential mist falloff
+ * to `0.000` at `r = 0.99` — perfectly round with zero boxy corners or abrupt dark rings.
  */
-private val portalSkyFeatherMaskBmp: Bitmap by lazy {
+private val volumeCircleSkyFeatherAlpha: ByteArray by lazy {
     val w = 1024
     val h = 1024
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val pixels = IntArray(w * h)
+    val out = ByteArray(w * h)
+    for (y in 0 until h) {
+        val ny = (y.toFloat() / (h - 1) - 0.5f) * 2f
+        val ny2 = ny * ny
+        val row = y * w
+        for (x in 0 until w) {
+            val nx = (x.toFloat() / (w - 1) - 0.5f) * 2f
+            val r = sqrt(nx * nx + ny2)
+            val base = 1f - smootherstep(0.48f, 0.99f, r)
+            val alpha = base.pow(1.65f)
+            out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
+        }
+    }
+    out
+}
+
+/**
+ * Pure 360° circular soft-feather table (`1024×1024`) for the Shared Space `vol_hero_mountain`
+ * portal: crisp peak & valley core inside `r <= 0.54`, dissolving smoothly to `0.000` at `r = 0.94`
+ * (nested strictly inside the `0.99` sky circle so no mountain rim ever pokes out).
+ */
+private val volumeCircleHeroFeatherAlpha: ByteArray by lazy {
+    val w = 1024
+    val h = 1024
+    val out = ByteArray(w * h)
+    for (y in 0 until h) {
+        val ny = (y.toFloat() / (h - 1) - 0.5f) * 2f
+        val ny2 = ny * ny
+        val row = y * w
+        for (x in 0 until w) {
+            val nx = (x.toFloat() / (w - 1) - 0.5f) * 2f
+            val r = sqrt(nx * nx + ny2)
+            val base = 1f - smootherstep(0.54f, 0.94f, r)
+            val alpha = base.pow(1.50f)
+            out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
+        }
+    }
+    out
+}
+
+/**
+ * Cached 1024×1024 rounder-corner (`r = 25°`) smooth alpha table for the Full Space Stage
+ * `portal_feathered_sky_shell`.
+ */
+private val portalSkyFeatherMaskAlpha: ByteArray by lazy {
+    val w = 1024
+    val h = 1024
+    val out = ByteArray(w * h)
     for (y in 0 until h) {
         val vTopDown = y.toFloat() / (h - 1)
         val pitchDeg = 55.0f - vTopDown * 94.0f
-        val botWeight = smootherstep(-12.0f, -28.0f, pitchDeg)
+        val botWeight = smootherstep(-14.0f, -30.0f, pitchDeg)
         val topWeight = smootherstep(24.0f, 42.0f, pitchDeg)
-        val featherIn = 12.5f * (1.0f - 0.60f * botWeight)
-        val featherOut = 16.5f * (1.0f - 0.48f * botWeight) - 3.0f * topWeight
-        val pitchCentered = (pitchDeg - 5.0f) / 40.0f
+        val featherIn = 12.5f * (1.0f - 0.35f * botWeight)
+        val featherOut = 17.5f * (1.0f - 0.30f * botWeight) - 2.5f * topWeight
+        val row = y * w
 
         for (x in 0 until w) {
             val u = x.toFloat() / (w - 1)
             val yawDeg = (u - 0.5f) * 102.0f
-            val sd = sdRoundedBox(yawDeg, pitchDeg - 5.0f, hx = 28.5f, hy = 36.2f, r = 20.0f)
-            val angle = atan2(pitchCentered, yawDeg / 42.0f)
-            val cosA = cos(angle)
-            val sideWeight = (cosA * cosA) * (1.0f - botWeight)
-            val wispDeg = (1.6f * sin(angle * 5f + 0.3f) + 0.9f * cos(angle * 8f - 0.7f)) * sideWeight
-            val t = (sd + featherIn - wispDeg) / (featherIn + featherOut)
-            val alpha = 1f - smootherstep(0f, 1f, t)
-            pixels[y * w + x] = AndroidColor.argb((alpha * 255f).roundToInt().coerceIn(0, 255), 255, 255, 255)
+            val sd = sdRoundedBox(yawDeg, pitchDeg - 5.0f, hx = 28.5f, hy = 35.5f, r = 25.0f)
+            val t = (sd + featherIn) / (featherIn + featherOut)
+            val alpha = (1f - smootherstep(0f, 1f, t)).pow(1.45f)
+            out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
         }
     }
-    bmp.setPixels(pixels, 0, w, 0, 0, w, h)
-    bmp
+    out
 }
 
 /**
- * Cached 1024×1024 single-byte alpha table for zero-overhead inline feathering during streaming 8K synthesis.
+ * Cached 1024×1024 rounder-corner (`r = 22°`) alpha table for the Full Space Stage `hero_mountain_shell`.
  */
 private val heroMountainFeatherMaskAlpha: ByteArray by lazy {
     val w = 1024
@@ -1403,34 +1457,20 @@ private val heroMountainFeatherMaskAlpha: ByteArray by lazy {
         val vTopDown = y.toFloat() / (h - 1)
         val pitchDeg = 39.0f - vTopDown * 78.0f
         val botWeight = smootherstep(-14.0f, -28.0f, pitchDeg)
-        val featherIn = 9.0f * (1.0f - 0.50f * botWeight)
-        val featherOut = 10.5f * (1.0f - 0.28f * botWeight)
+        val featherIn = 9.5f * (1.0f - 0.35f * botWeight)
+        val featherOut = 11.5f * (1.0f - 0.20f * botWeight)
+        val row = y * w
 
         for (x in 0 until w) {
             val u = x.toFloat() / (w - 1)
             val yawDeg = (u - 0.5f) * 78.0f
-            val sd = sdRoundedBox(yawDeg, pitchDeg - 2.5f, hx = 28.0f, hy = 34.2f, r = 18.0f)
+            val sd = sdRoundedBox(yawDeg, pitchDeg - 2.5f, hx = 28.0f, hy = 33.8f, r = 22.0f)
             val t = (sd + featherIn) / (featherIn + featherOut)
-            val alpha = 1f - smootherstep(0f, 1f, t)
-            out[y * w + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
+            val alpha = (1f - smootherstep(0f, 1f, t)).pow(1.35f)
+            out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
         }
     }
     out
-}
-
-/**
- * Cached 1024×1024 big-rounded-corner (`r = 18°`) feather mask bitmap built directly from [heroMountainFeatherMaskAlpha].
- */
-private val heroMountainFeatherMaskBmp: Bitmap by lazy {
-    val w = 1024
-    val h = 1024
-    val alphas = heroMountainFeatherMaskAlpha
-    val pixels = IntArray(w * h) { i ->
-        ((alphas[i].toInt() and 0xFF) shl 24) or 0x00FFFFFF
-    }
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    bmp.setPixels(pixels, 0, w, 0, 0, w, h)
-    bmp
 }
 
 private fun applyVerticalAlphaMask(
@@ -1516,13 +1556,15 @@ internal fun buildFrostGlassBitmap(source: Bitmap): Bitmap {
 }
 
 /**
- * Generates a crisp **`2048×2048`** alpine sky texture matching macOS sky palettes + soft-glow
- * night-only stars (zero sub-pixel aliasing!), masked by [portalSkyFeatherMaskBmp].
+ * Generates a crisp **`2048×2048`** alpine sky texture matching macOS sky palettes, keeping subtle
+ * night-only stars strictly inside the central upper sky (zero edge stars!), and applying
+ * anti-dark-edge circular or rounded-dome feathering.
  */
 private fun renderFeatheredPortalSkyBitmap(
     style: MountainRenderStyle,
     isPinkAlpenglow: Boolean,
-    daylight: Float
+    daylight: Float,
+    isCircularPortal: Boolean
 ): Bitmap {
     val w = SKY_RENDER_SIZE
     val h = SKY_RENDER_SIZE
@@ -1533,24 +1575,25 @@ private fun renderFeatheredPortalSkyBitmap(
     val top = topColor.copy(alpha = 1f).toArgb()
     val mid = midColor.copy(alpha = 1f).toArgb()
     val horizon = horizonColor.copy(alpha = 1f).toArgb()
+    // Keep lower nadir luminous (aligned with horizon) so the bottom circular portal rim never darkens
     val nadir = AndroidColor.rgb(
-        ((AndroidColor.red(horizon) * 0.52f) + (AndroidColor.red(top) * 0.28f)).toInt().coerceIn(0, 255),
-        ((AndroidColor.green(horizon) * 0.52f) + (AndroidColor.green(top) * 0.28f)).toInt().coerceIn(0, 255),
-        ((AndroidColor.blue(horizon) * 0.56f) + (AndroidColor.blue(top) * 0.32f)).toInt().coerceIn(0, 255)
+        ((AndroidColor.red(horizon) * 0.88f) + (AndroidColor.red(mid) * 0.12f)).toInt().coerceIn(0, 255),
+        ((AndroidColor.green(horizon) * 0.88f) + (AndroidColor.green(mid) * 0.12f)).toInt().coerceIn(0, 255),
+        ((AndroidColor.blue(horizon) * 0.88f) + (AndroidColor.blue(mid) * 0.12f)).toInt().coerceIn(0, 255)
     )
 
     val skyPaint = Paint(Paint.DITHER_FLAG).apply {
         shader = LinearGradient(
             0f, 0f, 0f, h.toFloat(),
             intArrayOf(top, mid, horizon, nadir),
-            floatArrayOf(0.0f, 0.34f, 0.62f, 1.0f),
+            floatArrayOf(0.0f, 0.36f, 0.66f, 1.0f),
             Shader.TileMode.CLAMP
         )
     }
     canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), skyPaint)
 
-    // Crisp alpine starfield ONLY during true twilight/night (`daylight < 0.42f`) with smooth 2K halos
-    val starVisibility = if (daylight >= 0.42f) 0f else ((0.42f - daylight) / 0.42f).pow(1.35f)
+    // Subtle night-only stars strictly inside the central upper sky core (never on or near the portal rim!)
+    val starVisibility = if (daylight >= 0.40f) 0f else ((0.40f - daylight) / 0.40f).pow(1.40f)
     if (starVisibility > 0.02f) {
         val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         var seed = 0x5F3759DF
@@ -1558,21 +1601,25 @@ private fun renderFeatheredPortalSkyBitmap(
             seed = seed * 1664525 + 1013904223
             return ((seed ushr 8) and 0xFFFFFF) / 16777215f
         }
-        for (i in 0 until 150) {
-            val sx = (0.08f + nextRand() * 0.84f) * w
-            val sy = (0.06f + nextRand() * 0.40f) * h
-            val r = 1.4f + nextRand() * 1.5f
-            val alpha = ((0.38f + nextRand() * 0.62f) * starVisibility * 255f).roundToInt().coerceIn(0, 255)
+        for (i in 0 until 90) {
+            val u = 0.26f + nextRand() * 0.48f
+            val v = 0.22f + nextRand() * 0.24f
+            val nx = (u - 0.5f) * 2f
+            val ny = (v - 0.5f) * 2f
+            val dist = sqrt(nx * nx + ny * ny)
+            if (dist > 0.46f) continue
+            val radialFade = 1f - smootherstep(0.32f, 0.46f, dist)
+            val r = 1.2f + nextRand() * 1.2f
+            val alpha = ((0.35f + nextRand() * 0.60f) * starVisibility * radialFade * 255f)
+                .roundToInt().coerceIn(0, 255)
+            if (alpha <= 2) continue
             starPaint.color = AndroidColor.argb(alpha, 238, 246, 255)
-            canvas.drawCircle(sx, sy, r, starPaint)
+            canvas.drawCircle(u * w, v * h, r, starPaint)
         }
     }
 
-    // Apply anisotropic alpha-to-passthrough Portal feather mask smoothly at 2K
-    val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-    }
-    canvas.drawBitmap(portalSkyFeatherMaskBmp, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), maskPaint)
+    val skyMaskAlpha = if (isCircularPortal) volumeCircleSkyFeatherAlpha else portalSkyFeatherMaskAlpha
+    PeakAssetEnhancer.applyFeatherMaskAntiDarkEdge(bmp, skyMaskAlpha, 1024)
     return bmp
 }
 
@@ -1583,14 +1630,15 @@ private fun renderFeatheredPortalSkyBitmap(
 internal fun renderAlpenglowHaloBitmap(
     peak: FamousMountainPeak,
     style: MountainRenderStyle,
-    daylight: Float
+    daylight: Float,
+    isCircularPortal: Boolean = false
 ): Bitmap {
     val size = 512
     val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
     val cx = size * 0.50f
     val cy = size * (peak.peakTopNormalized.toFloat() + 0.08f)
-    val radius = size * 0.46f
+    val radius = size * 0.44f
 
     val isNight = daylight < 0.25f
     val colors = when {
@@ -1621,10 +1669,8 @@ internal fun renderAlpenglowHaloBitmap(
     }
     canvas.drawCircle(cx, cy, radius, paint)
 
-    val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-    }
-    canvas.drawBitmap(heroMountainFeatherMaskBmp, null, RectF(0f, 0f, size.toFloat(), size.toFloat()), maskPaint)
+    val maskAlpha = if (isCircularPortal) volumeCircleHeroFeatherAlpha else heroMountainFeatherMaskAlpha
+    PeakAssetEnhancer.applyFeatherMaskAntiDarkEdge(bmp, maskAlpha, 1024)
     return bmp
 }
 
@@ -1988,60 +2034,5 @@ internal fun renderMidgroundCloudsBitmap(
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
     }
     canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), vMask)
-    return bmp
-}
-
-/**
- * Renders soft luminous peripheral alpine snow/sunlight motes paired with `BlendingMode.ADD`
- * (mathematically unable to darken pixels or form black specks!) and keeps the central peak corridor clean.
- */
-private fun renderNearMotesBitmap(isPinkAlpenglow: Boolean, daylight: Float): Bitmap {
-    val w = 1024
-    val h = 768
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
-    val isNight = daylight < 0.28f
-    val moteRgb = when {
-        isNight -> Triple(216, 234, 255)
-        isPinkAlpenglow -> Triple(255, 214, 224)
-        else -> Triple(255, 234, 184)
-    }
-
-    var seed = 0x2F6E2B1
-    fun nextRand(): Float {
-        seed = seed * 1664525 + 1013904223
-        return ((seed ushr 8) and 0xFFFFFF) / 16777215f
-    }
-
-    for (i in 0 until 64) {
-        val u = 0.08f + nextRand() * 0.84f
-        val v = 0.08f + nextRand() * 0.84f
-        val dxCenter = (u - 0.5f) * 2f
-        val dyCenter = (v - 0.48f) * 2f
-        val centerClear = sqrt(dxCenter * dxCenter + dyCenter * dyCenter)
-        if (centerClear < 0.42f) continue
-
-        val densityGain = ((centerClear - 0.42f) / 0.45f).coerceIn(0.25f, 1f)
-        val cx = u * w
-        val cy = v * h
-        val coreR = 2.0f + nextRand() * 2.4f
-        val glowR = coreR * 3.8f
-        val baseA = ((0.35f + nextRand() * 0.55f) * densityGain * 220f).roundToInt().coerceIn(0, 255)
-
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                cx, cy, glowR,
-                intArrayOf(
-                    AndroidColor.argb(baseA, 255, 255, 255),
-                    AndroidColor.argb((baseA * 0.48f).roundToInt(), moteRgb.first, moteRgb.second, moteRgb.third),
-                    AndroidColor.argb(0, moteRgb.first, moteRgb.second, moteRgb.third)
-                ),
-                floatArrayOf(0f, 0.36f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawCircle(cx, cy, glowR, p)
-    }
-
     return bmp
 }
