@@ -71,10 +71,11 @@ private const val TAG = "PortalStage"
 private const val FLIP_MOUNTAIN_UV_V = false
 
 /**
- * Proven crisp 4K power-of-two (`4096×4096`) expanded mountain render resolution (`1.56×`
- * supersampled beyond the physical micro-OLED coverage of our `-20%` expanded vista).
+ * True **6K (`6144×6144`)** streaming 3× Catmull-Rom expanded mountain render resolution
+ * (`2048×2048 -> 6144×6144`, `<1.7 MB` temp Java heap, inline anti-dark-edge feathering + 1px CAS),
+ * with staged `4096px -> 2048px` fallback if native GPU/compositor upload or allocation rejects 6K.
  */
-private const val HERO_RENDER_SIZE = PeakAssetEnhancer.EXPANDED_4K_SIZE
+private const val HERO_RENDER_SIZE = PeakAssetEnhancer.EXPANDED_6K_SIZE
 private const val SKY_RENDER_SIZE = 2048
 private const val TYPO_RENDER_W = 4096
 private const val TYPO_RENDER_H = 1280
@@ -475,7 +476,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     /**
      * Uploads [bitmap] to PICO Spatial SDK's [TextureResource] WITHOUT prematurely recycling the
      * source Bitmap (since native GPU/SpatialRenderServer upload may read pixels asynchronously),
-     * automatically falling back to `<=2048px` if a `4096px` upload is rejected.
+     * stepping down cleanly through `6144px -> 4096px -> 2048px` if a higher resolution is rejected.
      */
     private fun replaceTexture(
         material: UnlitMaterial?,
@@ -491,21 +492,38 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
         }
 
         var uploadedDim = max(bitmap.width, bitmap.height)
+        fun uploadScaled(targetMax: Int): TextureResource {
+            val maxDim = max(bitmap.width, bitmap.height)
+            val scale = targetMax.toFloat() / maxDim.toFloat()
+            val fw = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
+            val fh = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
+            uploadedDim = max(fw, fh)
+            val scaled = Bitmap.createScaledBitmap(bitmap, fw, fh, true)
+            return TextureResource.create(scaled).apply { toGlobal() }
+        }
+
         val next = runCatching {
             TextureResource.create(bitmap).apply { toGlobal() }
         }.getOrElse { firstErr ->
             val maxDim = max(bitmap.width, bitmap.height)
-            if (maxDim > 2048) {
+            if (maxDim > 4096) {
+                Log.w(
+                    TAG,
+                    "TextureResource.create($label ${bitmap.width}x${bitmap.height}) failed (${firstErr.message}); falling back to 4096px"
+                )
+                runCatching { uploadScaled(4096) }.getOrElse { err4k ->
+                    Log.w(
+                        TAG,
+                        "TextureResource.create($label 4096px) failed (${err4k.message}); falling back to 2048px"
+                    )
+                    uploadScaled(2048)
+                }
+            } else if (maxDim > 2048) {
                 Log.w(
                     TAG,
                     "TextureResource.create($label ${bitmap.width}x${bitmap.height}) failed (${firstErr.message}); falling back to <=2048px"
                 )
-                val scale = 2048f / maxDim.toFloat()
-                val fw = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
-                val fh = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
-                uploadedDim = max(fw, fh)
-                val scaled = Bitmap.createScaledBitmap(bitmap, fw, fh, true)
-                TextureResource.create(scaled).apply { toGlobal() }
+                uploadScaled(2048)
             } else {
                 throw firstErr
             }
@@ -1001,11 +1019,12 @@ private fun buildPortalTextures(
 }
 
 /**
- * True `4K` (`4096×4096` POT) mountain compositor:
+ * True `6K` (`6144×6144`) mountain compositor (with automatic `4K` fallback):
  * 1. Composites 1:1 at `2048×2048` directly from style-scoped Lanczos-3+CAS cached sources + optical lighting.
  * 2. Applies source-scale clarity (`stride=3` + `stride=1` CAS + deterministic ridge micro-detail)
  *    at the exact `768 -> 2048` pixel pitch AND snapshots a 256px feathered Gaussian blur preview.
- * 3. Streams `2048 -> 4096` (4K) via exact Catmull-Rom + dual-scale CAS + anti-dark-edge circular/dome feathering.
+ * 3. Streams `2048 -> 6144` (6K) via exact 3× Catmull-Rom + inline anti-dark-edge circular/dome feathering
+ *    + 1px micro-OLED FidelityFX CAS.
  */
 private fun composeMountainBitmapForSize(
     targetSize: Int,
@@ -1303,9 +1322,35 @@ private fun composeMountainBitmapForSize(
     val blurredPreview = PeakAssetEnhancer.createGaussianBlurredSnapshot(blurSeed, outSize = 256, blurRadius = 11)
     if (!blurSeed.isRecycled) blurSeed.recycle()
 
-    // 7. Stream 2048×2048 -> true 4K (4096×4096 POT, PICO Spatial SDK's proven hardware ceiling)
-    // via exact Catmull-Rom + dual-scale seam-free AMD FidelityFX CAS (<3.2 MB temp heap)
-    val finalOut: Bitmap = if (targetSize >= workSize * 2) {
+    // 7. Stream 2048×2048 -> true 6K (6144×6144) via 3× Catmull-Rom + inline anti-dark-edge feathering
+    // + 1px micro-OLED CAS (<1.7 MB temp Java heap), with automatic 4K fallback under memory pressure.
+    var featherAlreadyApplied = false
+    val finalOut: Bitmap = if (targetSize >= workSize * 3) {
+        val hi6k = runCatching {
+            val mask = if (applyPanoramaFeather) activeHeroFeatherAlpha else null
+            PeakAssetEnhancer.upscale3xStreamingBicubic(
+                source = out,
+                featherMaskAlpha = mask,
+                featherMaskSize = if (mask != null) 1024 else 0
+            )
+        }.onFailure { err ->
+            Log.w(TAG, "6K 3x upscale failed (${err.message}); falling back to 4K")
+        }.getOrNull()
+
+        if (hi6k != null) {
+            out.recycle()
+            featherAlreadyApplied = applyPanoramaFeather
+            // 1px FidelityFX CAS skips all transparent & feathered pixels (a < 245) automatically
+            PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi6k, sharpness = 0.88f, stride = 1)
+            hi6k
+        } else {
+            val hi4k = PeakAssetEnhancer.upscale2xStreamingBicubic(out)
+            out.recycle()
+            PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi4k, sharpness = 0.92f, stride = 1)
+            PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi4k, sharpness = 0.62f, stride = 2)
+            hi4k
+        }
+    } else if (targetSize >= workSize * 2) {
         val hi4k = PeakAssetEnhancer.upscale2xStreamingBicubic(out)
         out.recycle()
         PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi4k, sharpness = 0.92f, stride = 1)
@@ -1315,8 +1360,9 @@ private fun composeMountainBitmapForSize(
         out
     }
 
-    // 8. Apply anti-dark-edge circular (Shared Space) or smooth rounded-dome (Stage) feathering at full 4K
-    if (applyPanoramaFeather) {
+    // 8. Apply anti-dark-edge circular (Shared Space) or smooth rounded-dome (Stage) feathering
+    // when not already folded inline during 6K streaming upscale.
+    if (applyPanoramaFeather && !featherAlreadyApplied) {
         PeakAssetEnhancer.applyFeatherMaskAntiDarkEdge(finalOut, activeHeroFeatherAlpha, 1024)
     }
 
