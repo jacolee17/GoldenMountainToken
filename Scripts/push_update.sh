@@ -172,7 +172,7 @@ with open(dst, "w", encoding="utf-8") as f:
     f.write("\n")
 PY
   echo "✨ Local update preview written to: $PREVIEW_FILE"
-  echo "   Click '检查更新' in the Menu Bar or Studio HUD (or relaunch the app) to see the center Liquid Glass 「更新」 button immediately!"
+  echo "   Relaunch the app (auto-checks ~4.5s after launch) to see the center Liquid Glass 「更新」 button immediately!"
   echo "   Clear anytime with: ./Scripts/push_update.sh --clear-preview"
   exit 0
 fi

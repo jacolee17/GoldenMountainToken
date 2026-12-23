@@ -1004,9 +1004,9 @@ enum L10n {
 
     static func menuUpdateAvailable(_ version: String) -> String {
         pick(
-            zh: "✨ 更新可用：v\(version) — 立即更新...",
-            zhHant: "✨ 更新可用：v\(version) — 立即更新...",
-            en: "✨ Update Available: v\(version) — Update Now..."
+            zh: "✨ 更新可用：v\(version) — 立即更新",
+            zhHant: "✨ 更新可用：v\(version) — 立即更新",
+            en: "✨ Update Available: v\(version) — Update Now"
         )
     }
 
