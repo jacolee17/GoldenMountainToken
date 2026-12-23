@@ -170,13 +170,20 @@ class GoldenMountainCoreTest {
 
     @Test
     fun expandedFeatherMasksAreFiniteAndBounded() {
-        // Guard against IEEE-754 float32 +1 ULP overshoot in smootherstep (t near 1.0f)
-        // which previously made (1f - smootherstep(...)).pow(p) evaluate to Float.NaN.
+        // Guard against IEEE-754 float32 +1 ULP overshoot in smootherstep / raisedCosineFeather / perceptualReveal
+        var prevReveal = 0f
         for (i in 0..10_000) {
             val x = i / 10_000f
             val s = com.jacolee.goldenmountain.spatial.spatial.smootherstep(0f, 1f, x)
+            val r = com.jacolee.goldenmountain.spatial.spatial.perceptualReveal(0f, 1f, x, gamma = 1.90f)
+            val f = com.jacolee.goldenmountain.spatial.spatial.raisedCosineFeather(x, power = 1.20f)
             assertFalse("smootherstep must never be NaN at x=$x", s.isNaN())
+            assertFalse("perceptualReveal must never be NaN at x=$x", r.isNaN())
+            assertFalse("raisedCosineFeather must never be NaN at x=$x", f.isNaN())
             assertTrue("smootherstep must stay within [0, 1] at x=$x, got $s", s in 0f..1f)
+            assertTrue("perceptualReveal must be monotonically non-decreasing", r >= prevReveal - 1e-6f)
+            assertTrue("raisedCosineFeather must stay within [0, 1]", f in 0f..1f)
+            prevReveal = r
         }
 
         val masks = listOf(
@@ -192,6 +199,14 @@ class GoldenMountainCoreTest {
             assertEquals("Center of feather mask must be fully opaque", 255, centerAlpha)
             assertEquals("Outer corner of feather mask must fade to 0", 0, cornerAlpha)
         }
+
+        // Verify circular sky portal has a genuine wide progressive mist tail at r = 0.75..0.85
+        val sky = com.jacolee.goldenmountain.spatial.spatial.volumeCircleSkyFeatherAlpha
+        val aMid = sky[512 * 1024 + 896].toInt() and 0xFF // r = 0.75
+        val aOuter = sky[512 * 1024 + 947].toInt() and 0xFF // r = 0.85
+        assertTrue("Sky feather should retain visible progressive mist at r=0.75 (got $aMid)", aMid in 45..110)
+        assertTrue("Sky feather should retain gentle progressive mist at r=0.85 (got $aOuter)", aOuter in 12..45)
+        assertTrue("Sky feather must fade strictly outward", aMid > aOuter)
     }
 
     @Test

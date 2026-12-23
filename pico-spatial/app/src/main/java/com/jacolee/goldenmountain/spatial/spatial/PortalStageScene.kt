@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -60,7 +61,9 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -288,7 +291,8 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     private var targetCloudsOpacity = 0f
     private var hasHeroBitmap = false
     private var hasBlurTransitionBitmap = false
-    private var lastExpansionProgress = 1f
+    private var seededBlurPeakStyleKey: String? = null
+    private var lastExpansionProgress = 0f
     private var lastSwitchHeroAlpha = 1f
     private var lastSwitchBlurAlpha = 0f
 
@@ -358,19 +362,18 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
         if (!initialized || closed || appliedBlurBitmap === bitmap) return
         appliedBlurBitmap = bitmap
         if (bitmap == null || bitmap.isRecycled) {
-            hasBlurTransitionBitmap = false
-            heroBlurTransitionEntity.enabled = false
-            heroBlurMaterial?.setOpacity(0f)
+            updateDynamicParams(lastExpansionProgress, lastSwitchHeroAlpha, lastSwitchBlurAlpha)
             return
         }
         runCatching {
             val (tex, _) = replaceTexture(heroBlurMaterial, heroBlurTexture, bitmap, "heroBlur")
             heroBlurTexture = tex
+            seededBlurPeakStyleKey = null
             hasBlurTransitionBitmap = heroBlurTexture != null
             updateDynamicParams(lastExpansionProgress, lastSwitchHeroAlpha, lastSwitchBlurAlpha)
         }.onFailure { err ->
             Log.w(TAG, "Failed to upload Gaussian blur transition bitmap: ${err.message}")
-            hasBlurTransitionBitmap = false
+            hasBlurTransitionBitmap = heroBlurTexture != null
         }
     }
 
@@ -406,10 +409,18 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
             Log.e(TAG, "Upload hero failed: ${it.message}", it)
         }
 
-        // Pre-seed blur layer with a valid 256px texture on first upload (remains disabled until peak switch)
-        if (heroBlurTexture == null && prepared.blurredHeroPreview != null && !prepared.blurredHeroPreview.isRecycled) {
+        // Seed or refresh the 256px Gaussian mist silhouette for progressive mist-to-6K opening reveal
+        // (whenever not actively displaying an outgoing peak's switch blur).
+        val preview = prepared.blurredHeroPreview
+        if (appliedBlurBitmap == null &&
+            preview != null &&
+            !preview.isRecycled &&
+            (heroBlurTexture == null || seededBlurPeakStyleKey != prepared.peakStyleKey)
+        ) {
             runCatching {
-                heroBlurTexture = replaceTexture(heroBlurMaterial, null, prepared.blurredHeroPreview, "heroBlurSeed").first
+                heroBlurTexture = replaceTexture(heroBlurMaterial, heroBlurTexture, preview, "heroBlurSeed").first
+                seededBlurPeakStyleKey = prepared.peakStyleKey
+                hasBlurTransitionBitmap = heroBlurTexture != null
             }.onFailure { Log.w(TAG, "Seed heroBlur failed: ${it.message}") }
         }
 
@@ -429,7 +440,12 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     }
 
     /**
-     * Pure smooth stationary fade-in + 3D Gaussian-blur peak-switch cross-dissolve (zero motion!).
+     * Stationary 5-act perceptual progressive emergence (zero translation or scale motion):
+     * 1. `0.00..0.48`: Feathered alpine sky atmosphere breathes open gently.
+     * 2. `0.10..0.60`: Alpenglow aura + soft 256px Gaussian mountain mist materialize.
+     * 3. `0.26..0.84`: 6K sculpted mountain crystallizes through the mist into razor focus.
+     * 4. `0.48..0.92`: Midground alpine valley clouds drift into foreground stereo depth.
+     * 5. `0.62..1.00`: Luminous Liquid Glass summit typography (`1w · 56%`) illuminates last.
      */
     fun updateDynamicParams(
         expansionProgress: Float,
@@ -444,15 +460,20 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
         lastSwitchHeroAlpha = sHero
         lastSwitchBlurAlpha = sBlur
 
-        // Keep vistaRoot 100% stationary at origin & 1:1 scale (no translation or zoom animation)
-        val heroReveal = smootherstep(0.00f, 0.52f, t)
-        val skyReveal = smootherstep(0.00f, 0.62f, t)
-        val haloReveal = smootherstep(0.10f, 0.76f, t)
-        val typoReveal = smootherstep(0.14f, 0.80f, t)
-        val cloudReveal = smootherstep(0.22f, 0.92f, t)
+        // Perceptual gamma-curved reveals so micro-OLED alpha ramps whisper-soft from 0% without popping
+        val skyReveal = perceptualReveal(0.00f, 0.48f, t, gamma = 1.90f)
+        val haloReveal = perceptualReveal(0.10f, 0.60f, t, gamma = 1.85f)
+        val openingBlurIn = perceptualReveal(0.12f, 0.46f, t, gamma = 1.65f)
+        val openingBlurOut = (1f - smootherstep(0.42f, 0.84f, t)).coerceIn(0f, 1f)
+        val openingBlurReveal = (openingBlurIn * openingBlurOut * 0.78f).coerceIn(0f, 1f)
+        val heroReveal = perceptualReveal(0.26f, 0.84f, t, gamma = 1.95f)
+        val cloudReveal = perceptualReveal(0.48f, 0.92f, t, gamma = 1.80f)
+        val typoReveal = perceptualReveal(0.62f, 1.00f, t, gamma = 1.85f)
 
         val heroOp = (targetHeroOpacity * heroReveal * sHero).coerceIn(0f, 1f)
-        val blurOp = (targetHeroOpacity * heroReveal * sBlur).coerceIn(0f, 1f)
+        val switchBlurOp = (targetHeroOpacity * heroReveal * sBlur).coerceIn(0f, 1f)
+        val openingBlurOp = (targetHeroOpacity * openingBlurReveal * sHero).coerceIn(0f, 1f)
+        val blurOp = max(switchBlurOp, openingBlurOp).coerceIn(0f, 1f)
         val skyOp = (targetSkyOpacity * skyReveal).coerceIn(0f, 1f)
         val haloOp = (targetHaloOpacity * haloReveal).coerceIn(0f, 1f)
         val typoOp = typoReveal.coerceIn(0f, 1f)
@@ -465,12 +486,12 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
         heroMaterial?.setOpacity(heroOp)
         cloudsMaterial?.setOpacity(cloudOp)
 
-        portalSkyEntity.enabled = skyOp > 0.005f
-        alpenglowHaloEntity.enabled = haloOp > 0.005f
-        heroTypographyEntity.enabled = typoOp > 0.005f
-        heroBlurTransitionEntity.enabled = hasBlurTransitionBitmap && blurOp > 0.005f
-        heroMountainEntity.enabled = hasHeroBitmap && heroOp > 0.005f
-        midgroundCloudEntity.enabled = cloudOp > 0.005f
+        portalSkyEntity.enabled = skyOp > 0.004f
+        alpenglowHaloEntity.enabled = haloOp > 0.004f
+        heroTypographyEntity.enabled = typoOp > 0.004f
+        heroBlurTransitionEntity.enabled = hasBlurTransitionBitmap && blurOp > 0.004f
+        heroMountainEntity.enabled = hasHeroBitmap && heroOp > 0.004f
+        midgroundCloudEntity.enabled = cloudOp > 0.004f
     }
 
     /**
@@ -641,7 +662,7 @@ fun PortalVolumeScene(
         state = state,
         controller = controller,
         meshBundle = meshBundle,
-        expandSteps = 36,
+        expandDurationMs = 2300L,
         modifier = modifier
     )
 }
@@ -674,10 +695,15 @@ fun PortalStageScene(
         state = state,
         controller = controller,
         meshBundle = meshBundle,
-        expandSteps = 42,
+        expandDurationMs = 2600L,
         modifier = modifier
     )
 }
+
+private class RevealClockState(
+    var isAnimating: Boolean = false,
+    var liveProgress: Float = 0f
+)
 
 @Composable
 private fun VistaSpatialCanvas(
@@ -685,7 +711,7 @@ private fun VistaSpatialCanvas(
     state: PortalSceneState,
     controller: PortalSceneController,
     meshBundle: VistaMeshBundle,
-    expandSteps: Int,
+    expandDurationMs: Long,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -693,6 +719,7 @@ private fun VistaSpatialCanvas(
     val targetPeakStyleKey = "${state.activePeak.assetKey}_${state.activeStyle.id}"
 
     val sceneHolder = remember(sceneName) { VistaSceneHolder(sceneName) }
+    val revealClock = remember(sceneName) { RevealClockState() }
     var preparedTextures by remember(sceneName) { mutableStateOf<PreparedPortalTextures?>(null) }
     var texturesUploaded by remember(sceneName) { mutableStateOf(false) }
 
@@ -829,7 +856,8 @@ private fun VistaSpatialCanvas(
             }
     }
 
-    // Pure smooth stationary fade-in once textures upload (zero translation or scale motion)
+    // True 90Hz VSync progressive emergence once 6K textures finish uploading (zero motion/zoom):
+    // waits 2 frames + 140ms so SpatialRenderServer flushes 6K VRAM cleanly before frame 0 fades in.
     LaunchedEffect(texturesUploaded, state.portalPlayToken) {
         if (!texturesUploaded) return@LaunchedEffect
         val cur = controller.state.value
@@ -840,11 +868,43 @@ private fun VistaSpatialCanvas(
             return@LaunchedEffect
         }
 
-        controller.applyExpansionProgress(0.0f)
-        for (i in 1..expandSteps) {
-            if (!controller.state.value.autoExpandActive) break
-            controller.applyExpansionProgress(i.toFloat() / expandSteps)
-            delay(26L)
+        revealClock.isAnimating = true
+        revealClock.liveProgress = 0f
+        try {
+            controller.applyExpansionProgress(0.0f)
+            sceneHolder.updateDynamicParams(0.0f, switchHeroAlpha, switchBlurAlpha)
+
+            // Let PICO SpatialRenderServer commit the newly uploaded 6K texture so frame 0 is never skipped
+            withFrameNanos { }
+            withFrameNanos { }
+            delay(140L)
+
+            val durationNs = expandDurationMs * 1_000_000L
+            var startNs = 0L
+            var lastControllerSyncNs = 0L
+
+            while (controller.state.value.autoExpandActive) {
+                val progress = withFrameNanos { nowNs ->
+                    if (startNs == 0L) startNs = nowNs
+                    val elapsedNs = (nowNs - startNs).coerceAtLeast(0L)
+                    val p = (elapsedNs.toDouble() / durationNs.toDouble()).toFloat().coerceIn(0f, 1f)
+                    revealClock.liveProgress = p
+                    sceneHolder.updateDynamicParams(p, switchHeroAlpha, switchBlurAlpha)
+                    if (nowNs - lastControllerSyncNs >= 65_000_000L || p >= 1f) {
+                        lastControllerSyncNs = nowNs
+                        controller.applyExpansionProgress(p)
+                    }
+                    p
+                }
+                if (progress >= 1f) break
+            }
+            if (controller.state.value.autoExpandActive) {
+                revealClock.liveProgress = 1f
+                sceneHolder.updateDynamicParams(1f, switchHeroAlpha, switchBlurAlpha)
+                controller.applyExpansionProgress(1f)
+            }
+        } finally {
+            revealClock.isAnimating = false
         }
     }
 
@@ -857,6 +917,7 @@ private fun VistaSpatialCanvas(
 
     val currentPrepared = preparedTextures
     val currentExpansion = state.expansionProgress
+    val effectiveExpansion = if (revealClock.isAnimating) revealClock.liveProgress else currentExpansion
     val curBlurBmp = activeBlurBitmap
     val curSwitchHeroAlpha = switchHeroAlpha
     val curSwitchBlurAlpha = switchBlurAlpha
@@ -870,18 +931,18 @@ private fun VistaSpatialCanvas(
             if (sceneHolder.appliedTextureKey != null) {
                 texturesUploaded = true
             }
-            sceneHolder.updateDynamicParams(currentExpansion, curSwitchHeroAlpha, curSwitchBlurAlpha)
+            sceneHolder.updateDynamicParams(effectiveExpansion, curSwitchHeroAlpha, curSwitchBlurAlpha)
         },
         update = { _, _ ->
             sceneHolder.setBlurTransitionBitmap(curBlurBmp)
-            sceneHolder.updateDynamicParams(currentExpansion, curSwitchHeroAlpha, curSwitchBlurAlpha)
+            sceneHolder.updateDynamicParams(effectiveExpansion, curSwitchHeroAlpha, curSwitchBlurAlpha)
             currentPrepared?.let {
                 sceneHolder.applyTextures(it)
                 if (sceneHolder.appliedTextureKey != null && !texturesUploaded) {
                     texturesUploaded = true
                 }
             }
-            sceneHolder.updateDynamicParams(currentExpansion, curSwitchHeroAlpha, curSwitchBlurAlpha)
+            sceneHolder.updateDynamicParams(effectiveExpansion, curSwitchHeroAlpha, curSwitchBlurAlpha)
         }
     )
 }
@@ -1374,6 +1435,21 @@ internal fun smootherstep(edge0: Float, edge1: Float, x: Float): Float {
     return (t * t * t * (t * (t * 6f - 15f) + 10f)).coerceIn(0f, 1f)
 }
 
+internal fun perceptualReveal(edge0: Float, edge1: Float, x: Float, gamma: Float = 1.90f): Float {
+    return smootherstep(edge0, edge1, x).coerceIn(0f, 1f).pow(gamma).coerceIn(0f, 1f)
+}
+
+/**
+ * Ultra-progressive raised-cosine feather (`0.5 * (1 + cos(pi * u)) ^ power`) with gentle derivative
+ * (max slope `pi/2` vs `1.875` for `smootherstep`) so alpha dissolves smoothly across the entire
+ * outer portal halo with zero visible cutoff ring and guaranteed `[0f, 1f]` finiteness.
+ */
+internal fun raisedCosineFeather(u: Float, power: Float): Float {
+    val clamped = u.coerceIn(0f, 1f)
+    val halfCos = (0.5 * (1.0 + cos(PI * clamped.toDouble()))).toFloat().coerceIn(0f, 1f)
+    return halfCos.pow(power).coerceIn(0f, 1f)
+}
+
 /**
  * Signed distance field for a rounded rectangle centered at the origin with half-extents `(hx, hy)`
  * and circular corner radius `r` (all in degrees). Negative inside, zero on perimeter, positive outside.
@@ -1389,9 +1465,9 @@ private fun sdRoundedBox(px: Float, py: Float, hx: Float, hy: Float, r: Float): 
 }
 
 /**
- * Pure 360° circular soft-feather table (`1024×1024`) for the Shared Space `vol_feathered_sky`
- * portal: fully opaque core inside `r <= 0.48`, then concave `pow(1.65)` exponential mist falloff
- * to `0.000` at `r = 0.99` — perfectly round with zero boxy corners or abrupt dark rings.
+ * Pure 360° ultra-progressive circular feather table (`1024×1024`) for the Shared Space
+ * `vol_feathered_sky` portal: crisp core inside `r <= 0.38`, then continuous raised-cosine
+ * mist falloff all the way across `r = 0.38..0.995` (`61%` radial transition band — zero cutoff ring!).
  */
 internal val volumeCircleSkyFeatherAlpha: ByteArray by lazy {
     val w = 1024
@@ -1404,8 +1480,8 @@ internal val volumeCircleSkyFeatherAlpha: ByteArray by lazy {
         for (x in 0 until w) {
             val nx = (x.toFloat() / (w - 1) - 0.5f) * 2f
             val r = sqrt(nx * nx + ny2)
-            val base = (1f - smootherstep(0.48f, 0.99f, r)).coerceIn(0f, 1f)
-            val alpha = base.pow(1.65f)
+            val u = (r - 0.38f) / (0.995f - 0.38f)
+            val alpha = raisedCosineFeather(u, power = 1.18f)
             out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
         }
     }
@@ -1413,9 +1489,9 @@ internal val volumeCircleSkyFeatherAlpha: ByteArray by lazy {
 }
 
 /**
- * Pure 360° circular soft-feather table (`1024×1024`) for the Shared Space `vol_hero_mountain`
- * portal: crisp peak & valley core inside `r <= 0.54`, dissolving smoothly to `0.000` at `r = 0.94`
- * (nested strictly inside the `0.99` sky circle so no mountain rim ever pokes out).
+ * Pure 360° ultra-progressive circular feather table (`1024×1024`) for the Shared Space
+ * `vol_hero_mountain` portal: crisp 6K peak core inside `r <= 0.42`, dissolving progressively
+ * across `r = 0.42..0.93` strictly nested inside the `0.995` sky halo so no mountain rim pokes out.
  */
 internal val volumeCircleHeroFeatherAlpha: ByteArray by lazy {
     val w = 1024
@@ -1428,8 +1504,8 @@ internal val volumeCircleHeroFeatherAlpha: ByteArray by lazy {
         for (x in 0 until w) {
             val nx = (x.toFloat() / (w - 1) - 0.5f) * 2f
             val r = sqrt(nx * nx + ny2)
-            val base = (1f - smootherstep(0.54f, 0.94f, r)).coerceIn(0f, 1f)
-            val alpha = base.pow(1.50f)
+            val u = (r - 0.42f) / (0.93f - 0.42f)
+            val alpha = raisedCosineFeather(u, power = 1.25f)
             out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
         }
     }
@@ -1437,8 +1513,8 @@ internal val volumeCircleHeroFeatherAlpha: ByteArray by lazy {
 }
 
 /**
- * Cached 1024×1024 rounder-corner (`r = 25°`) smooth alpha table for the Full Space Stage
- * `portal_feathered_sky_shell`.
+ * Cached 1024×1024 rounder-corner (`r = 25°`) ultra-progressive raised-cosine alpha table for the
+ * Full Space Stage `portal_feathered_sky_shell`.
  */
 internal val portalSkyFeatherMaskAlpha: ByteArray by lazy {
     val w = 1024
@@ -1449,8 +1525,8 @@ internal val portalSkyFeatherMaskAlpha: ByteArray by lazy {
         val pitchDeg = 55.0f - vTopDown * 94.0f
         val botWeight = smootherstep(-14.0f, -30.0f, pitchDeg)
         val topWeight = smootherstep(24.0f, 42.0f, pitchDeg)
-        val featherIn = 12.5f * (1.0f - 0.35f * botWeight)
-        val featherOut = 17.5f * (1.0f - 0.30f * botWeight) - 2.5f * topWeight
+        val featherIn = 15.0f * (1.0f - 0.32f * botWeight)
+        val featherOut = 20.5f * (1.0f - 0.28f * botWeight) - 2.5f * topWeight
         val row = y * w
 
         for (x in 0 until w) {
@@ -1458,8 +1534,7 @@ internal val portalSkyFeatherMaskAlpha: ByteArray by lazy {
             val yawDeg = (u - 0.5f) * 102.0f
             val sd = sdRoundedBox(yawDeg, pitchDeg - 5.0f, hx = 28.5f, hy = 35.5f, r = 25.0f)
             val t = (sd + featherIn) / (featherIn + featherOut)
-            val base = (1f - smootherstep(0f, 1f, t)).coerceIn(0f, 1f)
-            val alpha = base.pow(1.45f)
+            val alpha = raisedCosineFeather(t, power = 1.20f)
             out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
         }
     }
@@ -1467,7 +1542,8 @@ internal val portalSkyFeatherMaskAlpha: ByteArray by lazy {
 }
 
 /**
- * Cached 1024×1024 rounder-corner (`r = 22°`) alpha table for the Full Space Stage `hero_mountain_shell`.
+ * Cached 1024×1024 rounder-corner (`r = 22°`) ultra-progressive raised-cosine alpha table for the
+ * Full Space Stage `hero_mountain_shell`.
  */
 internal val heroMountainFeatherMaskAlpha: ByteArray by lazy {
     val w = 1024
@@ -1477,8 +1553,8 @@ internal val heroMountainFeatherMaskAlpha: ByteArray by lazy {
         val vTopDown = y.toFloat() / (h - 1)
         val pitchDeg = 39.0f - vTopDown * 78.0f
         val botWeight = smootherstep(-14.0f, -28.0f, pitchDeg)
-        val featherIn = 9.5f * (1.0f - 0.35f * botWeight)
-        val featherOut = 11.5f * (1.0f - 0.20f * botWeight)
+        val featherIn = 11.8f * (1.0f - 0.32f * botWeight)
+        val featherOut = 13.8f * (1.0f - 0.20f * botWeight)
         val row = y * w
 
         for (x in 0 until w) {
@@ -1486,8 +1562,7 @@ internal val heroMountainFeatherMaskAlpha: ByteArray by lazy {
             val yawDeg = (u - 0.5f) * 78.0f
             val sd = sdRoundedBox(yawDeg, pitchDeg - 2.5f, hx = 28.0f, hy = 33.8f, r = 22.0f)
             val t = (sd + featherIn) / (featherIn + featherOut)
-            val base = (1f - smootherstep(0f, 1f, t)).coerceIn(0f, 1f)
-            val alpha = base.pow(1.35f)
+            val alpha = raisedCosineFeather(t, power = 1.18f)
             out[row + x] = (alpha * 255f).roundToInt().coerceIn(0, 255).toByte()
         }
     }
