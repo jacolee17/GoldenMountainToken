@@ -284,11 +284,23 @@ private final class UpdateDownloadDelegate: NSObject, URLSessionDownloadDelegate
 
 @MainActor
 final class AppUpdateManager: ObservableObject {
-    @Published var state: UpdateState = .idle
+    @Published var state: UpdateState = .idle {
+        didSet {
+            switch state {
+            case .downloading, .verifying, .installing, .readyToRelaunch:
+                break
+            default:
+                if activeUpdateWidgetId != nil {
+                    activeUpdateWidgetId = nil
+                }
+            }
+        }
+    }
     @Published var availableRelease: UpdateReleaseInfo? = nil
     @Published var lastCheckedAt: Date? = nil
     @Published var skippedVersion: String?
     @Published var dismissedPushId: String?
+    @Published var activeUpdateWidgetId: String? = nil
 
     var onPersistenceChanged: ((String?, String?) -> Void)?
     var onBeforeRelaunch: (() -> Void)?
@@ -357,6 +369,22 @@ final class AppUpdateManager: ObservableObject {
         default:
             return false
         }
+    }
+
+    var isUpdateInFlight: Bool {
+        switch state {
+        case .downloading, .verifying, .installing, .readyToRelaunch:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Returns true for all OTHER mountain widgets once one widget has started updating,
+    /// so sibling Update buttons turn grayed-out and non-clickable.
+    func isWidgetDisabledDuringUpdate(_ widgetId: String) -> Bool {
+        guard isUpdateInFlight, let activeId = activeUpdateWidgetId else { return false }
+        return activeId != widgetId
     }
 
     // MARK: - Scheduling & Preview
@@ -507,10 +535,13 @@ final class AppUpdateManager: ObservableObject {
         }
     }
 
-    /// Invoked directly when the user clicks the centered Liquid Glass "更新" button on a desktop widget.
+    /// Invoked directly when the user clicks the centered Liquid Glass "更新" button on any desktop widget.
     /// Starts silent background download & install with zero modal popup whenever a payload is available;
-    /// opens the detail sheet only if user clicks again mid-download, on failure, or when no direct archive exists.
-    func startSilentWidgetUpdate(onNeedsSheet: () -> Void) {
+    /// records the initiating widget so all other mountains' update buttons turn grayed-out and non-clickable.
+    func startSilentWidgetUpdate(fromWidgetId: String? = nil, onNeedsSheet: () -> Void) {
+        if let wid = fromWidgetId, isWidgetDisabledDuringUpdate(wid) {
+            return
+        }
         if isDownloadingOrInstalling {
             onNeedsSheet()
             return
@@ -528,10 +559,12 @@ final class AppUpdateManager: ObservableObject {
             return
         }
         if rel.preferredDownloadURL != nil {
+            activeUpdateWidgetId = fromWidgetId
             startDownloadAndInstall()
             return
         }
         if rel.source == "local_preview" || rel.source == "cli_preview" {
+            activeUpdateWidgetId = fromWidgetId
             runSilentPreviewSelfUpdate(release: rel)
             return
         }

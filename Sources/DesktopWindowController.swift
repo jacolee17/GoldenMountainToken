@@ -669,7 +669,7 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
     }
     @objc private func menuConnectAgents() { hub.connectInstalledAgents() }
     @objc private func menuStartAutoUpdate() {
-        hub.updater.startSilentWidgetUpdate { [weak self] in
+        hub.updater.startSilentWidgetUpdate(fromWidgetId: hub.config.widgets.first?.id) { [weak self] in
             self?.updatePanel.show()
         }
     }

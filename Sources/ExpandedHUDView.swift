@@ -888,7 +888,9 @@ struct ExpandedMountainHUDView: View {
     @ViewBuilder
     private func updateFooterRow(tokens: MountainSkinTokens) -> some View {
         if let rel = hub.updater.availableRelease {
+            let isMutedSibling = hub.updater.isWidgetDisabledDuringUpdate(widgetId)
             let pillText: String = {
+                if isMutedSibling { return L10n.hudUpdateActionPill }
                 switch hub.updater.state {
                 case .downloading(_, let progress, _, _):
                     return "\(Int(round(progress * 100)))%"
@@ -903,38 +905,40 @@ struct ExpandedMountainHUDView: View {
                 }
             }()
             Button(action: {
-                hub.updater.startSilentWidgetUpdate {
+                guard !isMutedSibling else { return }
+                hub.updater.startSilentWidgetUpdate(fromWidgetId: widgetId) {
                     hub.openUpdateSheet()
                 }
             }) {
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.down.circle.fill")
                         .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundColor(tokens.brightHighlight)
+                        .foregroundColor(isMutedSibling ? Color.white.opacity(0.42) : tokens.brightHighlight)
                     Text(L10n.hudUpdateAvailableBanner(rel.version))
                         .font(.system(size: 9.0, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white.opacity(0.94))
+                        .foregroundColor(.white.opacity(isMutedSibling ? 0.45 : 0.94))
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     Text(pillText)
                         .font(.system(size: 8.4, weight: .bold, design: .rounded))
-                        .foregroundColor(Color(red: 0.14, green: 0.08, blue: 0.02))
+                        .foregroundColor(isMutedSibling ? Color.white.opacity(0.48) : Color(red: 0.14, green: 0.08, blue: 0.02))
                         .padding(.horizontal, 7.5)
                         .padding(.vertical, 2.2)
-                        .background(Capsule().fill(tokens.brightHighlight))
+                        .background(Capsule().fill(isMutedSibling ? Color.white.opacity(0.14) : tokens.brightHighlight))
                 }
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5.5)
                 .background(
                     RoundedRectangle(cornerRadius: 8.5, style: .continuous)
-                        .fill(tokens.primaryAccent.opacity(0.16))
+                        .fill(isMutedSibling ? Color.white.opacity(0.05) : tokens.primaryAccent.opacity(0.16))
                         .overlay(
                             RoundedRectangle(cornerRadius: 8.5, style: .continuous)
-                                .strokeBorder(tokens.brightHighlight.opacity(0.42), lineWidth: 0.75)
+                                .strokeBorder(isMutedSibling ? Color.white.opacity(0.12) : tokens.brightHighlight.opacity(0.42), lineWidth: 0.75)
                         )
                 )
             }
             .buttonStyle(.plain)
+            .disabled(isMutedSibling)
         }
     }
 

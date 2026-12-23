@@ -137,31 +137,87 @@ private struct LiquidGlassUpdatePillStyle: ButtonStyle {
 
 struct WidgetUpdateGlassButton: View {
     @ObservedObject var updater: AppUpdateManager
+    let widgetId: String
     let accentColor: Color
     let highlightColor: Color
     let onTapUpdate: () -> Void
 
     @ViewState private var isPillHovered: Bool = false
 
-    var body: some View {
-        let isDownloading = updater.isDownloadingOrInstalling
+    private var isMutedSibling: Bool {
+        updater.isWidgetDisabledDuringUpdate(widgetId)
+    }
 
-        Button(action: onTapUpdate) {
-            pillLabelContent
+    var body: some View {
+        let isDownloading = updater.isDownloadingOrInstalling && !isMutedSibling
+
+        Group {
+            if isMutedSibling {
+                disabledPillView
+                    .contentShape(Capsule())
+                    .onTapGesture {
+                        // Intentionally absorb clicks while grayed-out so sibling widgets neither re-trigger update nor open HUD
+                    }
+            } else {
+                Button(action: onTapUpdate) {
+                    pillLabelContent
+                }
+                .buttonStyle(
+                    LiquidGlassUpdatePillStyle(
+                        isHovered: isPillHovered,
+                        accentColor: accentColor,
+                        highlightColor: highlightColor,
+                        isDownloading: isDownloading
+                    )
+                )
+                .contentShape(Capsule())
+                .onHover { hovering in
+                    isPillHovered = hovering
+                }
+                .onAppear {
+                    isPillHovered = false
+                }
+                .help(tooltipText)
+            }
         }
-        .buttonStyle(
-            LiquidGlassUpdatePillStyle(
-                isHovered: isPillHovered,
-                accentColor: accentColor,
-                highlightColor: highlightColor,
-                isDownloading: isDownloading
-            )
+        .animation(.easeOut(duration: 0.18), value: isMutedSibling)
+    }
+
+    private var disabledPillView: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundColor(Color.white.opacity(0.42))
+
+            Text(L10n.updateWidgetButtonTitle)
+                .font(.system(size: 11.8, weight: .semibold, design: .rounded))
+                .tracking(0.3)
+                .foregroundColor(Color.white.opacity(0.44))
+        }
+        .padding(.horizontal, 13)
+        .frame(height: 30)
+        .background(
+            ZStack {
+                Capsule()
+                    .fill(Color(white: 0.24).opacity(0.34))
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.10),
+                                Color.white.opacity(0.04)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                Capsule()
+                    .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.75)
+            }
         )
-        .contentShape(Capsule())
-        .onHover { hovering in
-            isPillHovered = hovering
-        }
-        .help(tooltipText)
+        .compositingGroup()
+        .saturation(0.0)
+        .opacity(0.72)
     }
 
     @ViewBuilder

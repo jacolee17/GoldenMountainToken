@@ -70,7 +70,6 @@ struct ComposableMountainWidgetView: View {
     @ViewBuilder
     private func updatePromptOverlay(widget: WidgetInstanceConfig) -> some View {
         let shouldShow = (staticPhase == nil)
-            && (hub.updatePromptTargetWidgetId == widgetId)
             && hub.updater.shouldShowWidgetPrompt
         Group {
             if shouldShow {
@@ -81,10 +80,11 @@ struct ComposableMountainWidgetView: View {
                     Spacer()
                     WidgetUpdateGlassButton(
                         updater: hub.updater,
+                        widgetId: widgetId,
                         accentColor: tokens.primaryAccent,
                         highlightColor: tokens.brightHighlight,
                         onTapUpdate: {
-                            hub.updater.startSilentWidgetUpdate {
+                            hub.updater.startSilentWidgetUpdate(fromWidgetId: widgetId) {
                                 hub.openUpdateSheet()
                             }
                         }
