@@ -631,6 +631,7 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
     }
 
     func teardown() {
+        hub.updater.stopBackgroundChecks()
         if let existing = statusItem {
             NSStatusBar.system.removeStatusItem(existing)
             statusItem = nil

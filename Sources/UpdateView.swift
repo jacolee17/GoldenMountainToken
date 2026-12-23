@@ -205,73 +205,91 @@ struct WidgetUpdateGlassButton: View {
     var body: some View {
         let isDownloading = updater.isDownloadingOrInstalling
 
-        HStack(spacing: 5) {
-            Button(action: onTapUpdate) {
-                pillLabelContent
+        HStack(spacing: 0) {
+            // Symmetrical invisible counterweight on the left so revealing the trailing snooze button
+            // on hover never shifts the centered Liquid Glass "更新" pill horizontally by even a pixel.
+            if canDismiss {
+                Color.clear
+                    .frame(width: 24, height: 1)
+                    .allowsHitTesting(false)
             }
-            .buttonStyle(
-                LiquidGlassUpdatePillStyle(
-                    isHovered: isPillHovered,
-                    sheenPhase: sheenPhase,
-                    accentColor: accentColor,
-                    highlightColor: highlightColor,
-                    isDownloading: isDownloading
+
+            HStack(spacing: 5) {
+                Button(action: onTapUpdate) {
+                    pillLabelContent
+                }
+                .buttonStyle(
+                    LiquidGlassUpdatePillStyle(
+                        isHovered: isPillHovered,
+                        sheenPhase: sheenPhase,
+                        accentColor: accentColor,
+                        highlightColor: highlightColor,
+                        isDownloading: isDownloading
+                    )
                 )
+                .onHover { hovering in
+                    isPillHovered = hovering
+                    setPointingCursor(hovering || isDismissHovered)
+                    if hovering {
+                        sheenPhase = -1.35
+                        withAnimation(.easeInOut(duration: 0.62)) {
+                            sheenPhase = 1.35
+                        }
+                    } else {
+                        sheenPhase = -1.35
+                    }
+                }
+                .help(tooltipText)
+
+                // Subtle trailing Liquid Glass snooze button revealed only on hover (when non-mandatory).
+                // Fixed 19x19 slot prevents horizontal jump; hit-testing activates only while hovered.
+                if canDismiss {
+                    Button(action: {
+                        setPointingCursor(false)
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            updater.dismissWidgetPrompt()
+                        }
+                    }) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 7.5, weight: .bold))
+                            .foregroundColor(Color.white.opacity(isDismissHovered ? 0.96 : 0.72))
+                            .frame(width: 19, height: 19)
+                            .background(
+                                ZStack {
+                                    Circle().fill(Color.black.opacity(isDismissHovered ? 0.48 : 0.34))
+                                    Circle().fill(Color.white.opacity(isDismissHovered ? 0.18 : 0.08))
+                                    Circle().strokeBorder(Color.white.opacity(isDismissHovered ? 0.56 : 0.28), lineWidth: 0.75)
+                                }
+                            )
+                            .scaleEffect(isDismissHovered ? 1.10 : 1.0)
+                            .animation(.spring(response: 0.22, dampingFraction: 0.72), value: isDismissHovered)
+                    }
+                    .buttonStyle(.plain)
+                    .opacity(isZoneHovered ? 1.0 : 0.0)
+                    .scaleEffect(isZoneHovered ? 1.0 : 0.70)
+                    .allowsHitTesting(isZoneHovered)
+                    .animation(.spring(response: 0.22, dampingFraction: 0.74), value: isZoneHovered)
+                    .onHover { hovering in
+                        isDismissHovered = hovering
+                        setPointingCursor(hovering || isPillHovered)
+                    }
+                    .help(L10n.updateSnoozeTooltip)
+                }
+            }
+            .background(
+                // Invisible hover bridge across the 5pt gap while hovered so gliding from pill to × never flickers
+                Color.clear
+                    .contentShape(Rectangle())
+                    .allowsHitTesting(isZoneHovered)
             )
             .onHover { hovering in
-                isPillHovered = hovering
-                setPointingCursor(hovering || isDismissHovered)
-                if hovering {
-                    sheenPhase = -1.35
-                    withAnimation(.easeInOut(duration: 0.62)) {
-                        sheenPhase = 1.35
-                    }
-                } else {
-                    sheenPhase = -1.35
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    isZoneHovered = hovering
                 }
-            }
-            .help(tooltipText)
-
-            // Subtle trailing Liquid Glass snooze button revealed only on hover (when non-mandatory)
-            if isZoneHovered && canDismiss {
-                Button(action: {
+                if !hovering {
+                    isDismissHovered = false
                     setPointingCursor(false)
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        updater.dismissWidgetPrompt()
-                    }
-                }) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 7.5, weight: .bold))
-                        .foregroundColor(Color.white.opacity(isDismissHovered ? 0.96 : 0.72))
-                        .frame(width: 19, height: 19)
-                        .background(
-                            ZStack {
-                                Circle().fill(Color.black.opacity(isDismissHovered ? 0.48 : 0.34))
-                                Circle().fill(Color.white.opacity(isDismissHovered ? 0.18 : 0.08))
-                                Circle().strokeBorder(Color.white.opacity(isDismissHovered ? 0.56 : 0.28), lineWidth: 0.75)
-                            }
-                        )
-                        .scaleEffect(isDismissHovered ? 1.10 : 1.0)
-                        .animation(.spring(response: 0.22, dampingFraction: 0.72), value: isDismissHovered)
                 }
-                .buttonStyle(.plain)
-                .onHover { hovering in
-                    isDismissHovered = hovering
-                    setPointingCursor(hovering || isPillHovered)
-                }
-                .help(L10n.updateSnoozeTooltip)
-                .transition(.scale(scale: 0.7).combined(with: .opacity))
-            }
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.18)) {
-                isZoneHovered = hovering
-            }
-            if !hovering {
-                isDismissHovered = false
-                setPointingCursor(false)
             }
         }
         .onDisappear {
@@ -459,7 +477,6 @@ private struct SheetLiquidGlassButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
         configuration.label
-            .scaleEffect(pressed ? 0.965 : (isHovered ? 1.015 : 1.0))
             .background(
                 ZStack {
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
@@ -489,9 +506,17 @@ private struct SheetLiquidGlassButtonStyle: ButtonStyle {
                 }
             )
             .shadow(color: accent.opacity(isHovered ? 0.42 : 0.24), radius: isHovered ? 12 : 7, x: 0, y: pressed ? 1 : 3)
+            .scaleEffect(pressed ? 0.965 : (isHovered ? 1.015 : 1.0))
             .animation(.spring(response: 0.22, dampingFraction: 0.72), value: pressed)
             .animation(.easeOut(duration: 0.16), value: isHovered)
     }
+}
+
+private struct UpdateProgressInfo {
+    let progress: Double
+    let received: Int64
+    let expected: Int64
+    let label: String
 }
 
 // MARK: - Software Update Modal Sheet View
@@ -659,16 +684,32 @@ struct UpdateSheetView: View {
             releaseDetailCard(release: rel, progressState: nil, errorMessage: nil)
 
         case .downloading(let rel, let progress, let received, let expected):
-            releaseDetailCard(release: rel, progressState: (progress, received, expected, L10n.updateDownloadingStatus), errorMessage: nil)
+            releaseDetailCard(
+                release: rel,
+                progressState: UpdateProgressInfo(progress: progress, received: received, expected: expected, label: L10n.updateDownloadingStatus),
+                errorMessage: nil
+            )
 
         case .verifying(let rel):
-            releaseDetailCard(release: rel, progressState: (1.0, 0, 0, L10n.updateVerifyingStatus), errorMessage: nil)
+            releaseDetailCard(
+                release: rel,
+                progressState: UpdateProgressInfo(progress: 1.0, received: 0, expected: 0, label: L10n.updateVerifyingStatus),
+                errorMessage: nil
+            )
 
         case .installing(let rel):
-            releaseDetailCard(release: rel, progressState: (1.0, 0, 0, L10n.updateInstallingStatus), errorMessage: nil)
+            releaseDetailCard(
+                release: rel,
+                progressState: UpdateProgressInfo(progress: 1.0, received: 0, expected: 0, label: L10n.updateInstallingStatus),
+                errorMessage: nil
+            )
 
         case .readyToRelaunch(let rel):
-            releaseDetailCard(release: rel, progressState: (1.0, 0, 0, L10n.updateReadyRelaunchStatus), errorMessage: nil)
+            releaseDetailCard(
+                release: rel,
+                progressState: UpdateProgressInfo(progress: 1.0, received: 0, expected: 0, label: L10n.updateReadyRelaunchStatus),
+                errorMessage: nil
+            )
 
         case .failed(let message, let rel):
             if let rel = rel {
@@ -697,7 +738,7 @@ struct UpdateSheetView: View {
     @ViewBuilder
     private func releaseDetailCard(
         release: UpdateReleaseInfo,
-        progressState: (progress: Double, received: Int64, expected: Int64, label: String)?,
+        progressState: UpdateProgressInfo?,
         errorMessage: String?
     ) -> some View {
         VStack(alignment: .leading, spacing: 9) {

@@ -314,9 +314,11 @@ final class AppUpdateManager: ObservableObject {
         }
     }
 
-    deinit {
+    func stopBackgroundChecks() {
         periodicTimer?.invalidate()
+        periodicTimer = nil
         initialCheckTask?.cancel()
+        initialCheckTask = nil
     }
 
     // MARK: - Derived UI Flags
@@ -561,13 +563,18 @@ final class AppUpdateManager: ObservableObject {
 
     // MARK: - Verification, Extraction & Atomic App Bundle Swap
 
+    private struct StagedArchive: Sendable {
+        let appURL: URL
+        let cleanupDir: URL
+    }
+
     private func verifyAndPrepareArchive(fileURL: URL, release: UpdateReleaseInfo) async {
         state = .verifying(release)
         let expectedSha = release.sha256?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let expectedBundleId = Bundle.main.bundleIdentifier ?? (UpdateConfig.isProEdition ? "com.goldentoken.app" : "com.antigravity.fsd.dial")
         let expectedAppName = UpdateConfig.isProEdition ? "GoldenToken.app" : "AntigravityFSD.app"
 
-        let prepResult: Result<(appURL: URL, cleanupDir: URL), Error> = await Task.detached(priority: .userInitiated) {
+        let prepResult: Result<StagedArchive, Error> = await Task.detached(priority: .userInitiated) {
             do {
                 if let sha = expectedSha, sha.count == 64 {
                     let actual = try Self.sha256Hex(of: fileURL)
@@ -607,7 +614,7 @@ final class AppUpdateManager: ObservableObject {
                     throw NSError(domain: "UpdateExtract", code: 4, userInfo: [NSLocalizedDescriptionKey: "App bundle not found in archive"])
                 }
 
-                return .success((extractedApp, parentDir))
+                return .success(StagedArchive(appURL: extractedApp, cleanupDir: parentDir))
             } catch {
                 return .failure(error)
             }
@@ -915,9 +922,9 @@ final class AppUpdateManager: ObservableObject {
         p.standardOutput = outPipe
         p.standardError = errPipe
         try p.run()
-        p.waitUntilExit()
         let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
         let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
         if p.terminationStatus != 0 {
             let msg = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "exit \(p.terminationStatus)"
             throw NSError(domain: "UpdateProcess", code: Int(p.terminationStatus), userInfo: [NSLocalizedDescriptionKey: msg])
