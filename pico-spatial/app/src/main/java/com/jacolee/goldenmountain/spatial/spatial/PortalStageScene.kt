@@ -71,17 +71,21 @@ private const val TAG = "PortalStage"
 private const val FLIP_MOUNTAIN_UV_V = false
 
 /**
- * True **4K (`4096×4096` POT)** hero textures (`1.56×` supersampled beyond PICO Space Pro's
- * `~2,620px` physical micro-OLED coverage on the `-20%` `62.4°` expanded vista) paired with
- * source-scale edge clarity (`stride=3` + `stride=1` CAS + alpine micro-detail).
- * Avoids 8K's `256 MB` single-Bitmap SpatialRenderServer IPC rejection and 10s+ CPU stall.
+ * Attempts native **6K (`6144×6144`, 3× exact Catmull-Rom from `2048×2048`)** hero textures on
+ * PICO Space Pro (`swan` XR2 Gen 2), automatically downgrading permanently to crisp **4K (`4096×4096`)**
+ * if native memory or GPU upload limits reject 6K — zero crashes, zero blank frames.
  */
-private const val HERO_RENDER_SIZE = PeakAssetEnhancer.EXPANDED_4K_SIZE
+@Volatile
+private var hero6kSupported = true
+
+private fun activeHeroRenderSize(): Int =
+    if (hero6kSupported) PeakAssetEnhancer.EXPANDED_6K_SIZE else PeakAssetEnhancer.EXPANDED_4K_SIZE
+
 private const val SKY_RENDER_SIZE = 2048
 private const val TYPO_RENDER_W = 4096
 private const val TYPO_RENDER_H = 1280
 
-/** Single-threaded sequential worker so 4K texture synthesis never races or spikes heap. */
+/** Single-threaded sequential worker so 6K/4K texture synthesis never races or spikes heap. */
 internal val spatialTextureDispatcher = Executors.newSingleThreadExecutor { r ->
     Thread(r, "GoldenMountainTex").apply {
         isDaemon = true
@@ -353,7 +357,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
 
             Log.i(
                 TAG,
-                "Initialized $sceneName (meshes=${ownedMeshes.size}, heroTarget=${HERO_RENDER_SIZE}px)"
+                "Initialized $sceneName (meshes=${ownedMeshes.size}, heroTarget=${activeHeroRenderSize()}px)"
             )
             if (initialPrepared != null) {
                 applyTextures(initialPrepared)
@@ -499,7 +503,7 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
     /**
      * Uploads [bitmap] to PICO Spatial SDK's [TextureResource] WITHOUT prematurely recycling the
      * source Bitmap (since native GPU/SpatialRenderServer upload may read pixels asynchronously),
-     * automatically falling back to `<=2048px` if a `4096px` upload is rejected.
+     * automatically cascading `6K -> 4K -> 2K` if GPU texture size/memory limits reject 6K or 4K.
      */
     private fun replaceTexture(
         material: UnlitMaterial?,
@@ -514,26 +518,43 @@ private class VistaSceneHolder(private val sceneName: String) : AutoCloseable {
             return null to 0
         }
 
-        var uploadedDim = max(bitmap.width, bitmap.height)
-        val next = runCatching {
-            TextureResource.create(bitmap).apply { toGlobal() }
-        }.getOrElse { firstErr ->
+        fun uploadScaledNoRecycle(src: Bitmap, maxDimLimit: Int): Pair<TextureResource, Int> {
+            val maxDim = max(src.width, src.height)
+            return if (maxDim > maxDimLimit) {
+                val scale = maxDimLimit.toFloat() / maxDim.toFloat()
+                val fw = (src.width * scale).roundToInt().coerceAtLeast(1)
+                val fh = (src.height * scale).roundToInt().coerceAtLeast(1)
+                val scaled = Bitmap.createScaledBitmap(src, fw, fh, true)
+                TextureResource.create(scaled).apply { toGlobal() } to max(fw, fh)
+            } else {
+                TextureResource.create(src).apply { toGlobal() } to maxDim
+            }
+        }
+
+        val (next, uploadedDim) = runCatching {
+            TextureResource.create(bitmap).apply { toGlobal() } to max(bitmap.width, bitmap.height)
+        }.recoverCatching { firstErr ->
             val maxDim = max(bitmap.width, bitmap.height)
-            if (maxDim > 2048) {
+            if (label == "hero" && maxDim > PeakAssetEnhancer.EXPANDED_4K_SIZE) {
+                hero6kSupported = false
+                Log.w(
+                    TAG,
+                    "6K GPU upload ($label ${bitmap.width}x${bitmap.height}) rejected (${firstErr.message}); permanently switching to 4K"
+                )
+                uploadScaledNoRecycle(bitmap, PeakAssetEnhancer.EXPANDED_4K_SIZE)
+            } else if (maxDim > 2048) {
                 Log.w(
                     TAG,
                     "TextureResource.create($label ${bitmap.width}x${bitmap.height}) failed (${firstErr.message}); falling back to <=2048px"
                 )
-                val scale = 2048f / maxDim.toFloat()
-                val fw = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
-                val fh = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
-                uploadedDim = max(fw, fh)
-                val scaled = Bitmap.createScaledBitmap(bitmap, fw, fh, true)
-                TextureResource.create(scaled).apply { toGlobal() }
+                uploadScaledNoRecycle(bitmap, 2048)
             } else {
                 throw firstErr
             }
-        }
+        }.recoverCatching { secondErr ->
+            Log.w(TAG, "4K GPU fallback ($label) also failed (${secondErr.message}); final fallback to <=2048px")
+            uploadScaledNoRecycle(bitmap, 2048)
+        }.getOrThrow()
 
         material.setBaseColorTexture(next)
         material.setBaseColor(Color4(1f, 1f, 1f, 1f))
@@ -773,16 +794,18 @@ private fun VistaSpatialCanvas(
         }
     }
 
-    // Non-cancelling conflated render pipeline: the active 4K render ALWAYS finishes and publishes
+    // Non-cancelling conflated render pipeline: the active 6K/4K render ALWAYS finishes and publishes
     // even while DAYLIGHT_CYCLE ticks every 1.0s — permanently eliminating livelock!
     LaunchedEffect(sceneName) {
         snapshotFlow {
             val s = latestState
+            val rawPct = (s.quotaFraction.coerceIn(0f, 1f) * 100f).roundToInt()
+            val quantizedPct = if (hero6kSupported && rawPct in 1..99) (rawPct / 2) * 2 else rawPct
             VistaRenderRequest(
                 peak = s.activePeak,
                 style = s.activeStyle,
                 window = s.activeWindow,
-                quotaPct = (s.quotaFraction.coerceIn(0f, 1f) * 100f).roundToInt()
+                quotaPct = quantizedPct
             )
         }
             .distinctUntilChanged()
@@ -969,7 +992,7 @@ private fun buildPortalTextures(
         isCircularPortal = isCircularPortal
     )
     val heroResult = composeMountainBitmapForSize(
-        targetSize = HERO_RENDER_SIZE,
+        targetSize = activeHeroRenderSize(),
         applyPanoramaFeather = true,
         isCircularPortal = isCircularPortal,
         peak = peak,
@@ -1330,9 +1353,34 @@ private fun composeMountainBitmapForSize(
     val blurredPreview = PeakAssetEnhancer.createGaussianBlurredSnapshot(blurSeed, outSize = 256, blurRadius = 11)
     if (!blurSeed.isRecycled) blurSeed.recycle()
 
-    // 7. Stream 2048×2048 -> true 4K (4096×4096 POT) via exact Catmull-Rom (<3.2 MB temp heap, ~220ms)
-    // + dual-scale seam-free AMD FidelityFX CAS for tack-sharp micro-OLED detail on the -20% vista
-    val finalOut: Bitmap = if (targetSize >= workSize * 2) {
+    // 7. Stream 2048×2048 -> native 6K (6144×6144) via exact 3× Catmull-Rom + inline anti-dark-edge
+    // circular/dome feathering (<1.7 MB temp heap), auto-downgrading to 4K (4096×4096) on OOM
+    var featherAppliedInline = false
+    val finalOut: Bitmap = if (targetSize == workSize * 3 && hero6kSupported) {
+        val attempt6k = runCatching {
+            PeakAssetEnhancer.upscale3xStreamingBicubic(
+                source = out,
+                featherMaskAlpha = if (applyPanoramaFeather) activeHeroFeatherAlpha else null,
+                featherMaskSize = if (applyPanoramaFeather) 1024 else 0
+            )
+        }
+        if (attempt6k.isSuccess) {
+            out.recycle()
+            featherAppliedInline = applyPanoramaFeather
+            attempt6k.getOrThrow()
+        } else {
+            hero6kSupported = false
+            Log.w(
+                TAG,
+                "6K Bitmap allocation/upscale failed (${attempt6k.exceptionOrNull()?.message}); permanently switching to 4K"
+            )
+            val hi4k = PeakAssetEnhancer.upscale2xStreamingBicubic(out)
+            out.recycle()
+            PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi4k, sharpness = 0.92f, stride = 1)
+            PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi4k, sharpness = 0.62f, stride = 2)
+            hi4k
+        }
+    } else if (targetSize >= workSize * 2) {
         val hi4k = PeakAssetEnhancer.upscale2xStreamingBicubic(out)
         out.recycle()
         PeakAssetEnhancer.applyContrastAdaptiveSharpen(hi4k, sharpness = 0.92f, stride = 1)
@@ -1342,8 +1390,8 @@ private fun composeMountainBitmapForSize(
         out
     }
 
-    // 8. Apply anti-dark-edge circular (Shared Space) or smooth rounded-dome (Stage) feathering at full 4K
-    if (applyPanoramaFeather) {
+    // 8. Apply anti-dark-edge circular (Shared Space) or smooth rounded-dome (Stage) feathering when not done inline
+    if (applyPanoramaFeather && !featherAppliedInline) {
         PeakAssetEnhancer.applyFeatherMaskAntiDarkEdge(finalOut, activeHeroFeatherAlpha, 1024)
     }
 

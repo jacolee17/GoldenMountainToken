@@ -48,7 +48,8 @@ data class PeakColorPalette(
  *    - Widget mode: **`2048×2048` anti-ringing Lanczos-3 + dual-scale FidelityFX CAS** rendered with
  *      `FilterQuality.High` on PICO Space Pro's 4K micro-OLED display.
  *    - Expanded 3D mode: **`2048×2048` Lanczos-3+CAS + source-scale edge clarity → streaming
- *      `8192×8192` (8K POT, with automatic `4096×4096` 4K fallback)** using `<4 MB` temp heap.
+ *      `6144×6144` (6K 3× Catmull-Rom + inline anti-dark-edge feathering, with automatic 4K/2K
+ *      fallback)** using `<2 MB` temp heap.
  */
 object PeakAssetEnhancer {
 
@@ -56,6 +57,7 @@ object PeakAssetEnhancer {
     const val EXPANDED_SOURCE_CACHE_SIZE = 2048
     const val EXPANDED_4X_SIZE = 3072
     const val EXPANDED_4K_SIZE = 4096
+    const val EXPANDED_6K_SIZE = 6144
     const val EXPANDED_8K_SIZE = 8192
 
     /**
@@ -1273,6 +1275,210 @@ object PeakAssetEnhancer {
             }
 
             out.setPixels(dstBand, 0, dstW, 0, sy0 * 4, dstW, rows * 4)
+            sy0 += rows
+        }
+        return out
+    }
+
+    /**
+     * Ultra-fast, low-memory **streaming 3× Catmull-Rom 6K super-resolution** (`2048×2048 -> 6144×6144`,
+     * `<1.7 MB` temp Java heap) with exact integer-over-1024 3-phase weights:
+     * - Phase 0 (`t=2/3`): `(-38, 341, 797, -76)`
+     * - Phase 1 (`t=0`):   exact **lossless direct sample** (`c0` — zero blur & skips 1/3 of all math!)
+     * - Phase 2 (`t=1/3`): `(-76, 797, 341, -38)`
+     * Reuses the 4 overlapping horizontal rows across strips AND folds anti-dark-edge feathering
+     * inline, skipping all masked-out circular corners & transparent sky pixels completely!
+     */
+    fun upscale3xStreamingBicubic(
+        source: Bitmap,
+        featherMaskAlpha: ByteArray? = null,
+        featherMaskSize: Int = 0
+    ): Bitmap {
+        val srcW = source.width
+        val srcH = source.height
+        val dstW = srcW * 3
+        val dstH = srcH * 3
+        val out = Bitmap.createBitmap(dstW, dstH, Bitmap.Config.ARGB_8888)
+        if (source.isRecycled || srcW < 4 || srcH < 4) return out
+
+        val maxSrcX = srcW - 1
+        val maxSrcY = srcH - 1
+        val srcStrip = 16
+        val tmpRowsCount = srcStrip + 4 // [sy0 - 2 .. sy0 + rows + 1]
+        val srcRowBuf = IntArray(srcW)
+        val tmpRows = IntArray(tmpRowsCount * dstW)
+        val dstBand = IntArray(srcStrip * 3 * dstW)
+        val useMask = featherMaskAlpha != null && featherMaskSize > 1 &&
+            featherMaskAlpha.size >= featherMaskSize * featherMaskSize
+
+        val gainLut = if (useMask) {
+            IntArray(256) { a ->
+                when {
+                    a <= 0 -> 0
+                    a >= 255 -> 1024
+                    else -> (Math.pow(a / 255.0, -0.50).coerceAtMost(1.85) * 1024.0).roundToInt()
+                }
+            }
+        } else {
+            null
+        }
+
+        fun evalPremulCatmull(c0: Int, c1: Int, c2: Int, c3: Int, w0: Int, w1: Int, w2: Int, w3: Int): Int {
+            if ((c0 or c1 or c2 or c3) == 0) return 0
+            val a = ((((c0 ushr 24) and 0xFF) * w0 + ((c1 ushr 24) and 0xFF) * w1 +
+                ((c2 ushr 24) and 0xFF) * w2 + ((c3 ushr 24) and 0xFF) * w3 + 512) shr 10).coerceIn(0, 255)
+            if (a == 0) return 0
+            val r = ((((c0 ushr 16) and 0xFF) * w0 + ((c1 ushr 16) and 0xFF) * w1 +
+                ((c2 ushr 16) and 0xFF) * w2 + ((c3 ushr 16) and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            val g = ((((c0 ushr 8) and 0xFF) * w0 + ((c1 ushr 8) and 0xFF) * w1 +
+                ((c2 ushr 8) and 0xFF) * w2 + ((c3 ushr 8) and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            val b = (((c0 and 0xFF) * w0 + (c1 and 0xFF) * w1 +
+                (c2 and 0xFF) * w2 + (c3 and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            return (a shl 24) or (r shl 16) or (g shl 8) or b
+        }
+
+        fun finalizeFeatheredPixel(a: Int, pr: Int, pg: Int, pb: Int, maskA: Int): Int {
+            val oR = if (a == 255) pr else ((pr * 255 + (a shr 1)) / a).coerceIn(0, 255)
+            val oG = if (a == 255) pg else ((pg * 255 + (a shr 1)) / a).coerceIn(0, 255)
+            val oB = if (a == 255) pb else ((pb * 255 + (a shr 1)) / a).coerceIn(0, 255)
+            if (maskA >= 255) {
+                return (a shl 24) or (oR shl 16) or (oG shl 8) or oB
+            }
+            val finalA = (a * maskA + 127) / 255
+            if (finalA == 0) return 0
+            val g = gainLut!![maskA]
+            val r = (oR * g + 512) shr 10
+            val gr = (oG * g + 512) shr 10
+            val b = (oB * g + 512) shr 10
+            val nr = if (r > 255) 255 else r
+            val ng = if (gr > 255) 255 else gr
+            val nb = if (b > 255) 255 else b
+            return (finalA shl 24) or (nr shl 16) or (ng shl 8) or nb
+        }
+
+        fun evalUnpremulCatmullFeathered(
+            c0: Int, c1: Int, c2: Int, c3: Int,
+            w0: Int, w1: Int, w2: Int, w3: Int,
+            maskA: Int
+        ): Int {
+            if (maskA == 0 || (c0 or c1 or c2 or c3) == 0) return 0
+            val a = ((((c0 ushr 24) and 0xFF) * w0 + ((c1 ushr 24) and 0xFF) * w1 +
+                ((c2 ushr 24) and 0xFF) * w2 + ((c3 ushr 24) and 0xFF) * w3 + 512) shr 10).coerceIn(0, 255)
+            if (a == 0) return 0
+            val pr = ((((c0 ushr 16) and 0xFF) * w0 + ((c1 ushr 16) and 0xFF) * w1 +
+                ((c2 ushr 16) and 0xFF) * w2 + ((c3 ushr 16) and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            val pg = ((((c0 ushr 8) and 0xFF) * w0 + ((c1 ushr 8) and 0xFF) * w1 +
+                ((c2 ushr 8) and 0xFF) * w2 + ((c3 ushr 8) and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            val pb = (((c0 and 0xFF) * w0 + (c1 and 0xFF) * w1 +
+                (c2 and 0xFF) * w2 + (c3 and 0xFF) * w3 + 512) shr 10).coerceIn(0, a)
+            return finalizeFeatheredPixel(a, pr, pg, pb, maskA)
+        }
+
+        fun unpremulSingleFeathered(c: Int, maskA: Int): Int {
+            if (maskA == 0 || c == 0) return 0
+            val a = (c ushr 24) and 0xFF
+            if (a == 0) return 0
+            val pr = (c ushr 16) and 0xFF
+            val pg = (c ushr 8) and 0xFF
+            val pb = c and 0xFF
+            return finalizeFeatheredPixel(a, pr, pg, pb, maskA)
+        }
+
+        fun loadHorizontalRow3x(srcY: Int, dstRowIndex: Int) {
+            val cy = srcY.coerceIn(0, maxSrcY)
+            source.getPixels(srcRowBuf, 0, srcW, 0, cy, srcW, 1)
+            for (x in 0 until srcW) {
+                val c = srcRowBuf[x]
+                val a = (c ushr 24) and 0xFF
+                if (a == 0) {
+                    srcRowBuf[x] = 0
+                } else if (a < 255) {
+                    val r = (((c ushr 16) and 0xFF) * a + 127) / 255
+                    val g = (((c ushr 8) and 0xFF) * a + 127) / 255
+                    val b = ((c and 0xFF) * a + 127) / 255
+                    srcRowBuf[x] = (a shl 24) or (r shl 16) or (g shl 8) or b
+                }
+            }
+            val rowOff = dstRowIndex * dstW
+            for (x in 0 until srcW) {
+                val cm2 = srcRowBuf[max(0, x - 2)]
+                val cm1 = srcRowBuf[max(0, x - 1)]
+                val c0 = srcRowBuf[x]
+                val cp1 = srcRowBuf[min(maxSrcX, x + 1)]
+                val cp2 = srcRowBuf[min(maxSrcX, x + 2)]
+                val bx = rowOff + x * 3
+                tmpRows[bx] = evalPremulCatmull(cm2, cm1, c0, cp1, -38, 341, 797, -76)
+                tmpRows[bx + 1] = c0
+                tmpRows[bx + 2] = evalPremulCatmull(cm1, c0, cp1, cp2, -76, 797, 341, -38)
+            }
+        }
+
+        val maskXIdx = if (useMask) IntArray(dstW) { x -> ((x.toLong() * (featherMaskSize - 1)) / (dstW - 1)).toInt() } else null
+
+        var sy0 = 0
+        var prevRows = 0
+        while (sy0 < srcH) {
+            val rows = min(srcStrip, srcH - sy0)
+            if (sy0 == 0) {
+                for (k in 0 until rows + 4) {
+                    loadHorizontalRow3x(sy0 - 2 + k, k)
+                }
+            } else {
+                // Reuse the 4 overlapping bottom horizontal rows from the previous strip (saves 20% H work)
+                System.arraycopy(tmpRows, prevRows * dstW, tmpRows, 0, 4 * dstW)
+                for (k in 4 until rows + 4) {
+                    loadHorizontalRow3x(sy0 - 2 + k, k)
+                }
+            }
+
+            for (ry in 0 until rows) {
+                val rM2 = ry * dstW
+                val rM1 = (ry + 1) * dstW
+                val r0 = (ry + 2) * dstW
+                val rP1 = (ry + 3) * dstW
+                val rP2 = (ry + 4) * dstW
+
+                val outBaseY = (sy0 + ry) * 3
+                val d0 = (ry * 3) * dstW
+                val d1 = d0 + dstW
+                val d2 = d1 + dstW
+
+                val mRow0 = if (useMask) (((outBaseY).toLong() * (featherMaskSize - 1)) / (dstH - 1)).toInt() * featherMaskSize else 0
+                val mRow1 = if (useMask) (((outBaseY + 1).toLong() * (featherMaskSize - 1)) / (dstH - 1)).toInt() * featherMaskSize else 0
+                val mRow2 = if (useMask) (((outBaseY + 2).toLong() * (featherMaskSize - 1)) / (dstH - 1)).toInt() * featherMaskSize else 0
+
+                for (x in 0 until dstW) {
+                    val mx = maskXIdx?.get(x) ?: 0
+                    val ma0 = if (useMask) featherMaskAlpha!![mRow0 + mx].toInt() and 0xFF else 255
+                    val ma1 = if (useMask) featherMaskAlpha!![mRow1 + mx].toInt() and 0xFF else 255
+                    val ma2 = if (useMask) featherMaskAlpha!![mRow2 + mx].toInt() and 0xFF else 255
+                    if ((ma0 or ma1 or ma2) == 0) {
+                        dstBand[d0 + x] = 0
+                        dstBand[d1 + x] = 0
+                        dstBand[d2 + x] = 0
+                        continue
+                    }
+
+                    val cm2 = tmpRows[rM2 + x]
+                    val cm1 = tmpRows[rM1 + x]
+                    val c0 = tmpRows[r0 + x]
+                    val cp1 = tmpRows[rP1 + x]
+                    val cp2 = tmpRows[rP2 + x]
+                    if ((cm2 or cm1 or c0 or cp1 or cp2) == 0) {
+                        dstBand[d0 + x] = 0
+                        dstBand[d1 + x] = 0
+                        dstBand[d2 + x] = 0
+                        continue
+                    }
+
+                    dstBand[d0 + x] = evalUnpremulCatmullFeathered(cm2, cm1, c0, cp1, -38, 341, 797, -76, ma0)
+                    dstBand[d1 + x] = unpremulSingleFeathered(c0, ma1)
+                    dstBand[d2 + x] = evalUnpremulCatmullFeathered(cm1, c0, cp1, cp2, -76, 797, 341, -38, ma2)
+                }
+            }
+
+            out.setPixels(dstBand, 0, dstW, 0, sy0 * 3, dstW, rows * 3)
+            prevRows = rows
             sy0 += rows
         }
         return out
