@@ -291,10 +291,12 @@ final class AppUpdateManager: ObservableObject {
     @Published var dismissedPushId: String?
 
     var onPersistenceChanged: ((String?, String?) -> Void)?
+    var onBeforeRelaunch: (() -> Void)?
     var onRequestGracefulTerminate: (() -> Void)?
 
     private var periodicTimer: Timer?
     private var initialCheckTask: Task<Void, Never>?
+    private var previewUpdateTask: Task<Void, Never>?
     private var activeDownloadSession: URLSession?
     private var activeDownloadTask: URLSessionDownloadTask?
     private var downloadDelegate: UpdateDownloadDelegate?
@@ -319,6 +321,8 @@ final class AppUpdateManager: ObservableObject {
         periodicTimer = nil
         initialCheckTask?.cancel()
         initialCheckTask = nil
+        previewUpdateTask?.cancel()
+        previewUpdateTask = nil
     }
 
     // MARK: - Derived UI Flags
@@ -489,6 +493,8 @@ final class AppUpdateManager: ObservableObject {
     }
 
     func cancelDownload() {
+        previewUpdateTask?.cancel()
+        previewUpdateTask = nil
         activeDownloadTask?.cancel()
         activeDownloadTask = nil
         activeDownloadSession?.invalidateAndCancel()
@@ -501,6 +507,103 @@ final class AppUpdateManager: ObservableObject {
         }
     }
 
+    /// Invoked directly when the user clicks the centered Liquid Glass "更新" button on a desktop widget.
+    /// Starts silent background download & install with zero modal popup whenever a payload is available;
+    /// opens the detail sheet only if user clicks again mid-download, on failure, or when no direct archive exists.
+    func startSilentWidgetUpdate(onNeedsSheet: () -> Void) {
+        if isDownloadingOrInstalling {
+            onNeedsSheet()
+            return
+        }
+        if case .readyToRelaunch = state, let rel = availableRelease, stagedInstallAppURL != nil {
+            applyStagedUpdateAndRelaunch(release: rel)
+            return
+        }
+        if case .failed = state {
+            onNeedsSheet()
+            return
+        }
+        guard let rel = availableRelease else {
+            onNeedsSheet()
+            return
+        }
+        if rel.preferredDownloadURL != nil {
+            startDownloadAndInstall()
+            return
+        }
+        if rel.source == "local_preview" || rel.source == "cli_preview" {
+            runSilentPreviewSelfUpdate(release: rel)
+            return
+        }
+        onNeedsSheet()
+    }
+
+    private func runSilentPreviewSelfUpdate(release: UpdateReleaseInfo) {
+        previewUpdateTask?.cancel()
+        state = .downloading(release, progress: 0.04, bytesReceived: 0, bytesExpected: 12_582_912)
+        previewUpdateTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let totalBytes: Int64 = 12_582_912
+            let steps = 20
+            for i in 1...steps {
+                try? await Task.sleep(nanoseconds: 75_000_000)
+                guard !Task.isCancelled else { return }
+                let frac = Double(i) / Double(steps)
+                self.state = .downloading(release, progress: frac, bytesReceived: Int64(Double(totalBytes) * frac), bytesExpected: totalBytes)
+            }
+            self.state = .verifying(release)
+            try? await Task.sleep(nanoseconds: 280_000_000)
+            guard !Task.isCancelled else { return }
+
+            self.state = .installing(release)
+            try? await Task.sleep(nanoseconds: 320_000_000)
+            guard !Task.isCancelled else { return }
+
+            // Clear local preview override so the relaunched app comes up cleanly in its exact position
+            try? FileManager.default.removeItem(atPath: UpdateConfig.localPreviewManifestPath)
+
+            let currentBundlePath = Bundle.main.bundlePath
+            if currentBundlePath.hasSuffix(".app") {
+                self.relaunchCurrentBundleInPlace(bundlePath: currentBundlePath, release: release)
+            } else {
+                self.isPreviewMode = false
+                self.availableRelease = nil
+                self.state = .upToDate(checkedAt: Date())
+            }
+        }
+    }
+
+    private func relaunchCurrentBundleInPlace(bundlePath: String, release: UpdateReleaseInfo) {
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let script = """
+        OLD_PID=\(pid)
+        APP=\(Self.shellQuote(bundlePath))
+        i=0
+        while kill -0 "$OLD_PID" 2>/dev/null; do
+          sleep 0.08
+          i=$((i + 1))
+          [ "$i" -ge 125 ] && break
+        done
+        /usr/bin/open -g -n "$APP"
+        """
+        onBeforeRelaunch?()
+        onRequestGracefulTerminate?()
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "/usr/bin/nohup /bin/sh -c \(Self.shellQuote(script)) >/dev/null 2>&1 &"]
+        if (try? p.run()) != nil {
+            state = .readyToRelaunch(release)
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 60_000_000)
+                NSApp.terminate(nil)
+            }
+        } else {
+            isPreviewMode = false
+            availableRelease = nil
+            state = .upToDate(checkedAt: Date())
+        }
+    }
+
     func startDownloadAndInstall() {
         guard let rel = availableRelease else { return }
         if case .readyToRelaunch = state, stagedInstallAppURL != nil {
@@ -510,12 +613,43 @@ final class AppUpdateManager: ObservableObject {
         guard !isDownloadingOrInstalling else { return }
 
         guard let downloadURL = rel.preferredDownloadURL else {
+            if rel.source == "local_preview" || rel.source == "cli_preview" {
+                runSilentPreviewSelfUpdate(release: rel)
+                return
+            }
             // Release has no direct downloadable archive -> gracefully open release page in browser
             NSWorkspace.shared.open(rel.releaseURL)
             return
         }
 
         state = .downloading(rel, progress: 0.0, bytesReceived: 0, bytesExpected: -1)
+
+        // Direct local archive support (`file://...zip` or `.dmg`) for end-to-end offline testing
+        if downloadURL.isFileURL {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let stagedResult: Result<URL, Error> = await Task.detached(priority: .userInitiated) {
+                    do {
+                        let fm = FileManager.default
+                        let stagingDir = fm.temporaryDirectory.appendingPathComponent("gt_update_\(UUID().uuidString)", isDirectory: true)
+                        try fm.createDirectory(at: stagingDir, withIntermediateDirectories: true)
+                        let dst = stagingDir.appendingPathComponent(downloadURL.lastPathComponent)
+                        try fm.copyItem(at: downloadURL, to: dst)
+                        return .success(dst)
+                    } catch {
+                        return .failure(error)
+                    }
+                }.value
+                switch stagedResult {
+                case .success(let stagedFile):
+                    self.state = .downloading(rel, progress: 1.0, bytesReceived: 0, bytesExpected: 0)
+                    await self.verifyAndPrepareArchive(fileURL: stagedFile, release: rel)
+                case .failure(let error):
+                    self.state = .failed(message: L10n.updateDownloadFailed(error.localizedDescription), release: rel)
+                }
+            }
+            return
+        }
 
         let delegate = UpdateDownloadDelegate(
             onProgress: { [weak self] progress, received, expected in
@@ -666,9 +800,9 @@ final class AppUpdateManager: ObservableObject {
 
         i=0
         while kill -0 "$OLD_PID" 2>/dev/null; do
-          sleep 0.15
+          sleep 0.08
           i=$((i + 1))
-          [ "$i" -ge 80 ] && break
+          [ "$i" -ge 125 ] && break
         done
 
         rm -rf "$BAK"
@@ -685,7 +819,7 @@ final class AppUpdateManager: ObservableObject {
             fi
           done
           rm -rf "$BAK"
-          /usr/bin/open -n "$DST"
+          /usr/bin/open -g -n "$DST"
           rm -rf "$CLEANUP"
           exit 0
         else
@@ -704,14 +838,15 @@ final class AppUpdateManager: ObservableObject {
 
         if fm.isWritableFile(atPath: targetParent.path) {
             do {
+                onBeforeRelaunch?()
+                onRequestGracefulTerminate?()
                 let p = Process()
                 p.executableURL = URL(fileURLWithPath: "/bin/sh")
                 p.arguments = ["-c", "/usr/bin/nohup /bin/sh \(Self.shellQuote(scriptURL.path)) >/dev/null 2>&1 &"]
                 try p.run()
                 state = .readyToRelaunch(release)
-                onRequestGracefulTerminate?()
                 Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    try? await Task.sleep(nanoseconds: 60_000_000)
                     NSApp.terminate(nil)
                 }
             } catch {
@@ -726,9 +861,10 @@ final class AppUpdateManager: ObservableObject {
                     return (try? Self.runProcess("/usr/bin/osascript", args: ["-e", appleScript])) != nil
                 }.value
                 if elevatedOK {
-                    self.state = .readyToRelaunch(release)
+                    self.onBeforeRelaunch?()
                     self.onRequestGracefulTerminate?()
-                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    self.state = .readyToRelaunch(release)
+                    try? await Task.sleep(nanoseconds: 60_000_000)
                     NSApp.terminate(nil)
                 } else {
                     NSWorkspace.shared.activateFileViewerSelecting([newAppURL])

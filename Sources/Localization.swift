@@ -986,11 +986,15 @@ enum L10n {
         pick(zh: "重启", zhHant: "重啟", en: "Restart")
     }
 
+    static var updateWidgetRetryLabel: String {
+        pick(zh: "重试", zhHant: "重試", en: "Retry")
+    }
+
     static func updateWidgetTooltip(version: String) -> String {
         pick(
-            zh: "发现新版本 v\(version) · 点击查看并更新",
-            zhHant: "發現新版本 v\(version) · 點擊查看並更新",
-            en: "New version v\(version) available · Click to update"
+            zh: "发现新版本 v\(version) · 点击后台自动下载安装",
+            zhHant: "發現新版本 v\(version) · 點擊後台自動下載安裝",
+            en: "New version v\(version) available · Click to update silently"
         )
     }
 

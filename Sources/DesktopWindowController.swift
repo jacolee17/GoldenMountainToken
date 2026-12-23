@@ -432,6 +432,9 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
         hub.onOpenUpdateSheet = { [weak self] in
             self?.updatePanel.show()
         }
+        hub.onBeforeUpdateRelaunch = { [weak self] in
+            self?.snapshotAllWindowOrigins()
+        }
 
         syncWindows()
         syncMenuBarVisibility(visible: hub.config.showMenuBarIcon)
@@ -450,6 +453,13 @@ final class MultiWidgetWindowManager: NSObject, NSMenuDelegate {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refreshMenuBar() }
             .store(in: &cancellables)
+    }
+
+    func snapshotAllWindowOrigins() {
+        for (wid, winCtrl) in windows {
+            let origin = winCtrl.window.frame.origin
+            hub.saveWindowOrigin(x: Double(origin.x), y: Double(origin.y), for: wid)
+        }
     }
 
     func syncWindows() {
