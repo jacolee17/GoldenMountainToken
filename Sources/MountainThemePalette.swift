@@ -89,9 +89,9 @@ struct MountainSkinTokens {
                 )
             case .thangka:
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.03, g: 0.025, b: 0.045),
-                    dusk:  RGBColor(r: 0.12, g: 0.12, b: 0.26),
-                    dawn:  RGBColor(r: 0.14, g: 0.20, b: 0.40),
+                    night: RGBColor(r: 0.032, g: 0.034, b: 0.072),
+                    dusk:  RGBColor(r: 0.095, g: 0.118, b: 0.265),
+                    dawn:  RGBColor(r: 0.105, g: 0.165, b: 0.355),
                     level: daylight
                 )
             case .ukiyoE:
@@ -156,9 +156,9 @@ struct MountainSkinTokens {
             )
         case .thangka:
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.025, g: 0.025, b: 0.040),
-                dusk:  RGBColor(r: 0.07, g: 0.11, b: 0.24),
-                dawn:  RGBColor(r: 0.08, g: 0.16, b: 0.36),
+                night: RGBColor(r: 0.028, g: 0.036, b: 0.075),
+                dusk:  RGBColor(r: 0.065, g: 0.115, b: 0.255),
+                dawn:  RGBColor(r: 0.088, g: 0.168, b: 0.352),
                 level: daylight
             )
         case .ukiyoE:
@@ -229,9 +229,9 @@ struct MountainSkinTokens {
                 )
             case .thangka:
                 return RGBColor.daylight3RGB(
-                    night: RGBColor(r: 0.045, g: 0.035, b: 0.06),
-                    dusk:  RGBColor(r: 0.22, g: 0.14, b: 0.28),
-                    dawn:  RGBColor(r: 0.26, g: 0.24, b: 0.44),
+                    night: RGBColor(r: 0.050, g: 0.052, b: 0.105),
+                    dusk:  RGBColor(r: 0.165, g: 0.172, b: 0.345),
+                    dawn:  RGBColor(r: 0.205, g: 0.238, b: 0.435),
                     level: daylight
                 )
             case .ukiyoE:
@@ -294,9 +294,9 @@ struct MountainSkinTokens {
             )
         case .thangka:
             return RGBColor.daylight3RGB(
-                night: RGBColor(r: 0.035, g: 0.032, b: 0.052),
-                dusk:  RGBColor(r: 0.15, g: 0.13, b: 0.26),
-                dawn:  RGBColor(r: 0.12, g: 0.28, b: 0.44),
+                night: RGBColor(r: 0.042, g: 0.056, b: 0.112),
+                dusk:  RGBColor(r: 0.115, g: 0.185, b: 0.355),
+                dawn:  RGBColor(r: 0.162, g: 0.248, b: 0.452),
                 level: daylight
             )
         case .ukiyoE:
@@ -367,9 +367,9 @@ struct MountainSkinTokens {
                 )
             case .thangka:
                 return RGBColor.daylight3(
-                    night: RGBColor(r: 0.055, g: 0.04, b: 0.065),
-                    dusk:  RGBColor(r: 0.46, g: 0.20, b: 0.28),
-                    dawn:  RGBColor(r: 0.86, g: 0.56, b: 0.50),
+                    night: RGBColor(r: 0.078, g: 0.072, b: 0.132),
+                    dusk:  RGBColor(r: 0.295, g: 0.235, b: 0.345),
+                    dawn:  RGBColor(r: 0.385, g: 0.335, b: 0.445),
                     level: daylight
                 )
             case .ukiyoE:
@@ -432,9 +432,9 @@ struct MountainSkinTokens {
             )
         case .thangka:
             return RGBColor.daylight3(
-                night: RGBColor(r: 0.045, g: 0.038, b: 0.055),
-                dusk:  RGBColor(r: 0.36, g: 0.18, b: 0.18),
-                dawn:  RGBColor(r: 0.82, g: 0.56, b: 0.26),
+                night: RGBColor(r: 0.065, g: 0.082, b: 0.145),
+                dusk:  RGBColor(r: 0.205, g: 0.245, b: 0.375),
+                dawn:  RGBColor(r: 0.310, g: 0.368, b: 0.478),
                 level: daylight
             )
         case .ukiyoE:
@@ -799,6 +799,7 @@ struct UkiyoEArtworkSet {
 }
 
 enum StylizedArtKind: Hashable {
+    case thangka
     case ukiyoE
     case inkWash
     case gongbi
@@ -826,10 +827,10 @@ final class MountainAssetRegistry {
     private var cache: [FamousMountainPeak: PeakPhotoAssets] = [:]
     private var metaMap: [String: Double] = [:]
 
-    // Cached optical re-light renders for Ukiyo-e, Ink-Wash, Gongbi, Monet × Glass & Prism Monet (LRU-capped)
+    // Cached optical re-light renders for Thangka, Ukiyo-e, Ink-Wash, Gongbi, Monet × Glass & Prism Monet (LRU-capped)
     private var artCache: [ArtCacheKey: UkiyoEArtworkSet] = [:]
     private var artLRU: [ArtCacheKey] = []
-    private let maxStyleCacheEntries = 14
+    private let maxStyleCacheEntries = 16
 
     private init() {
         let candidates: [String] = [
@@ -875,6 +876,11 @@ final class MountainAssetRegistry {
         return loaded
     }
 
+    /// Returns cached Karma Gadri Thangka ("噶玛嘎孜 · 藏式唐卡") renders (Native Mineral Daylight / Azurite Twilight / Nag-thang Black-Gold Night).
+    func thangkaArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
+        stylizedArtwork(for: peak, kind: .thangka)
+    }
+
     /// Returns cached Hokusai-Fractal Ukiyo-e Woodblock Print renders (Dawn / Twilight / Ai-zuri-e Night).
     func ukiyoEArtwork(for peak: FamousMountainPeak) -> UkiyoEArtworkSet {
         stylizedArtwork(for: peak, kind: .ukiyoE)
@@ -913,6 +919,7 @@ final class MountainAssetRegistry {
         let photo = assets(for: peak)
         let primaryBase: NSImage?
         switch kind {
+        case .thangka:    primaryBase = photo.thangkaBase
         case .ukiyoE:     primaryBase = photo.ukiyoeBase
         case .inkWash:    primaryBase = photo.inkwashBase
         case .gongbi:     primaryBase = photo.gongbiBase
@@ -938,14 +945,20 @@ final class MountainAssetRegistry {
         let isMirrorLake = (mirrorMetrics != nil)
         let shoreNorm = Float(mirrorMetrics?.shoreNorm ?? 0.654)
 
-        let litImg = Self.relightStylizedBase(
-            source: prepared,
-            kind: kind,
-            isPink: isPink,
-            isMirrorLake: isMirrorLake,
-            shoreNorm: shoreNorm,
-            mode: 0
-        ) ?? baseImage
+        // Preserve full-resolution 768x768 hand-painted Karma Gadri Thangka base untouched on sunlit gold peaks!
+        let litImg: NSImage?
+        if kind == .thangka && !isPink && photo.thangkaBase != nil {
+            litImg = photo.thangkaBase
+        } else {
+            litImg = Self.relightStylizedBase(
+                source: prepared,
+                kind: kind,
+                isPink: isPink,
+                isMirrorLake: isMirrorLake,
+                shoreNorm: shoreNorm,
+                mode: 0
+            ) ?? baseImage
+        }
 
         let twilightImg = Self.relightStylizedBase(
             source: prepared,
@@ -1183,6 +1196,35 @@ final class MountainAssetRegistry {
                 var outB = b
 
                 switch kind {
+                case .thangka:
+                    // === KARMA GADRI THANGKA (噶玛嘎孜 · 日照金山 / 石青暮色 / 描金黑唐) ===
+                    let goldWarmth = smoothstepf(0.08, 0.30, r - b) * smoothstepf(0.32, 0.72, lum)
+                    if mode == 0 {
+                        // Pink alpenglow peaks: kiss sunlit gold/snow slopes with soft Himalayan lotus-rose gold
+                        if isPink {
+                            let sunMask = clampf((smoothstepf(0.56, 0.88, lum) * 0.55 + goldWarmth * 0.45) * (1.0 - smoothstepf(0.62, 0.90, ny)), 0.0, 0.58)
+                            outR = lerpf(outR, clampf(outR * 1.04 + 0.06, 0.0, 1.0), sunMask)
+                            outG = lerpf(outG, clampf(outG * 0.86 + 0.03, 0.0, 1.0), sunMask)
+                            outB = lerpf(outB, clampf(outB * 1.08 + 0.14, 0.0, 1.0), sunMask)
+                        }
+                    } else if mode == 1 {
+                        // Cool Azurite-Lapis Mineral Twilight below the moving alpenglow boundary
+                        let coolMix: Float = 1.0 - goldWarmth * 0.34
+                        outR = lerpf(outR, outR * 0.56 + 0.035, coolMix * 0.74)
+                        outG = lerpf(outG, outG * 0.72 + 0.055, coolMix * 0.74)
+                        outB = lerpf(outB, clampf(outB * 0.94 + 0.115, 0.0, 1.0), coolMix * 0.74)
+                    } else {
+                        // Contemplative Nag-thang Black-Gold ("黑唐描金"): deep indigo-obsidian faces with antique 24K gold brushwork
+                        let t = clampf(pow(lum, Float(1.12)), 0.0, 1.0)
+                        let goldRim = clampf(goldWarmth * 0.72 + smoothstepf(0.72, 0.94, lum) * 0.34, 0.0, 0.86)
+                        let baseR = lerpf(0.028, 0.165, t)
+                        let baseG = lerpf(0.042, 0.225, t)
+                        let baseB = lerpf(0.088, 0.365, t)
+                        outR = lerpf(baseR, lerpf(0.68, 0.94, t), goldRim * 0.62)
+                        outG = lerpf(baseG, lerpf(0.54, 0.78, t), goldRim * 0.62)
+                        outB = lerpf(baseB, lerpf(0.24, 0.42, t), goldRim * 0.56)
+                    }
+
                 case .ukiyoE:
                     if mode == 0 {
                         let isReflectionZone = isMirrorLake && ny > shoreNorm
