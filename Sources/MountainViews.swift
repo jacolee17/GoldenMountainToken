@@ -4315,53 +4315,358 @@ struct ThangkaMountainLayer: View {
         phase: Double
     ) {
         let haloAlpha = min(1.0, max(0.0, (fraction - 0.12) / 0.88))
-        guard haloAlpha > 0.01 else { return }
+        let nightGhost = min(1.0, max(0.0, (0.35 - fraction) / 0.35)) * 0.24
+        let lineVis = max(haloAlpha, nightGhost)
+        guard lineVis > 0.01 else { return }
 
+        let rayAlpha = min(1.0, max(0.0, (fraction - 0.30) / 0.70))
         let breath = 0.96 + 0.04 * sin(phase * 0.42)
-        let outerR = size.width * (style.frameShape == .circle ? 0.305 : 0.335)
-        let midR = outerR * 0.79
-        let innerR = outerR * 0.58
 
-        let desiredY = size.height * CGFloat(effectivePeakTop + 0.078)
-        let minCenterY = size.height * (style.frameShape == .circle ? 0.285 : 0.250) + outerR
+        let outerR: CGFloat = size.width * (style.frameShape == .circle ? 0.302 : 0.335)
+        let maxSpan: CGFloat = outerR * 1.11
+        let desiredY: CGFloat = size.height * CGFloat(effectivePeakTop + 0.082)
+        let minCenterY: CGFloat = size.height * (style.frameShape == .circle ? 0.282 : 0.248) + maxSpan
         let center = CGPoint(x: haloX, y: max(minCenterY, desiredY))
 
-        // 1. Soft serene champagne-ivory radial glow right behind the golden summit
-        let glowColors: [Color] = isPink
-            ? [
-                Color(red: 1.00, green: 0.88, blue: 0.84).opacity(0.24 * haloAlpha * breath),
-                Color(red: 0.94, green: 0.62, blue: 0.66).opacity(0.09 * haloAlpha * breath),
-                .clear
-            ]
-            : [
-                champagneGlow.opacity(0.24 * haloAlpha * breath),
-                antiqueGold.opacity(0.09 * haloAlpha * breath),
-                .clear
-            ]
-        ctx.fill(
-            Path(CGRect(origin: .zero, size: size)),
-            with: .radialGradient(
-                Gradient(colors: glowColors),
-                center: center,
-                startRadius: 2,
-                endRadius: outerR * 1.12
-            )
-        )
+        let brightGold = Color(red: 1.00, green: 0.89, blue: 0.60)
+        let tibetanCrimson = isPink
+            ? Color(red: 0.86, green: 0.34, blue: 0.46)
+            : Color(red: 0.81, green: 0.23, blue: 0.19)
+        let tibetanTurquoise = Color(red: 0.18, green: 0.64, blue: 0.60)
+        let tibetanSaffron = Color(red: 0.91, green: 0.66, blue: 0.22)
 
-        // 2. Three razor-clean concentric antique-gold halo circles (matching museum Karma Gadri scroll composition)
-        let rings: [(CGFloat, CGFloat, Double)] = [
-            (outerR, 1.00, 0.54),
-            (midR,   0.85, 0.40),
-            (innerR, 0.72, 0.28)
-        ]
-        for (radius, lineWidth, alpha) in rings {
-            let circleRect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-            ctx.stroke(
-                Path(ellipseIn: circleRect),
-                with: .color(antiqueGold.opacity(alpha * haloAlpha * breath)),
-                lineWidth: lineWidth
+        // 1. Warm champagne-ivory summit aura centered inside the sacred wheel
+        if haloAlpha > 0.01 {
+            let glowColors: [Color] = isPink
+                ? [
+                    Color(red: 1.00, green: 0.88, blue: 0.84).opacity(0.28 * haloAlpha * breath),
+                    Color(red: 0.94, green: 0.62, blue: 0.66).opacity(0.11 * haloAlpha * breath),
+                    .clear
+                ]
+                : [
+                    champagneGlow.opacity(0.28 * haloAlpha * breath),
+                    antiqueGold.opacity(0.11 * haloAlpha * breath),
+                    .clear
+                ]
+            ctx.fill(
+                Path(CGRect(origin: .zero, size: size)),
+                with: .radialGradient(
+                    Gradient(colors: glowColors),
+                    center: center,
+                    startRadius: 2,
+                    endRadius: outerR * 1.24
+                )
             )
         }
+
+        // 2. Outer 72 feathered golden sunburst filaments (silk-fine, smoothly fading into royal lapis sky)
+        if rayAlpha > 0.02 {
+            drawThangkaSunburstFilaments(
+                ctx: &ctx,
+                center: center,
+                outerR: outerR,
+                gold: antiqueGold,
+                brightGold: brightGold,
+                alpha: rayAlpha * breath
+            )
+        }
+
+        // 3. Inner core ring + 16-petal ogee Tibetan lotus blossom (十六瓣仰莲 + 金脉纹)
+        drawThangkaInnerLotus(
+            ctx: &ctx,
+            center: center,
+            outerR: outerR,
+            gold: antiqueGold,
+            brightGold: brightGold,
+            turquoise: tibetanTurquoise,
+            crimson: tibetanCrimson,
+            haloAlpha: haloAlpha,
+            lineVis: lineVis * breath
+        )
+
+        // 4. Sacred Vajra Pearl-Bead Belt (四十八颗连珠摩尼宝珠圈)
+        drawThangkaPearlBelt(
+            ctx: &ctx,
+            center: center,
+            outerR: outerR,
+            gold: antiqueGold,
+            brightGold: brightGold,
+            lineVis: lineVis * breath
+        )
+
+        // 5. Outer 24-petal Tibetan Ru-yi scalloped lotus arches + inner nested arches + crown jewel beads
+        drawThangkaRuyiArchBelt(
+            ctx: &ctx,
+            center: center,
+            outerR: outerR,
+            gold: antiqueGold,
+            brightGold: brightGold,
+            crimson: tibetanCrimson,
+            turquoise: tibetanTurquoise,
+            saffron: tibetanSaffron,
+            haloAlpha: haloAlpha,
+            lineVis: lineVis * breath
+        )
+
+        // 6. Outer double antique-gold bounding hairlines
+        let rRimIn = outerR * 0.945
+        let rRimOut = outerR
+        ctx.stroke(
+            Path(ellipseIn: CGRect(x: center.x - rRimIn, y: center.y - rRimIn, width: rRimIn * 2, height: rRimIn * 2)),
+            with: .color(antiqueGold.opacity(0.42 * lineVis * breath)),
+            lineWidth: 0.72
+        )
+        ctx.stroke(
+            Path(ellipseIn: CGRect(x: center.x - rRimOut, y: center.y - rRimOut, width: rRimOut * 2, height: rRimOut * 2)),
+            with: .color(antiqueGold.opacity(0.62 * lineVis * breath)),
+            lineWidth: 1.05
+        )
+    }
+
+    private func drawThangkaSunburstFilaments(
+        ctx: inout GraphicsContext,
+        center: CGPoint,
+        outerR: CGFloat,
+        gold: Color,
+        brightGold: Color,
+        alpha: Double
+    ) {
+        let count = 72
+        let twoPi = Double.pi * 2.0
+        let rStart = outerR * 0.995
+        let scale = outerR / 74.0
+
+        for i in 0..<count {
+            let ang = (Double(i) / Double(count)) * twoPi - Double.pi * 0.5
+            let tier = i % 3
+            let beamLen: CGFloat = (tier == 0 ? 15.5 : (tier == 1 ? 10.0 : 6.5)) * scale
+            let baseAlpha = (tier == 0 ? 0.42 : (tier == 1 ? 0.28 : 0.18)) * alpha
+            let lw: CGFloat = (tier == 0 ? 0.68 : 0.46)
+            let ca = CGFloat(cos(ang))
+            let sa = CGFloat(sin(ang))
+            let p0 = CGPoint(x: center.x + ca * rStart, y: center.y + sa * rStart)
+            let p1 = CGPoint(x: center.x + ca * (rStart + beamLen), y: center.y + sa * (rStart + beamLen))
+
+            var ray = Path()
+            ray.move(to: p0)
+            ray.addLine(to: p1)
+            let col = (tier == 0) ? brightGold : gold
+            ctx.stroke(
+                ray,
+                with: .linearGradient(
+                    Gradient(colors: [col.opacity(baseAlpha), col.opacity(baseAlpha * 0.35), .clear]),
+                    startPoint: p0,
+                    endPoint: p1
+                ),
+                style: StrokeStyle(lineWidth: lw, lineCap: .round)
+            )
+        }
+    }
+
+    private func drawThangkaInnerLotus(
+        ctx: inout GraphicsContext,
+        center: CGPoint,
+        outerR: CGFloat,
+        gold: Color,
+        brightGold: Color,
+        turquoise: Color,
+        crimson: Color,
+        haloAlpha: Double,
+        lineVis: Double
+    ) {
+        let rCore = outerR * 0.495
+        let rIn = outerR * 0.515
+        let rOut = outerR * 0.695
+        let span = rOut - rIn
+
+        ctx.stroke(
+            Path(ellipseIn: CGRect(x: center.x - rCore, y: center.y - rCore, width: rCore * 2, height: rCore * 2)),
+            with: .color(gold.opacity(0.38 * lineVis)),
+            lineWidth: 0.78
+        )
+
+        let count = 16
+        let twoPi = Double.pi * 2.0
+        var outlinePath = Path()
+        var veinPath = Path()
+        var tealFillPath = Path()
+        var crimsonFillPath = Path()
+
+        for i in 0..<count {
+            let a0 = (Double(i) / Double(count)) * twoPi - Double.pi * 0.5
+            let a1 = (Double(i + 1) / Double(count)) * twoPi - Double.pi * 0.5
+            let am = 0.5 * (a0 + a1)
+            let steps = 10
+
+            var petal = Path()
+            for k in 0...steps {
+                let u = Double(k) / Double(steps)
+                let ang = a0 + (am - a0) * u
+                let rad = rIn + span * CGFloat(pow(sin(u * Double.pi * 0.5), 0.80) + 0.16 * sin(u * Double.pi))
+                let pt = CGPoint(x: center.x + CGFloat(cos(ang)) * rad, y: center.y + CGFloat(sin(ang)) * rad)
+                if k == 0 { petal.move(to: pt) } else { petal.addLine(to: pt) }
+            }
+            for k in 1...steps {
+                let u = Double(k) / Double(steps)
+                let v = 1.0 - u
+                let ang = am + (a1 - am) * u
+                let rad = rIn + span * CGFloat(pow(sin(v * Double.pi * 0.5), 0.80) + 0.16 * sin(v * Double.pi))
+                let pt = CGPoint(x: center.x + CGFloat(cos(ang)) * rad, y: center.y + CGFloat(sin(ang)) * rad)
+                petal.addLine(to: pt)
+            }
+            outlinePath.addPath(petal)
+
+            if haloAlpha > 0.15 {
+                petal.closeSubpath()
+                if i % 2 == 0 {
+                    tealFillPath.addPath(petal)
+                } else {
+                    crimsonFillPath.addPath(petal)
+                }
+            }
+
+            let cam = CGFloat(cos(am))
+            let sam = CGFloat(sin(am))
+            veinPath.move(to: CGPoint(x: center.x + cam * (rIn + span * 0.22), y: center.y + sam * (rIn + span * 0.22)))
+            veinPath.addLine(to: CGPoint(x: center.x + cam * (rOut - span * 0.20), y: center.y + sam * (rOut - span * 0.20)))
+        }
+
+        if haloAlpha > 0.15 {
+            ctx.fill(tealFillPath, with: .color(turquoise.opacity(0.15 * haloAlpha)))
+            ctx.fill(crimsonFillPath, with: .color(crimson.opacity(0.15 * haloAlpha)))
+        }
+        ctx.stroke(outlinePath, with: .color(gold.opacity(0.48 * lineVis)), style: StrokeStyle(lineWidth: 0.74, lineCap: .round, lineJoin: .round))
+        ctx.stroke(veinPath, with: .color(brightGold.opacity(0.30 * lineVis)), style: StrokeStyle(lineWidth: 0.48, lineCap: .round))
+    }
+
+    private func drawThangkaPearlBelt(
+        ctx: inout GraphicsContext,
+        center: CGPoint,
+        outerR: CGFloat,
+        gold: Color,
+        brightGold: Color,
+        lineVis: Double
+    ) {
+        let rIn = outerR * 0.710
+        let rMid = outerR * 0.745
+        let rOut = outerR * 0.780
+
+        ctx.stroke(
+            Path(ellipseIn: CGRect(x: center.x - rIn, y: center.y - rIn, width: rIn * 2, height: rIn * 2)),
+            with: .color(gold.opacity(0.48 * lineVis)),
+            lineWidth: 0.78
+        )
+        ctx.stroke(
+            Path(ellipseIn: CGRect(x: center.x - rOut, y: center.y - rOut, width: rOut * 2, height: rOut * 2)),
+            with: .color(gold.opacity(0.52 * lineVis)),
+            lineWidth: 0.84
+        )
+
+        let beadCount = 48
+        let twoPi = Double.pi * 2.0
+        let beadR: CGFloat = max(0.85, outerR * 0.0135)
+        var beadsPath = Path()
+        for i in 0..<beadCount {
+            let ang = (Double(i) / Double(beadCount)) * twoPi - Double.pi * 0.5
+            let bx = center.x + CGFloat(cos(ang)) * rMid
+            let by = center.y + CGFloat(sin(ang)) * rMid
+            beadsPath.addEllipse(in: CGRect(x: bx - beadR, y: by - beadR, width: beadR * 2, height: beadR * 2))
+        }
+        ctx.fill(beadsPath, with: .color(brightGold.opacity(0.58 * lineVis)))
+    }
+
+    private func drawThangkaRuyiArchBelt(
+        ctx: inout GraphicsContext,
+        center: CGPoint,
+        outerR: CGFloat,
+        gold: Color,
+        brightGold: Color,
+        crimson: Color,
+        turquoise: Color,
+        saffron: Color,
+        haloAlpha: Double,
+        lineVis: Double
+    ) {
+        let rIn = outerR * 0.790
+        let rOut = outerR * 0.930
+        let span = rOut - rIn
+        let count = 24
+        let twoPi = Double.pi * 2.0
+        let jewelR: CGFloat = max(0.75, outerR * 0.0115)
+        let crownR: CGFloat = max(1.00, outerR * 0.0155)
+        let rCrown = outerR + max(2.2, outerR * 0.032)
+
+        var outerArchPath = Path()
+        var innerArchPath = Path()
+        var jewelPath = Path()
+        var crownPath = Path()
+        var crimsonFill = Path()
+        var tealFill = Path()
+        var saffronFill = Path()
+
+        for i in 0..<count {
+            let a0 = (Double(i) / Double(count)) * twoPi - Double.pi * 0.5
+            let a1 = (Double(i + 1) / Double(count)) * twoPi - Double.pi * 0.5
+            let am = 0.5 * (a0 + a1)
+            let steps = 10
+
+            var arch = Path()
+            for k in 0...steps {
+                let u = Double(k) / Double(steps)
+                let ang = a0 + (a1 - a0) * u
+                let rad = rIn + span * CGFloat(pow(sin(u * Double.pi), 0.70))
+                let pt = CGPoint(x: center.x + CGFloat(cos(ang)) * rad, y: center.y + CGFloat(sin(ang)) * rad)
+                if k == 0 { arch.move(to: pt) } else { arch.addLine(to: pt) }
+            }
+            outerArchPath.addPath(arch)
+
+            if haloAlpha > 0.15 {
+                arch.addLine(to: CGPoint(x: center.x + CGFloat(cos(a1)) * rIn, y: center.y + CGFloat(sin(a1)) * rIn))
+                arch.addLine(to: CGPoint(x: center.x + CGFloat(cos(a0)) * rIn, y: center.y + CGFloat(sin(a0)) * rIn))
+                arch.closeSubpath()
+                let mod = i % 3
+                if mod == 0 {
+                    crimsonFill.addPath(arch)
+                } else if mod == 1 {
+                    tealFill.addPath(arch)
+                } else {
+                    saffronFill.addPath(arch)
+                }
+            }
+
+            let ia0 = a0 + (a1 - a0) * 0.14
+            let ia1 = a1 - (a1 - a0) * 0.14
+            let irIn = rIn + span * 0.16
+            let irOut = rOut - span * 0.24
+            let iSpan = irOut - irIn
+            for k in 0...8 {
+                let u = Double(k) / 8.0
+                let ang = ia0 + (ia1 - ia0) * u
+                let rad = irIn + iSpan * CGFloat(pow(sin(u * Double.pi), 0.76))
+                let pt = CGPoint(x: center.x + CGFloat(cos(ang)) * rad, y: center.y + CGFloat(sin(ang)) * rad)
+                if k == 0 { innerArchPath.move(to: pt) } else { innerArchPath.addLine(to: pt) }
+            }
+
+            let cam = CGFloat(cos(am))
+            let sam = CGFloat(sin(am))
+            let jx = center.x + cam * (rIn + span * 0.44)
+            let jy = center.y + sam * (rIn + span * 0.44)
+            jewelPath.addEllipse(in: CGRect(x: jx - jewelR, y: jy - jewelR, width: jewelR * 2, height: jewelR * 2))
+
+            let cxDot = center.x + cam * rCrown
+            let cyDot = center.y + sam * rCrown
+            crownPath.addEllipse(in: CGRect(x: cxDot - crownR, y: cyDot - crownR, width: crownR * 2, height: crownR * 2))
+        }
+
+        if haloAlpha > 0.15 {
+            ctx.fill(crimsonFill, with: .color(crimson.opacity(0.14 * haloAlpha)))
+            ctx.fill(tealFill, with: .color(turquoise.opacity(0.14 * haloAlpha)))
+            ctx.fill(saffronFill, with: .color(saffron.opacity(0.13 * haloAlpha)))
+        }
+        ctx.stroke(outerArchPath, with: .color(gold.opacity(0.54 * lineVis)), style: StrokeStyle(lineWidth: 0.80, lineCap: .round, lineJoin: .round))
+        ctx.stroke(innerArchPath, with: .color(brightGold.opacity(0.32 * lineVis)), style: StrokeStyle(lineWidth: 0.48, lineCap: .round, lineJoin: .round))
+        ctx.fill(jewelPath, with: .color(brightGold.opacity(0.52 * lineVis)))
+        ctx.fill(crownPath, with: .color(brightGold.opacity(0.54 * lineVis)))
     }
 }
 
