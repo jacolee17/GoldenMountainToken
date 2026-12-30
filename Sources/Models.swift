@@ -297,6 +297,24 @@ enum ThangkaSubStyle: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum ThangkaHaloPattern: String, Codable, CaseIterable, Identifiable {
+    case lotus     = "lotus"       // 1. 十六瓣对称仰莲 (16-petal pointed ogee Tibetan lotus)
+    case pearlBelt = "pearl_belt"  // 2. 四十八颗金刚连珠 (48-bead Vajra Mani pearl belt)
+    case ruyiArch  = "ruyi_arch"   // 3. 二十四瓣如意宝冠 (24-petal scalloped Ru-yi lotus arch crown)
+    case sunburst  = "sunburst"    // 4. 七十二道泥金微芒 (72 silk-fine feathered golden sunbeams)
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .lotus:     return L10n.pick(zh: "仰莲", zhHant: "仰蓮", en: "Lotus")
+        case .pearlBelt: return L10n.pick(zh: "连珠", zhHant: "連珠", en: "Pearls")
+        case .ruyiArch:  return L10n.pick(zh: "如意", zhHant: "如意", en: "Ru-yi")
+        case .sunburst:  return L10n.pick(zh: "金芒", zhHant: "金芒", en: "Rays")
+        }
+    }
+}
+
 enum EmptyPeakStyle: String, Codable, CaseIterable, Identifiable {
     case frostedSnow  = "frosted_snow"
     case hollowWire   = "hollow_wire"
@@ -392,9 +410,10 @@ struct WidgetStyleMix: Codable, Equatable {
     var glassDarkness: Double = 0.42     // 0.00 (sheer crystal) ... 0.42 (Control Center dark) ... 1.00 (deep obsidian)
     var showLightBlade: Bool = true      // Optional whisper-subtle horizontal alpenglow dividing shimmer
     var thangkaStyle: ThangkaSubStyle = .karmaGadri
+    var thangkaHaloPattern: ThangkaHaloPattern = .lotus
 
     enum CodingKeys: String, CodingKey {
-        case peak, frameShape, renderStyle, emptyStyle, celestialStyle, glassOpacity, glassRefraction, glassDarkness, showLightBlade, thangkaStyle
+        case peak, frameShape, renderStyle, emptyStyle, celestialStyle, glassOpacity, glassRefraction, glassDarkness, showLightBlade, thangkaStyle, thangkaHaloPattern
     }
 
     init(
@@ -407,7 +426,8 @@ struct WidgetStyleMix: Codable, Equatable {
         glassRefraction: Double = 0.65,
         glassDarkness: Double = 0.42,
         showLightBlade: Bool = true,
-        thangkaStyle: ThangkaSubStyle = .karmaGadri
+        thangkaStyle: ThangkaSubStyle = .karmaGadri,
+        thangkaHaloPattern: ThangkaHaloPattern = .lotus
     ) {
         self.peak = peak
         self.frameShape = frameShape
@@ -419,6 +439,7 @@ struct WidgetStyleMix: Codable, Equatable {
         self.glassDarkness = glassDarkness
         self.showLightBlade = showLightBlade
         self.thangkaStyle = thangkaStyle
+        self.thangkaHaloPattern = thangkaHaloPattern
     }
 
     init(from decoder: Decoder) throws {
@@ -438,6 +459,7 @@ struct WidgetStyleMix: Codable, Equatable {
         glassDarkness = try c.decodeIfPresent(Double.self, forKey: .glassDarkness) ?? 0.42
         showLightBlade = try c.decodeIfPresent(Bool.self, forKey: .showLightBlade) ?? true
         thangkaStyle = (try? c.decodeIfPresent(ThangkaSubStyle.self, forKey: .thangkaStyle)) ?? .karmaGadri
+        thangkaHaloPattern = (try? c.decodeIfPresent(ThangkaHaloPattern.self, forKey: .thangkaHaloPattern)) ?? .lotus
     }
 
     static func preset(
@@ -447,7 +469,8 @@ struct WidgetStyleMix: Codable, Equatable {
         glassRefraction: Double = 0.65,
         glassDarkness: Double = 0.42,
         showLightBlade: Bool = true,
-        thangkaStyle: ThangkaSubStyle = .karmaGadri
+        thangkaStyle: ThangkaSubStyle = .karmaGadri,
+        thangkaHaloPattern: ThangkaHaloPattern = .lotus
     ) -> WidgetStyleMix {
         switch theme {
         case .meiliPortholeB:
@@ -461,7 +484,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade,
-                thangkaStyle: thangkaStyle
+                thangkaStyle: thangkaStyle,
+                thangkaHaloPattern: thangkaHaloPattern
             )
         case .shanShuiC:
             return WidgetStyleMix(
@@ -474,7 +498,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade,
-                thangkaStyle: thangkaStyle
+                thangkaStyle: thangkaStyle,
+                thangkaHaloPattern: thangkaHaloPattern
             )
         case .liquidGlassD:
             return WidgetStyleMix(
@@ -487,7 +512,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade,
-                thangkaStyle: thangkaStyle
+                thangkaStyle: thangkaStyle,
+                thangkaHaloPattern: thangkaHaloPattern
             )
         case .thangkaE:
             return WidgetStyleMix(
@@ -500,7 +526,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade,
-                thangkaStyle: thangkaStyle
+                thangkaStyle: thangkaStyle,
+                thangkaHaloPattern: thangkaHaloPattern
             )
         case .ukiyoEF:
             return WidgetStyleMix(
@@ -513,7 +540,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade,
-                thangkaStyle: thangkaStyle
+                thangkaStyle: thangkaStyle,
+                thangkaHaloPattern: thangkaHaloPattern
             )
         case .inkWashG:
             return WidgetStyleMix(
@@ -526,7 +554,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade,
-                thangkaStyle: thangkaStyle
+                thangkaStyle: thangkaStyle,
+                thangkaHaloPattern: thangkaHaloPattern
             )
         case .gongbiH:
             return WidgetStyleMix(
@@ -539,7 +568,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade,
-                thangkaStyle: thangkaStyle
+                thangkaStyle: thangkaStyle,
+                thangkaHaloPattern: thangkaHaloPattern
             )
         case .monetPrismH:
             return WidgetStyleMix(
@@ -552,7 +582,8 @@ struct WidgetStyleMix: Codable, Equatable {
                 glassRefraction: glassRefraction,
                 glassDarkness: glassDarkness,
                 showLightBlade: showLightBlade,
-                thangkaStyle: thangkaStyle
+                thangkaStyle: thangkaStyle,
+                thangkaHaloPattern: thangkaHaloPattern
             )
         }
     }

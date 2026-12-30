@@ -279,7 +279,8 @@ final class TelemetryHub: ObservableObject {
             glassRefraction: source.style.glassRefraction,
             glassDarkness: source.style.glassDarkness,
             showLightBlade: source.style.showLightBlade,
-            thangkaStyle: source.style.thangkaStyle
+            thangkaStyle: source.style.thangkaStyle,
+            thangkaHaloPattern: source.style.thangkaHaloPattern
         )
 
         let baseX = source.originX ?? max(40, 1080 - Double(config.widgets.count - 1) * 280)
@@ -397,7 +398,8 @@ final class TelemetryHub: ObservableObject {
                 glassRefraction: w.style.glassRefraction,
                 glassDarkness: w.style.glassDarkness,
                 showLightBlade: w.style.showLightBlade,
-                thangkaStyle: w.style.thangkaStyle
+                thangkaStyle: w.style.thangkaStyle,
+                thangkaHaloPattern: w.style.thangkaHaloPattern
             )
         }
     }

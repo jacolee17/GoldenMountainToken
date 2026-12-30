@@ -4319,8 +4319,8 @@ struct ThangkaMountainLayer: View {
         let lineVis = max(haloAlpha, nightGhost)
         guard lineVis > 0.01 else { return }
 
-        let rayAlpha = min(1.0, max(0.0, (fraction - 0.30) / 0.70))
         let breath = 0.96 + 0.04 * sin(phase * 0.42)
+        let vis = lineVis * breath
 
         let outerR: CGFloat = size.width * (style.frameShape == .circle ? 0.302 : 0.335)
         let maxSpan: CGFloat = outerR * 1.11
@@ -4359,68 +4359,79 @@ struct ThangkaMountainLayer: View {
             )
         }
 
-        // 2. Outer 72 feathered golden sunburst filaments (silk-fine, smoothly fading into royal lapis sky)
-        if rayAlpha > 0.02 {
-            drawThangkaSunburstFilaments(
+        // 2. Render exactly ONE selected Thangka mandala ornament layer (4-choose-1) on clean antique-gold rings
+        switch style.thangkaHaloPattern {
+        case .lotus:
+            drawThangkaInnerLotus(
                 ctx: &ctx,
                 center: center,
                 outerR: outerR,
                 gold: antiqueGold,
                 brightGold: brightGold,
-                alpha: rayAlpha * breath
+                turquoise: tibetanTurquoise,
+                crimson: tibetanCrimson,
+                haloAlpha: haloAlpha,
+                lineVis: vis
             )
+            drawThangkaRing(ctx: &ctx, center: center, radius: outerR * 0.948, color: antiqueGold.opacity(0.42 * vis), lineWidth: 0.72)
+            drawThangkaRing(ctx: &ctx, center: center, radius: outerR, color: antiqueGold.opacity(0.62 * vis), lineWidth: 1.05)
+
+        case .pearlBelt:
+            drawThangkaRing(ctx: &ctx, center: center, radius: outerR * 0.58, color: antiqueGold.opacity(0.34 * vis), lineWidth: 0.75)
+            drawThangkaPearlBelt(
+                ctx: &ctx,
+                center: center,
+                outerR: outerR,
+                gold: antiqueGold,
+                brightGold: brightGold,
+                lineVis: vis
+            )
+            drawThangkaRing(ctx: &ctx, center: center, radius: outerR, color: antiqueGold.opacity(0.62 * vis), lineWidth: 1.05)
+
+        case .ruyiArch:
+            drawThangkaRing(ctx: &ctx, center: center, radius: outerR * 0.58, color: antiqueGold.opacity(0.34 * vis), lineWidth: 0.75)
+            drawThangkaRuyiArchBelt(
+                ctx: &ctx,
+                center: center,
+                outerR: outerR,
+                gold: antiqueGold,
+                brightGold: brightGold,
+                crimson: tibetanCrimson,
+                turquoise: tibetanTurquoise,
+                saffron: tibetanSaffron,
+                haloAlpha: haloAlpha,
+                lineVis: vis
+            )
+            drawThangkaRing(ctx: &ctx, center: center, radius: outerR * 0.948, color: antiqueGold.opacity(0.42 * vis), lineWidth: 0.72)
+            drawThangkaRing(ctx: &ctx, center: center, radius: outerR, color: antiqueGold.opacity(0.62 * vis), lineWidth: 1.05)
+
+        case .sunburst:
+            drawThangkaRing(ctx: &ctx, center: center, radius: outerR * 0.58, color: antiqueGold.opacity(0.32 * vis), lineWidth: 0.75)
+            drawThangkaRing(ctx: &ctx, center: center, radius: outerR * 0.79, color: antiqueGold.opacity(0.46 * vis), lineWidth: 0.85)
+            drawThangkaRing(ctx: &ctx, center: center, radius: outerR, color: antiqueGold.opacity(0.62 * vis), lineWidth: 1.05)
+            let rayVis = max(min(1.0, max(0.0, (fraction - 0.15) / 0.85)), nightGhost * 0.55) * breath
+            if rayVis > 0.02 {
+                drawThangkaSunburstFilaments(
+                    ctx: &ctx,
+                    center: center,
+                    outerR: outerR,
+                    gold: antiqueGold,
+                    brightGold: brightGold,
+                    alpha: rayVis
+                )
+            }
         }
+    }
 
-        // 3. Inner core ring + 16-petal ogee Tibetan lotus blossom (十六瓣仰莲 + 金脉纹)
-        drawThangkaInnerLotus(
-            ctx: &ctx,
-            center: center,
-            outerR: outerR,
-            gold: antiqueGold,
-            brightGold: brightGold,
-            turquoise: tibetanTurquoise,
-            crimson: tibetanCrimson,
-            haloAlpha: haloAlpha,
-            lineVis: lineVis * breath
-        )
-
-        // 4. Sacred Vajra Pearl-Bead Belt (四十八颗连珠摩尼宝珠圈)
-        drawThangkaPearlBelt(
-            ctx: &ctx,
-            center: center,
-            outerR: outerR,
-            gold: antiqueGold,
-            brightGold: brightGold,
-            lineVis: lineVis * breath
-        )
-
-        // 5. Outer 24-petal Tibetan Ru-yi scalloped lotus arches + inner nested arches + crown jewel beads
-        drawThangkaRuyiArchBelt(
-            ctx: &ctx,
-            center: center,
-            outerR: outerR,
-            gold: antiqueGold,
-            brightGold: brightGold,
-            crimson: tibetanCrimson,
-            turquoise: tibetanTurquoise,
-            saffron: tibetanSaffron,
-            haloAlpha: haloAlpha,
-            lineVis: lineVis * breath
-        )
-
-        // 6. Outer double antique-gold bounding hairlines
-        let rRimIn = outerR * 0.945
-        let rRimOut = outerR
-        ctx.stroke(
-            Path(ellipseIn: CGRect(x: center.x - rRimIn, y: center.y - rRimIn, width: rRimIn * 2, height: rRimIn * 2)),
-            with: .color(antiqueGold.opacity(0.42 * lineVis * breath)),
-            lineWidth: 0.72
-        )
-        ctx.stroke(
-            Path(ellipseIn: CGRect(x: center.x - rRimOut, y: center.y - rRimOut, width: rRimOut * 2, height: rRimOut * 2)),
-            with: .color(antiqueGold.opacity(0.62 * lineVis * breath)),
-            lineWidth: 1.05
-        )
+    private func drawThangkaRing(
+        ctx: inout GraphicsContext,
+        center: CGPoint,
+        radius: CGFloat,
+        color: Color,
+        lineWidth: CGFloat
+    ) {
+        let rect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+        ctx.stroke(Path(ellipseIn: rect), with: .color(color), lineWidth: lineWidth)
     }
 
     private func drawThangkaSunburstFilaments(
@@ -4439,9 +4450,9 @@ struct ThangkaMountainLayer: View {
         for i in 0..<count {
             let ang = (Double(i) / Double(count)) * twoPi - Double.pi * 0.5
             let tier = i % 3
-            let beamLen: CGFloat = (tier == 0 ? 15.5 : (tier == 1 ? 10.0 : 6.5)) * scale
-            let baseAlpha = (tier == 0 ? 0.42 : (tier == 1 ? 0.28 : 0.18)) * alpha
-            let lw: CGFloat = (tier == 0 ? 0.68 : 0.46)
+            let beamLen: CGFloat = (tier == 0 ? 18.0 : (tier == 1 ? 11.5 : 7.2)) * scale
+            let baseAlpha = (tier == 0 ? 0.50 : (tier == 1 ? 0.34 : 0.22)) * alpha
+            let lw: CGFloat = (tier == 0 ? 0.78 : 0.52)
             let ca = CGFloat(cos(ang))
             let sa = CGFloat(sin(ang))
             let p0 = CGPoint(x: center.x + ca * rStart, y: center.y + sa * rStart)
@@ -4463,6 +4474,42 @@ struct ThangkaMountainLayer: View {
         }
     }
 
+    private func thangkaOgeePetalPath(
+        center: CGPoint,
+        a0: Double,
+        a1: Double,
+        rIn: CGFloat,
+        rOut: CGFloat,
+        steps: Int
+    ) -> Path {
+        let am = 0.5 * (a0 + a1)
+        let hw = 0.5 * (a1 - a0)
+        let span = rOut - rIn
+        var path = Path()
+
+        for k in 0...steps {
+            let t = Double(k) / Double(steps)
+            let rad = rIn + span * CGFloat(t)
+            let envBase = pow(max(0.0, 1.0 - t), 0.72)
+            let envBelly = 0.86 + 0.52 * pow(max(0.0, sin(t * Double.pi)), 0.85)
+            let wEnv = min(0.98, envBase * envBelly)
+            let ang = am - hw * wEnv
+            let pt = CGPoint(x: center.x + CGFloat(cos(ang)) * rad, y: center.y + CGFloat(sin(ang)) * rad)
+            if k == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
+        }
+        for k in stride(from: steps - 1, through: 0, by: -1) {
+            let t = Double(k) / Double(steps)
+            let rad = rIn + span * CGFloat(t)
+            let envBase = pow(max(0.0, 1.0 - t), 0.72)
+            let envBelly = 0.86 + 0.52 * pow(max(0.0, sin(t * Double.pi)), 0.85)
+            let wEnv = min(0.98, envBase * envBelly)
+            let ang = am + hw * wEnv
+            let pt = CGPoint(x: center.x + CGFloat(cos(ang)) * rad, y: center.y + CGFloat(sin(ang)) * rad)
+            path.addLine(to: pt)
+        }
+        return path
+    }
+
     private func drawThangkaInnerLotus(
         ctx: inout GraphicsContext,
         center: CGPoint,
@@ -4474,20 +4521,17 @@ struct ThangkaMountainLayer: View {
         haloAlpha: Double,
         lineVis: Double
     ) {
-        let rCore = outerR * 0.495
-        let rIn = outerR * 0.515
-        let rOut = outerR * 0.695
+        let rCore = outerR * 0.555
+        let rIn = outerR * 0.575
+        let rOut = outerR * 0.918
         let span = rOut - rIn
 
-        ctx.stroke(
-            Path(ellipseIn: CGRect(x: center.x - rCore, y: center.y - rCore, width: rCore * 2, height: rCore * 2)),
-            with: .color(gold.opacity(0.38 * lineVis)),
-            lineWidth: 0.78
-        )
+        drawThangkaRing(ctx: &ctx, center: center, radius: rCore, color: gold.opacity(0.42 * lineVis), lineWidth: 0.82)
 
         let count = 16
         let twoPi = Double.pi * 2.0
         var outlinePath = Path()
+        var innerContourPath = Path()
         var veinPath = Path()
         var tealFillPath = Path()
         var crimsonFillPath = Path()
@@ -4496,24 +4540,9 @@ struct ThangkaMountainLayer: View {
             let a0 = (Double(i) / Double(count)) * twoPi - Double.pi * 0.5
             let a1 = (Double(i + 1) / Double(count)) * twoPi - Double.pi * 0.5
             let am = 0.5 * (a0 + a1)
-            let steps = 10
+            let sector = a1 - a0
 
-            var petal = Path()
-            for k in 0...steps {
-                let u = Double(k) / Double(steps)
-                let ang = a0 + (am - a0) * u
-                let rad = rIn + span * CGFloat(pow(sin(u * Double.pi * 0.5), 0.80) + 0.16 * sin(u * Double.pi))
-                let pt = CGPoint(x: center.x + CGFloat(cos(ang)) * rad, y: center.y + CGFloat(sin(ang)) * rad)
-                if k == 0 { petal.move(to: pt) } else { petal.addLine(to: pt) }
-            }
-            for k in 1...steps {
-                let u = Double(k) / Double(steps)
-                let v = 1.0 - u
-                let ang = am + (a1 - am) * u
-                let rad = rIn + span * CGFloat(pow(sin(v * Double.pi * 0.5), 0.80) + 0.16 * sin(v * Double.pi))
-                let pt = CGPoint(x: center.x + CGFloat(cos(ang)) * rad, y: center.y + CGFloat(sin(ang)) * rad)
-                petal.addLine(to: pt)
-            }
+            var petal = thangkaOgeePetalPath(center: center, a0: a0, a1: a1, rIn: rIn, rOut: rOut, steps: 14)
             outlinePath.addPath(petal)
 
             if haloAlpha > 0.15 {
@@ -4525,18 +4554,29 @@ struct ThangkaMountainLayer: View {
                 }
             }
 
+            let innerPetal = thangkaOgeePetalPath(
+                center: center,
+                a0: a0 + sector * 0.16,
+                a1: a1 - sector * 0.16,
+                rIn: rIn + span * 0.12,
+                rOut: rOut - span * 0.22,
+                steps: 10
+            )
+            innerContourPath.addPath(innerPetal)
+
             let cam = CGFloat(cos(am))
             let sam = CGFloat(sin(am))
-            veinPath.move(to: CGPoint(x: center.x + cam * (rIn + span * 0.22), y: center.y + sam * (rIn + span * 0.22)))
-            veinPath.addLine(to: CGPoint(x: center.x + cam * (rOut - span * 0.20), y: center.y + sam * (rOut - span * 0.20)))
+            veinPath.move(to: CGPoint(x: center.x + cam * (rIn + span * 0.18), y: center.y + sam * (rIn + span * 0.18)))
+            veinPath.addLine(to: CGPoint(x: center.x + cam * (rOut - span * 0.30), y: center.y + sam * (rOut - span * 0.30)))
         }
 
         if haloAlpha > 0.15 {
             ctx.fill(tealFillPath, with: .color(turquoise.opacity(0.15 * haloAlpha)))
             ctx.fill(crimsonFillPath, with: .color(crimson.opacity(0.15 * haloAlpha)))
         }
-        ctx.stroke(outlinePath, with: .color(gold.opacity(0.48 * lineVis)), style: StrokeStyle(lineWidth: 0.74, lineCap: .round, lineJoin: .round))
-        ctx.stroke(veinPath, with: .color(brightGold.opacity(0.30 * lineVis)), style: StrokeStyle(lineWidth: 0.48, lineCap: .round))
+        ctx.stroke(outlinePath, with: .color(gold.opacity(0.54 * lineVis)), style: StrokeStyle(lineWidth: 0.82, lineCap: .round, lineJoin: .round))
+        ctx.stroke(innerContourPath, with: .color(brightGold.opacity(0.30 * lineVis)), style: StrokeStyle(lineWidth: 0.48, lineCap: .round, lineJoin: .round))
+        ctx.stroke(veinPath, with: .color(brightGold.opacity(0.34 * lineVis)), style: StrokeStyle(lineWidth: 0.50, lineCap: .round))
     }
 
     private func drawThangkaPearlBelt(
@@ -4547,24 +4587,16 @@ struct ThangkaMountainLayer: View {
         brightGold: Color,
         lineVis: Double
     ) {
-        let rIn = outerR * 0.710
-        let rMid = outerR * 0.745
-        let rOut = outerR * 0.780
+        let rIn = outerR * 0.775
+        let rMid = outerR * 0.835
+        let rOut = outerR * 0.895
 
-        ctx.stroke(
-            Path(ellipseIn: CGRect(x: center.x - rIn, y: center.y - rIn, width: rIn * 2, height: rIn * 2)),
-            with: .color(gold.opacity(0.48 * lineVis)),
-            lineWidth: 0.78
-        )
-        ctx.stroke(
-            Path(ellipseIn: CGRect(x: center.x - rOut, y: center.y - rOut, width: rOut * 2, height: rOut * 2)),
-            with: .color(gold.opacity(0.52 * lineVis)),
-            lineWidth: 0.84
-        )
+        drawThangkaRing(ctx: &ctx, center: center, radius: rIn, color: gold.opacity(0.46 * lineVis), lineWidth: 0.80)
+        drawThangkaRing(ctx: &ctx, center: center, radius: rOut, color: gold.opacity(0.50 * lineVis), lineWidth: 0.85)
 
         let beadCount = 48
         let twoPi = Double.pi * 2.0
-        let beadR: CGFloat = max(0.85, outerR * 0.0135)
+        let beadR: CGFloat = max(0.95, outerR * 0.0175)
         var beadsPath = Path()
         for i in 0..<beadCount {
             let ang = (Double(i) / Double(beadCount)) * twoPi - Double.pi * 0.5
@@ -4572,7 +4604,7 @@ struct ThangkaMountainLayer: View {
             let by = center.y + CGFloat(sin(ang)) * rMid
             beadsPath.addEllipse(in: CGRect(x: bx - beadR, y: by - beadR, width: beadR * 2, height: beadR * 2))
         }
-        ctx.fill(beadsPath, with: .color(brightGold.opacity(0.58 * lineVis)))
+        ctx.fill(beadsPath, with: .color(brightGold.opacity(0.62 * lineVis)))
     }
 
     private func drawThangkaRuyiArchBelt(
@@ -4587,14 +4619,16 @@ struct ThangkaMountainLayer: View {
         haloAlpha: Double,
         lineVis: Double
     ) {
-        let rIn = outerR * 0.790
+        let rIn = outerR * 0.765
         let rOut = outerR * 0.930
         let span = rOut - rIn
         let count = 24
         let twoPi = Double.pi * 2.0
-        let jewelR: CGFloat = max(0.75, outerR * 0.0115)
+        let jewelR: CGFloat = max(0.80, outerR * 0.0120)
         let crownR: CGFloat = max(1.00, outerR * 0.0155)
         let rCrown = outerR + max(2.2, outerR * 0.032)
+
+        drawThangkaRing(ctx: &ctx, center: center, radius: rIn, color: gold.opacity(0.44 * lineVis), lineWidth: 0.78)
 
         var outerArchPath = Path()
         var innerArchPath = Path()
@@ -4659,14 +4693,14 @@ struct ThangkaMountainLayer: View {
         }
 
         if haloAlpha > 0.15 {
-            ctx.fill(crimsonFill, with: .color(crimson.opacity(0.14 * haloAlpha)))
-            ctx.fill(tealFill, with: .color(turquoise.opacity(0.14 * haloAlpha)))
-            ctx.fill(saffronFill, with: .color(saffron.opacity(0.13 * haloAlpha)))
+            ctx.fill(crimsonFill, with: .color(crimson.opacity(0.15 * haloAlpha)))
+            ctx.fill(tealFill, with: .color(turquoise.opacity(0.15 * haloAlpha)))
+            ctx.fill(saffronFill, with: .color(saffron.opacity(0.14 * haloAlpha)))
         }
-        ctx.stroke(outerArchPath, with: .color(gold.opacity(0.54 * lineVis)), style: StrokeStyle(lineWidth: 0.80, lineCap: .round, lineJoin: .round))
-        ctx.stroke(innerArchPath, with: .color(brightGold.opacity(0.32 * lineVis)), style: StrokeStyle(lineWidth: 0.48, lineCap: .round, lineJoin: .round))
-        ctx.fill(jewelPath, with: .color(brightGold.opacity(0.52 * lineVis)))
-        ctx.fill(crownPath, with: .color(brightGold.opacity(0.54 * lineVis)))
+        ctx.stroke(outerArchPath, with: .color(gold.opacity(0.55 * lineVis)), style: StrokeStyle(lineWidth: 0.82, lineCap: .round, lineJoin: .round))
+        ctx.stroke(innerArchPath, with: .color(brightGold.opacity(0.34 * lineVis)), style: StrokeStyle(lineWidth: 0.50, lineCap: .round, lineJoin: .round))
+        ctx.fill(jewelPath, with: .color(brightGold.opacity(0.54 * lineVis)))
+        ctx.fill(crownPath, with: .color(brightGold.opacity(0.56 * lineVis)))
     }
 }
 
