@@ -416,6 +416,23 @@ struct ExpandedMountainHUDView: View {
                 }
             }
 
+            if widget.style.renderStyle == .thangka {
+                mixRow(
+                    label: L10n.mixLabelHalo,
+                    items: ThangkaHaloPattern.allCases,
+                    selected: widget.style.thangkaHaloPattern,
+                    title: { $0.displayName },
+                    tokens: tokens
+                ) { v in
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                        hub.updateWidget(widgetId) { $0.style.thangkaHaloPattern = v }
+                    }
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.18)))
+            }
+
             if showMixPanel {
                 VStack(spacing: 5) {
                     mixRow(label: L10n.mixLabelFrame, items: FrameShapeStyle.allCases, selected: widget.style.frameShape, title: { $0.displayName }, tokens: tokens) { v in
