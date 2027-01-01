@@ -19,6 +19,33 @@ Maps your AI quota (`5H` sprint quota / `1W` weekly pool) onto sunlit snow-cappe
 ### 11 World-Famous Peaks Panorama (Tall Card · Pink-Gold King's Peak, Sacred Alpine Mirror Lakes & Genyen Lone Tree)
 ![11 World-Famous Peaks](docs/previews/gallery_11_famous_peaks.png)
 
+### macOS 27 Golden Gate · Full 100 → 0 Lighting Progression (All 8 Art Styles × 5 Peaks)
+> Wallpaper: **macOS 27 Golden Gate Sunset** · Every peak (**King's Peak / Yangmaiyong / Mt. Genyen / Mt. Gongga / Matterhorn**) renders its own complete `100% → 75% → 50% → 25% → 0%` progression · **C Glass `21/33/23`** · **H Prism Monet `37/57/10`**
+
+#### A Photo · Photorealistic Alpenglow
+![A Photo 100→0](docs/previews/golden_gate_100_to_0_A_photo.jpg)
+
+#### B Monet · Impressionist × Liquid Glass
+![B Monet 100→0](docs/previews/golden_gate_100_to_0_B_monet.jpg)
+
+#### C Glass · Native Liquid Glass (`21/33/23`)
+![C Glass 21/33/23 100→0](docs/previews/golden_gate_100_to_0_C_glass.jpg)
+
+#### D Thangka · Karma Gadri Fractal
+![D Thangka 100→0](docs/previews/golden_gate_100_to_0_D_thangka.jpg)
+
+#### E Ukiyo-e · Hokusai Fractal Print
+![E Ukiyo-e 100→0](docs/previews/golden_gate_100_to_0_E_ukiyoe.jpg)
+
+#### F Qi Baishi · Qi Baishi Xieyi Scroll
+![F Qi Baishi 100→0](docs/previews/golden_gate_100_to_0_F_inkwash.jpg)
+
+#### G Gongbi · Song Mineral Silk
+![G Gongbi 100→0](docs/previews/golden_gate_100_to_0_G_gongbi.jpg)
+
+#### H Prism Monet · Blown-Crystal Prism (`37/57/10`)
+![H Prism Monet 37/57/10 100→0](docs/previews/golden_gate_100_to_0_H_prism.jpg)
+
 ---
 
 ## 8 Curated Art Styles (`A`–`H` Presets × Orthogonal Mix Studio)
