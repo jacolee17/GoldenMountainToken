@@ -1544,31 +1544,75 @@ enum PreviewRenderer {
         saveView(gallery11, to: "\(outputDir)/gallery_11_famous_peaks.png")
     }
 
-    private struct ProgressionRowSpec {
-        let label: String
+    private struct ProgressionPeakRowSpec {
+        let peakName: String
+        let peakMeta: String
         let specs: [ReadmePreviewSpec]
     }
 
     @ViewBuilder
-    private static func progressionRowView(_ row: ProgressionRowSpec) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(row.label)
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
-                .foregroundColor(Color(red: 1.00, green: 0.94, blue: 0.80).opacity(0.96))
-                .shadow(color: Color.black.opacity(0.55), radius: 5, x: 0, y: 1)
-                .padding(.leading, 4)
-            HStack(spacing: 30) {
+    private static func progressionCardOnly(_ spec: ReadmePreviewSpec, scale: CGFloat) -> some View {
+        let cfg = WidgetInstanceConfig(
+            id: spec.id,
+            selectedGroupId: "gemini",
+            primaryWindow: spec.primaryWindow,
+            style: spec.style
+        )
+        let hub = TelemetryHub(
+            previewSnapshot: DemoTelemetrySimulator.previewSnapshot(
+                sprint: spec.sprint,
+                weekly: spec.weekly,
+                credits: 148,
+                synthetic: false
+            ),
+            widgets: [cfg]
+        )
+        let cardSize = spec.style.frameShape.compactSize
+        let slotW: CGFloat = CGFloat(cardSize.width + 12.0) * scale
+        let slotH: CGFloat = CGFloat(cardSize.height + 12.0) * scale
+
+        ComposableMountainWidgetView(
+            hub: hub,
+            widgetId: spec.id,
+            staticPhase: 1.2,
+            lunarPhaseOverride: spec.lunarPhase
+        )
+        .scaleEffect(scale)
+        .frame(width: slotW, height: slotH)
+    }
+
+    @ViewBuilder
+    private static func progressionPeakRowView(_ row: ProgressionPeakRowSpec, scale: CGFloat) -> some View {
+        HStack(spacing: 18) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(row.peakName)
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundColor(Color(red: 1.00, green: 0.97, blue: 0.92).opacity(0.98))
+                    .shadow(color: Color.black.opacity(0.58), radius: 5, x: 0, y: 1)
+                Text(row.peakMeta)
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundColor(Color.white.opacity(0.82))
+                    .shadow(color: Color.black.opacity(0.52), radius: 4, x: 0, y: 1)
+            }
+            .frame(width: 112, alignment: .leading)
+
+            HStack(spacing: 22) {
                 ForEach(0..<row.specs.count, id: \.self) { idx in
-                    readmeWidgetCell(row.specs[idx], scale: 0.80)
+                    progressionCardOnly(row.specs[idx], scale: scale)
                 }
             }
         }
     }
 
-    /// Renders all 8 curated art styles from 100% -> 75% -> 50% -> 25% -> 0% over macOS 27 Golden Gate wallpaper,
-    /// using King's Peak, Yangmaiyong, Genyen, Gongga, and Matterhorn respectively (4 Retina 2x PNG sheets).
+    /// Renders 8 complete 5x5 Retina sheets (one per curated art style A->H) over macOS 27 Golden Gate wallpaper:
+    /// every peak (King's Peak, Yangmaiyong, Genyen, Gongga, Matterhorn) shows its own full 100% -> 75% -> 50% -> 25% -> 0% progression,
+    /// using user-tuned Liquid Glass (21/33/23) and Blown-Crystal Prism Monet (37/57/10).
     static func renderStyleProgression(outputDir: String, wallpaperOverrides: [String] = []) {
-        try? FileManager.default.createDirectory(atPath: outputDir, withIntermediateDirectories: true)
+        let fm = FileManager.default
+        try? fm.createDirectory(atPath: outputDir, withIntermediateDirectories: true)
+        for legacy in ["golden_gate_100_to_0_AB.png", "golden_gate_100_to_0_CD.png", "golden_gate_100_to_0_EF.png", "golden_gate_100_to_0_GH.png"] {
+            try? fm.removeItem(atPath: "\(outputDir)/\(legacy)")
+        }
 
         let wallpaper: ResolvedWallpaper?
         if let rawPath = wallpaperOverrides.first,
@@ -1588,12 +1632,20 @@ enum PreviewRenderer {
             wallpaper = nil
         }
 
-        let stops: [(peak: FamousMountainPeak, frac: Double, label: String)] = [
-            (.kingspeak,   1.00, "100% · 国王峰"),
-            (.yangmaiyong, 0.75, "75% · 央迈勇"),
-            (.genyen,      0.50, "50% · 格聂神山"),
-            (.gongga,      0.25, "25% · 贡嘎雪山"),
-            (.matterhorn,  0.00, "0% · 马特洪峰")
+        let peaks: [(peak: FamousMountainPeak, name: String, meta: String)] = [
+            (.kingspeak,   "国王峰",   "6530m · 粉金日照"),
+            (.yangmaiyong, "央迈勇",   "5958m · 镜湖倒影"),
+            (.genyen,      "格聂神山", "6175m · 泽巴孤松"),
+            (.gongga,      "贡嘎雪山", "7556m · 蜀山之王"),
+            (.matterhorn,  "马特洪峰", "4478m · 阿尔卑斯")
+        ]
+
+        let quotas: [(frac: Double, label: String)] = [
+            (1.00, "100% · 满格日照"),
+            (0.75, "75% · 晨光回退"),
+            (0.50, "50% · 暮光半山"),
+            (0.25, "25% · 残金初月"),
+            (0.00, "0% · 极夜星月")
         ]
 
         func makeStyle(for renderStyle: MountainRenderStyle, peak: FamousMountainPeak) -> WidgetStyleMix {
@@ -1617,66 +1669,69 @@ enum PreviewRenderer {
             }
         }
 
-        func buildRow(prefix: String, label: String, renderStyle: MountainRenderStyle) -> ProgressionRowSpec {
-            let specs: [ReadmePreviewSpec] = stops.map { stop in
-                let lunar: Double? = (stop.frac <= 0.45) ? 0.25 : nil
-                return ReadmePreviewSpec(
-                    id: "prog-\(prefix)-\(stop.peak.rawValue)",
-                    style: makeStyle(for: renderStyle, peak: stop.peak),
-                    primaryWindow: .fiveHour,
-                    sprint: stop.frac,
-                    weekly: stop.frac,
-                    lunarPhase: lunar,
-                    title: stop.label,
-                    subtitle: ""
-                )
-            }
-            return ProgressionRowSpec(label: label, specs: specs)
-        }
-
-        let sheets: [(file: String, title: String, row1: ProgressionRowSpec, row2: ProgressionRowSpec)] = [
-            (
-                "golden_gate_100_to_0_AB.png",
-                "macOS 27 Golden Gate · 100 → 0 昼夜光影实效（A 实景 / B 莫奈）",
-                buildRow(prefix: "photo", label: "A 实景 · Photorealistic Alpenglow", renderStyle: .cinematicPhoto),
-                buildRow(prefix: "monet", label: "B 莫奈 · Impressionist × Liquid Glass", renderStyle: .easternShanShui)
-            ),
-            (
-                "golden_gate_100_to_0_CD.png",
-                "macOS 27 Golden Gate · 100 → 0 昼夜光影实效（C 纯液态玻璃 / D 藏式唐卡）",
-                buildRow(prefix: "glass", label: "C 纯液态玻璃 · Native Liquid Glass (21/33/23)", renderStyle: .liquidGlass),
-                buildRow(prefix: "thangka", label: "D 藏式唐卡 · Karma Gadri Fractal", renderStyle: .thangka)
-            ),
-            (
-                "golden_gate_100_to_0_EF.png",
-                "macOS 27 Golden Gate · 100 → 0 昼夜光影实效（E 浮世绘 / F 齐白石）",
-                buildRow(prefix: "ukiyoe", label: "E 浮世绘 · Hokusai Fractal Print", renderStyle: .ukiyoE),
-                buildRow(prefix: "inkwash", label: "F 齐白石 · Qi Baishi Xieyi Scroll", renderStyle: .inkWash)
-            ),
-            (
-                "golden_gate_100_to_0_GH.png",
-                "macOS 27 Golden Gate · 100 → 0 昼夜光影实效（G 宋代工笔 / H 琉璃莫奈）",
-                buildRow(prefix: "gongbi", label: "G 宋代工笔 · Song Mineral Silk", renderStyle: .gongbi),
-                buildRow(prefix: "prism", label: "H 琉璃莫奈 · Blown-Crystal Prism (37/57/10)", renderStyle: .monetPrism)
-            )
+        let styles: [(slug: String, title: String, renderStyle: MountainRenderStyle)] = [
+            ("A_photo",   "A 实景 · Photorealistic Alpenglow", .cinematicPhoto),
+            ("B_monet",   "B 莫奈 · Impressionist × Liquid Glass", .easternShanShui),
+            ("C_glass",   "C 纯液态玻璃 · Native Liquid Glass (21/33/23)", .liquidGlass),
+            ("D_thangka", "D 藏式唐卡 · Karma Gadri Fractal", .thangka),
+            ("E_ukiyoe",  "E 浮世绘 · Hokusai Fractal Print", .ukiyoE),
+            ("F_inkwash", "F 齐白石 · Qi Baishi Xieyi Scroll", .inkWash),
+            ("G_gongbi",  "G 宋代工笔 · Song Mineral Silk", .gongbi),
+            ("H_prism",   "H 琉璃莫奈 · Blown-Crystal Prism (37/57/10)", .monetPrism)
         ]
 
-        let subtitle = "100% 国王峰  →  75% 央迈勇  →  50% 格聂神山  →  25% 贡嘎雪山  →  0% 马特洪峰   |   Native SwiftUI + Liquid Glass"
-        for sheet in sheets {
+        let cardScale: CGFloat = 0.64
+        let colW: CGFloat = CGFloat(FrameShapeStyle.tallCard.compactSize.width + 12.0) * cardScale
+        let subtitle = "五座名峰完整 100% → 75% → 50% → 25% → 0% 昼夜光影进程   |   国王峰 / 央迈勇 / 格聂神山 / 贡嘎雪山 / 马特洪峰"
+
+        for st in styles {
+            let rows: [ProgressionPeakRowSpec] = peaks.map { pk in
+                let specs: [ReadmePreviewSpec] = quotas.map { q in
+                    let lunar: Double? = (q.frac <= 0.45) ? 0.25 : nil
+                    let pctTag = Int((q.frac * 100.0).rounded())
+                    return ReadmePreviewSpec(
+                        id: "prog-\(st.slug)-\(pk.peak.rawValue)-\(pctTag)",
+                        style: makeStyle(for: st.renderStyle, peak: pk.peak),
+                        primaryWindow: .fiveHour,
+                        sprint: q.frac,
+                        weekly: q.frac,
+                        lunarPhase: lunar,
+                        title: "",
+                        subtitle: ""
+                    )
+                }
+                return ProgressionPeakRowSpec(peakName: pk.name, peakMeta: pk.meta, specs: specs)
+            }
+
             let view = ZStack {
-                readmeBackdropView(wallpaper: wallpaper, width: 1180, height: 744)
-                VStack(spacing: 18) {
-                    readmeHeader(title: sheet.title, subtitle: subtitle)
-                    VStack(spacing: 22) {
-                        progressionRowView(sheet.row1)
-                        progressionRowView(sheet.row2)
+                readmeBackdropView(wallpaper: wallpaper, width: 1040, height: 1140)
+                VStack(spacing: 12) {
+                    readmeHeader(title: "macOS 27 Golden Gate · \(st.title)", subtitle: subtitle)
+
+                    HStack(spacing: 18) {
+                        Color.clear.frame(width: 112, height: 16)
+                        HStack(spacing: 22) {
+                            ForEach(0..<quotas.count, id: \.self) { idx in
+                                Text(quotas[idx].label)
+                                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                    .foregroundColor(Color(red: 1.00, green: 0.95, blue: 0.82).opacity(0.96))
+                                    .shadow(color: Color.black.opacity(0.55), radius: 4, x: 0, y: 1)
+                                    .frame(width: colW)
+                            }
+                        }
+                    }
+
+                    VStack(spacing: 14) {
+                        ForEach(0..<rows.count, id: \.self) { idx in
+                            progressionPeakRowView(rows[idx], scale: cardScale)
+                        }
                     }
                 }
-                .padding(.vertical, 24)
-                .padding(.horizontal, 28)
+                .padding(.vertical, 22)
+                .padding(.horizontal, 26)
             }
-            .frame(width: 1180, height: 744)
-            saveView(view, to: "\(outputDir)/\(sheet.file)")
+            .frame(width: 1040, height: 1140)
+            saveView(view, to: "\(outputDir)/golden_gate_100_to_0_\(st.slug).png")
         }
     }
 
