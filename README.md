@@ -28,7 +28,7 @@
 | **`A 实景`** | 4 层像素对齐 RGBA 写实雪山素材（`golden` / `cold` / `void` / `ridge`），真实日照分界线、圣湖对称倒影、国王峰专属粉金日照与格聂一棵树前景过渡。 |
 | **`B 莫奈`** | 莫奈印象派笔触（吉维尼 / 鲁昂色调）叠加 macOS 原生硬件液态玻璃，呈现柔和紫蓝暮光与印象派清晨透光氛围。 |
 | **`C 玻璃`** | 纯原生 macOS 26/27 **控制中心风格深色通透液态玻璃**（`NSGlassEffectView` `.clear ↔ .regular` 无跳变连续插值，macOS 14–15 自动降级），支持 **磨砂雾度 / 折射棱镜 / 深色基底** 三维精调；以 5 通道 **Vibrant 厚玻璃立体刻痕** 构筑三层空间纵深——**真实平滑主天际线 + 峰顶纵深骨脊 + 叠层近山折线（配柔暗景深过渡）**，镜湖名峰更有原生倒影光痕，在极简克制中呈现立体的山体空间纵深。 |
-| **`D 唐卡`** | 噶玛嘎孜（Karma Gadri）藏式重彩矿物颜料绘画，内置 **3 大流派一键切换**：`藻井金唐`（盛彩藻井曼陀罗 + 矿彩青绿藏红点睛）、`坛城青金`（深青金石宝盖 + 24K 描金）、`描金黑唐`（黑曜漆面金线黑唐）。 |
+| **`D 唐卡`** | 噶玛嘎孜（Karma Gadri）藏式重彩矿物颜料 × 分形祥云描金：纯净无日轮的深青金石夜空、手绘泥金卷草分形微丝与三阶递归藏式祥云浪卷（镜湖名峰更有湖岸祥云与金峰倒影），支持日照金山 / 石青暮色 / 描金黑唐（暗夜中细金卷草泛光）三态实时光学重光照，配双道古金画卡描边。 |
 | **`E 浮世绘`** | 葛饰北斋分形浪涛 × 江户木版画（贝洛蓝天顶、柿红渐变 `Bokashi`、通透细框与和纸肌理），叠加实时日出与月夜光效。 |
 | **`F 齐白石`** | **齐白石《山水十二条屏》/《借山图》写意风格**：花青、赭石、朱砂大块平涂，配金石焦墨飞白、大点苔、粗笔松树、宣纸大留白与极简渔舟/孤松，并采用保色昼夜光影（松烟月夜仍留花青冷韵与克制暗朱砂）与竖式朱文闲章。 |
 | **`G 工笔`** | 宋代青绿金碧工笔古熟绢山水：石青石绿矿彩、24K 泥金晨光与古绢质感。 |
@@ -45,6 +45,7 @@
 | **11 座世界名峰 · 111 张精制 RGBA 素材** | **梅里雪山**（卡瓦格博 `6740m`）、**富士山**（`3776m`）、**珠穆朗玛峰**（北坡 `8849m`）、**马特洪峰**（`4478m`）、**贡嘎雪山**（蜀山之王 `7556m`）、**央迈勇**（波拥措 `5958m`）、**国王峰**（普拉喜琼 `6530m` · 专属粉调日照金山）、**珠穆朗卓**（措学仁玛三峰镜湖 `7804m`）、**措学仁玛**（喜马拉雅东坡全景镜湖 `4980m`）、**珠东措**（珠峰东坡康雄壁镜湖 `8848m`）、**格聂神山**（泽巴一棵树 `6175m`）。 |
 | **真实天文月相与高精「清影」月面** | 内置天文历法引擎（`LunarEphemeris`），根据实时日期精确计算盈亏月相与天穹轨迹，配合细腻月海纹理与柔和月晕。 |
 | **每座山峰独立绑定 Agent 平台** | 支持在桌面同时摆放多座山峰，**切换单座山的 `AGENT PLATFORM` 仅影响该小部件自身**，互不干扰；内置展开面板切换条与顶部菜单栏子菜单，带实时绿点状态指示。 |
+| **推送与无感自动更新** | 内置后台自动更新检测与版本推送机制（[`UpdateManager.swift`](Sources/UpdateManager.swift)、[`push_update.sh`](Scripts/push_update.sh)）：有新版本时所有桌面山峰中央浮现纯 SwiftUI 液态玻璃 **「更新」** 按钮；点击任意一座后其余山峰自动置灰锁定，后台无感下载替换并在原桌面坐标无缝重启恢复。 |
 | **背景自适应光融大字** | `5h` / `1w` 前缀标签随上方天空色调动态融合变色；纯液态玻璃与琉璃模式下自动切换高通透微光字效，保证清晰度且不遮挡山体构图。 |
 | **一键无痛接入（0-Token）** | 点击 **「一键接入」**（[`connect-agents.py`](Scripts/connect-agents.py)），自动扫描本机 `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLI，无损挂接 `statusLine` 桥接（保留用户原有配置并自动生成 `.gmt.bak` 备份），自动继承 macOS 系统代理（`scutil --proxy`），缓存额度支持最长 7 天容灾回退。 |
 | **多语言热切换（简体 / 繁體 / English）** | 完整三语界面（[`Localization.swift`](Sources/Localization.swift)），默认跟随系统语言，支持展开面板底部与菜单栏实时切换（无需重启），支持 `--lang zh\|zh-Hant\|en` 启动参数。 |
@@ -132,22 +133,28 @@ fi && \
 GoldenMountainToken/
 ├── Sources/
 │   ├── Localization.swift            # 三语适配引擎（简体中文 / 繁體中文 / English + 跟随系统热切换）
-│   ├── Models.swift                  # 11 座名峰 / 8 大画风 / 唐卡 3 流派 / 每山独立平台配置与多格式配额解析
+│   ├── Models.swift                  # 11 座名峰 / 8 大画风 / 每山独立平台配置与多格式配额解析
 │   ├── QuotaEngine.swift             # 非对称阻尼控制律与本地 JSONL 事件日志（无端口监听）
 │   ├── DialViewModel.swift           # 多桌面实例状态中心、独立平台与语言切换、一键接入与合并文件监听
 │   ├── MountainPeakGeometry.swift    # 11 座名峰矢量山脊、圣湖倒影、国王峰冰川、玻璃刻痕与格聂一棵树几何
-│   ├── MountainThemePalette.swift    # 8 大画风连续昼夜色板、齐白石保色重光照与琉璃莫奈逐像素折射/反射引擎
+│   ├── MountainThemePalette.swift    # 8 大画风连续昼夜色板、唐卡/齐白石保色重光照与琉璃莫奈逐像素折射/反射引擎
 │   ├── MountainViews.swift           # 实景/莫奈/液态玻璃/唐卡/浮世绘/齐白石/工笔/琉璃渲染器、真实月相与 SDF 阴影
 │   ├── ExpandedHUDView.swift         # 主题昼夜联动控制座舱（平台切换、8 画风与 3 维玻璃滑杆工作台）
+│   ├── UpdateManager.swift           # 后台自动更新轮询、全山同步锁定与静默原位下载替换引擎
+│   ├── UpdateView.swift              # 小组件中央纯 SwiftUI 液态玻璃「更新」按钮与进度反馈 UI
 │   ├── FeedbackView.swift            # 原生意见反馈面板（应用内一键直发 GitHub Issue，不跳转浏览器）
-│   ├── DesktopWindowController.swift # 非激活贴壁纸 NSPanel、macOS 27 拖拽兜底与懒加载菜单栏
+│   ├── DesktopWindowController.swift # 非激活贴壁纸 NSPanel、原坐标快照恢复、macOS 27 拖拽兜底与懒加载菜单栏
 │   └── AppMain.swift                 # 应用入口、单实例锁、--lang 语言覆盖与竖版画卡离屏画廊渲染
-├── Resources/                        # 111 张精制 RGBA 素材（11 座名峰 × 写实 4 层 + 6 大艺术底图）+ peaks_meta.json
+├── Resources/                        # 111 张精制 RGBA 素材（11 座名峰 × 写实 4 层 + 6 大艺术底图含分形唐卡）+ peaks_meta.json
 ├── api/
-│   └── feedback.js                   # Vercel Serverless 反馈中转（零密钥泄露，终端用户免登录直发 GitHub Issue）
+│   ├── feedback.js                   # Vercel Serverless 反馈中转（零密钥泄露，终端用户免登录直发 GitHub Issue）
+│   └── update.js                     # Vercel Serverless 版本更新检查与推送中转端点
+├── public/
+│   └── update-manifest.json          # 最新版本推送清单（版本号、多语更新说明与下载校验信息）
 ├── Scripts/
 │   ├── build.sh                      # swiftc 原生构建（支持 --flavor / --feedback-endpoint）+ 打包 .app + ad-hoc 签名
 │   ├── package_release.sh            # 一键生成通用/平台专版迁移与分发压缩包（三语安装引导）
+│   ├── push_update.sh                # 一键向已装机用户推送新版本更新（支持本地预览与正式发布）
 │   ├── render_readme_previews.sh     # 一键用 macOS 原生 SwiftUI 在风景壁纸上渲染竖版画卡 README 画廊
 │   ├── fetch_macos_scenic_wallpapers.py # 拉取并缓存 Apple 官方风景类 macOS 壁纸供原生画廊背景使用
 │   ├── agent-hub-sync.py             # 多 Agent 统一合流同步器（CodexBar / Codex / AGY / 系统代理继承）
