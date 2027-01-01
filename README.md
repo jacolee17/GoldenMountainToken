@@ -19,6 +19,33 @@
 ### 十一座世界名峰全景（竖版画卡 · 含国王峰专属粉调日照、圣湖对称倒影与格聂孤松）
 ![11 World-Famous Peaks](docs/previews/gallery_11_famous_peaks.png)
 
+### macOS 27 Golden Gate · 八大画风 × 五峰完整 100 → 0 昼夜光影实效
+> 背景壁纸：**macOS 27 Golden Gate Sunset** · 五座名峰（**国王峰 / 央迈勇 / 格聂神山 / 贡嘎雪山 / 马特洪峰**）各自完整呈现 `100% → 75% → 50% → 25% → 0%` 昼夜光影进程 · **C 玻璃 `21/33/23`**、**H 琉璃 `37/57/10`**
+
+#### A 实景 · Photorealistic Alpenglow
+![A 实景 100→0](docs/previews/golden_gate_100_to_0_A_photo.jpg)
+
+#### B 莫奈 · Impressionist × Liquid Glass
+![B 莫奈 100→0](docs/previews/golden_gate_100_to_0_B_monet.jpg)
+
+#### C 纯液态玻璃 · Native Liquid Glass（21/33/23）
+![C 纯液态玻璃 21/33/23 100→0](docs/previews/golden_gate_100_to_0_C_glass.jpg)
+
+#### D 藏式唐卡 · Karma Gadri Fractal
+![D 藏式唐卡 100→0](docs/previews/golden_gate_100_to_0_D_thangka.jpg)
+
+#### E 浮世绘 · Hokusai Fractal Print
+![E 浮世绘 100→0](docs/previews/golden_gate_100_to_0_E_ukiyoe.jpg)
+
+#### F 齐白石 · Qi Baishi Xieyi Scroll
+![F 齐白石 100→0](docs/previews/golden_gate_100_to_0_F_inkwash.jpg)
+
+#### G 宋代工笔 · Song Mineral Silk
+![G 宋代工笔 100→0](docs/previews/golden_gate_100_to_0_G_gongbi.jpg)
+
+#### H 琉璃莫奈 · Blown-Crystal Prism（37/57/10）
+![H 琉璃莫奈 37/57/10 100→0](docs/previews/golden_gate_100_to_0_H_prism.jpg)
+
 ---
 
 ## 八大艺术画风（A–H 预设 × 自由混搭）
