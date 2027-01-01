@@ -1373,7 +1373,7 @@ enum PreviewRenderer {
                 id: "rm-thangka",
                 style: WidgetStyleMix(peak: .gongga, frameShape: .tallCard, renderStyle: .thangka, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, thangkaStyle: .karmaGadri),
                 primaryWindow: .oneWeek, sprint: 0.98, weekly: 0.96, lunarPhase: nil,
-                title: "D 藏式唐卡 · 贡嘎", subtitle: "Karma Gadri Zaojing"
+                title: "D 藏式唐卡 · 贡嘎", subtitle: "Karma Gadri · Fractal"
             )
         ]
 
