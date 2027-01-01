@@ -690,6 +690,10 @@ enum PreviewRenderer {
         private static let scenicVersionMatchers: [(pattern: String, key: String, label: String)] = [
             ("golden gate", "golden gate", "macOS Golden Gate"),
             ("goldengate",  "golden gate", "macOS Golden Gate"),
+            ("gg a sunset", "golden gate", "macOS Golden Gate"),
+            ("gg a day",    "golden gate", "macOS Golden Gate"),
+            ("gg a evening","golden gate", "macOS Golden Gate"),
+            ("gg a night",  "golden gate", "macOS Golden Gate"),
             ("tahoe",       "tahoe",       "macOS Tahoe"),
             ("sequoia",     "sequoia",     "macOS Sequoia"),
             ("sonoma",      "sonoma",      "macOS Sonoma"),
@@ -809,44 +813,59 @@ enum PreviewRenderer {
             return (w, h, frames)
         }
 
-        /// Loads UUID -> (friendlyTitle, isLandscape) map from Apple's local idleassetsd Aerial catalog.
+        /// Loads UUID -> (friendlyTitle, isLandscape) map from Apple's local idleassetsd & macOS 27 user aerial catalogs.
         private static func loadAerialMetadata() -> [String: (title: String, isLandscape: Bool)] {
-            let customerDir = URL(fileURLWithPath: "/Library/Application Support/com.apple.idleassetsd/Customer")
-            let entriesURL = customerDir.appendingPathComponent("entries.json")
-            guard let data = try? Data(contentsOf: entriesURL),
-                  let catalog = try? JSONDecoder().decode(AerialEntriesCatalog.self, from: data) else {
-                return [:]
-            }
+            // Static UUID mapping for Apple's official macOS 27 Golden Gate aerials so UUID-named videos/thumbnails
+            // are recognized even when entries.json is absent or stored in a custom user path.
+            var out: [String: (title: String, isLandscape: Bool)] = [
+                "4207734d-74fe-4f92-b5e1-6ec8dee24a15": ("Golden Gate Sunset", true),
+                "6511d2b5-e185-4886-9505-b4004e920d27": ("Golden Gate Day", true),
+                "3fd9fd5c-6dc5-4362-9932-4087c942f1c5": ("Golden Gate Evening", true),
+                "86e89c23-c39b-44c8-a985-e56eea6456fe": ("Golden Gate Night", true)
+            ]
 
-            // Optional localized string table for crisp human-readable titles
-            var stringsTable: [String: String] = [:]
-            let enStrings = customerDir.appendingPathComponent("TVIdleScreenStrings.bundle/en.lproj/Localizable.nocache.strings")
-            if let dict = NSDictionary(contentsOf: enStrings) as? [String: String] {
-                stringsTable = dict
-            }
+            let homeDir = FileManager.default.homeDirectoryForCurrentUser.path
+            let catalogDirs: [URL] = [
+                URL(fileURLWithPath: "/Library/Application Support/com.apple.idleassetsd/Customer"),
+                URL(fileURLWithPath: "\(homeDir)/Library/Application Support/com.apple.wallpaper/aerials/manifest")
+            ]
 
-            var rejectedCatIDs: Set<String> = []
-            var landscapeCatIDs: Set<String> = []
-            for cat in catalog.categories ?? [] {
-                guard let cid = cat.id else { continue }
-                let keyLow = (cat.localizedNameKey ?? "").lowercased()
-                if keyLow.contains("underwater") || keyLow.contains("cityscape") {
-                    rejectedCatIDs.insert(cid)
-                } else if keyLow.contains("landscape") || keyLow.contains("nature") || keyLow.contains("earth") || keyLow.contains("california") || keyLow.contains("sonoma") || keyLow.contains("sequoia") || keyLow.contains("tahoe") {
-                    landscapeCatIDs.insert(cid)
+            for baseDir in catalogDirs {
+                let entriesURL = baseDir.appendingPathComponent("entries.json")
+                guard let data = try? Data(contentsOf: entriesURL),
+                      let catalog = try? JSONDecoder().decode(AerialEntriesCatalog.self, from: data) else {
+                    continue
                 }
-            }
 
-            var out: [String: (title: String, isLandscape: Bool)] = [:]
-            for asset in catalog.assets ?? [] {
-                guard let aid = asset.id?.lowercased(), !aid.isEmpty else { continue }
-                let cats = asset.categories ?? []
-                if cats.contains(where: { rejectedCatIDs.contains($0) }) { continue }
-                let localized = asset.localizedNameKey.flatMap { stringsTable[$0] }
-                let rawTitle = (asset.accessibilityLabel?.isEmpty == false ? asset.accessibilityLabel : nil) ?? localized ?? ""
-                if rawTitle.isEmpty { continue }
-                let isLand = cats.isEmpty || cats.contains(where: { landscapeCatIDs.contains($0) }) || isScenicText(rawTitle)
-                out[aid] = (rawTitle, isLand)
+                // Optional localized string table for crisp human-readable titles
+                var stringsTable: [String: String] = [:]
+                let enStrings = baseDir.appendingPathComponent("TVIdleScreenStrings.bundle/en.lproj/Localizable.nocache.strings")
+                if let dict = NSDictionary(contentsOf: enStrings) as? [String: String] {
+                    stringsTable = dict
+                }
+
+                var rejectedCatIDs: Set<String> = []
+                var landscapeCatIDs: Set<String> = []
+                for cat in catalog.categories ?? [] {
+                    guard let cid = cat.id else { continue }
+                    let keyLow = (cat.localizedNameKey ?? "").lowercased()
+                    if keyLow.contains("underwater") || keyLow.contains("cityscape") {
+                        rejectedCatIDs.insert(cid)
+                    } else if keyLow.contains("landscape") || keyLow.contains("nature") || keyLow.contains("earth") || keyLow.contains("california") || keyLow.contains("sonoma") || keyLow.contains("sequoia") || keyLow.contains("tahoe") || keyLow.contains("golden") {
+                        landscapeCatIDs.insert(cid)
+                    }
+                }
+
+                for asset in catalog.assets ?? [] {
+                    guard let aid = asset.id?.lowercased(), !aid.isEmpty else { continue }
+                    let cats = asset.categories ?? []
+                    if cats.contains(where: { rejectedCatIDs.contains($0) }) { continue }
+                    let localized = asset.localizedNameKey.flatMap { stringsTable[$0] }
+                    let rawTitle = (asset.accessibilityLabel?.isEmpty == false ? asset.accessibilityLabel : nil) ?? localized ?? ""
+                    if rawTitle.isEmpty { continue }
+                    let isLand = cats.isEmpty || cats.contains(where: { landscapeCatIDs.contains($0) }) || isScenicText(rawTitle)
+                    out[aid] = (rawTitle, isLand)
+                }
             }
             return out
         }
@@ -935,9 +954,13 @@ enum PreviewRenderer {
                 consider(url: activeURL, priorityTier: 0)
             }
 
-            // 2. Scan all native macOS scenic wallpaper & 4K Aerial directories + official MobileAsset scenic cache
+            // 2. Scan all native macOS scenic wallpaper & 4K Aerial directories + macOS 27 Golden Gate aerial caches
             let homeDir = fm.homeDirectoryForCurrentUser.path
             let searchRoots: [(String, Int, Bool)] = [
+                ("\(homeDir)/Library/Application Support/com.apple.wallpaper/aerials/videos", 0, true),
+                ("\(homeDir)/Library/Application Support/com.apple.wallpaper/aerials/thumbnails", 1, false),
+                ("/System/Library/Wallpapers/.default", 0, true),
+                ("/System/Library/Desktop Pictures/.wallpapers", 1, true),
                 ("\(homeDir)/Library/Caches/gmt-macos-scenic-wallpapers", 1, false),
                 ("/System/Library/Wallpapers", 1, true),
                 ("/System/Library/Desktop Pictures", 1, true),
@@ -1521,6 +1544,142 @@ enum PreviewRenderer {
         saveView(gallery11, to: "\(outputDir)/gallery_11_famous_peaks.png")
     }
 
+    private struct ProgressionRowSpec {
+        let label: String
+        let specs: [ReadmePreviewSpec]
+    }
+
+    @ViewBuilder
+    private static func progressionRowView(_ row: ProgressionRowSpec) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(row.label)
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .foregroundColor(Color(red: 1.00, green: 0.94, blue: 0.80).opacity(0.96))
+                .shadow(color: Color.black.opacity(0.55), radius: 5, x: 0, y: 1)
+                .padding(.leading, 4)
+            HStack(spacing: 30) {
+                ForEach(0..<row.specs.count, id: \.self) { idx in
+                    readmeWidgetCell(row.specs[idx], scale: 0.80)
+                }
+            }
+        }
+    }
+
+    /// Renders all 8 curated art styles from 100% -> 75% -> 50% -> 25% -> 0% over macOS 27 Golden Gate wallpaper,
+    /// using King's Peak, Yangmaiyong, Genyen, Gongga, and Matterhorn respectively (4 Retina 2x PNG sheets).
+    static func renderStyleProgression(outputDir: String, wallpaperOverrides: [String] = []) {
+        try? FileManager.default.createDirectory(atPath: outputDir, withIntermediateDirectories: true)
+
+        let wallpaper: ResolvedWallpaper?
+        if let rawPath = wallpaperOverrides.first,
+           let custom = MacOSWallpaperResolver.loadExplicit(path: rawPath, preferDark: false) {
+            print("WALLPAPER [style_progression] -> \(custom.displayName) (\(custom.sourcePath))")
+            wallpaper = custom
+        } else if let wp = MacOSWallpaperResolver.pick(
+            preferredVersions: ["golden gate", "tahoe", "sequoia", "big sur", "sonoma", "catalina", "mojave", "high sierra", "sierra", "el capitan", "yosemite"],
+            preferDark: false,
+            usedVersions: [],
+            usedPaths: []
+        ) {
+            print("WALLPAPER [style_progression] -> \(wp.displayName) (\(wp.sourcePath))")
+            wallpaper = wp
+        } else {
+            print("WALLPAPER [style_progression] -> fallback aurora gradient (no Golden Gate / scenic wallpaper found)")
+            wallpaper = nil
+        }
+
+        let stops: [(peak: FamousMountainPeak, frac: Double, label: String)] = [
+            (.kingspeak,   1.00, "100% · 国王峰"),
+            (.yangmaiyong, 0.75, "75% · 央迈勇"),
+            (.genyen,      0.50, "50% · 格聂神山"),
+            (.gongga,      0.25, "25% · 贡嘎雪山"),
+            (.matterhorn,  0.00, "0% · 马特洪峰")
+        ]
+
+        func makeStyle(for renderStyle: MountainRenderStyle, peak: FamousMountainPeak) -> WidgetStyleMix {
+            switch renderStyle {
+            case .cinematicPhoto:
+                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .cinematicPhoto, emptyStyle: .frostedSnow, celestialStyle: .starrySky)
+            case .easternShanShui:
+                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .easternShanShui, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.28, glassRefraction: 0.70, glassDarkness: 0.36)
+            case .liquidGlass:
+                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .liquidGlass, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.26, glassRefraction: 0.78, glassDarkness: 0.38)
+            case .thangka:
+                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .thangka, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, thangkaStyle: .karmaGadri)
+            case .ukiyoE:
+                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .ukiyoE, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon)
+            case .inkWash:
+                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .inkWash, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon)
+            case .gongbi:
+                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .gongbi, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon)
+            case .monetPrism:
+                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .monetPrism, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.24, glassRefraction: 0.82, glassDarkness: 0.32)
+            }
+        }
+
+        func buildRow(prefix: String, label: String, renderStyle: MountainRenderStyle) -> ProgressionRowSpec {
+            let specs: [ReadmePreviewSpec] = stops.map { stop in
+                let lunar: Double? = (stop.frac <= 0.45) ? 0.25 : nil
+                return ReadmePreviewSpec(
+                    id: "prog-\(prefix)-\(stop.peak.rawValue)",
+                    style: makeStyle(for: renderStyle, peak: stop.peak),
+                    primaryWindow: .fiveHour,
+                    sprint: stop.frac,
+                    weekly: stop.frac,
+                    lunarPhase: lunar,
+                    title: stop.label,
+                    subtitle: ""
+                )
+            }
+            return ProgressionRowSpec(label: label, specs: specs)
+        }
+
+        let sheets: [(file: String, title: String, row1: ProgressionRowSpec, row2: ProgressionRowSpec)] = [
+            (
+                "golden_gate_100_to_0_AB.png",
+                "macOS 27 Golden Gate · 100 → 0 昼夜光影实效（A 实景 / B 莫奈）",
+                buildRow(prefix: "photo", label: "A 实景 · Photorealistic Alpenglow", renderStyle: .cinematicPhoto),
+                buildRow(prefix: "monet", label: "B 莫奈 · Impressionist × Liquid Glass", renderStyle: .easternShanShui)
+            ),
+            (
+                "golden_gate_100_to_0_CD.png",
+                "macOS 27 Golden Gate · 100 → 0 昼夜光影实效（C 纯液态玻璃 / D 藏式唐卡）",
+                buildRow(prefix: "glass", label: "C 纯液态玻璃 · Native Liquid Glass", renderStyle: .liquidGlass),
+                buildRow(prefix: "thangka", label: "D 藏式唐卡 · Karma Gadri Fractal", renderStyle: .thangka)
+            ),
+            (
+                "golden_gate_100_to_0_EF.png",
+                "macOS 27 Golden Gate · 100 → 0 昼夜光影实效（E 浮世绘 / F 齐白石）",
+                buildRow(prefix: "ukiyoe", label: "E 浮世绘 · Hokusai Fractal Print", renderStyle: .ukiyoE),
+                buildRow(prefix: "inkwash", label: "F 齐白石 · Qi Baishi Xieyi Scroll", renderStyle: .inkWash)
+            ),
+            (
+                "golden_gate_100_to_0_GH.png",
+                "macOS 27 Golden Gate · 100 → 0 昼夜光影实效（G 宋代工笔 / H 琉璃莫奈）",
+                buildRow(prefix: "gongbi", label: "G 宋代工笔 · Song Mineral Silk", renderStyle: .gongbi),
+                buildRow(prefix: "prism", label: "H 琉璃莫奈 · Blown-Crystal Prism", renderStyle: .monetPrism)
+            )
+        ]
+
+        let subtitle = "100% 国王峰  →  75% 央迈勇  →  50% 格聂神山  →  25% 贡嘎雪山  →  0% 马特洪峰   |   Native SwiftUI + Liquid Glass"
+        for sheet in sheets {
+            let view = ZStack {
+                readmeBackdropView(wallpaper: wallpaper, width: 1180, height: 744)
+                VStack(spacing: 18) {
+                    readmeHeader(title: sheet.title, subtitle: subtitle)
+                    VStack(spacing: 22) {
+                        progressionRowView(sheet.row1)
+                        progressionRowView(sheet.row2)
+                    }
+                }
+                .padding(.vertical, 24)
+                .padding(.horizontal, 28)
+            }
+            .frame(width: 1180, height: 744)
+            saveView(view, to: "\(outputDir)/\(sheet.file)")
+        }
+    }
+
     static func listWallpapers() {
         MacOSWallpaperResolver.printDiscoveredWallpapers()
     }
@@ -1572,6 +1731,13 @@ struct AntigravityFSDMain {
             MainActor.assumeIsolated {
                 _ = NSApplication.shared
                 PreviewRenderer.renderReadmePreviews(outputDir: args[idx + 1], wallpaperOverrides: wallpaperOverrides)
+            }
+            exit(0)
+        }
+        if let idx = args.firstIndex(of: "--render-style-progression"), idx + 1 < args.count {
+            MainActor.assumeIsolated {
+                _ = NSApplication.shared
+                PreviewRenderer.renderStyleProgression(outputDir: args[idx + 1], wallpaperOverrides: wallpaperOverrides)
             }
             exit(0)
         }
