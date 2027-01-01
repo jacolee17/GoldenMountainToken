@@ -1388,7 +1388,7 @@ enum PreviewRenderer {
             ),
             ReadmePreviewSpec(
                 id: "rm-glass",
-                style: WidgetStyleMix(peak: .everest, frameShape: .tallCard, renderStyle: .liquidGlass, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.26, glassRefraction: 0.78, glassDarkness: 0.38),
+                style: WidgetStyleMix(peak: .everest, frameShape: .tallCard, renderStyle: .liquidGlass, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.21, glassRefraction: 0.33, glassDarkness: 0.23),
                 primaryWindow: .fiveHour, sprint: 0.78, weekly: 0.86, lunarPhase: nil,
                 title: "C 纯液态玻璃 · 珠峰", subtitle: "Native Liquid Glass"
             ),
@@ -1421,7 +1421,7 @@ enum PreviewRenderer {
             ),
             ReadmePreviewSpec(
                 id: "rm-prism",
-                style: WidgetStyleMix(peak: .matterhorn, frameShape: .tallCard, renderStyle: .monetPrism, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.24, glassRefraction: 0.82, glassDarkness: 0.32),
+                style: WidgetStyleMix(peak: .matterhorn, frameShape: .tallCard, renderStyle: .monetPrism, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.37, glassRefraction: 0.57, glassDarkness: 0.10),
                 primaryWindow: .fiveHour, sprint: 0.94, weekly: 0.90, lunarPhase: nil,
                 title: "H 琉璃莫奈 · 马特洪峰", subtitle: "Blown-Crystal Prism"
             )
@@ -1457,13 +1457,13 @@ enum PreviewRenderer {
         let opticsSpecs: [ReadmePreviewSpec] = [
             ReadmePreviewSpec(
                 id: "opt-prism-dawn",
-                style: WidgetStyleMix(peak: .meili, frameShape: .tallCard, renderStyle: .monetPrism, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.22, glassRefraction: 0.86, glassDarkness: 0.28),
+                style: WidgetStyleMix(peak: .meili, frameShape: .tallCard, renderStyle: .monetPrism, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.37, glassRefraction: 0.57, glassDarkness: 0.10),
                 primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.96, lunarPhase: nil,
                 title: "H 琉璃莫奈 · 日照透光", subtitle: "Cauchy Dispersion · Dawn"
             ),
             ReadmePreviewSpec(
                 id: "opt-prism-night",
-                style: WidgetStyleMix(peak: .yangmaiyong, frameShape: .tallCard, renderStyle: .monetPrism, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.24, glassRefraction: 0.86, glassDarkness: 0.38),
+                style: WidgetStyleMix(peak: .yangmaiyong, frameShape: .tallCard, renderStyle: .monetPrism, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.37, glassRefraction: 0.57, glassDarkness: 0.10),
                 primaryWindow: .fiveHour, sprint: 0.06, weekly: 0.18, lunarPhase: 0.24,
                 title: "H 琉璃莫奈 · 月夜琉璃", subtitle: "Astronomical Moon · Night"
             ),
@@ -1505,7 +1505,7 @@ enum PreviewRenderer {
             ReadmePreviewSpec(id: "p11-meili", style: WidgetStyleMix(peak: .meili, frameShape: .tallCard, renderStyle: .cinematicPhoto, emptyStyle: .frostedSnow, celestialStyle: .starrySky), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "梅里雪山 · 6740m", subtitle: ""),
             ReadmePreviewSpec(id: "p11-fuji", style: WidgetStyleMix(peak: .fuji, frameShape: .tallCard, renderStyle: .ukiyoE, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "富士山 · 3776m", subtitle: ""),
             ReadmePreviewSpec(id: "p11-everest", style: WidgetStyleMix(peak: .everest, frameShape: .tallCard, renderStyle: .cinematicPhoto, emptyStyle: .frostedSnow, celestialStyle: .starrySky), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "珠穆朗玛 · 8849m", subtitle: ""),
-            ReadmePreviewSpec(id: "p11-matterhorn", style: WidgetStyleMix(peak: .matterhorn, frameShape: .tallCard, renderStyle: .monetPrism, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.24, glassRefraction: 0.82, glassDarkness: 0.30), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "马特洪峰 · 4478m", subtitle: ""),
+            ReadmePreviewSpec(id: "p11-matterhorn", style: WidgetStyleMix(peak: .matterhorn, frameShape: .tallCard, renderStyle: .monetPrism, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.37, glassRefraction: 0.57, glassDarkness: 0.10), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "马特洪峰 · 4478m", subtitle: ""),
             ReadmePreviewSpec(id: "p11-gongga", style: WidgetStyleMix(peak: .gongga, frameShape: .tallCard, renderStyle: .thangka, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, thangkaStyle: .karmaGadri), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "贡嘎雪山 · 7556m", subtitle: ""),
             ReadmePreviewSpec(id: "p11-yangmaiyong", style: WidgetStyleMix(peak: .yangmaiyong, frameShape: .tallCard, renderStyle: .cinematicPhoto, emptyStyle: .frostedSnow, celestialStyle: .starrySky), primaryWindow: .fiveHour, sprint: 1.00, weekly: 0.94, lunarPhase: nil, title: "央迈勇 · 5958m", subtitle: "")
         ]
@@ -1603,7 +1603,7 @@ enum PreviewRenderer {
             case .easternShanShui:
                 return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .easternShanShui, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.28, glassRefraction: 0.70, glassDarkness: 0.36)
             case .liquidGlass:
-                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .liquidGlass, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.26, glassRefraction: 0.78, glassDarkness: 0.38)
+                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .liquidGlass, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.21, glassRefraction: 0.33, glassDarkness: 0.23)
             case .thangka:
                 return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .thangka, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, thangkaStyle: .karmaGadri)
             case .ukiyoE:
@@ -1613,7 +1613,7 @@ enum PreviewRenderer {
             case .gongbi:
                 return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .gongbi, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon)
             case .monetPrism:
-                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .monetPrism, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.24, glassRefraction: 0.82, glassDarkness: 0.32)
+                return WidgetStyleMix(peak: peak, frameShape: .tallCard, renderStyle: .monetPrism, emptyStyle: .frostedSnow, celestialStyle: .sunAndMoon, glassOpacity: 0.37, glassRefraction: 0.57, glassDarkness: 0.10)
             }
         }
 
@@ -1644,7 +1644,7 @@ enum PreviewRenderer {
             (
                 "golden_gate_100_to_0_CD.png",
                 "macOS 27 Golden Gate · 100 → 0 昼夜光影实效（C 纯液态玻璃 / D 藏式唐卡）",
-                buildRow(prefix: "glass", label: "C 纯液态玻璃 · Native Liquid Glass", renderStyle: .liquidGlass),
+                buildRow(prefix: "glass", label: "C 纯液态玻璃 · Native Liquid Glass (21/33/23)", renderStyle: .liquidGlass),
                 buildRow(prefix: "thangka", label: "D 藏式唐卡 · Karma Gadri Fractal", renderStyle: .thangka)
             ),
             (
@@ -1657,7 +1657,7 @@ enum PreviewRenderer {
                 "golden_gate_100_to_0_GH.png",
                 "macOS 27 Golden Gate · 100 → 0 昼夜光影实效（G 宋代工笔 / H 琉璃莫奈）",
                 buildRow(prefix: "gongbi", label: "G 宋代工笔 · Song Mineral Silk", renderStyle: .gongbi),
-                buildRow(prefix: "prism", label: "H 琉璃莫奈 · Blown-Crystal Prism", renderStyle: .monetPrism)
+                buildRow(prefix: "prism", label: "H 琉璃莫奈 · Blown-Crystal Prism (37/57/10)", renderStyle: .monetPrism)
             )
         ]
 
