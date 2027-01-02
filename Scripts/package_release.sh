@@ -5,6 +5,8 @@
 #   ./Scripts/package_release.sh --flavor claude         # Claude Code edition
 #   ./Scripts/package_release.sh --flavor codex          # Codex edition
 #   ./Scripts/package_release.sh --flavor workbuddy      # WorkBuddy / CodeBuddy edition
+#   ./Scripts/package_release.sh --flavor muse           # Meta Muse / Muse Code edition
+#   ./Scripts/package_release.sh --flavor doubao         # ByteDance Doubao Work (豆包工作) edition
 #   ./Scripts/package_release.sh --flavor antigravity    # Antigravity edition
 #   ./Scripts/package_release.sh --flavor grok           # Grok edition
 #   ./Scripts/package_release.sh --feedback-endpoint https://<worker>.workers.dev
@@ -337,7 +339,7 @@ cat > "$STAGE/README.md" <<README_EOF
 # Golden Mountain · 日照金山 (${FLAVOR})
 
 Supports **Apple Silicon (M1/M2/M3/M4)** on macOS 14–27+ with built-in **简体中文 / 繁體中文 / English** localization (auto-detects system language, switchable anytime in the HUD or menu bar).
-Supports **Antigravity / Claude Code / Codex / Grok / WorkBuddy (CodeBuddy Code)** multi-agent quotas side-by-side — each desktop peak binds independently to an agent pool.
+Supports **Antigravity / Claude Code / Codex / Grok / WorkBuddy (CodeBuddy Code) / Muse / 豆包工作 (Doubao Work)** multi-agent quotas side-by-side — each desktop peak binds independently to an agent pool.
 
 ## Quick Install / 一键安装 / 一鍵安裝
 Double-click **\`Install.command\`** (or run in Terminal / 双击或终端执行 / 雙擊或終端機執行):
@@ -345,7 +347,7 @@ Double-click **\`Install.command\`** (or run in Terminal / 双击或终端执行
 ./install.sh
 \`\`\`
 
-The installer automatically detects installed agents (CodexBar / Claude Code / Codex / WorkBuddy / Antigravity CLI), attaches non-intrusive statusLine hooks, and launches the desktop widget.
+The installer automatically detects installed agents (CodexBar / Magpie / Claude Code / Codex / WorkBuddy / Muse / Doubao / Antigravity CLI), attaches non-intrusive statusLine hooks, and launches the desktop widget.
 
 ---
 

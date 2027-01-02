@@ -732,7 +732,10 @@ struct ExpandedMountainHUDView: View {
                 .help(L10n.helpAutoConnect)
             }
 
-            HStack(spacing: 4) {
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 4),
+                spacing: 4
+            ) {
                 ForEach(AppEditionFlavor.allCases) { platform in
                     let selected = (active == platform)
                     let live = (platform == .universal) ? hub.snapshot.valid : hub.hasLiveData(for: platform)

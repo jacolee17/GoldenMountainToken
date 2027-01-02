@@ -4,14 +4,14 @@ One-Click Painless Multi-Agent Connector for GoldenMountainToken (日照金山).
 
 Designed for marketplace end-users:
   - Scans the Mac for installed AI agents (Antigravity, Claude Code, Codex, WorkBuddy/CodeBuddy,
-    CodexBar, usage-cli).
+    Meta Muse / Muse Code, ByteDance 豆包工作 / Doubao CLI / arkcli, CodexBar, Magpie, usage-cli).
   - Safely attaches the non-intrusive statusLine bridge hook to supported CLIs without
     clobbering existing user settings (backs up settings.json before editing).
   - Triggers an immediate multi-agent sync so desktop mountains light up right away.
 
 Usage:
   connect-agents.py --status [--json]
-  connect-agents.py --apply [--flavor universal|antigravity|claude|codex|grok|workbuddy] [--force-hooks]
+  connect-agents.py --apply [--flavor universal|antigravity|claude|codex|grok|workbuddy|muse|doubao] [--force-hooks]
 """
 import argparse
 import glob
@@ -29,6 +29,8 @@ SYNC_PY = os.path.join(CFG_DIR, "agent-hub-sync.py")
 
 def find_bin(names, extras=()):
     for p in extras:
+        if not p:
+            continue
         ep = os.path.expanduser(p)
         if ep and os.path.isfile(ep) and os.access(ep, os.X_OK):
             return ep
@@ -44,6 +46,29 @@ def detect_environment() -> dict:
     claude_bin = find_bin(["claude"], ("~/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"))
     codex_bin = find_bin(["codex"], ("~/.local/bin/codex", "/opt/homebrew/bin/codex", "/usr/local/bin/codex"))
     codebuddy_bin = find_bin(["codebuddy"], ("~/.local/bin/codebuddy", "/opt/homebrew/bin/codebuddy", "/usr/local/bin/codebuddy"))
+    muse_bin = find_bin(
+        ["muse"],
+        (os.environ.get("MUSE_CLI_PATH", ""), "~/.local/bin/muse", "/opt/homebrew/bin/muse", "/usr/local/bin/muse"),
+    )
+    doubao_bin = find_bin(
+        ["doubao"],
+        (
+            "~/.local/bin/doubao",
+            "/opt/homebrew/bin/doubao",
+            "/usr/local/bin/doubao",
+            "~/.npm-global/bin/doubao",
+            "~/.volta/bin/doubao",
+            "~/.bun/bin/doubao",
+        ),
+    )
+    arkcli_bin = find_bin(
+        ["arkcli"],
+        (os.environ.get("ARKCLI_PATH", ""), "~/.local/bin/arkcli", "/opt/homebrew/bin/arkcli", "/usr/local/bin/arkcli"),
+    )
+    magpie_bin = find_bin(
+        ["magpie"],
+        ("~/.local/bin/magpie", "/opt/homebrew/bin/magpie", "/usr/local/bin/magpie"),
+    )
     codexbar_bin = find_bin(
         ["codexbar", "CodexBarCLI"],
         ("/opt/homebrew/bin/codexbar", "/usr/local/bin/codexbar", "/Applications/CodexBar.app/Contents/Helpers/CodexBarCLI"),
@@ -51,6 +76,36 @@ def detect_environment() -> dict:
     usage_bin = find_bin(["usage"], ("~/.local/bin/usage", "/opt/homebrew/bin/usage", "/usr/local/bin/usage"))
 
     codex_logs = bool(glob.glob(os.path.expanduser("~/.codex/sessions/**/rollout-*.jsonl"), recursive=True))
+
+    xdg_cfg = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    xdg_data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    muse_detected = bool(
+        muse_bin
+        or os.path.isdir(os.path.join(xdg_cfg, "muse"))
+        or os.path.isdir(os.path.expanduser("~/.config/muse"))
+        or os.path.isdir(os.path.join(xdg_data, "muse", "sessions"))
+        or os.path.isdir("/Applications/Muse.app")
+    )
+
+    doubao_cookie_file = os.path.join(CFG_DIR, "doubao_cookie.txt")
+    doubao_cookie_configured = bool(
+        (os.environ.get("DOUBAO_WORK_COOKIE") or "").strip()
+        or (os.path.isfile(doubao_cookie_file) and os.path.getsize(doubao_cookie_file) > 0)
+    )
+    doubao_app_found = any(
+        os.path.isdir(os.path.expanduser(p))
+        for p in (
+            "/Applications/DoubaoWork.app",
+            "/Applications/Doubao.app",
+            "/Applications/豆包工作.app",
+            "~/Library/Application Support/doubao_cli/doubao-cli-pc-login",
+            "~/Library/Application Support/DoubaoWork",
+            "~/Library/Application Support/Doubao",
+            "~/Doubao",
+            "~/.doubao",
+        )
+    )
+    doubao_detected = bool(doubao_bin or arkcli_bin or doubao_app_found or doubao_cookie_configured)
 
     return {
         "antigravity": {
@@ -80,15 +135,34 @@ def detect_environment() -> dict:
             "local_logs": codex_logs,
             "hook_supported": False,
         },
+        "muse": {
+            "detected": muse_detected,
+            "cli": muse_bin,
+            "mode": "cli_usage_json",
+            "hook_supported": False,
+        },
+        "doubao": {
+            "detected": doubao_detected,
+            "cli": doubao_bin,
+            "arkcli": arkcli_bin,
+            "desktop_or_data": doubao_app_found,
+            "cookie_configured": doubao_cookie_configured,
+            "hook_supported": False,
+        },
         "codexbar": {
             "detected": bool(codexbar_bin),
             "cli": codexbar_bin,
-            "unlocks": ["claude", "codex", "grok", "antigravity", "cursor", "copilot"],
+            "unlocks": ["claude", "codex", "grok", "antigravity", "muse", "doubao", "cursor", "copilot"],
+        },
+        "magpie": {
+            "detected": bool(magpie_bin),
+            "cli": magpie_bin,
+            "unlocks": ["doubao", "muse", "claude", "codex", "antigravity", "grok"],
         },
         "usage_cli": {
             "detected": bool(usage_bin),
             "cli": usage_bin,
-            "unlocks": ["claude", "codex", "grok", "antigravity"],
+            "unlocks": ["claude", "codex", "grok", "antigravity", "muse"],
         },
     }
 
@@ -152,7 +226,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="GoldenMountainToken One-Click Multi-Agent Connector")
     ap.add_argument("--status", action="store_true", help="Inspect detected agents without changing files")
     ap.add_argument("--apply", action="store_true", help="Attach non-intrusive statusLine hooks and run initial sync")
-    ap.add_argument("--flavor", default="universal", help="universal | antigravity | claude | codex | grok | workbuddy")
+    ap.add_argument("--flavor", default="universal", help="universal | antigravity | claude | codex | grok | workbuddy | muse | doubao")
     ap.add_argument("--force-hooks", action="store_true", help="Replace pre-existing non-GoldenMountain statusLine hooks")
     ap.add_argument("--json", action="store_true", help="Output JSON")
     args = ap.parse_args()
@@ -199,7 +273,7 @@ def main() -> int:
         return 0
 
     print(f"🏔  GoldenMountainToken Agent Connector (flavor={flavor})")
-    for name in ("antigravity", "claude", "codex", "workbuddy", "codexbar", "usage_cli"):
+    for name in ("antigravity", "claude", "codex", "workbuddy", "muse", "doubao", "codexbar", "magpie", "usage_cli"):
         info = env[name]
         mark = "✅" if info["detected"] else "⚪"
         extra = f" -> {actions[name]}" if name in actions else ""

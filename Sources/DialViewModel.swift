@@ -624,7 +624,7 @@ final class TelemetryHub: ObservableObject {
     }
 
     /// Runs the one-click marketplace connector (connect-agents.py --apply) to auto-detect
-    /// installed agents (Antigravity / Claude Code / Codex / WorkBuddy / CodexBar), safely
+    /// installed agents (Antigravity / Claude Code / Codex / WorkBuddy / Muse / 豆包工作 / CodexBar / Magpie), safely
     /// register statusLine hooks, and pull an immediate snapshot.
     func connectInstalledAgents(flavorOverride: AppEditionFlavor? = nil) {
         if isSyncing { return }

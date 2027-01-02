@@ -687,6 +687,8 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
     case codex
     case grok
     case workbuddy
+    case muse
+    case doubao
 
     var id: String { rawValue }
 
@@ -706,6 +708,8 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
         case .codex:       return "Codex"
         case .grok:        return "Grok"
         case .workbuddy:   return "WorkBuddy"
+        case .muse:        return "Muse"
+        case .doubao:      return L10n.pick(zh: "豆包工作", zhHant: "豆包工作", en: "Doubao Work")
         }
     }
 
@@ -717,6 +721,8 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
         case .codex:       return "Codex"
         case .grok:        return "Grok"
         case .workbuddy:   return "WorkBuddy"
+        case .muse:        return "Muse"
+        case .doubao:      return L10n.pick(zh: "豆包工作", zhHant: "豆包工作", en: "Doubao")
         }
     }
 
@@ -727,6 +733,8 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
         case .codex:                   return "codex"
         case .grok:                    return "grok"
         case .workbuddy:               return "workbuddy"
+        case .muse:                    return "muse"
+        case .doubao:                  return "doubao"
         }
     }
 
@@ -737,6 +745,8 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
         case .codex:                   return "CODEX"
         case .grok:                    return "GROK"
         case .workbuddy:               return "WORKBUDDY"
+        case .muse:                    return "MUSE"
+        case .doubao:                  return "DOUBAO"
         }
     }
 
@@ -744,9 +754,9 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .universal:
             return L10n.pick(
-                zh: "点「一键接入」自动扫描本机已安装的 Agent（CodexBar / Claude / Codex / WorkBuddy / agy）。",
-                zhHant: "點擊「一鍵接入」自動掃描本機已安裝的 Agent（CodexBar / Claude / Codex / WorkBuddy / agy）。",
-                en: "Click 'Auto-Connect' to scan installed agents (CodexBar / Claude / Codex / WorkBuddy / agy)."
+                zh: "点「一键接入」自动扫描本机已安装的 Agent（CodexBar / Magpie / Claude / Codex / WorkBuddy / Muse / 豆包工作 / agy）。",
+                zhHant: "點擊「一鍵接入」自動掃描本機已安裝的 Agent（CodexBar / Magpie / Claude / Codex / WorkBuddy / Muse / 豆包工作 / agy）。",
+                en: "Click 'Auto-Connect' to scan installed agents (CodexBar / Magpie / Claude / Codex / WorkBuddy / Muse / Doubao / agy)."
             )
         case .antigravity:
             return L10n.pick(
@@ -778,6 +788,18 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
                 zhHant: "點擊「一鍵接入」自動掛接 WorkBuddy / CodeBuddy Code statusLine 推流。",
                 en: "Click 'Auto-Connect' to attach the WorkBuddy / CodeBuddy Code statusLine stream."
             )
+        case .muse:
+            return L10n.pick(
+                zh: "终端运行 muse login 登录 Muse Code（1.4.13+）后自动通过 muse usage --json 0-Token 同步，也支持 CodexBar。",
+                zhHant: "終端機執行 muse login 登入 Muse Code（1.4.13+）後自動透過 muse usage --json 0-Token 同步，亦支援 CodexBar。",
+                en: "Run 'muse login' in Terminal (Muse Code 1.4.13+) for automatic 0-token sync via 'muse usage --json', or use CodexBar."
+            )
+        case .doubao:
+            return L10n.pick(
+                zh: "支持通过 CodexBar / arkcli 或 Magpie（doubao 插件）同步，或在 ~/.config/agy-fsd-dial/doubao_cookie.txt 填入豆包工作只读网页 Cookie。",
+                zhHant: "支援透過 CodexBar / arkcli 或 Magpie（doubao 外掛）同步，或在 ~/.config/agy-fsd-dial/doubao_cookie.txt 填入豆包工作唯讀網頁 Cookie。",
+                en: "Sync via CodexBar / arkcli or Magpie (doubao plugin), or save a read-only Doubao Work web Cookie in ~/.config/agy-fsd-dial/doubao_cookie.txt."
+            )
         }
     }
 
@@ -799,6 +821,10 @@ enum AppEditionFlavor: String, Codable, CaseIterable, Identifiable {
             return p == "grok" || gid == "grok" || name.contains("grok")
         case .workbuddy:
             return p == "workbuddy" || gid == "workbuddy" || name.contains("workbuddy") || name.contains("codebuddy")
+        case .muse:
+            return p == "muse" || gid == "muse" || name.contains("muse")
+        case .doubao:
+            return p == "doubao" || gid == "doubao" || name.contains("doubao") || name.contains("豆包")
         }
     }
 }
@@ -1062,6 +1088,8 @@ enum AntigravityQuotaParser {
                     let lowWin = "\(window) \(bid) \(bname)".lowercased()
                     if lowWin.contains("7d") || lowWin.contains("week") {
                         weekly = bucket
+                    } else if lowWin.contains("30d") || lowWin.contains("month") || lowWin.contains("1m") {
+                        if weekly == nil { weekly = bucket }
                     } else if lowWin.contains("5h") || lowWin.contains("session") {
                         sprint = bucket
                     } else if sprint == nil {
@@ -1164,6 +1192,8 @@ enum AntigravityQuotaParser {
         if let p = provider, !p.isEmpty, p.lowercased() != "antigravity" { return p.lowercased() }
         let combined = displayName.lowercased()
         if combined.contains("workbuddy") || combined.contains("codebuddy") { return "workbuddy" }
+        if combined.contains("muse") { return "muse" }
+        if combined.contains("doubao") || combined.contains("豆包") { return "doubao" }
         if combined.contains("codex") { return "codex" }
         if combined.contains("grok") { return "grok" }
         if combined.contains("flash") { return "gemini_flash" }
@@ -1181,6 +1211,7 @@ enum AntigravityQuotaParser {
 
     private static func inferWindow(bucketId: String) -> String {
         let lower = bucketId.lowercased()
+        if lower.contains("30d") || lower.contains("month") || lower.contains("1m") { return "30d" }
         if lower.contains("7d") || lower.contains("week") { return "7d" }
         return "5h"
     }
@@ -1189,6 +1220,8 @@ enum AntigravityQuotaParser {
         let p = (provider ?? "").lowercased()
         let lower = "\(p) \(id) \(displayName)".lowercased()
         if p == "workbuddy" || lower.contains("workbuddy") || lower.contains("codebuddy") { return "WORKBUDDY" }
+        if p == "muse" || lower.contains("muse") { return "MUSE" }
+        if p == "doubao" || lower.contains("doubao") || lower.contains("豆包") { return "DOUBAO" }
         if p == "codex" || lower.contains("codex") { return "CODEX" }
         if p == "grok" || lower.contains("grok") { return "GROK" }
         if p == "cursor" || lower.contains("cursor") { return "CURSOR" }
