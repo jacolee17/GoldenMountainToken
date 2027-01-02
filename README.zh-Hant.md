@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | **繁體中文** | [English](README.en.md)
 
-一款純原生 **Swift 6 + SwiftUI + AppKit** 打造的 macOS 桌面級 **AI Agent 算力餘額藝術小工具**（支援 **Antigravity / Claude Code / Codex / Grok / WorkBuddy** 多平台統一接入、每座山峰獨立綁定與一鍵切換）。
+一款純原生 **Swift 6 + SwiftUI + AppKit** 打造的 macOS 桌面級 **AI Agent 算力餘額藝術小工具**（支援 **Antigravity / Claude Code / Codex / Grok / WorkBuddy / Muse / 豆包工作** 多平台統一接入、每座山峰獨立綁定與一鍵切換）。
 
 將 AI 額度（`5H` 衝刺配額 / `1W` 週總額度）映射為雪山的真實晝夜光影進程：**100% 滿額時呈「日照金山」晨光，隨額度消耗金色日照線沿山脊與鏡湖倒影緩緩退去，0% 耗盡時化作真實天文月相與星空下的極夜空山**。
 
@@ -44,10 +44,10 @@
 |---|---|
 | **11 座世界名峰 · 111 張精製 RGBA 素材** | **梅里雪山**（卡瓦格博 `6740m`）、**富士山**（`3776m`）、**珠穆朗瑪**（北坡 `8849m`）、**馬特洪峰**（`4478m`）、**貢嘎雪山**（蜀山之王 `7556m`）、**央邁勇**（波擁措 `5958m`）、**國王峰**（普拉喜瓊 `6530m` · 專屬粉調日照金山）、**珠穆朗卓**（措學仁瑪三峰鏡湖 `7804m`）、**措學仁瑪**（喜馬拉雅東坡全景鏡湖 `4980m`）、**珠東措**（珠峰東坡康雄壁鏡湖 `8848m`）、**格聶神山**（澤巴一棵樹 `6175m`）。 |
 | **真實天文月相與高精「清影」月面** | 內建天文曆法引擎（`LunarEphemeris`），依即時日期精確計算盈虧月相與天穹軌跡，搭配細膩月海紋理與柔和月暈。 |
-| **每座山峰獨立綁定 Agent 平台** | 支援在桌面同時擺放多座山峰，**切換單座山的 `AGENT PLATFORM` 僅影響該小工具自身**，互不干擾；內建展開面板切換列與頂部選單列子選單，附即時綠點狀態指示。 |
+| **每座山峰獨立綁定 Agent 平台** | 支援在桌面同時擺放多座山峰，**切換單座山的 `AGENT PLATFORM` 僅影響該小工具自身**，互不干擾；內建展開面板 4×2 網格切換列與頂部選單列子選單，附即時綠點狀態指示。 |
 | **推播與無感自動更新** | 內建背景自動更新偵測與版本推播機制（[`UpdateManager.swift`](Sources/UpdateManager.swift)、[`push_update.sh`](Scripts/push_update.sh)）：有新版本時所有桌面山峰中央浮現純 SwiftUI 液態玻璃 **「更新」** 按鈕；點擊任一座後其餘山峰自動反灰鎖定，背景無感下載替換並於原桌面座標無縫重啟恢復。 |
 | **背景自適應光融大字** | `5h` / `1w` 前綴標籤隨上方天空色調動態融合變色；純液態玻璃與琉璃模式下自動切換高通透微光字效，確保清晰度且不遮擋山體構圖。 |
-| **一鍵無痛接入（0-Token）** | 點擊 **「一鍵接入」**（[`connect-agents.py`](Scripts/connect-agents.py)），自動掃描本機 `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLI，無損掛接 `statusLine` 橋接（保留使用者原有設定並自動建立 `.gmt.bak` 備份），自動繼承 macOS 系統代理（`scutil --proxy`），快取額度支援最長 7 天容災回退。 |
+| **一鍵無痛接入（0-Token）** | 點擊 **「一鍵接入」**（[`connect-agents.py`](Scripts/connect-agents.py)），自動掃描本機 `CodexBar` / `Magpie` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `Muse` / `豆包工作` / `agy` CLI，無損掛接 `statusLine` 橋接（保留使用者原有設定並自動建立 `.gmt.bak` 備份），自動繼承 macOS 系統代理（`scutil --proxy`），快取額度支援最長 7 天容災回退。 |
 | **多語言熱切換（简体 / 繁體 / English）** | 完整三語介面（[`Localization.swift`](Sources/Localization.swift)），預設跟隨系統語言，支援展開面板底部與選單列即時切換（無需重啟），支援 `--lang zh\|zh-Hant\|en` 啟動參數。 |
 | **macOS 14–27+ 相容與低功耗最佳化** | 繞過 macOS 27 SDK `@State` 巨集外掛限制，僅憑獨立 Command Line Tools 即可編譯；採用 64-bit 解析 SDF + `erfc` + IGN 抖動零馬賽克陰影、自適應 `TimelineView` 節流、靜態玻璃圖層快取、合併檔案監控與延遲載入 `NSMenu`，日常待機極低 CPU/GPU 佔用。 |
 | **工程控制論狀態機** | 內建「快煞慢鬆」非對稱阻尼控制律（[`QuotaEngine.swift`](Sources/QuotaEngine.swift)），按 Provider 獨立判定新鮮度，單一 Agent 閒置不會連累其他山峰休眠。 |
@@ -63,6 +63,8 @@
 | **Codex** | 本機 rollout 日誌直讀（`~/.codex/sessions/**/rollout-*.jsonl`） / `CodexBar` | 零網路、零額外登入即可直接讀取 `5h/7d` 限額。 |
 | **Grok** | `CodexBar`（`codexbar usage --provider grok --format json`） / `usage-cli` | 安裝並啟用 `CodexBar` 後自動合流。 |
 | **WorkBuddy（騰訊 CodeBuddy Code）** | 官方 `statusLine` Hook（`~/.codebuddy/settings.json`） | 點擊「一鍵接入」自動掛接，支援 `rate_limits`/`quota` 並兜底工作階段上下文餘量。 |
+| **Muse（Meta Muse / Muse Code）** | 官方 0-Token `muse usage --json` CLI（1.4.13+） / `CodexBar` / `usage-cli` | 終端機 `muse login` 登入後自動直讀 `5h` 與 `7d` 訂閱額度（無模型呼叫、不觸發自動更新）；空視窗時保留已有快取不偽造 0%/100%。 |
+| **豆包工作（ByteDance Doubao Work）** | `CodexBar` / `arkcli usage plan --format json` / `Magpie`（`magpie quota --json`） / 選用唯讀網頁 Cookie | 自動偵測本機 `doubao` CLI、`arkcli`、豆包工作用戶端與 Magpie；亦可在 `~/.config/agy-fsd-dial/doubao_cookie.txt` 填入使用者自備唯讀 Cookie（零解密、零侵入）同步方案積分餘量。 |
 
 詳細協定與 Marketplace 分發方案見 [`docs/MARKETPLACE_ARCHITECTURE.md`](docs/MARKETPLACE_ARCHITECTURE.md)。
 
@@ -115,6 +117,8 @@ fi && \
 ./Scripts/package_release.sh --flavor codex       # Codex 專版
 ./Scripts/package_release.sh --flavor workbuddy   # WorkBuddy 專版
 ./Scripts/package_release.sh --flavor grok        # Grok 專版
+./Scripts/package_release.sh --flavor muse        # Meta Muse 專版
+./Scripts/package_release.sh --flavor doubao      # 豆包工作專版
 
 # 如需替換預設 GitHub Issue 回饋中繼位址（預設內建 Vercel /api/feedback，開箱即用）：
 ./Scripts/package_release.sh --feedback-endpoint https://<your-project>.vercel.app/api/feedback
@@ -157,8 +161,8 @@ GoldenMountainToken/
 │   ├── push_update.sh                # 一鍵向已安裝使用者推播新版本更新（支援本機預覽與正式發布）
 │   ├── render_readme_previews.sh     # 一鍵以 macOS 原生 SwiftUI 於風景桌布上渲染豎版畫卡 README 畫廊
 │   ├── fetch_macos_scenic_wallpapers.py # 拉取並快取 Apple 官方風景類 macOS 桌布供原生畫廊背景使用
-│   ├── agent-hub-sync.py             # 多 Agent 統一合流同步器（CodexBar / Codex / AGY / 系統代理繼承）
-│   ├── agent-statusline-bridge.py    # 通用 statusLine stdin 橋接器（AGY / Claude Code / WorkBuddy）
+│   ├── agent-hub-sync.py             # 多 Agent 統一合流同步器（CodexBar / Muse / Magpie / Doubao / Codex / AGY）
+│   ├── agent-statusline-bridge.py    # 通用 statusLine stdin 橋接器（AGY / Claude Code / WorkBuddy / Muse / 豆包工作）
 │   ├── connect-agents.py             # 一鍵掃描與無損接入精靈
 │   ├── agy-live-sync.py              # 向後相容同步入口
 │   ├── agy-statusline-bridge.sh      # 向後相容 Antigravity statusLine 包裝腳本

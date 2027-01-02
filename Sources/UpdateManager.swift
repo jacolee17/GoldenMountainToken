@@ -1026,7 +1026,7 @@ final class AppUpdateManager: ObservableObject {
         func matchesFlavor(_ fileName: String) -> Bool {
             let lower = fileName.lowercased()
             if flavor == "universal" {
-                return !["-claude-", "-codex-", "-grok-", "-workbuddy-"].contains { lower.contains($0) }
+                return !["-claude-", "-codex-", "-grok-", "-workbuddy-", "-muse-", "-doubao-"].contains { lower.contains($0) }
             }
             return lower.contains(flavor)
         }

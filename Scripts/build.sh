@@ -51,6 +51,8 @@ case "$FLAVOR" in
   codex)       DISPLAY_NAME="Golden Mountain · Codex" ;;
   grok)        DISPLAY_NAME="Golden Mountain · Grok" ;;
   workbuddy)   DISPLAY_NAME="Golden Mountain · WorkBuddy" ;;
+  muse)        DISPLAY_NAME="Golden Mountain · Muse" ;;
+  doubao)      DISPLAY_NAME="Golden Mountain · 豆包工作" ;;
   *)           DISPLAY_NAME="Golden Mountain (${FLAVOR})" ;;
 esac
 

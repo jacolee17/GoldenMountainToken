@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [繁體中文](README.zh-Hant.md) | **English**
 
-A pure native **Swift 6 + SwiftUI + AppKit** macOS desktop art widget for monitoring **AI Agent quota balances** — supporting **Antigravity / Claude Code / Codex / Grok / WorkBuddy** with unified sync, per-mountain platform binding, and one-click switching.
+A pure native **Swift 6 + SwiftUI + AppKit** macOS desktop art widget for monitoring **AI Agent quota balances** — supporting **Antigravity / Claude Code / Codex / Grok / WorkBuddy / Muse / Doubao Work** with unified sync, per-mountain platform binding, and one-click switching.
 
 Maps your AI quota (`5H` sprint quota / `1W` weekly pool) onto sunlit snow-capped peaks: **at 100% full quota, golden alpenglow illuminates the summit and alpine mirror lakes; as quota drains, sunlight recedes along the ridge until 0% reveals a starlit polar-night peak beneath the real astronomical lunar phase**.
 
@@ -44,10 +44,10 @@ Maps your AI quota (`5H` sprint quota / `1W` weekly pool) onto sunlit snow-cappe
 |---|---|
 | **11 World-Famous Peaks · 111 Bespoke RGBA Assets** | **Meili Snow Mtn** (Kawagarbo `6740m`), **Mt. Fuji** (`3776m`), **Mt. Everest** (North Face `8849m`), **Matterhorn** (`4478m`), **Mt. Gongga** (Minya Konka `7556m`), **Jambeyang** (Boyongcuo `5958m`), **King's Peak** (Phola Kyung `6530m` · signature pink-gold alpenglow), **Chomo Lonzo** (Tsho Shurima 3-peak mirror lake `7804m`), **Tsho Shurima** (Himalaya East panorama mirror `4980m`), **Zhudong Co** (Everest Kangshung East Face mirror `8848m`), and **Mt. Genyen** (Zeba Lone Tree `6175m`). |
 | **Real Astronomical Lunar Phase** | Built-in `LunarEphemeris` computes exact real-time waxing/waning phase silhouette and sky arc position with high-resolution procedural lunar maria texture and soft corona. |
-| **Per-Widget Independent Platform Binding** | Place multiple mountains on your desktop — switching **`AGENT PLATFORM`** on one mountain affects only that widget without changing other peaks; accessible from both the expanded HUD and the top menu bar with live green status dots. |
+| **Per-Widget Independent Platform Binding** | Place multiple mountains on your desktop — switching **`AGENT PLATFORM`** on one mountain affects only that widget without changing other peaks; accessible from both the expanded HUD (clean 4×2 grid) and the top menu bar with live green status dots. |
 | **Push & Silent In-Place Auto-Update** | Built-in background update polling and push-release pipeline ([`UpdateManager.swift`](Sources/UpdateManager.swift), [`push_update.sh`](Scripts/push_update.sh)): when a new release is pushed, every desktop mountain surfaces a centered pure SwiftUI Liquid Glass **Update** pill; clicking one grays out and locks sibling peaks, silently downloads and installs in the background, and relaunches every peak at its exact original desktop coordinates. |
 | **Sky-Harmonic Adaptive Typography** | `5h` / `1w` prefix tags dynamically harmonize with the upper sky hue across painted styles and switch to crisp translucent crystal tinting on Liquid Glass & Prism Monet. |
-| **One-Click Auto-Connect (0-Token)** | Click **Auto-Connect** ([`connect-agents.py`](Scripts/connect-agents.py)) to scan installed `CodexBar` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `agy` CLIs, safely attach `statusLine` hooks without overwriting custom hooks (creates `.gmt.bak` backup), inherit macOS system proxy settings (`scutil --proxy`), and preserve up to 7-day cached quota resilience. |
+| **One-Click Auto-Connect (0-Token)** | Click **Auto-Connect** ([`connect-agents.py`](Scripts/connect-agents.py)) to scan installed `CodexBar` / `Magpie` / `usage-cli` / `Claude Code` / `Codex` / `WorkBuddy` / `Muse` / `Doubao` / `agy` CLIs, safely attach `statusLine` hooks without overwriting custom hooks (creates `.gmt.bak` backup), inherit macOS system proxy settings (`scutil --proxy`), and preserve up to 7-day cached quota resilience. |
 | **Trilingual UI (简体 / 繁體 / English)** | Complete runtime localization ([`Localization.swift`](Sources/Localization.swift)) that follows macOS system language by default and switches live (**Auto / 简体 / 繁體 / EN**) without restart, plus `--lang zh\|zh-Hant\|en` CLI launch flags. |
 | **macOS 14–27+ Compatibility & Low Idle Footprint** | Bypasses macOS 27 SDK `@State` macro plugin requirements so standalone Command Line Tools compile without full Xcode; features 64-bit analytical SDF + `erfc` + IGN zero-mosaic shadows, adaptive `TimelineView` throttling, static glass pass caching, coalesced file watching, and lazy `NSMenu` construction. |
 | **Cybernetic Control State Machine** | Asymmetric fast-brake / slow-release damping control law ([`QuotaEngine.swift`](Sources/QuotaEngine.swift)) with per-provider freshness tracking so an idle agent never puts other peaks to sleep. |
@@ -63,6 +63,8 @@ Maps your AI quota (`5H` sprint quota / `1W` weekly pool) onto sunlit snow-cappe
 | **Codex** | Direct local rollout log reader (`~/.codex/sessions/**/rollout-*.jsonl`) / `CodexBar` | Zero-network, zero-login reading of `5h/7d` limits directly from local logs. |
 | **Grok** | `CodexBar` (`codexbar usage --provider grok --format json`) / `usage-cli` | Automatically merged once `CodexBar` is installed and enabled. |
 | **WorkBuddy (Tencent CodeBuddy Code)** | Official `statusLine` Hook (`~/.codebuddy/settings.json`) | Click **Auto-Connect** to attach automatically; supports `rate_limits`/`quota` with session context fallback. |
+| **Muse (Meta Muse / Muse Code)** | Official 0-token `muse usage --json` CLI (1.4.13+) / `CodexBar` / `usage-cli` | Sign in once with `muse login` to read 5-hour & weekly allowances without running a model turn (`MUSE_NO_AUTO_UPDATE=1`); never fabricates 0%/100% when `allowance` is null. |
+| **Doubao Work (ByteDance 豆包工作)** | `CodexBar` / `arkcli usage plan --format json` / `Magpie` (`magpie quota --json`) / opt-in web Cookie | Auto-detects `doubao` CLI, `arkcli`, Doubao Work desktop app, and Magpie; optionally supports a user-supplied read-only Cookie in `~/.config/agy-fsd-dial/doubao_cookie.txt` (zero browser decryption). |
 
 See [`docs/MARKETPLACE_ARCHITECTURE.md`](docs/MARKETPLACE_ARCHITECTURE.md) for protocol and marketplace distribution details.
 
@@ -115,6 +117,8 @@ fi && \
 ./Scripts/package_release.sh --flavor codex       # Codex Edition
 ./Scripts/package_release.sh --flavor workbuddy   # WorkBuddy Edition
 ./Scripts/package_release.sh --flavor grok        # Grok Edition
+./Scripts/package_release.sh --flavor muse        # Meta Muse Edition
+./Scripts/package_release.sh --flavor doubao      # Doubao Work Edition
 
 # Override the built-in Vercel GitHub Issue relay endpoint (optional; built-in default works out of the box)
 ./Scripts/package_release.sh --feedback-endpoint https://<your-project>.vercel.app/api/feedback
@@ -157,8 +161,8 @@ GoldenMountainToken/
 │   ├── push_update.sh                # One-command release pusher (supports local preview & live push)
 │   ├── render_readme_previews.sh     # Native macOS SwiftUI Tall Card README gallery renderer over scenic wallpapers
 │   ├── fetch_macos_scenic_wallpapers.py # Fetches and caches official Apple scenic macOS wallpapers for gallery backdrops
-│   ├── agent-hub-sync.py             # Unified multi-agent quota aggregator with system proxy inheritance
-│   ├── agent-statusline-bridge.py    # Universal statusLine stdin bridge (AGY / Claude Code / WorkBuddy)
+│   ├── agent-hub-sync.py             # Unified multi-agent quota aggregator (CodexBar / Muse / Magpie / Doubao / Codex / AGY)
+│   ├── agent-statusline-bridge.py    # Universal statusLine stdin bridge (AGY / Claude Code / WorkBuddy / Muse / Doubao)
 │   ├── connect-agents.py             # One-click non-intrusive agent scanner & hook installer
 │   ├── agy-live-sync.py              # Backwards-compatible sync entry point
 │   ├── agy-statusline-bridge.sh      # Backwards-compatible Antigravity statusLine wrapper
